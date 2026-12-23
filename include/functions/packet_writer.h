@@ -14,7 +14,7 @@ void ClearPacketBuffer(PacketWriter* self);
 void RewindPacketBuffer(PacketWriter* self);
 void AllocatePermanentPacketBuffer(PacketWriter* self, s32 quadwordCount);
 void AllocateFrontPacketBuffer(PacketWriter* self, u32 quadwordCount, u32 memoryTag);
-void AllocateTempPacketBuffer(PacketWriter* self, u32 quadwordCount);
+void AllocateBackPacketBuffer(PacketWriter* self, u32 quadwordCount);
 void UsePacketBufferMemory(PacketWriter* self, s32 quadwordCount, void* memory);
 void DetachPacketBuffer(PacketWriter* self, s32* outQwc, u8** outPacket);
 void DetachPacketBufferCopy(PacketWriter* self, s32* outQwc, u8** outPacket, u8** outCopy, s32 memoryTag);

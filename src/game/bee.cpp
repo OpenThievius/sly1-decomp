@@ -53,7 +53,7 @@
 #define BEE_MAX_STEER_ACCEL 3000.0f
 #define BEE_TICKS_PER_SECOND 60.0f
 #define BEE_TICK 0.016666668f
-#define BEE_ARC_LIMIT 1500.0
+#define BEE_MAX_ARC_ACCEL 1500.0
 #define BEE_LANDING_SPEED 50.0f
 #define BEE_TAKEOFF_SPEED 400.0f
 // A contact this long after a flight starts ends it.
@@ -78,8 +78,8 @@ void InitBee(Bee* self)
     self->state = BEE_STATE_NONE;
     self->targetRadiusRange = g_beeTargetRadiusRange;
     self->targetHeightRange = g_beeTargetHeightRange;
-    self->tangentRadiusRange = g_beeTangentRadiusRange;
-    self->tangentHeightRange = g_beeTangentHeightRange;
+    self->targetSpeedRange = g_beeTargetSpeedRange;
+    self->targetClimbSpeedRange = g_beeTargetClimbSpeedRange;
     self->endFrameId = OBJECT_ID_NONE;
     self->landingCheckDelayRange = g_beeLandingCheckDelayRange;
     self->perchTimeRange = g_beePerchTimeRange;
@@ -305,16 +305,16 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
     switch (self->state) {
     case BEE_STATE_STRUCK: {
         params.outerFade *= g_unitRange.Limit(EvaluateQuadratic(g_beeFadeOutCurve, GetBeeStateFraction(self)));
-        self->struckObject->descriptor()->applyTransform(self->struckObject, camera, &params);
+        self->struckObject->descriptor()->drawTree(self->struckObject, camera, &params);
         break;
     }
     case BEE_STATE_APPEAR: {
         params.outerFade *= g_unitRange.Limit(EvaluateQuadratic(g_beeFadeInCurve, GetBeeStateFraction(self)));
-        self->flyFrames[self->frame]->descriptor()->applyTransform(self->flyFrames[self->frame], camera, &params);
+        self->flyFrames[self->frame]->descriptor()->drawTree(self->flyFrames[self->frame], camera, &params);
         break;
     }
     case BEE_STATE_PERCH: {
-        self->perchFrames[self->frame]->descriptor()->applyTransform(self->perchFrames[self->frame], camera, &params);
+        self->perchFrames[self->frame]->descriptor()->drawTree(self->perchFrames[self->frame], camera, &params);
         break;
     }
     default: {
@@ -323,7 +323,7 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
             && 1.0f - self->endFrameShare < GetBeeStateFraction(self)) {
             frame = self->endFrame;
         }
-        self->flyFrames[frame]->descriptor()->applyTransform(self->flyFrames[frame], camera, &params);
+        self->flyFrames[frame]->descriptor()->drawTree(self->flyFrames[frame], camera, &params);
         break;
     }
     }
@@ -349,7 +349,7 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
 }
 
 // Leaves the old state and enters the new one. A flight heads for a random point about its home (or
-// the landing point) on an arc that takes the fewest ticks that keep it within BEE_ARC_LIMIT.
+// the landing point) on an arc that takes the fewest ticks that keep it within BEE_MAX_ARC_ACCEL.
 void SetBeeState(Bee* self, s32 state)
 {
     if (self->state == state) {
@@ -390,8 +390,8 @@ void SetBeeState(Bee* self, s32 state)
             Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(BEE_LANDING_SPEED));
         } else {
             f32 angle = RandomFloatInRange(-PI, PI);
-            f32 radius = self->tangentRadiusRange.Random();
-            ComputePolarOffset(&self->targetVelocity, angle, radius, self->tangentHeightRange.Random());
+            f32 radius = self->targetSpeedRange.Random();
+            ComputePolarOffset(&self->targetVelocity, angle, radius, self->targetClimbSpeedRange.Random());
         }
         // The arc's time, from its start and end positions and velocities along each axis.
         f32 curves[3][4];
@@ -406,7 +406,7 @@ void SetBeeState(Bee* self, s32 state)
             curves[i][2] = endPos[i];
             curves[i][3] = endVel[i];
         }
-        FindShortestHermiteDuration(3, curves[0], BEE_ARC_LIMIT, curves[1], BEE_ARC_LIMIT, curves[2], BEE_ARC_LIMIT, &duration);
+        FindShortestHermiteDuration(3, curves[0], BEE_MAX_ARC_ACCEL, curves[1], BEE_MAX_ARC_ACCEL, curves[2], BEE_MAX_ARC_ACCEL, &duration);
         duration = (f32)((s32)(duration * BEE_TICKS_PER_SECOND) + 1) * BEE_TICK;
         self->stateEnd += duration;
         if (self->state == BEE_STATE_PERCH && state == BEE_STATE_FLY) {
@@ -578,8 +578,8 @@ s32 IsBeeUnsupported(Bee* self)
 
 ValueRange g_beeTargetRadiusRange = { 200.0f, 200.0f };
 ValueRange g_beeTargetHeightRange = { 100.0f, 100.0f };
-ValueRange g_beeTangentRadiusRange = { 500.0f, 800.0f };
-ValueRange g_beeTangentHeightRange = { -300.0f, 300.0f };
+ValueRange g_beeTargetSpeedRange = { 500.0f, 800.0f };
+ValueRange g_beeTargetClimbSpeedRange = { -300.0f, 300.0f };
 ValueRange g_beeLandingCheckDelayRange = { 15.0f, 60.0f };
 ValueRange g_beePerchTimeRange = { 30.0f, 120.0f };
 ValueRange g_beePerchFrameDelayRange = { 0.05f, 0.2f };

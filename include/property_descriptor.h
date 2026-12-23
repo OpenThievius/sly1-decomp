@@ -9,7 +9,7 @@
 struct ScriptValue;
 
 // Returns the object that holds a property's field; forWrite is set when the caller will change it.
-typedef void* (*PropertyTarget)(void* obj, s32 forWrite);
+typedef void* (*PropertyTargetFn)(void* obj, s32 forWrite);
 
 // The kind of a property's value (PropertyDescriptor::type) and of a script function's argument
 // (StoreScriptArguments).
@@ -71,7 +71,7 @@ struct PropertyDescriptor {
         sptr putter;
     };
     sptr offset;
-    PropertyTarget target;
+    PropertyTargetFn target;
 };
 
 typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -1];

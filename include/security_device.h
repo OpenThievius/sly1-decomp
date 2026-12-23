@@ -112,7 +112,7 @@ struct LaserBeam {
 
 // A laser: beams that run along path curves.
 struct Laser : SecurityDevice {
-    s32 sensesPlayer;       // 1, a laser that only Sly trips tests him alone, not all that is around its beams
+    s32 testsPlayerAlone;       // 1, a laser that only Sly trips tests him alone, not all that is around its beams
     s32 beamCount;
     LaserBeam beams[LASER_BEAM_CAPACITY];
     s32 maxBeamPoints;      // the points of its longest beam

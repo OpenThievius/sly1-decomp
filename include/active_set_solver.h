@@ -58,7 +58,7 @@ struct ActiveSetSolver {
 typedef char check_ActiveSetSolver[sizeof(ActiveSetSolver) == 0x50 ? 1 : -1];
 
 // The solver's item at index.
-inline ActiveSetItem* SolverItem(ActiveSetSolver* self, s32 index)
+inline ActiveSetItem* GetSolverItem(ActiveSetSolver* self, s32 index)
 {
     return self->items + index;
 }

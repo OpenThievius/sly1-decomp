@@ -218,7 +218,7 @@ struct Vu0 {
     }
 
     // a + b s.x + c t.x + d u.x; w comes out 1 too large.
-    static u128 MulAddX3(u128 a, u128 s, u128 b, u128 t, u128 c, u128 u, u128 d)
+    static u128 MulAddX3WeightFirst(u128 a, u128 s, u128 b, u128 t, u128 c, u128 u, u128 d)
     {
         u128 r;
         __asm__("vadda.xyzw ACC, %1, vf0\n\tvmaddax.xyzw ACC, %2, %3x\n\tvmaddax.xyzw ACC, %4, %5x\n\t"
@@ -400,7 +400,7 @@ struct Vu0 {
     }
 
     // ScalarInGpr of a float still in memory.
-    static u128 ScalarInGprAt(const f32& f)
+    static u128 LoadScalarInGpr(const f32& f)
     {
         u128 r;
         __asm__("lw %0, %1" : "=r"(r) : "m"(f));
@@ -409,7 +409,7 @@ struct Vu0 {
     }
 
     // FromFloat of a float in a general register, where the vector stays.
-    static u128 ScalarGprMove(f32 f)
+    static u128 FromGprFloat(f32 f)
     {
         u128 r;
         __asm__("move %0, %1" : "=r"(r) : "r"(f));
@@ -417,9 +417,9 @@ struct Vu0 {
     }
 
     // Scalar of a float in a general register.
-    static u128 ScalarGprMoveSlot(f32 f)
+    static u128 ScalarFromGpr(f32 f)
     {
-        u128 r = ScalarGprMove(f);
+        u128 r = FromGprFloat(f);
         const s128& slot = (s128)r;
         return *(const u128*)&slot;
     }
@@ -656,10 +656,10 @@ struct Vu0 {
         return r;
     }
 
-    static Vec MulAddX3(Vec a, Vec s, Vec b, Vec t, Vec c, Vec u, Vec d)
+    static Vec MulAddX3WeightFirst(Vec a, Vec s, Vec b, Vec t, Vec c, Vec u, Vec d)
     {
         Vec r;
-        r.q = MulAddX3(a.q, s.q, b.q, t.q, c.q, u.q, d.q);
+        r.q = MulAddX3WeightFirst(a.q, s.q, b.q, t.q, c.q, u.q, d.q);
         return r;
     }
 
@@ -707,7 +707,7 @@ struct Vu0 {
     // registers. One instruction each, volatile with a memory clobber so that they keep their
     // order with each other and with the loads and stores around them. CollectLightsForSphere
     // uses LoadVf, ReadViWait, MoveToVi and CallMs, with NextLightGroup (below) for its set-up
-    // block; StepParticlesVu0 has ParticleFilter (below).
+    // block; StepParticlesVu0 has ParticleStep (below).
 
     // Running VU0's own programs (src/vu/vu0.vsm), which take and give fixed registers. A program runs on by itself
     // until something waits for it.
@@ -750,7 +750,7 @@ struct Vu0 {
 
     // The particle program at 0x10, which moves one particle by a time step and widens the particles' bounds to hold
     // it.
-    struct ParticleFilter {
+    struct ParticleStep {
         // Starts it on the first particle, with the matrix, the time step in scale's x and the bounds to widen.
         static void Start(u128 row0, u128 row1, u128 row2, u128 row3, u128 scale, u128 boundA, u128 boundB,
                           u128 extra, u128 pos)

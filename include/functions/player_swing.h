@@ -20,8 +20,8 @@ struct VectorComponents;
 
 void CreateSwingBlend(Collider* owner, BlendItemSlot* clips, BlendAnimation** out);
 void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const VectorComponents* target, ImpulseRow* out);
-void SwingPlayerOnHook(Player* self);
-void TurnPlayerTowardHook(Player* self);
+void ComputePlayerSwingAcceleration(Player* self);
+void StepPlayerOnHook(Player* self);
 void ApplySwingToHookBody(Player* self);
 void ControlPlayerOnHook(Player* self, PadRecord* pad);
 void ForgetReleasedGrabTargets(Player* self);
@@ -30,7 +30,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
 void GetHookHeading(Player* self, f32* heading);
 void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot);
 void UpdateHookArmPose(Player* self);
-void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel);
+void GetPlayerRotationAt(Player* self, f32 time, Mat3* rot, Vec4* angularVel);
 
 #include <ramp_profile.h>
 

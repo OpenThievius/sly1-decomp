@@ -19,7 +19,7 @@ struct TransformObject : BaseObject {
     Mat3 rot;
 };
 
-// A volume: what is inside it is told by its face tree (TestPointAgainstObjectShape).
+// A volume: what is inside it is told by its face tree (IsPointInsideObjectShape).
 struct MeshObject : TransformObject {
     s32 facePlaneCount;
     FaceTreePlane* facePlanes;
@@ -36,7 +36,7 @@ struct RatHole : MeshObject {
 #define ARRIVAL_POINT_WALKER_TARGET_CAPACITY 4
 
 // A place the player arrives at, in a level that has been loaded or by a script (FindArrivalPoint,
-// PlaceAtArrivalPoint), and what happens then.
+// PlacePlayerAtArrivalPoint), and what happens then.
 struct ArrivalPoint : TransformObject {
     Vec4 arrivalVelocity;
     s32 isFallback;         // taken when the point asked for is not found

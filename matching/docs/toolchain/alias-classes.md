@@ -130,7 +130,7 @@ priority (2026-11-08, read from alias.c and expr.c, -dS dumps):
 
 Read from alias.c, function.c, stmt.c and expr.c and the `-dS -fsched-verbose-6` dumps
 (2026-11-08). func_00181078 computes `d = (Rotate(m, v) - v) * D` with the weight in a 16-byte
-slot that the axis of MatrixToAxisAngle reuses (80(sp)); the near miss differs only around it.
+slot that the axis of ConvertMatrixToAxisAngle reuses (80(sp)); the near miss differs only around it.
 
 - **What sched1 must do.** Retail's weight takes vf5 and the product takes the difference's
   register, so in sched1's order the weight's slot store comes after the vmulx: local-alloc then
@@ -555,7 +555,7 @@ reference.
 
 ### Rows bound by reference as s128 (func_00181658)
 
-RecomputeTurretVan rotates a basis's three rows by a product matrix, and retail stores each
+RecomputeTurretVanFrame rotates a basis's three rows by a product matrix, and retail stores each
 result three times: to the basis (0x50), to a matrix local (0x80) and to three more 16-byte
 slots at the frame's end (0xB0, 0xC0, 0xD0). The last store of the third group fills the first
 virtual call's delay slot and the group interleaves with the call's loads (`self->pathFrameObject`, its
@@ -960,7 +960,7 @@ MoveTumblingEffect matched on 2026-11-10 from 32.7%. Three mechanisms, each read
   reference parameter is a pseudo of the inline's own without the flag. Retail's rows 1 and 2 of
   the placement, loaded at `0x10(s0)` and `0x20(s0)` each after the stores of the row before, with
   s0 set before the call that builds the turn, are a reference parameter of an inline that makes
-  that call (`TurnEffectAboutRow(self, *(Mat3*)self->rot50, &turn, angle)`); row 0's load,
+  that call (`TurnEffectAboutSideAxis(self, *(Mat3*)self->rot50, &turn, angle)`); row 0's load,
   `(mem P)`, is folded by CSE to `0x50(s1)` (self, flagged) and so issues early. The rows are
   stored through the effect (`*(Mat3*)o->rot50 = r`), so the stores use s1 and the turn's rows,
   loaded once, are not reloaded. Spot it: loads through a register that crosses a call and is
@@ -1749,7 +1749,7 @@ TurnColliderTowardRotation (2026-11-09):
   dies there (block_alloc tries every operand of addsf3, which has no `%`) when that operand
   has a quantity: set once and local to the block. Ours tied `along + step` to the dot's float
   (both $f0), so the rest that followed took the angle's $f2 by set_preference. Retail's dot is
-  in $f3, the register the speed `ToFloat(Length(angularVelocity))` has at the top of the function: one
+  in $f3, the register the speed `ToFloat(Length(spin))` has at the top of the function: one
   variable, `speed`, reused for the component of the spin along the axis. Set twice, it is a
   global pseudo, the sum is not tied to it, and step ($f4), the dot ($f3) and rest ($f0) follow.
 - **A Scalar's slot store weighs +1.** find_pre_sched_live counts a SET for every store and

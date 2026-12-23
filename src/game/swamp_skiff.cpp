@@ -184,7 +184,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         ObjectGroupMember* member = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(ObjectGroupMember));
         member->object = object;
         member->groupId = self->id;
-        object->alias = (ObjectAlias*)member;
+        object->alias = (ObjectGroupRecord*)member;
         AppendToList(&self->members, member);
         members[i] = object;
     }
@@ -264,7 +264,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     for (ObjectGroupMember* oldMember = (ObjectGroupMember*)oldMembers.head; oldMember; oldMember = oldMember->next) {
         PlacedObject* copy;
         for (copy = (PlacedObject*)self->parent->children.head; copy; copy = (PlacedObject*)copy->next) {
-            if (copy->alias == (ObjectAlias*)oldMember) {
+            if (copy->alias == (ObjectGroupRecord*)oldMember) {
                 break;
             }
         }
@@ -272,7 +272,7 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
         member->groupId = self->id;
         if (copy) {
             member->object = copy;
-            copy->alias = (ObjectAlias*)member;
+            copy->alias = (ObjectGroupRecord*)member;
         } else {
             member->object = oldMember->object;
         }
@@ -380,7 +380,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     Mat3 drive;
     RotateMatrixUpright(&self->rot, &upright, &uprightRot);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &drive);
-    drive = MultiplyByTransposedMatrix3x3(upright, drive);
+    drive = ComputeRotationInFrame(upright, drive);
     Vec4 force;
     f32 turn = fabsf(WrapAngle(ArctangentOfRatio(uprightRot.r[0].y, uprightRot.r[0].x) - self->heading));
     f32 turnScale = g_unitRange.Limit(g_swampSkiffDriveTurnCurve.Eval(turn));
@@ -503,7 +503,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
             continue;
         }
         // The way the torch goes as seen from the moving reach point.
-        ComputeObjectFrameAtTime(torch->aimPoint->parent, NULL, g_swampSkiffTorchLookaheadTime, &framePos,
+        ComputeObjectFrameAhead(torch->aimPoint->parent, NULL, g_swampSkiffTorchLookaheadTime, &framePos,
                                  &frameRot, NULL, NULL);
         ConvertPositionToWorld(torch->aimPoint, &aimNow);
         Vu0::Q(aimNow) = Vu0::Add(Vu0::Vec::Of(aimNow), Vu0::Vec::Of(reachMove)).q;
@@ -745,17 +745,17 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         }
         Vu0::Q(targetVelAcross) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(velAcross));
         SteerColliderTowardPosition(self, NULL, NULL, &targetVelAcross, gains.gains, dt);
-        Vu0::Q(spinChange) = Vu0::Sub(Vu0::Q(g_zeroVector), Vu0::Q(self->angularVelocity));
+        Vu0::Q(spinChange) = Vu0::Sub(Vu0::Q(g_zeroVector), Vu0::Q(self->spin));
         SplitVectorAlongAxis(&spinChange, &normal, &spinAlong, &spinAcross);
         for (i = 0; i < 3; i++) {
             gains.gains[i] = g_swampSkiffContactSpinGain.gains[i] * depth * hold;
         }
-        Vu0::Q(targetSpinAlong) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(spinAlong));
+        Vu0::Q(targetSpinAlong) = Vu0::Add(Vu0::Q(self->spin), Vu0::Q(spinAlong));
         SteerColliderTowardRotation(self, NULL, NULL, &targetSpinAlong, gains.gains, dt);
         for (i = 0; i < 3; i++) {
             gains.gains[i] = g_swampSkiffContactSpinGain.gains[i] * hold;
         }
-        Vu0::Q(targetSpinAcross) = Vu0::Add(Vu0::Q(self->angularVelocity), Vu0::Q(spinAcross));
+        Vu0::Q(targetSpinAcross) = Vu0::Add(Vu0::Q(self->spin), Vu0::Q(spinAcross));
         SteerColliderTowardRotation(self, NULL, NULL, &targetSpinAcross, gains.gains, dt);
     }
     if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
@@ -789,7 +789,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, ObjectNotice* noti
             g_minigameCountCaption.target = &self->litTorchCount;
             g_minigameCountCaption.limit = &self->torchCount;
             SetWorldHudOwner(self->world, self);
-            StartTimer(&g_timerElement, self->timeLimit);
+            ShowTimer(&g_timerElement, self->timeLimit);
             SetTimerLimit(&g_timerElement, 0.0f, EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
             break;
@@ -818,7 +818,7 @@ void StepPiranha(Piranha* self, f32 dt)
     if (self->liquid && self->leapLandTime <= g_gameClock.time) {
         Vec4 accel;
         Vec4 targetVel;
-        ApplyCharacterDrive(self);
+        ApplyCharacterSteering(self);
         Vu0::Q(targetVel) = Vu0::RotateVecRows(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
         Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(targetVel), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         f32 turn = fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x)));
@@ -979,7 +979,7 @@ void UpdatePiranha(Piranha* self, f32 dt)
 
     if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) && skiff->runOverZone
         && IsObjectAttached(skiff->runOverZone)
-        && TestPointAgainstObjectShape(skiff->runOverZone, &self->worldPos)) {
+        && IsPointInsideObjectShape(skiff->runOverZone, &self->worldPos)) {
         ObjectEvent ev;
         ev.source = self;
         ev.attackMask = ATTACK_KIND_CANE;

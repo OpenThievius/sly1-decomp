@@ -9,7 +9,7 @@
 struct ScreenElement;
 
 void InstallScreenElements(void);
-void InitScreenElements(void);
+void SetUpScreenElements(void);
 void UpdateScreenElements(void);
 void HideScreenElements(void);
 void ResetScreenElements(void);

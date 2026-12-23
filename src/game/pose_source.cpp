@@ -84,7 +84,7 @@ BaseObject* CreateObject(s32 classIndex, void* world, PlacedObject* parent, s32 
     object->parent = parent;
     object->world = (World*)world;
     object->scriptScope = GetScriptEntryScope(scriptId, (World*)world);
-    AppendToList(GetHashedSlot(object->world, object->id), object);
+    AppendToList(GetObjectHashList(object->world, object->id), object);
     object->nextOfClass = object->world->objectsByClass[classIndex];
     object->world->objectsByClass[classIndex] = object;
     object->desc->init(object);
@@ -828,8 +828,8 @@ void ReadAxisRotationCurve(AxisRotationCurve* self, BufferedStream* stream)
     if (count > 0) {
         self->vt->evaluate(self, NULL, 0, &firstRotation, NULL, times[0], 1.0f);
         self->vt->evaluate(self, NULL, 0, &lastRotation, NULL, times[count - 1], 1.0f);
-        MultiplyTransposedByMatrix3x3(&firstRotation, &lastRotation, &turn);
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ComputeTurnBetweenRotations(&firstRotation, &lastRotation, &turn);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         self->closed = angle < CURVE_CLOSED_ANGLE;
     } else {
         self->closed = 1;
@@ -879,8 +879,8 @@ void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
     } else {
         BuildEulerRotationMatrix(&self->keys[0].value, &firstRotation);
         BuildEulerRotationMatrix(&self->keys[self->count - 1].value, &lastRotation);
-        MultiplyTransposedByMatrix3x3(&firstRotation, &lastRotation, &turn);
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ComputeTurnBetweenRotations(&firstRotation, &lastRotation, &turn);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         self->closed = angle < CURVE_CLOSED_ANGLE;
     }
 }
@@ -1077,8 +1077,8 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
                 Mat3 turn;
                 f32 angle;
                 BuildEulerRotationMatrix(&angles, &entryRotation);
-                MultiplyTransposedByMatrix3x3(&entryRotation, outRotation, &turn);
-                MatrixToAxisAngle(&turn, &angle, &axis);
+                ComputeTurnBetweenRotations(&entryRotation, outRotation, &turn);
+                ConvertMatrixToAxisAngle(&turn, &angle, &axis);
                 BuildAxisAngleMatrix(&axis, angle * totalWeight / (totalWeight + entry->weight), &turn);
                 *outRotation = MulRotation(turn, entryRotation);
             }
@@ -1371,7 +1371,7 @@ void ReleasePoseSource(PoseSource* self, s32 flags)
     Vec4 constrained;
     RemoveFromList(&owner->poseSources, self);
     PoseSource* positionSource = owner->positionSource;
-    PoseSource* orientationSource = owner->orientationSource;
+    PoseSource* rotationSource = owner->rotationSource;
     owner->descriptor()->chooseActivePoseSources(owner);
     if (self == positionSource && !owner->positionSource && (flags & RELEASE_CONSTRAIN_VELOCITY) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
@@ -1381,9 +1381,9 @@ void ReleasePoseSource(PoseSource* self, s32 flags)
             SetPlacedObjectVelocity(owner, &g_zeroVector);
         }
     }
-    if (self == orientationSource && !owner->orientationSource && (flags & RELEASE_CONSTRAIN_SPIN) != 0) {
+    if (self == rotationSource && !owner->rotationSource && (flags & RELEASE_CONSTRAIN_SPIN) != 0) {
         if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-            ConstrainColliderVector((Collider*)owner, &((Collider*)owner)->angularAnchor, &owner->angularVelocity,
+            ConstrainColliderVector((Collider*)owner, &((Collider*)owner)->angularAnchor, &owner->spin,
                                     &constrained, NULL);
             owner->descriptor()->setSpin(owner, &constrained);
         } else {
@@ -1440,7 +1440,7 @@ void ChoosePoseSourceModes(PoseSource* self)
     } else {
         self->positionMode = POSE_SOURCE_MODE_RAMP;
     }
-    s8 rotationMode = owner->defaultOrientationMode;
+    s8 rotationMode = owner->defaultRotationMode;
     if (rotationMode != POSE_SOURCE_MODE_UNSET) {
         self->rotationMode = rotationMode;
     } else if (!collider || collider->angularAnchor.mode == ANCHOR_LOCKED) {
@@ -1463,7 +1463,7 @@ void ApplyPoseSource(PoseSource* self, s32 force)
         owner->descriptor()->setPosition(owner, &position);
         owner->descriptor()->setVelocity(owner, &velocity);
     }
-    if (self == owner->orientationSource && (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP)) {
+    if (self == owner->rotationSource && (force != 0 || self->rotationMode == POSE_SOURCE_MODE_SNAP)) {
         Vec4 spin;
         Mat3 rotation;
         self->vt->getRotation(self, 0.0f, &rotation, &spin);
@@ -1628,8 +1628,8 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         Mat3 turn;
         Vec4 axis;
         f32 angle;
-        MultiplyTransposedByMatrix3x3(&self->rot, targetRot, &turn);
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ComputeTurnBetweenRotations(&self->rot, targetRot, &turn);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         if (angle > POSE_EPSILON) {
             f32* spring = self->rotationSpring->gains;
             f32 strength = spring[2] * angle * angle + spring[1] * angle + spring[0];
@@ -1638,7 +1638,7 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
     }
     if (self->spinSpring) {
         Vec4 offset;
-        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->angularVelocity));
+        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->spin));
         f32 difference = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
         if (difference > POSE_EPSILON) {
             f32* damping = self->spinSpring->gains;
@@ -1683,7 +1683,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
     case POSE_SOURCE_MODE_SNAP:
     case POSE_SOURCE_MODE_SETTLED:
         owner->rot = sourceRot;
-        owner->angularVelocity = sourceSpin;
+        owner->spin = sourceSpin;
         if (hasTwist) {
             owner->linkRecord->chainTwist = sourceTwist;
             owner->linkRecord->chainTwistRate = sourceTwistRate;
@@ -1694,15 +1694,15 @@ void ApplyPoseSourceRotation(PoseSource* self)
         Vec4 step;
         Mat3 turn;
         ComputeRotationSpringAcceleration(owner, dt, &sourceRot, &sourceSpin, &acceleration);
-        Vu0::Q(acceleration) = Vu0::Add(Vu0::Q(acceleration), Vu0::Q(owner->angularAcceleration));
+        Vu0::Q(acceleration) = Vu0::Add(Vu0::Q(acceleration), Vu0::Q(owner->spinAcceleration));
         Vu0::Vec dtScalar;
         dtScalar.q = Vu0::ScalarInGpr(dt);
-        Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->angularVelocity), dtScalar, Vu0::Vec::Of(acceleration),
+        Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->spin), dtScalar, Vu0::Vec::Of(acceleration),
                                     Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
         BuildRotationFromVector(&step, &turn);
         MulRotationInto(&owner->rot, turn, owner->rot);
         OrthonormalizeMatrix(&owner->rot);
-        Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->angularVelocity), Vu0::Vec::Of(acceleration),
+        Vu0::Q(owner->spin) = Vu0::MulAddX(Vu0::Vec::Of(owner->spin), Vu0::Vec::Of(acceleration),
                                                       Vu0::Vec::ScalarInGpr(dt)).q;
         if (hasTwist) {
             owner->linkRecord->chainTwist =
@@ -1721,8 +1721,8 @@ void ApplyPoseSourceRotation(PoseSource* self)
         f32 angle;
         f32 rate;
         s32 settled = 0;
-        MultiplyTransposedByMatrix3x3(&owner->rot, &sourceRot, &turn);
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ComputeTurnBetweenRotations(&owner->rot, &sourceRot, &turn);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         // The owner's ramp is relative to the source, which may be turning itself.
         f32 alongRate = SplitVectorAlongAxis(&sourceSpin, &axis, NULL, &sideSpin);
         profile.ramp.maxSpeed = owner->rotationRamp->ramp.maxSpeed + alongRate;
@@ -1744,13 +1744,13 @@ void ApplyPoseSourceRotation(PoseSource* self)
         }
         if (angle <= reach) {
             owner->rot = sourceRot;
-            owner->angularVelocity = sourceSpin;
+            owner->spin = sourceSpin;
             settled = self->rotationMode != POSE_SOURCE_MODE_RAMP_HOLD;
         } else {
             BuildAxisAngleMatrix(&axis, reach, &turn);
             MulRotationInto(&owner->rot, turn, owner->rot);
             OrthonormalizeMatrix(&owner->rot);
-            Vu0::Q(owner->angularVelocity) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::LoadScalar(rate));
+            Vu0::Q(owner->spin) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::LoadScalar(rate));
         }
         if (hasTwist) {
             owner->linkRecord->chainTwist =
@@ -1770,7 +1770,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
         if (left <= dt) {
             if (IsPoseSpinNegligible(sourceSpin)) {
                 owner->rot = sourceRot;
-                owner->angularVelocity = g_zeroVector;
+                owner->spin = g_zeroVector;
             } else {
                 // Arrived: go on with the source for the rest of the frame.
                 Vec4 step;
@@ -1778,7 +1778,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
                 Vu0::Q(step) = Vu0::MulX(Vu0::Q(sourceSpin), Vu0::Scalar(now + dt - self->endTime));
                 BuildRotationFromVector(&step, &turn);
                 owner->rot = MulRotation(turn, sourceRot);
-                owner->angularVelocity = sourceSpin;
+                owner->spin = sourceSpin;
             }
             if (hasTwist) {
                 owner->linkRecord->chainTwist = sourceTwist;
@@ -1787,10 +1787,10 @@ void ApplyPoseSourceRotation(PoseSource* self)
         } else {
             Mat3 nextRot;
             Vec4 nextSpin;
-            BlendRotationsWithSpin(left, dt, 1.0f, &owner->rot, &owner->angularVelocity, &sourceRot, &sourceSpin, &nextRot,
+            BlendRotationsWithSpin(left, dt, 1.0f, &owner->rot, &owner->spin, &sourceRot, &sourceSpin, &nextRot,
                                    &nextSpin, NULL);
             owner->rot = nextRot;
-            owner->angularVelocity = nextSpin;
+            owner->spin = nextSpin;
             if (hasTwist) {
                 EvaluateHermiteSegment(left, dt, 1.0f, owner->linkRecord->chainTwist, owner->linkRecord->chainTwistRate,
                                        sourceTwist, sourceTwistRate, &owner->linkRecord->chainTwist,
@@ -1822,7 +1822,7 @@ void ApplyPoseSourceMorphWeight(PoseSource* self, s32 channel)
 
 // The position and velocity an object is to have lead seconds ahead: its source's, or where its velocity
 // takes it.
-void GetPlacedObjectPositionAt(PlacedObject* self, f32 lead, Vec4* outPosition, Vec4* outVelocity)
+void GetPlacedObjectPositionAhead(PlacedObject* self, f32 lead, Vec4* outPosition, Vec4* outVelocity)
 {
     Vec4 leadVector;
     PoseSource* source = self->positionSource;
@@ -1840,19 +1840,19 @@ void GetPlacedObjectPositionAt(PlacedObject* self, f32 lead, Vec4* outPosition, 
 }
 
 // The rotation and spin an object is to have lead seconds ahead, in the same way.
-void GetPlacedObjectRotationAt(PlacedObject* self, f32 lead, Mat3* outRotation, Vec4* outSpin)
+void GetPlacedObjectRotationAhead(PlacedObject* self, f32 lead, Mat3* outRotation, Vec4* outSpin)
 {
     Vec4 turn;
     Mat3 turnRotation;
     Vec4 leadVector;
-    PoseSource* source = self->orientationSource;
+    PoseSource* source = self->rotationSource;
     if (lead == 0.0f) {
         *outRotation = self->rot;
-        *outSpin = self->angularVelocity;
+        *outSpin = self->spin;
     } else if (source) {
         source->vt->getRotation(source, lead, outRotation, outSpin);
     } else {
-        u128 spin = Vu0::Q(self->angularVelocity);
+        u128 spin = Vu0::Q(self->spin);
         Vu0::Q(leadVector) = Vu0::FromFloat(lead);
         Vu0::Q(*outSpin) = spin;
         Vu0::Q(turn) = Vu0::MulX(spin, Vu0::Q(leadVector));

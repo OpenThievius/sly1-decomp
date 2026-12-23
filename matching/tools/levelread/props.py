@@ -185,7 +185,7 @@ _FIELDS = ("type", "flags", "getter", "method", "putter", "offset", "target", "i
 # The other names of a union's word.
 _UNION_NAMES = {"argCount": "putter"}
 _ASSIGN = re.compile(r"^((?:p->\w+\s*=\s*)+)(.+)$", re.S)
-_FUNC_OPERAND = re.compile(r"^\((?:sptr|PropertyTarget)\)\s*(\w+)$")
+_FUNC_OPERAND = re.compile(r"^\((?:sptr|PropertyTargetFn)\)\s*(\w+)$")
 _OFFSETOF = re.compile(r"^offsetof\(\s*(\w+)\s*,\s*([\w.\[\]]+)\s*\)$")
 
 

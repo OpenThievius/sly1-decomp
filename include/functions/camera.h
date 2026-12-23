@@ -54,7 +54,7 @@ void RemoveCameraTrackedObject(Camera* self, PlacedObject* object);
 s32 IsCameraObstacle(void* context, Collider* collider);
 void FadeCameraObstructingParts(Camera* self);
 void UpdateCamera(Camera* self, s32 endSnap, f32 dt);
-void BuildCameraGroundFrame(Camera* self);
+void BuildCameraFacingFrames(Camera* self);
 void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out);
 void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out);
 void UpdateCameraLocation(Camera* self);
@@ -81,7 +81,7 @@ void SetCameraAimOffsetFromScreenPoint(Camera* self, Vec4* point, f32 screenX, f
 void AimCameraAtPointWithSpring(Camera* self, Vec4* target, Vec4* eye, f32 screenX, f32 screenY);
 s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32 minLength, f32* gapStart, f32* gapEnd);
 void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, Vec4* out, f32 radius);
-void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn weigh, f32 radius, f32 limit, void* center, Vec4* origin, Vec4* out);
 s32 HasCameraTree(void* context, Collider* collider);
 f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHitEntry* hit);
 void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out);

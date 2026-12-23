@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Sly hurt: the hits he takes (ApplyHitToPlayer), PLAYER_STATE_HURT's steps, the recovery or death
 // each hit ends in, and the rings drawn around him while he is shocked, burned or rolling with the
-// Electric Roll (DrawAngleSortedRing, which the bosses' burn rings use too).
+// Electric Roll (DrawRingAroundAnchors, which the bosses' burn rings use too).
 #include "common.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
@@ -68,7 +68,7 @@ Vec4 g_sinkVelocity = { 0.0f, 0.0f, -1000.0f, 0.0f };
 PaddedQuadratic g_knockbackLandingVolumeCurve = { { -0.5f, -0.0025f, 0.0f } };
 ValueRange g_knockbackLandingVolumeRange = { 0.0f, 0.7f };
 f32 g_hurtLandingSoundPitch = 0.0f;
-f32 g_hullAngleStep = 0.25f;
+f32 g_ringFillAngleStep = 0.25f;
 // The outlines of a ring around each anchor: a circle in seven and in seventeen points.
 Point2 g_ringSevenPoints[] = {
     { 0.0f, 1.0f },
@@ -288,7 +288,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
             self->savedVelocity = self->savedSpin = g_zeroVector;
         } else {
             self->savedVelocity = self->velocity;
-            self->savedSpin = self->angularVelocity;
+            self->savedSpin = self->spin;
         }
         self->descriptor()->setVelocity(self, &g_zeroVector);
         self->descriptor()->setSpin(self, &g_zeroVector);
@@ -480,9 +480,9 @@ s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 }
 
 // Draws a ring around a set of parts as the camera sees them: the convex hull of the outline around
-// each part, filled in every g_hullAngleStep radians, with a strip of each texture between two of
+// each part, filled in every g_ringFillAngleStep radians, with a strip of each texture between two of
 // the three rows, which stand off the hull by their own quadratics.
-void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors,
+void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors,
                          RingParams* params, DeferredRequest* request)
 {
     RingEntry entries[RING_ENTRY_CAPACITY];
@@ -595,7 +595,7 @@ void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 an
         prev = to;
         f32 fromAngle = prevAngle;
         prevAngle = entries[i].angle;
-        s32 steps = (s32)(fabsf(WrapAngle(fromAngle - prevAngle)) / g_hullAngleStep);
+        s32 steps = (s32)(fabsf(WrapAngle(fromAngle - prevAngle)) / g_ringFillAngleStep);
         if (steps > 0) {
             for (i = 0; i < steps;) {
                 i++;
@@ -684,7 +684,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = NULL;
     params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
+    DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
                         player->ringAnchors, &params, request);
 }
 
@@ -703,7 +703,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     Material* texture = FindMaterial(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
+    DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
                         player->ringAnchors, &params, request);
 }
 
@@ -724,5 +724,5 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
     anchor.scale = 60.0f;
     anchor.obj = player;
-    DrawAngleSortedRing(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, g_ringSeventeenPoints, 1, &anchor, &params, request);
+    DrawRingAroundAnchors(&player->worldPos, RING_SEVENTEEN_POINT_COUNT, g_ringSeventeenPoints, 1, &anchor, &params, request);
 }

@@ -673,7 +673,7 @@ void ReleaseSoundLevel(SoundLevelEntry* self)
 
 // Removes a sound level entry and, when it held the current level, recomputes the level, which
 // UpdateSoundSystem then steps the IOP toward.
-void RemoveSoundLevelAndRecompute(SoundLevelEntry* self)
+void ReleaseSoundLevelGradually(SoundLevelEntry* self)
 {
     if (!self) {
         return;
@@ -700,12 +700,12 @@ void InitSoundSystem(void)
     EnableIopDiscAccess(1, 0x2000, 1, 1);
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     ResetVolumeChannelFactors();
-    QueueIopCommandD(0, 1);
+    QueueIopStartupCommandD(0, 1);
     QueueIopChannelConfig(0, 0, 0x2F);
     QueueIopChannelConfig(1, 0x18, 0x2F);
     QueueIopChannelConfig(3, 0x18, 0x2F);
     QueueIopChannelConfig(2, 0x18, 0x2F);
-    QueueIopCommand51(2, 4);
+    QueueIopStartupCommand51(2, 4);
 }
 
 // Whether the sound system's update is switched off (every playing sound then stays as it is).
@@ -1304,8 +1304,8 @@ void ResetVolumeChannelFactors(void)
     for (s32 channel = 0; channel < VOLUME_CHANNEL_COUNT; channel++) {
         ApplyVolumeChannelFactors(channel);
     }
-    ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
-    ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+    ApplyMusicOption(g_saveData->flags & GAME_FLAG_MUSIC_OFF);
+    ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
 }
 
 // The Music option: silences the music when musicOff is set, else restores it.

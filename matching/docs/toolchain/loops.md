@@ -88,7 +88,7 @@ the count in s8) is retail's only when loop.c reduces nothing in it:
   reversed either (retail's `addiu s4,1; slt; bnez`, not a countdown).
 - **The size.** Written with u128 helpers the loop is 122 insns (`list[i]` becomes a walking
   pointer and `i` a countdown); with the parent arm's vectors as Vu0::Vec values 237; with
-  AddLimited (the inline that adds a vector cut to a limit) over Vec values as well, 245 and 243+
+  AddClampedVector (the inline that adds a vector cut to a limit) over Vec values as well, 245 and 243+
   in pass 2. Every part of the inline as Vec is needed: any of its three statements left as u128
   stays under 243.
 - **The weight named before the vector.** In the Vec form, `MulAddX(a, Vec::Of(*v),
@@ -584,7 +584,7 @@ D_00262474's `%hi` (t8); the UNPACK command words 0x6C0BC000 and 0x6C01C01A are 
   no entry jump: retail's order, EXACT. The middle test reads `else if (radius < d) next =
   n->back; else { next = n->back; ... }` (retail branches out to the bottom test on `radius <
   d`), and the recursive call's argument moves (`mov.s $f12` before `move a3`) need the radius
-  before `out` in the prototype, as the caller QueryVisibilityAreaMask's own `(self, radius, vec,
+  before `out` in the prototype, as the caller FindVisibilityAreasOfSphere's own `(self, radius, vec,
   out)` has it.
 - **Spotting it.** A `bgez`/`bltz` where retail keeps `and` with a register holding
   0x80000000 (or any constant that needs a `lui`): read `-dL` for "phony", and look for a PRE'd
@@ -1522,7 +1522,7 @@ edit inside this loop can tip it back.
 
 ### Two leaf exits and the node in v0: loop rolling and copy propagation (func_001EEBB0, matched 2026-12-07)
 
-LookupVisibilityTreeLeaf walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
+FindVisibilityAreasAtPoint walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
 root before the loop and jumps into the body; each arm has its own leaf exit, the above arm's
 building 0x7FFFFFFF again in the block it shares with the root's test, the below arm's using a
 0x7FFFFFFF hoisted to v1; and the node lives in v0.

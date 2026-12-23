@@ -149,7 +149,7 @@ void TrackCameraTarget(Camera* self, Collider* target, f32 dt, CameraTargetPose*
             SpringCameraVector(self, &self->lookOffset, &self->lookVelocity, &self->lookOffset, 0.0f,
                                CAMERA_SLOW_TRACK_DAMPING, dt);
             break;
-        case CAMERA_SPRING_POSITION_ONLY:
+        case CAMERA_SPRING_LOOK_POINT:
             SpringCameraVector(self, &self->lookAheadOffset, &self->lookAheadVelocity, &lookAhead, CAMERA_TRACK_STIFFNESS,
                                CAMERA_TRACK_DAMPING, dt);
             break;
@@ -438,7 +438,7 @@ void FadeCameraObstructingParts(Camera* self)
             if (!(object->flags & PLACED_FLAG_IN_ACTIVE_LISTS)) {
                 continue;
             }
-            s32 spanCount = CollectTreeNodeSpans(collider->tree.nodes, &self->position, &object->worldPos,
+            s32 spanCount = CollectFaceTreeSpans(collider->tree.nodes, &self->position, &object->worldPos,
                                                  collider->nodeFadeGroups, ARRAY_COUNT(spans), spans);
             ColliderSpan* end = &spans[spanCount];
             for (ColliderSpan* span = spans; span < end; span++) {
@@ -506,7 +506,7 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
     if (self->snapping != 0) {
         SnapCameraFieldOfView(self, self->fieldOfViewGoal);
     } else if (self->fieldOfView != self->fieldOfViewGoal) {
-        self->fieldOfView = ApproachValueClampingVelocity(self->fieldOfView, self->fieldOfViewSpeed, self->fieldOfViewGoal,
+        self->fieldOfView = ApproachValueLimitingAcceleration(self->fieldOfView, self->fieldOfViewSpeed, self->fieldOfViewGoal,
                                                           dt, &self->fieldOfViewRamp, &self->fieldOfViewSpeed);
         UpdateCameraProjection(self);
     }
@@ -517,7 +517,7 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
 }
 
 // Builds the two frames that face the camera: groundFrame stands upright and billboardFrame tilts with it.
-void BuildCameraGroundFrame(Camera* self)
+void BuildCameraFacingFrames(Camera* self)
 {
     Mat3 m;
     Vu0::Vec flat;
@@ -569,12 +569,12 @@ void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out)
 // every area it goes on seeing those it saw last.
 void UpdateCameraLocation(Camera* self)
 {
-    BuildCameraGroundFrame(self);
+    BuildCameraFacingFrames(self);
     World* world = g_currentWorld;
     if (world) {
         Vec4 position = self->position;
         s32 areaMask;
-        LookupVisibilityTreeLeaf(world->visibilityAreaTree, &position, &areaMask);
+        FindVisibilityAreasAtPoint(world->visibilityAreaTree, &position, &areaMask);
         if (areaMask != 0) {
             self->areaMask = areaMask;
         }
@@ -765,7 +765,7 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
     f32 yaw = heading + PI + screenOffsetX * self->fieldOfView * self->aspectRatio * 0.5f;
     f32 tilt = -pitch - screenOffsetY * self->fieldOfView * 0.5f;
     ConvertOffsetToSpherical(&self->position, &self->orbitFocus, &curHeading, &curPitch, &curDist);
-    VectorToAngles(&self->forward, &curYaw, &curTilt);
+    ConvertVectorToAngles(&self->forward, &curYaw, &curTilt);
     if ((flags & CAMERA_ORBIT_EASED) == 0) {
         newYaw = yaw;
         newTilt = tilt;
@@ -1075,7 +1075,7 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
     f32 start;
     f32 end;
     for (s32 i = 0; i < count; i++) {
-        total += CollectTreeNodeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, ARRAY_COUNT(spans) - total, &spans[total]);
+        total += CollectFaceTreeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, ARRAY_COUNT(spans) - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
     s32 j = 0;
@@ -1143,7 +1143,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
 
 // Moves origin out of the colliders' meshes near center, by as little as gives each hit what weigh asks of it,
 // and no farther than limit. context and center go to weigh.
-void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitWeigh weigh, f32 radius, f32 limit,
+void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn weigh, f32 radius, f32 limit,
                                void* center, Vec4* origin, Vec4* out)
 {
     MeshHitEntry hits[64];
@@ -1196,7 +1196,7 @@ s32 HasCameraTree(void* context, Collider* collider)
     return collider->cameraTree.nodes != NULL;
 }
 
-// Weighs a hit of a moving camera (MeshHitWeigh): by how much its velocity falls short of the speed that eases
+// Weighs a hit of a moving camera (MeshHitClearanceFn): by how much its velocity falls short of the speed that eases
 // it out to its near clearance.
 f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHitEntry* hit)
 {
@@ -1221,7 +1221,7 @@ void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
     Vu0::Set(boxMax, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMax)));
     PushBackMemoryMark();
     GatherCollidersInBox(g_currentWorld, NULL, &boxMin, &boxMax, HasCameraTree, NULL, &colliderCount, &colliders);
-    ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitWeigh)ComputeCameraHitClearance, g_cameraProbeRadius,
+    ComputeConstrainedPushOut(self, colliderCount, colliders, (MeshHitClearanceFn)ComputeCameraHitClearance, g_cameraProbeRadius,
                               Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin,
                               &velocity, &push);
     Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(push), Vu0::LoadScalar(clock->step));

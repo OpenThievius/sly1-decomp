@@ -348,7 +348,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
 {
     if (frozen != 0) {
         self->frozenVelocity = self->velocity;
-        self->frozenAngularVelocity = self->angularVelocity;
+        self->frozenSpin = self->spin;
         self->eventTimer = 0.0f;
         if (self->soundParams) {
             EndPlayingSound(self->soundParams->sound, 0);
@@ -359,7 +359,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
     } else {
         self->flags &= ~PLACED_FLAG_FROZEN;
         self->descriptor()->setVelocity(self, &self->frozenVelocity);
-        self->descriptor()->setSpin(self, &self->frozenAngularVelocity);
+        self->descriptor()->setSpin(self, &self->frozenSpin);
         SoundParams* sound = self->soundParams;
         if (sound) {
             StartSoundEffect(sound->soundId, &sound->sound, self, NULL, sound->farRange, sound->nearRange,
@@ -377,7 +377,7 @@ void SetColliderFrozen(Collider* self, s32 frozen)
         self->savedAngularAnchorMode = self->angularAnchor.mode;
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         Vu0::Q(self->acceleration) = Vu0::Zero();
-        Vu0::Q(self->angularAcceleration) = Vu0::Zero();
+        Vu0::Q(self->spinAcceleration) = Vu0::Zero();
         ReleaseTouchedPartLinks(self->world, self->touching);
         self->touching = NULL;
         SetPlacedObjectFrozen(self, 1);
@@ -748,7 +748,7 @@ void FadeOutToGoalMovie(s32 goal)
 void ResetGameProgress(GameProgress* self)
 {
     FillMemory(self, 0, sizeof(GameProgress));
-    self->type = GAME_PROGRESS_FORMAT;
+    self->type = GAME_PROGRESS_FORMAT_VERSION;
     self->episodeIndex = EPISODE_PROLOGUE;
     self->vaultRewards = 0;
     self->size = sizeof(GameProgress);
@@ -867,8 +867,8 @@ void ResumeAtSavedLevel(void)
         StartLevelFade(key, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
     } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
         if (g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
-            ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
-            ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+            ApplyMusicOption(g_saveData->flags & GAME_FLAG_MUSIC_OFF);
+            ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(
                 g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
             if (animation) {
@@ -1015,7 +1015,7 @@ void LoseLife(void)
         reload.flags = WORLD_LOAD_FLAG_SHOW_LIVES;
         StartScreenFade(&g_screenFade, &reload, SCREEN_FADE_STYLE_SLOW);
     } else if (g_saveData->lives >= 0) {
-        StartScreenFadeFromFlagTable(&g_flagTable);
+        ReloadLevelFromCheckpoint(&g_flagTable);
     } else {
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_GAME_OVER);
     }
@@ -1068,7 +1068,7 @@ s32 CollectVertexEdges(CollisionMesh* mesh, MeshTree* tree, s32 vertex, s32 maxO
     PushBackMemoryMark();
     FaceTreeNode* hits = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
     FaceTreeNode* hitsEnd = hits;
-    if (QueryPlaneTreePoint(tree->nodes, &mesh->verts[vertex], 1.0f, &hitsEnd) != PLANE_TREE_CUT) {
+    if (ClassifySphereInFaceTree(tree->nodes, &mesh->verts[vertex], 1.0f, &hitsEnd) != FACE_TREE_CUT) {
         PopBackMemoryMark();
         return 0;
     }

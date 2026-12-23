@@ -28,7 +28,7 @@ void RestorePlayerMotionAfterHold(Player* self);
 s32 IsPlayerImmuneToHit(Player* self, s32 kind);
 void FinishPlayerDeath(Player* self);
 s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b);
-void DrawAngleSortedRing(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
+void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 anchorCount, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
 void DrawPlayerShockRing(DeferredRequest* request);
 void DrawPlayerBurnRing(DeferredRequest* request);
 void DrawPlayerElectricRollRing(DeferredRequest* request);
@@ -47,7 +47,7 @@ extern Vec4 g_sinkVelocity;
 extern PaddedQuadratic g_knockbackLandingVolumeCurve;
 extern ValueRange g_knockbackLandingVolumeRange;
 extern f32 g_hurtLandingSoundPitch;
-extern f32 g_hullAngleStep;
+extern f32 g_ringFillAngleStep;
 extern Point2 g_ringSevenPoints[];
 extern Point2 g_ringSeventeenPoints[];
 

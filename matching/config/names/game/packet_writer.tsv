@@ -5,7 +5,7 @@ func_001528C8	ClearPacketBuffer	zeroes begin, end, the open-tag pointer and the 
 func_001528E0	RewindPacketBuffer	drops the open tag and moves the cursor back to the buffer's start
 func_001528F0	AllocatePermanentPacketBuffer	allocates count * 16 bytes with ReservePermanentMemory and sets begin, cur and end
 func_00152938	AllocateFrontPacketBuffer	takes count*16 bytes from AllocateFrontMemory and sets the buffer's allocated, current and end pointers to that block
-func_00152980	AllocateTempPacketBuffer	allocates count * 16 bytes with AllocateBackMemory, the call used between PushBackMemoryMark and PopBackMemoryMark, and sets begin, cur and end
+func_00152980	AllocateBackPacketBuffer	allocates count * 16 bytes with AllocateBackMemory, the call used between PushBackMemoryMark and PopBackMemoryMark, and sets begin, cur and end
 func_001529C8	UsePacketBufferMemory	sets begin and cur to the given base and end count * 16 bytes past it
 func_001529E0	DetachPacketBuffer	closes the open tag, outputs the quadword count and begin pointer, then clears the buffer
 func_00152A50	DetachPacketBufferCopy	closes the open tag, outputs the count and begin, copies the contents with CopyToFrontMemory into *out and clears the buffer

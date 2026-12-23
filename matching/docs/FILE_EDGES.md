@@ -245,7 +245,7 @@ It is cut by role, and every cut inside it is a choice:
   starts are on 16, so the cut could lie from 0x1D4348 to 0x1D48E8; built whole, the cuts at
   0x1D4348, 0x1D4848 and 0x1D48E8 all printed `MATCH`. It is at 0x1D4848. The rings cannot be a
   file of their own from 0x1D5650: such a unit's .data is on 8 and would start at 0x275070,
-  leaving g_hullAngleStep in the file before, and that build differed.
+  leaving g_ringFillAngleStep in the file before, and that build differed.
 - **src/game/raleigh_boss.cpp.** Its start is portrait_window.cpp's `_GLOBAL_$I$`; its end, see the
   range 0x1E88D0 to 0x1F2758.
 - **src/game/script_builtins.cpp, src/game/script_machine.cpp.** script_machine.cpp's .rodata

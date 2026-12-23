@@ -56,7 +56,7 @@
 #endif
 
 // The level being played, as g_levelBonuses and IsSprintUnlocked name it.
-static inline s32 CurrentLevelId()
+static inline s32 GetCurrentLevelId()
 {
     return LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
 }
@@ -131,7 +131,7 @@ static inline s32 HasCommentaryVoice(const DiscFileKey* key)
 void InitSprintCaption(SprintCaption* self)
 {
     SetupScreenElementText(self);
-    const LevelBonus* entry = FindLevelBonus(CurrentLevelId());
+    const LevelBonus* entry = FindLevelBonus(GetCurrentLevelId());
     if (entry) {
         if (entry->sprintDuration != 0.0f) {
             g_currentWorld->sprintDuration = entry->sprintDuration;
@@ -152,7 +152,7 @@ void InitSprintCaption(SprintCaption* self)
     SetScreenElementScale(self, 0.6f);
     u32& color = self->color.word;
     color = TEXT_COLOR_TRANSLUCENT;
-    if (IsSprintUnlocked(g_currentWorld, CurrentLevelId())) {
+    if (IsSprintUnlocked(g_currentWorld, GetCurrentLevelId())) {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_OFF);
@@ -257,7 +257,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         StartSoundEffect(SOUND_SPRINT_START, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
-        StartTimer(&g_timerElement, g_currentWorld->sprintDuration + 0.99f);
+        ShowTimer(&g_timerElement, g_currentWorld->sprintDuration + 0.99f);
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);

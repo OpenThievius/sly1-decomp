@@ -241,7 +241,7 @@ struct LinkRecord {
             s32 chainFlags;                 // LinkChainFlag bits
         };
     };
-    s32 unscaleByParent;            // the owner is drawn without its parent's scale (ApplyPlacedObjectTransform)
+    s32 unscaleByParent;            // the owner is drawn without its parent's scale (DrawPlacedObjectTree)
     s32 hasDrawMatrix;              // whether drawMatrix was set by the last draw
     u8 reserved[8];
     s32 flags;                      // LinkRecordFlag bits

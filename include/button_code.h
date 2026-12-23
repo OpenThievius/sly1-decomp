@@ -10,7 +10,7 @@
 enum ButtonCodeFlag {
     BUTTON_CODE_FLAG_INVINCIBLE = 0x1,          // whoever the player controls takes no hits; no code sets it
     BUTTON_CODE_FLAG_INFINITE_CHARMS = 0x2,     // ends in Circle, "Infinite Lucky Charms": hits never cost a life
-    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (InitWorldPools), though
+    BUTTON_CODE_FLAG_LOW_GRAVITY = 0x4,         // ends in Left: world gravity -900 instead of -1500 (InitWorld), though
                                                 // not for Sly himself; lighter bodies also grip less
     BUTTON_CODE_FLAG_SLIPPERY_OBJECTS = 0x8,    // ends in Right, "Slippery Objects": surface friction a fifth
     BUTTON_CODE_FLAG_RELOAD = 0x4000,           // not kept: SetButtonCodeFlags reloads the level instead

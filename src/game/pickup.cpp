@@ -82,7 +82,7 @@ ObjectLink g_pickupLinks[] = {
 };
 f32 g_pickupDragRate = -5.0f;
 f32 g_pickupAimZScale = 0.25f;
-f32 g_pickupGrowTime = 1.0f;
+f32 g_pickupOrbitScaleTime = 1.0f;
 f32 g_pickupArriveTime = 0.25f;
 f32 g_pickupFallTimeout = 5.0f;
 Vec4 g_pickupFallAcceleration = { 0.0f, 0.0f, -2250.0f, 0.0f };
@@ -96,12 +96,12 @@ RampProfile g_pickupOrbitRamps[] = {
 f32 g_pickupCollectRadius = 300.0f;         // farther from the reach object, no pickup is collected
 f32 g_pickupGlintInterval = 1.0f;
 Vec4 g_pickupFacingDirection = { 1.0f, 1.0f, 0.0f, 0.0f };
-Vec4 g_charmPushOffOffset = { -250.0f, 0.0f, 600.0f, 0.0f };
-f32 g_pickupGrowScaleCurve[] = { 1.0f, -0.3f, 0.0f };
+Vec4 g_charmPushOffVelocity = { -250.0f, 0.0f, 600.0f, 0.0f };
+f32 g_pickupOrbitScaleCurve[] = { 1.0f, -0.3f, 0.0f };
 f32 g_pickupArriveScaleCurve[] = { 0.7f, -0.4f, 0.0f };
-Vec4 g_awardedCharmStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
+Vec4 g_charmOrbitStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
 f32 g_awardedCharmScreenPoint[] = { -0.6f, 0.85f, 300.0f }; // on the coin counter
-Vec4 g_awardedCharmVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
+Vec4 g_awardedCharmOrbitVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
 CollectFlightParams g_coinCollectEffectParams = {
     { -0.85f, 0.8f, 100.0f, 0.0f },
     { -1.0f, -1.0f, 0.0f, 0.0f },
@@ -270,7 +270,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         f32* velocities = &self->motionVel.x;
         f32* positions = &self->motionPos.x;
         for (s32 i = 0; i < 3; i++) {
-            positions[i] = ApproachValueClampingVelocity(positions[i], velocities[i], (&orbitTarget.x)[i], dt,
+            positions[i] = ApproachValueLimitingAcceleration(positions[i], velocities[i], (&orbitTarget.x)[i], dt,
                                                          &g_pickupOrbitRamps[i], &velocities[i]);
         }
         u128 target = Vu0::Q(orbitTarget);
@@ -303,10 +303,10 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         Mat3 turn;
         PickupCollector* collector = GetActivePickupCollector();
         f32 timeLeft = self->stateSince + g_pickupArriveTime - g_gameTime;
-        ComputeObjectFrameAtTime(collector->charmDisplays[1], NULL, timeLeft, &targetPos, &targetRot, NULL, NULL);
-        MultiplyTransposedByMatrix3x3(&self->rot, &targetRot, &turn);
+        ComputeObjectFrameAhead(collector->charmDisplays[1], NULL, timeLeft, &targetPos, &targetRot, NULL, NULL);
+        ComputeTurnBetweenRotations(&self->rot, &targetRot, &turn);
         f32 angle;
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         f32 fraction = dt / MaxF(timeLeft, dt);
         BuildAxisAngleMatrix(&axis, angle * fraction, &turn);
         MulRotationInto(&self->rot, turn, self->rot);
@@ -320,7 +320,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         f32 timeLeft = g_player->caneModeEndTime - g_gameTime;
         timeLeft = MaxF(timeLeft, 0.0f);
         f32 fraction = dt / (timeLeft + dt);
-        ComputeObjectFrameAtTime(g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
+        ComputeObjectFrameAhead(g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
         Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(tipPos), Vu0::Scalar(fraction), Vu0::Q(self->pos),
                                          Vu0::Scalar(1.0f - fraction));
         break;
@@ -363,7 +363,7 @@ void MovePickup(Pickup* self, f32 dt, s32 skipFrame)
         if (spin) {
             spin->vt->evaluate(spin, self, 0, &animRot, &spinRate, anim->time, anim->speed);
             self->rot = MulRotation(cameraFacing, animRot);
-            Vu0::Q(self->angularVelocity) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
+            Vu0::Q(self->spin) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
         }
     }
     ListWalk frame(&self->children);
@@ -543,7 +543,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                     self->lastGlintTime = g_gameClock.time;
                     effect->vt->init(effect, &at->pos, 1.0f, NULL);
                     effect->host = self;
-                    effect->life = 1.5f / MaxF(1.0f, fabsf(self->angularVelocity.z));
+                    effect->life = 1.5f / MaxF(1.0f, fabsf(self->spin.z));
                 }
             }
         }
@@ -602,7 +602,7 @@ void UpdatePickup(Pickup* self, f32 dt)
             PlacedObject* reachObject = collector->pickupReachObject;
             Vec4 pushVelocity;
             Vu0::Q(pushVelocity) = Vu0::Add(Vu0::Vec::Of(reachObject->velocity),
-                                            Vu0::Rotate(reachObject->rot, Vu0::Vec::Of(g_charmPushOffOffset))).q;
+                                            Vu0::Rotate(reachObject->rot, Vu0::Vec::Of(g_charmPushOffVelocity))).q;
             self->descriptor()->setVelocity(self, &pushVelocity);
             self->descriptor()->setState(self, PICKUP_STATE_FALLING);
         } else if (g_pickupArriveTime < g_gameTime - self->stateSince) {
@@ -645,7 +645,7 @@ void ApplyPickupTransform(Pickup* self, Camera* camera, FadedTransform* transfor
         Vec4 scale;
         Mat4A scaleMatrix;
         if (self->state == PICKUP_STATE_ORBITING) {
-            SetScaleFromCurve<&g_pickupGrowTime, g_pickupGrowScaleCurve>(&scale, self);
+            SetScaleFromCurve<&g_pickupOrbitScaleTime, g_pickupOrbitScaleCurve>(&scale, self);
         } else {
             SetScaleFromCurve<&g_pickupArriveTime, g_pickupArriveScaleCurve>(&scale, self);
         }
@@ -656,7 +656,7 @@ void ApplyPickupTransform(Pickup* self, Camera* camera, FadedTransform* transfor
         break;
     }
     }
-    ApplyPlacedObjectTransform(self, camera, transform);
+    DrawPlacedObjectTree(self, camera, transform);
 }
 
 // Enters a state: sets the motion it moves by, puts its aim spot in or out of the world and starts,
@@ -710,15 +710,15 @@ void SetPickupState(Pickup* self, s32 state)
         Mat3 turned;
         ConvertOffsetToCylindrical(&self->worldPos, &collector->charmAnchor->worldPos, &self->motionPos.x,
                                    &self->motionPos.y, &self->motionPos.z);
-        self->motionVel = g_awardedCharmStartVelocity;
+        self->motionVel = g_charmOrbitStartVelocity;
         self->motionAccel = g_zeroVector;
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collector->charmAnchor->worldPos), Vu0::Q(self->worldPos));
         dir.z *= g_pickupAimZScale;
         BuildBasisFromX(&dir, &basis);
         BuildAxisAngleMatrix(&g_unitXVector, -2.5f, &turned);
         basis = MulRotation(basis, turned);
-        MultiplyTransposedByMatrix3x3(&basis, &self->worldRot, &turned);
-        MatrixToAxisAngle(&turned, &self->spinAngle, &self->spinAxis);
+        ComputeTurnBetweenRotations(&basis, &self->worldRot, &turned);
+        ConvertMatrixToAxisAngle(&turned, &self->spinAngle, &self->spinAxis);
         self->orbitSettled = 0;
         break;
     }
@@ -856,13 +856,13 @@ void AwardLuckyCharm(World* world)
         charm->descriptor()->setVelocity(charm, &g_zeroVector);
         charm->descriptor()->setSpin(charm, &g_zeroVector);
         charm->descriptor()->setState(charm, PICKUP_STATE_ORBITING);
-        charm->motionVel = g_awardedCharmVelocity;
-        QueryVisibilityAreaMask(world->visibilityAreaTree, charm->boundRadius, &charm->worldPos, &charm->visibilityMask);
+        charm->motionVel = g_awardedCharmOrbitVelocity;
+        FindVisibilityAreasOfSphere(world->visibilityAreaTree, charm->boundRadius, &charm->worldPos, &charm->visibilityMask);
     }
 }
 
 // Gives Sly the extra life his 100th coin bought.
-void AddLife(void)
+void AwardExtraLife(void)
 {
     g_saveData->lives = MinInt(g_saveData->lives + 1, PICKUP_MAX_LIVES);
 }
@@ -885,7 +885,7 @@ void CollectCoin(CoinPickup* coin)
             g_saveData->coins = 0;
             g_coinCountCaption.rate = 250.0f;
             g_coinCountCaption.doneArg = NULL;
-            g_coinCountCaption.onDone = (void (*)(void*))AddLife;
+            g_coinCountCaption.onDone = (void (*)(void*))AwardExtraLife;
             g_livesCaption.vt->show(&g_livesCaption);
         } else {
             g_saveData->coins = PICKUP_COINS_PER_REWARD - 1;
@@ -1142,7 +1142,7 @@ s32 ScatterPickups(World* self, s32 kind, Vec4* point, s32 n, Pickup** out)
         f32 lift = g_scatterLiftRange.Random();
         ComputePolarOffset(motionVel, angle, speed, lift);
         angle += angleStep;
-        QueryVisibilityAreaMask(self->visibilityAreaTree, pickup->boundRadius, &pickup->worldPos, &pickup->visibilityMask);
+        FindVisibilityAreasOfSphere(self->visibilityAreaTree, pickup->boundRadius, &pickup->worldPos, &pickup->visibilityMask);
     }
     PopBackMemoryMark();
     return count;

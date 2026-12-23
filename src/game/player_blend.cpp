@@ -169,7 +169,7 @@ s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* r
 // Fills a grid of weights, rowCount by columnCount floats stride bytes apart at out: each is its
 // row's weight times its column's. The weights follow as arguments, the rows' then the columns',
 // each set without its first, which is what the others leave of 1. Gives whether any changed.
-s32 FillOuterProductTable(s32 stride, s32 rowCount, s32 columnCount, void* out, ...)
+s32 FillBlendWeightGrid(s32 stride, s32 rowCount, s32 columnCount, void* out, ...)
 {
     f32 rows[16];
     f32 columns[16];
@@ -268,7 +268,7 @@ void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* bl
             upWeight = downWeight;
         }
     }
-    if (FillOuterProductTable(sizeof(GaitClip), GAIT_SLOPE_COUNT, GAIT_SPEED_COUNT, clips, upWeight, downWeight, fastWeight)) {
+    if (FillBlendWeightGrid(sizeof(GaitClip), GAIT_SLOPE_COUNT, GAIT_SPEED_COUNT, clips, upWeight, downWeight, fastWeight)) {
         SetBlendItemWeights(blend, sizeof(GaitClip), GAIT_CLIP_COUNT, clips);
         SumGaitVelocities(GAIT_CLIP_COUNT,
                           clips, &blend->sequences[GAIT_SEQUENCE_LEFT_FOOT].ranges[FOOT_PHASE_PLANTED],

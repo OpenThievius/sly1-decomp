@@ -249,14 +249,14 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
         ScriptBindingList* properties = NewScriptBindingList();
         CopyScriptBindingList(src->customProperties, properties);
         self->customProperties = properties;
-        AddScriptRootList(&g_scriptCollector, properties);
+        AddScriptRootBindingList(&g_scriptCollector, properties);
     }
     const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
     CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), desc->size - sizeof(BaseObject));
-    ObjectList* hashList = GetHashedSlot(world, self->id);
+    ObjectList* hashList = GetObjectHashList(world, self->id);
     RemoveFromList(hashList, self);
-    hashList = GetHashedSlot(world, src->id);
+    hashList = GetObjectHashList(world, src->id);
     AppendToList(hashList, self);
     self->id = src->id;
     if (src->scriptScope) {
@@ -353,9 +353,9 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
 }
 
 // The id of the object's group, or OBJECT_ID_NONE.
-s32 GetAliasId(BaseObject* self)
+s32 GetGroupIdOrNone(BaseObject* self)
 {
-    ObjectAlias* alias = self->alias;
+    ObjectGroupRecord* alias = self->alias;
     if (alias) {
         return alias->id;
     }
@@ -372,9 +372,9 @@ s32 GetEffectiveObjectId(BaseObject* self)
 }
 
 // The object's group property.
-void GetObjectAliasId(BaseObject* self, s32* aliasId)
+void GetObjectGroupId(BaseObject* self, s32* aliasId)
 {
-    *aliasId = GetAliasId(self);
+    *aliasId = GetGroupIdOrNone(self);
 }
 
 // Runs the object's script handler of an event, in a new scope under the one the handler was made in, with
@@ -919,7 +919,7 @@ void UpdateLightAreaMask(Light* self)
         self->areaMask = VISIBILITY_ALL_AREAS;
         break;
     case LIGHT_KIND_POINT:
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->range.zeroAt, &self->worldPos, &self->areaMask);
+        FindVisibilityAreasOfSphere(self->world->visibilityAreaTree, self->range.zeroAt, &self->worldPos, &self->areaMask);
         break;
     case LIGHT_KIND_SPOT_SQUARE:
     case LIGHT_KIND_SPOT_ROUND: {
@@ -934,7 +934,7 @@ void UpdateLightAreaMask(Light* self)
         f32 radius = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset)));
         Vu0::Q(offset) = Vu0::MulX(Vu0::Q(self->axis), Vu0::Scalar(self->range.zeroAt * 0.5f));
         Vu0::Q(center) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(offset));
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, radius, &center, &self->areaMask);
+        FindVisibilityAreasOfSphere(self->world->visibilityAreaTree, radius, &center, &self->areaMask);
         break;
     }
     }

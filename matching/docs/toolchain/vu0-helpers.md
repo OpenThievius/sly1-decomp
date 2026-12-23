@@ -94,7 +94,7 @@ What retail shows, and what the compiler does:
   through the transpose (RotateTransposed). Its result is never tied ("=&j").
 - **Return by value shows.** A function whose code returns its first argument in v0
   (`daddu v0, a0`) returns a struct by value: func_00188520
-  (MultiplyByTransposedMatrix3x3) returns a 3x3 matrix, and its callers copy the
+  (ComputeRotationInFrame) returns a 3x3 matrix, and its callers copy the
   returned temporary.
 
 - **Two forms of the rotation.** Rotate ties its result to v; RotateXyz
@@ -309,7 +309,7 @@ What retail shows, and what the compiler does:
   invariants, so a call forms it afresh (addiu) instead of taking a matrix local's hoisted copy
   at the same offset (func_0013D278). (5) A helper that reads its vector through a pointer twice
   gives retail's reload after a Scalar store for a buffer entry and its vmove copy for a stack
-  local (func_00154370's AddLimited). (6) The runtime's swap macro (do-while) is what its heap
+  local (func_00154370's AddClampedVector). (6) The runtime's swap macro (do-while) is what its heap
   sort's loops need; a plain block of the same statements is not (func_001FF1E0).
 
 - **Size pass (night-size2, 2026-11-08).** (1) A product's second matrix read by index through a
@@ -340,7 +340,7 @@ What retail shows, and what the compiler does:
 The sequences still without a helper: a float stored as a quadword (func_00191AC8,
 func_00118CF0: mfc1 once into a saved GPR, then per use a copy (`daddu`) and sq,
 read back with lqc2; an asm `sq` of an "r" float gives the sq straight from the saved
-GPR, without the copy; func_00191AC8's is now `Vu0::ScalarGprMove`, a move between GPRs
+GPR, without the copy; func_00191AC8's is now `Vu0::FromGprFloat`, a move between GPRs
 of an "r" float, that function's own helper). The rest have helpers: the Q-register forms (Sqrt, DivX,
 Length, NormalizeOr), the matrix forms (Transform, Transform4, RotateRows and
 RotateXyz, RotateTransposed, MulTransposed, Transpose), the weighted sums (MulXSum,
@@ -446,7 +446,7 @@ func_0013A498 shows the same thing for the loads and stores around its vcallms, 
 
 The maintainer decided on 2026-11-12 that these two functions may have an interface used by one
 function, in a form their programmer plausibly wrote. func_0013A498 is EXACT (US and PAL) with
-`Vu0::ParticleFilter` (include/vu0.h), and each step to it was a prediction from the dumps:
+`Vu0::ParticleStep` (include/vu0.h), and each step to it was a prediction from the dumps:
 
 - **A local register variable must be an operand.** `register u128 vf28 asm("vf28") = ...;`
   inside the function is a local register variable: flow deletes its set as dead unless a later
@@ -485,7 +485,7 @@ function, in a form their programmer plausibly wrote. func_0013A498 is EXACT (US
   after local-alloc; EXACT in scratch with the asm written in the function, c3) or the
   statement names v0 itself and declares nothing (`cfc2.i $2, $vi0`, EXACT, c4). A declared
   clobber of `$2`, or a register variable for v0, makes v0 live at the wait and gives v1 again.
-  An output through a reference parameter puts the variable in memory. `ParticleFilter::Wait`
+  An output through a reference parameter puts the variable in memory. `ParticleStep::Wait`
   is the second form, the only one a helper can have.
 
 Scratch: matching/build/swarm/w40-fd/ in the g1 worktree (a2: two inputs; b2: nine inputs; c3, c4, c5: the
@@ -615,7 +615,7 @@ and VU, with no `?` or `*`):
 ### A weight kept in a saved GPR with a per-iteration copy to a spilled Vec (func_00191AC8, matched)
 
 - Matched on 2026-11-13 (w50-g). The float is the operand of a move between GPRs
-  (`Vu0::ScalarGprMove`; with the slot `Vu0::ScalarGprMoveSlot`), written where the matrix is scaled,
+  (`Vu0::FromGprFloat`; with the slot `Vu0::ScalarFromGpr`), written where the matrix is scaled,
   after the call that builds it, and again for the division after the loop. Why that gives the
   mfc1 once and a move per iteration: matching/docs/toolchain/loops.md, "An asm kept in its loop", and
   reloads-and-stores.md, "A SUBREG of a 128-bit register". The two helpers are this function's

@@ -275,7 +275,7 @@ void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
 }
 
 // Vu0::NormalizeOr that also gives the length it found.
-static inline u128 NormalizeOrLength(u128 v, u128 fallback, f32& length)
+static inline u128 NormalizeOrWithLength(u128 v, u128 fallback, f32& length)
 {
     u128 len = Vu0::Length(v);
     length = Vu0::ToFloat(len);
@@ -304,7 +304,7 @@ void UpdateSubmarine(Submarine* self, f32 dt)
             Vu0::Q(toTarget) = offset;
             Vu0::Q(dir) = offset;
             f32 distance;
-            Vu0::Set(dir, NormalizeOrLength(offset, Vu0::Q(g_unitXVector), distance));
+            Vu0::Set(dir, NormalizeOrWithLength(offset, Vu0::Q(g_unitXVector), distance));
             // The target's speed away adds to the ramp's; the rest of its velocity is kept as is.
             f32 along = SplitVectorAlongAxis(&vel, &dir, NULL, &sideVel);
             RampProfile* limits = self->positionRamp;
@@ -1340,24 +1340,24 @@ void UpdateCrab(Crab* self, f32 dt)
     switch (state) {
     case CRAB_LEAVING:
         ConvertPositionToWorld(self->tube->exitPoint, &exitPos);
-        SteerCrabWithinArea(self, &exitPos, 0);
+        SteerCrabTowardPoint(self, &exitPos, 0);
         break;
     case CRAB_WANDERING:
         if (self->nextRoamTime < g_gameClock.time || GroundDistance(Vu0::Q(self->worldPos), Vu0::Q(self->roamPoint)) < 50.0f) {
             ChooseCrabRoamPoint(self->chestHunt, self);
             self->nextRoamTime = g_gameClock.time + self->roamWait.Random();
         }
-        SteerCrabWithinArea(self, &self->roamPoint, 0);
+        SteerCrabTowardPoint(self, &self->roamPoint, 0);
         break;
     case CRAB_CHASING:
-        SteerCrabWithinArea(self, &self->chest->worldPos, 0);
+        SteerCrabTowardPoint(self, &self->chest->worldPos, 0);
         break;
     case CRAB_RETURNING:
         ConvertPositionToWorld(self->tube->exitPoint, &exitPos);
-        SteerCrabWithinArea(self, &exitPos, 1);
+        SteerCrabTowardPoint(self, &exitPos, 1);
         break;
     case CRAB_DOCKING:
-        SteerCrabWithinArea(self, &self->tube->worldPos, 1);
+        SteerCrabTowardPoint(self, &self->tube->worldPos, 1);
         break;
     case CRAB_IN_TUBE:
     case CRAB_GRABBING:
@@ -1380,7 +1380,7 @@ static inline u128 Normalized(Vec4 v)
 // Steers the crab toward a goal on the ground, going around the obstacle in the middle of the arena
 // (at 1.5 times its radius). It turns in place until it faces the goal, then drives at it, backwards
 // if asked.
-void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards)
+void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
 {
     Vec4 from;
     Vec4 to;
@@ -2075,10 +2075,10 @@ void ApplyVibrationSetting(GameProgress* progress)
     case VIBRATION_SETTING_FOLLOW_OPTION:
         break;
     case VIBRATION_SETTING_ON:
-        progress->optionFlags &= ~(u32)GAME_OPTION_VIBRATION_OFF;
+        progress->flags &= ~(u32)GAME_FLAG_VIBRATION_OFF;
         break;
     case VIBRATION_SETTING_OFF:
-        progress->optionFlags |= GAME_OPTION_VIBRATION_OFF;
+        progress->flags |= GAME_FLAG_VIBRATION_OFF;
         break;
     }
 }
@@ -2094,7 +2094,7 @@ s32 IsVibrationEnabled(GameProgress* progress)
     case VIBRATION_SETTING_OFF:
         return 0;
     }
-    return (progress->optionFlags & GAME_OPTION_VIBRATION_OFF) == 0;
+    return (progress->flags & GAME_FLAG_VIBRATION_OFF) == 0;
 }
 
 // Turns vibration on or off, in the game's options and as the player's choice.
@@ -2102,16 +2102,16 @@ void ToggleVibration(GameProgress* progress)
 {
     switch (g_vibrationSetting) {
     case VIBRATION_SETTING_FOLLOW_OPTION:
-        progress->optionFlags ^= GAME_OPTION_VIBRATION_OFF;
+        progress->flags ^= GAME_FLAG_VIBRATION_OFF;
         break;
     case VIBRATION_SETTING_ON:
-        progress->optionFlags |= GAME_OPTION_VIBRATION_OFF;
+        progress->flags |= GAME_FLAG_VIBRATION_OFF;
         break;
     case VIBRATION_SETTING_OFF:
-        progress->optionFlags &= ~(u32)GAME_OPTION_VIBRATION_OFF;
+        progress->flags &= ~(u32)GAME_FLAG_VIBRATION_OFF;
         break;
     }
-    if (progress->optionFlags & GAME_OPTION_VIBRATION_OFF) {
+    if (progress->flags & GAME_FLAG_VIBRATION_OFF) {
         g_vibrationSetting = VIBRATION_SETTING_OFF;
         return;
     }

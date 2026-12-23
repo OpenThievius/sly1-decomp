@@ -570,7 +570,7 @@ static inline void DrawSpeakerPose(PortraitWindow* self, SpeakerPose* pose)
 {
     self->shownSpeaker->flags &= ~PLACED_FLAG_HIDDEN;
     pose->place.outerFade = pose->place.innerFade = 1.0f;
-    self->shownSpeaker->descriptor()->applyTransform(self->shownSpeaker, g_camera, &pose->place);
+    self->shownSpeaker->descriptor()->drawTree(self->shownSpeaker, g_camera, &pose->place);
     self->shownSpeaker->flags |= PLACED_FLAG_HIDDEN;
 }
 
@@ -715,7 +715,7 @@ void BeginPortraitMask(DeferredRequest* request)
     }
     PushBackMemoryMark();
     GifWriter packet;
-    AllocateTempPacketBuffer(&packet, PORTRAIT_MASK_BEGIN_QUADWORDS);
+    AllocateBackPacketBuffer(&packet, PORTRAIT_MASK_BEGIN_QUADWORDS);
     f32 left, top, right, bottom;
     ClipPortraitBoxToScreen(self, &left, &top, &right, &bottom);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
@@ -753,7 +753,7 @@ void EndPortraitMask(DeferredRequest* request)
     }
     PushBackMemoryMark();
     GifWriter packet;
-    AllocateTempPacketBuffer(&packet, PORTRAIT_MASK_END_QUADWORDS);
+    AllocateBackPacketBuffer(&packet, PORTRAIT_MASK_END_QUADWORDS);
     f32 left, top, right, bottom;
     ClipPortraitBoxToScreen(self, &left, &top, &right, &bottom);
     BeginGifTag(&packet, GS_PRIM_SPRITE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));

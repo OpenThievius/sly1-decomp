@@ -267,7 +267,7 @@ void PostLoadLaser(Laser* self)
         }
     }
     if (self->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
-        QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
+        FindVisibilityAreasOfSphere(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
     }
     PlacedObject* object = self;
     if (object->parent) {
@@ -279,7 +279,7 @@ void PostLoadLaser(Laser* self)
             }
             parent->boundRadius = reach;
             if (parent->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
-                QueryVisibilityAreaMask(parent->world->visibilityAreaTree, reach, &parent->worldPos, &parent->visibilityMask);
+                FindVisibilityAreasOfSphere(parent->world->visibilityAreaTree, reach, &parent->worldPos, &parent->visibilityMask);
             }
             object = object->parent;
         } while (object->parent);
@@ -563,7 +563,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                                               Vu0::Q(camera->planes[2]), fromCamera, ones, Vu0::Scalar(radius))
                     ^ CAMERA_ALL_PLANES_INSIDE;
                 searchAround = outside == 0;
-                if (searchAround && g_player && self->sensesPlayer == 1) {
+                if (searchAround && g_player && self->testsPlayerAlone == 1) {
                     if (g_player->state != PLAYER_STATE_CONTEXT
                         || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE || !IsInvisibilityUsable()) {
                         hit = FindFirstColliderOnSegment(0, &start, &end, 1, (Collider**)&g_player, &span);

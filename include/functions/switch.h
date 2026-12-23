@@ -63,10 +63,10 @@ void InitContactBreakable(ContactBreakable* self);
 void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact, s32 end);
 void HandleLandMineContact(LandMine* self, BodyContact* contact, s32 end);
 void UpdateLandMine(LandMine* self, f32 dt);
-s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans);
-s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output);
-FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node);
-void CloneTreeNodes(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, MeshTree* dst);
+s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans);
+s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output);
+FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node);
+void CloneFaceTree(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, MeshTree* dst);
 void FindTriggerClips(World* world, TriggerClips* side, BaseObject* context);
 s32 IsObjectInIdList(TriggerIdList* list, BaseObject* object);
 bool AddTriggerClip(TriggerClips* side, BaseObject* clip);
@@ -121,10 +121,10 @@ void SetTriggerVolumeWalkerTarget(TriggerVolume* self, s32 isOn, s32 id, s32 gra
 #include <mesh_collision.h>
 #include <placed_object.h>
 
-extern MeshFace g_planeTreeBelowBounds;
-extern MeshFace g_planeTreeAboveBounds;
-extern FaceTreeNode g_planeTreeEmptyBelow;
-extern FaceTreeNode g_planeTreeEmptyAbove;
+extern MeshFace g_faceTreeBelowBounds;
+extern MeshFace g_faceTreeAboveBounds;
+extern FaceTreeNode g_faceTreeEmptyBelow;
+extern FaceTreeNode g_faceTreeEmptyAbove;
 extern s32 g_discSectorCheckState;
 extern const Vec4 g_slidePointStartDistance;
 

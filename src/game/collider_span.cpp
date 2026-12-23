@@ -77,7 +77,7 @@ s32 CollectSpansOfColliders(Vec4* from, Vec4* to, s32 count, Collider** list, s3
 s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (self->tree.nodes) {
-        return CollectTreeNodeSpans(self->tree.nodes, from, to, NULL, max, out);
+        return CollectFaceTreeSpans(self->tree.nodes, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return CollectSphereSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
@@ -89,7 +89,7 @@ s32 CollectColliderSpans(Collider* self, Vec4* from, Vec4* to, s32 max, Collider
 s32 CollectColliderSpansInCut(Collider* self, FaceTreeNode* cut, Vec4* from, Vec4* to, s32 max, ColliderSpan* out)
 {
     if (cut) {
-        return CollectTreeNodeSpans(cut, from, to, NULL, max, out);
+        return CollectFaceTreeSpans(cut, from, to, NULL, max, out);
     }
     if (self->colliderFlags & COLLIDER_FLAG_SPHERE) {
         return CollectSphereSpans(&self->worldPos, from, to, self->sphereRadius, max, out);
@@ -432,22 +432,22 @@ s32 CollectSweptTreeSpans(MeshTree* tree, CollisionMesh* mesh, Vec4* from, Vec4*
     f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*from), Vu0::Q(*to))));
     FaceTreeNode* reachedEnd = (FaceTreeNode*)AllocateBackMemory(tree->cutNodeCapacity * sizeof(FaceTreeNode));
     FaceTreeNode* reached = reachedEnd;
-    s32 side = QueryPlaneTreePoint(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);
+    s32 side = ClassifySphereInFaceTree(tree->nodes, &mid, len * 0.5f + radius, &reachedEnd);
     switch (side) {
-    case PLANE_TREE_OUTSIDE:
+    case FACE_TREE_OUTSIDE:
         total = 0;
         break;
-    case PLANE_TREE_INSIDE:
+    case FACE_TREE_INSIDE:
         FillMemory(out, 0, sizeof(ColliderSpan));
         total = 1;
         out->point[0] = *from;
         out->point[1] = *to;
         out->time[1] = 1.0f;
         break;
-    case PLANE_TREE_CUT:
+    case FACE_TREE_CUT:
     default:
         reachedCount = reachedEnd - reached;
-        total = CollectTreeNodeSpans(reachedEnd - 1, from, to, NULL, max, out);
+        total = CollectFaceTreeSpans(reachedEnd - 1, from, to, NULL, max, out);
         for (i = 0; i < reachedCount; i++) {
             reached[i].face->flags |= MESH_FACE_SWEEP_REACHED;
         }

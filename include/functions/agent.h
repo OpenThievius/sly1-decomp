@@ -46,7 +46,7 @@ void BuildAgentPath(Agent* self);
 void FaceAgentAlongPath(Agent* self);
 void FaceAgentTowardGoalPoint(Agent* self);
 void UpdateAgentGoal(Agent* self, s32 onEntry);
-void IsAgentNearPathEnd(Agent* self, s32* out);
+void StoreAgentNearPathEnd(Agent* self, s32* out);
 void PlayAgentPatrolStopAnimation(Agent* self);
 void UpdateAgentState(Agent* self);
 void ChangeAgentState(Agent* self, s32 state, Animation* clip);

@@ -102,7 +102,7 @@ void StartTurret(Turret* self)
         }
     }
     self->highlightCount = resolved;
-    VectorToAngles(&self->worldRot.r[0], &self->baseYaw, &self->basePitch);
+    ConvertVectorToAngles(&self->worldRot.r[0], &self->baseYaw, &self->basePitch);
 }
 
 // While the character it covers is down, the guards taunt and he collects nothing.
@@ -196,7 +196,7 @@ s32 IsTurretSightTarget(Turret* self, Collider* collider)
 // Aims at what is under the crosshair, and colors the crosshair by it.
 void AimTurret(Turret* self)
 {
-    if (HasObjectPoolChoice(self->pool)) {
+    if (EnsureObjectPoolChoice(self->pool)) {
         ObjectPool* pool = self->pool;
         ObjectPoolLaunch* launch = &pool->launch;
         ObjectPoolTarget* target = &pool->target;
@@ -276,7 +276,7 @@ void FireTurret(Turret* self)
     s32 targetKey;
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
-    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey && HasObjectPoolChoice(self->pool)) {
+    if (currentKey == TURRET_KEY_AIMING && targetKey == currentKey && EnsureObjectPoolChoice(self->pool)) {
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_FIRE);
     }
 }

@@ -62,8 +62,8 @@
 #define EXPLOSIVE_DEBRIS_FORWARD_SCALE 2.5f
 // The blast's sound when the explosive has none of its own.
 #define EXPLOSIVE_DEFAULT_SOUND 0x35
-#define EXPLOSIVE_DEFAULT_SOUND_OUTER 3000.0f
-#define EXPLOSIVE_DEFAULT_SOUND_INNER 300.0f
+#define EXPLOSIVE_DEFAULT_SOUND_FAR_RANGE 3000.0f
+#define EXPLOSIVE_DEFAULT_SOUND_NEAR_RANGE 300.0f
 #define EXPLOSIVE_DEFAULT_SOUND_VOLUME 1.0f
 
 ValueRange g_explosiveMassRange = { 50.0f, 5000.0f };
@@ -300,7 +300,7 @@ void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* dire
         self->hitPos = self->worldPos;
     }
     self->hitVelocity = self->velocity;
-    self->hitAngularVelocity = self->angularVelocity;
+    self->hitAngularVelocity = self->spin;
     switch (self->poseMode) {
     case EXPLOSIVE_POSE_FACE_HIT: {
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
@@ -339,7 +339,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_explosiveKnockbackSpeed),
                                 Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_explosiveKnockbackLift));
-    ConstrainVectorByParentAnchor(other, &other->linearAnchor, &push, &push, NULL);
+    ConstrainColliderWorldVector(other, &other->linearAnchor, &push, &push, NULL);
     other->descriptor()->setVelocity(other, &push);
     if (IsObjectOfKind(other, CLASS_PLAYER)) {
         SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
@@ -433,7 +433,7 @@ void DetonateExplosive(Explosive* self)
                 f32 spinZ = RandomFloatInRange(negJitter, jitter);
                 Vu0::Q(spinKick) = Vu0::FromFloats(spinX, spinY, spinZ);
                 ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, NULL);
-                Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->angularVelocity), Vu0::Q(spinKick));
+                Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->spin), Vu0::Q(spinKick));
                 collider->descriptor()->setSpin(collider, &newSpin);
             }
         }
@@ -464,7 +464,7 @@ void DetonateExplosive(Explosive* self)
         if (self->blastEffect) {
             ObjectMessage msg;
             msg.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
-            msg.scale = self->blastStrength;
+            msg.scale = self->blastEffectScale;
             msg.radius = self->blastRadius;
             msg.owner = self;
             self->blastEffect->desc->receiveMessage(self->blastEffect, &msg);
@@ -476,8 +476,8 @@ void DetonateExplosive(Explosive* self)
             StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange, sound->baseVolume,
                              0.0f, 0.0f, NULL, NULL);
         } else {
-            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, &self->worldPos, EXPLOSIVE_DEFAULT_SOUND_OUTER,
-                             EXPLOSIVE_DEFAULT_SOUND_INNER, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, &self->worldPos, EXPLOSIVE_DEFAULT_SOUND_FAR_RANGE,
+                             EXPLOSIVE_DEFAULT_SOUND_NEAR_RANGE, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
         }
     }
     if (self->debrisCount > 0) {

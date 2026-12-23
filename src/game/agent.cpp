@@ -977,7 +977,7 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
 }
 
 // Whether the agent is on the last two legs of its path.
-void IsAgentNearPathEnd(Agent* self, s32* out)
+void StoreAgentNearPathEnd(Agent* self, s32* out)
 {
     if (self->pathValid && self->pathIndex >= self->pathCount - 2) {
         *out = 1;
@@ -1002,7 +1002,7 @@ void PlayAgentPatrolStopAnimation(Agent* self)
         if (source == self->positionSource) {
             source->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
-        if (source == self->orientationSource) {
+        if (source == self->rotationSource) {
             source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
         }
     }
@@ -1173,7 +1173,7 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
             if (source == self->positionSource) {
                 source->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
-            if (source == self->orientationSource) {
+            if (source == self->rotationSource) {
                 source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             }
         }
@@ -1331,7 +1331,7 @@ s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
         f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
         f32 turn = WrapAngle(heading - self->heading);
         SetAgentFacingAngles(self, WrapAngle(self->heading + turn * self->hitTurnFraction), self->pitch);
-        TurnColliderTowardHeading(self);
+        TurnCharacterTowardHeading(self);
     }
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
     // The effects go off at the height of the hit, away from the attacker
@@ -1715,7 +1715,7 @@ s32 CanAgentAttackTarget(Agent* self)
     if (g_gameClock.time < self->nextAttackTime) {
         return 0;
     }
-    if (self->projectilePool && !HasObjectPoolChoice(self->projectilePool)) {
+    if (self->projectilePool && !EnsureObjectPoolChoice(self->projectilePool)) {
         return 0;
     }
     return 1;

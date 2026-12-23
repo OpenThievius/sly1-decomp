@@ -53,7 +53,7 @@ struct Explosive : Collider {
     s32 debrisCount;
     Collider* debris[EXPLOSIVE_DEBRIS_CAPACITY]; // its children the blast scatters
     TriggeredEffect* blastEffect; // the effects of the blast
-    f32 blastStrength;      // their scale
+    f32 blastEffectScale;      // their scale
     PaddedQuadratic debrisSpeedCurve; // the debris's top speed and spin by the blast radius
     ValueRange debrisSpeedRange;
     PaddedQuadratic debrisSpinCurve;
@@ -105,7 +105,7 @@ struct ExplosiveShot : Explosive {
     s32 ignoredIds[SHOT_IGNORED_ID_CAPACITY];
     s32 ignoredKindCount;
     s32 ignoredKinds[SHOT_IGNORED_KIND_CAPACITY];
-    PlacedObject* allowedContact; // the launcher, which it passes through as well
+    PlacedObject* launcher; // the launcher, which it passes through as well
     u8 reserved3[8];
 
     const ExplosiveShotDescriptor* descriptor() const { return (const ExplosiveShotDescriptor*)desc; }

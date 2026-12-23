@@ -34,7 +34,7 @@ void ComputePolarOffset(Vec4* out, f32 heading, f32 distance, f32 z)
     out->z = z;
 }
 
-// The vector of a length with a heading and an elevation above the xy plane (VectorToAngles goes back).
+// The vector of a length with a heading and an elevation above the xy plane (ConvertVectorToAngles goes back).
 void ComputeDirectionFromAngles(Vec3* out, f32 heading, f32 elevation, f32 length)
 {
     struct {
@@ -204,7 +204,7 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
 }
 
 // The heading of a vector and its elevation above the xy plane, each optional.
-void GetVectorAngles(Vec4* v, f32* heading, f32* elevation)
+void ConvertVectorToWrappedAngles(Vec4* v, f32* heading, f32* elevation)
 {
     if (heading) {
         *heading = WrapAngle(ArctangentOfRatio(v->y, v->x));

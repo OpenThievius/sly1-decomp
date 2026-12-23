@@ -68,7 +68,7 @@ void AllocateFrontPacketBuffer(PacketWriter* self, u32 quadwordCount, u32 memory
 }
 
 // The same in back memory, which lasts until its mark is popped.
-void AllocateTempPacketBuffer(PacketWriter* self, u32 quadwordCount)
+void AllocateBackPacketBuffer(PacketWriter* self, u32 quadwordCount)
 {
     u32 size = quadwordCount * 16;
     u8* buffer = (u8*)AllocateBackMemory(size);

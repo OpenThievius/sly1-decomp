@@ -246,7 +246,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
     aimPoint.z += self->aimHeight;
     f32 leadTime = Vu0::Distance(aimPoint, self->worldPos) / self->flightSpeed;
     leadTime = ClampBetween(leadTime, 0.0f, DART_MAX_LEAD_TIME);
-    ComputeObjectFrameAtTime(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
+    ComputeObjectFrameAhead(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::LoadScalar(self->flightSpeed);
     Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)),

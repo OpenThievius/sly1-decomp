@@ -79,7 +79,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     self->aimRate.x = ApproachValueWithRamp(self->aimRate.x, pad->stickX, g_gameClock.dt,
                                             &g_turretVanAimRateRamp, NULL);
     f32 stickY = pad->stickY;
-    if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
+    if (g_saveData->flags & GAME_FLAG_INVERT_TURRET) {
         stickY = -stickY;
     }
     self->aimRate.y = ApproachValueWithRamp(self->aimRate.y, stickY, g_gameClock.dt,

@@ -382,9 +382,9 @@ RampProfile g_spinStopRamp = { 50.0f, 0.0f, 0.25f, 0.0f };
 s32 g_unusedCaneIds[] = { 0x16F, 0x170 }; // unused: the cane and its tip
 f32 g_focusMaxOffset = 75.0f;
 f32 g_focusMinOffset = -325.0f;
-f32 g_cameraHeightMaxOffset = -50.0f;
-f32 g_cameraHeightMinOffset = -350.0f;
-f32 g_hookCameraHeightOffset = -300.0f;
+f32 g_cameraGroundHeightMaxOffset = -50.0f;
+f32 g_cameraGroundHeightMinOffset = -350.0f;
+f32 g_hookCameraGroundHeightOffset = -300.0f;
 PaddedQuadratic g_standLookAheadCurve = { { 1.5f, -0.5f, 0.0f } };
 RampProfile g_poseOffsetRamp = { 1500.0f, 0.0f, 0.5f, 0.0f };
 RampProfile g_focusHeightRamp = { 4000.0f, 0.0f, 4.0f, 0.0f };
@@ -539,7 +539,7 @@ void StartPlayer(Player* self)
     ResolvePlayerRingAnchors(self);
     self->descriptor()->copyMeshesInFrame(self, self->stateShapes[PLAYER_STATE_STAND], 1);
     SetPlayerState(self, PLAYER_STATE_STAND, PLAYER_SUBSTATE_NONE);
-    self->cameraHeight = self->worldPos.z - PLAYER_FOOT_DEPTH;
+    self->cameraGroundHeight = self->worldPos.z - PLAYER_FOOT_DEPTH;
     SetCharacterGravityScale(self, g_playerGravityScale);
     SetColliderMass(self, g_playerMass);
     MarkAttackVolume(self->attackVolumes[ATTACK_VOLUME_CANE]);
@@ -645,13 +645,13 @@ void ApplyPlayerDefaultSteering(Player* self)
     }
     Vu0::Q(headingAxis) = up;
     // The spin that takes him there, reached in this step.
-    f32 tiltRate = SplitVectorAlongAxis(&self->angularVelocity, &tiltAxis, &tiltSpin, &otherSpin);
+    f32 tiltRate = SplitVectorAlongAxis(&self->spin, &tiltAxis, &tiltSpin, &otherSpin);
     f32 headingRate = Vu0::ToFloat(Vu0::Dot(Vu0::Q(otherSpin), Vu0::Q(headingAxis)));
-    ApproachValueClampingVelocity(0.0f, tiltRate, tilt, g_gameClock.dt, &g_playerTiltRampProfile, &tiltSpeed);
-    ApproachValueClampingVelocity(0.0f, headingRate, heading, g_gameClock.dt, &profile, &headingSpeed);
+    ApproachValueLimitingAcceleration(0.0f, tiltRate, tilt, g_gameClock.dt, &g_playerTiltRampProfile, &tiltSpeed);
+    ApproachValueLimitingAcceleration(0.0f, headingRate, heading, g_gameClock.dt, &profile, &headingSpeed);
     f32 dt = g_gameClock.dt;
     Vu0::Q(spin) = Vu0::MulXSum(Vu0::Q(tiltAxis), Vu0::LoadScalar(tiltSpeed), Vu0::Q(headingAxis), Vu0::LoadScalar(headingSpeed));
-    Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->angularVelocity), Vu0::Scalar(-1.0f / dt));
+    Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->spin), Vu0::Scalar(-1.0f / dt));
     AddColliderTorque(self, &torque);
     // The forces that keep the pivot still while he turns about it.
     Vec4* pivot;
@@ -664,10 +664,10 @@ void ApplyPlayerDefaultSteering(Player* self)
     Vec4 force;
     Vec4 armVelocity;
     Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
-    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
+    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->spinAcceleration), Vu0::Q(arm));
     AddColliderForce(self, &force);
-    Vu0::Q(armVelocity) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
-    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(armVelocity));
+    Vu0::Q(armVelocity) = Vu0::Cross(Vu0::Q(self->spin), Vu0::Q(arm));
+    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->spin), Vu0::Q(armVelocity));
     AddColliderForce(self, &force);
 }
 
@@ -681,7 +681,7 @@ void StepPlayer(Player* self, f32 dt)
         StepPlayerInAir(self);
         break;
     case PLAYER_STATE_SWING:
-        TurnPlayerTowardHook(self);
+        StepPlayerOnHook(self);
         break;
     case PLAYER_STATE_CLIMB:
         StepPlayerClimbing(self);
@@ -735,7 +735,7 @@ void StepPlayer(Player* self, f32 dt)
 }
 
 // The friction and bounce of a contact of Sly's.
-void ComputePlayerContactRates(Player* self, BodyContact* contact, s32 end)
+void ComputePlayerContactMaterial(Player* self, BodyContact* contact, s32 end)
 {
     if (self->state == PLAYER_STATE_ROLL) {
         contact->friction = g_rollContactFriction;
@@ -828,7 +828,7 @@ void ReleasePlayerContacts(Player* self)
         Vec4 minusOne;
         TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &pos);
         Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(facing.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeOffset), Vu0::Q(minusOne));
+        Vu0::Q(facing.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeFacing), Vu0::Q(minusOne));
         Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->ledgeSlack));
         BuildPerpendicularPair(&facing.r[0], &facing.r[1], &g_unitZVector, &g_unitZVector);
         Vu0::Q(pos) = Vu0::Sub(Vu0::Q(pos), Vu0::Rotate(facing, Vu0::Q(self->ledgeHandOffset)));
@@ -874,7 +874,7 @@ void ResolvePlayerContact(Player* self, BodyContact* contact, s32 side)
             ResolveCharacterGroundContact(self, contact, side);
         } else if (end->part == self) {
             Vu0::Q(end->velocity) = Vu0::Sub(Vu0::Q(end->velocity),
-                                             Vu0::Cross(Vu0::Q(self->angularVelocity),
+                                             Vu0::Cross(Vu0::Q(self->spin),
                                                         Vu0::Sub(Vu0::Q(end->point), Vu0::Q(self->worldPos))));
         }
     }
@@ -996,12 +996,12 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
         case ANIMATION_MARKER_KEYS_FLY_OUT: {
             // A key flies from Sly to each padlock that it opens.
             f32 timeLeft = GetAnimationMarkerTime(self->stateAnimPlayer->anim, ANIMATION_MARKER_KEYS_OPEN) - notice->time;
-            self->collector.effectCount = 0;
+            self->collector.keyInFlightCount = 0;
             s32 keyCount = MinInt(self->keyLock->padlockCount, g_currentEpisode->keysFound);
             for (s32 i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
                 Effect* keyEffect = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
-                self->collector.effects[self->collector.effectCount++] = keyEffect;
+                self->collector.effects[self->collector.keyInFlightCount++] = keyEffect;
                 if (keyEffect) {
                     keyEffect->vt->init(keyEffect, &self->collector.trailSources[0]->worldPos, g_keyEffectScale, NULL);
                     AddEffectListener(keyEffect, self);
@@ -1067,12 +1067,12 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                 break;
             }
             f32 timeLeft = returnEnd->time.f - self->stateAnimPlayer->time;
-            self->collector.effectCount = 0;
+            self->collector.keyInFlightCount = 0;
             s32 keyCount = MinInt(self->keyLock->padlockCount, g_currentEpisode->keysFound);
             for (i = 0; i < keyCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
                 Effect* keyEffect = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
-                self->collector.effects[self->collector.effectCount++] = keyEffect;
+                self->collector.effects[self->collector.keyInFlightCount++] = keyEffect;
                 if (keyEffect) {
                     f32 minDistance = KEY_EFFECT_MIN_DISTANCE;
                     keyEffect->vt->init(keyEffect, &padlock->keyTarget->worldPos, 1.0f / g_keyEffectScale, NULL);
@@ -1292,7 +1292,7 @@ void PosePlayerBody(Player* self)
                         if (self->railReversed) {
                             turn = -turn;
                         }
-                        self->railLean = ApproachValueClampingVelocity(self->railLean, self->railLeanRate,
+                        self->railLean = ApproachValueLimitingAcceleration(self->railLean, self->railLeanRate,
                                                                        turn * (2.0f - fabsf(turn)),
                                                                        g_gameClock.dt, &g_railLeanRamp,
                                                                        &self->railLeanRate);
@@ -1320,7 +1320,7 @@ sway:
     ComputeObjectMotionInFrame(frame, NULL, contactPoint, &vel, NULL, NULL, NULL);
     TransformPointBetweenFrames(NULL, frame, contactPoint, &along);
     Vu0::Q(side) = Vu0::Zero();
-    TransformStateAtTime(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
+    TransformStateAhead(frame, NULL, g_motionLookaheadTime, &along, NULL, &side, NULL);
     Vu0::Q(work) = Vu0::DivX(Vu0::Sub(Vu0::Add(Vu0::Q(turnDelta), Vu0::Q(side)), Vu0::Q(vel)),
                              Vu0::LoadScalar(g_motionLookaheadTime));
     f32 acceleration = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(work), Vu0::Q(work))));
@@ -1528,7 +1528,7 @@ void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction)
 
 // Prepares to draw Sly: fades him while he is invisible to the guards, adds this frame's point to
 // the cane's trail and queues his model, but not while the Binocucom or the map fills the screen.
-void BlendPlayerPose(Player* self, Camera* camera, FadedTransform* transform)
+void ApplyPlayerTransform(Player* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform faded;
     Vec4 canePos;
@@ -1539,7 +1539,7 @@ void BlendPlayerPose(Player* self, Camera* camera, FadedTransform* transform)
     }
     f32 innerTarget;
     if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_INVISIBLE
-        && HasNoAlertedGuardSquad(self)) {
+        && AreGuardSquadsCalm(self)) {
         // The outer fade gets there half a second into the move.
         f32 since = g_gameClock.time - self->stateStartTime;
         f32 blend;
@@ -1592,7 +1592,7 @@ void BlendPlayerPose(Player* self, Camera* camera, FadedTransform* transform)
     if (g_warpMenu.current && (g_warpMenu.current->mode == WARP_PAGE_BROWSING || g_warpMenu.current->mode == WARP_PAGE_WARPING)) {
         return;
     }
-    ApplyPlacedObjectTransform(self, camera, transform);
+    DrawPlacedObjectTree(self, camera, transform);
     self->rightHand->flags &= ~PLACED_FLAG_HIDDEN;
 }
 
@@ -1629,7 +1629,7 @@ void DrawPlayer(Player* self, Camera* camera, FadedTransform* transform)
         for (s32 i = 0; i < 4; i++) {
             BuildPlayerSpinRotation(self, &spinRotation, (f32)i * 0.25f);
             BuildMatrixFromRotationAndTranslation(&self->rightHand->worldPos, &spinRotation, &copy.matrix);
-            self->rightHand->descriptor()->applyTransform(self->rightHand, camera, &copy);
+            self->rightHand->descriptor()->drawTree(self->rightHand, camera, &copy);
         }
         self->rightHand->flags |= PLACED_FLAG_HIDDEN;
     }
@@ -1734,22 +1734,22 @@ void PrunePlayerContacts(Player* self)
 void SavePlayerPreviousPosition(Player* self)
 {
     SaveColliderPreviousPosition(self);
-    self->boundsPointCount = 0;
+    self->caneReachPointCount = 0;
 }
 
 // Moves Sly by his velocity. While his cane reaches out, his bounds take in what its tip swept.
 void MovePlayer(Player* self)
 {
-    self->boundsPoints[1] = self->caneTip->worldPos;
-    self->boundsPointCount = 0;
+    self->caneReachPoints[1] = self->caneTip->worldPos;
+    self->caneReachPointCount = 0;
     MoveCollider(self, g_gameClock.dt, 0);
     if (self->caneMode == PLAYER_CANE_MODE_REACH) {
-        self->boundsPoints[0] = self->worldPos;
-        self->boundsPoints[2] = self->caneTip->worldPos;
-        self->boundsPointCount = ARRAY_COUNT(self->boundsPoints);
+        self->caneReachPoints[0] = self->worldPos;
+        self->caneReachPoints[2] = self->caneTip->worldPos;
+        self->caneReachPointCount = ARRAY_COUNT(self->caneReachPoints);
         self->descriptor()->updateBounds(self);
     } else {
-        self->boundsPointCount = 0;
+        self->caneReachPointCount = 0;
     }
 }
 
@@ -1757,8 +1757,8 @@ void MovePlayer(Player* self)
 void UpdatePlayerBounds(Player* self)
 {
     UpdateColliderBounds(self);
-    for (s32 i = 0; i < self->boundsPointCount; i++) {
-        ExpandColliderBoundsBySphere(self, &self->boundsPoints[i], self->boundsRadius);
+    for (s32 i = 0; i < self->caneReachPointCount; i++) {
+        ExpandColliderBoundsBySphere(self, &self->caneReachPoints[i], self->boundsRadius);
     }
 }
 
@@ -1874,21 +1874,21 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
             unitDir = Vu0::NormalizeOr(unitDir, Vu0::Q(g_zeroVector));
             Vu0::Q(dir) = unitDir;
             Vu0::Q(pose->dir) = Vu0::MulX(unitDir, Vu0::LoadScalar(self->climbSpeed));
-            self->cameraHeight = pose->position.z - PLAYER_FOCUS_HEIGHT;
+            self->cameraGroundHeight = pose->position.z - PLAYER_FOCUS_HEIGHT;
         } else {
             // Jumping, the camera keeps the height of the ground he left, within limits.
             if (self->state == PLAYER_STATE_SWING) {
                 Vec4 pos;
                 GetObjectWorldPosition(self->swingHook, &pos);
-                self->cameraHeight = pos.z + g_hookCameraHeightOffset;
+                self->cameraGroundHeight = pos.z + g_hookCameraGroundHeightOffset;
             } else if (self->groundContact) {
-                self->cameraHeight = self->groundContactPoint.z;
+                self->cameraGroundHeight = self->groundContactPoint.z;
             } else if (g_camera->snapping) {
-                self->cameraHeight = self->worldPos.z - PLAYER_FOOT_DEPTH;
+                self->cameraGroundHeight = self->worldPos.z - PLAYER_FOOT_DEPTH;
             }
-            self->cameraHeight = ClampBetween(self->cameraHeight, self->pos.z + g_cameraHeightMinOffset,
-                                              self->pos.z + g_cameraHeightMaxOffset);
-            f32 focusHeight = self->cameraHeight + PLAYER_FOCUS_HEIGHT;
+            self->cameraGroundHeight = ClampBetween(self->cameraGroundHeight, self->pos.z + g_cameraGroundHeightMinOffset,
+                                              self->pos.z + g_cameraGroundHeightMaxOffset);
+            f32 focusHeight = self->cameraGroundHeight + PLAYER_FOCUS_HEIGHT;
             if (g_camera->snapping) {
                 pose->position.z = focusHeight;
             } else {
@@ -1953,7 +1953,7 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
     pose->stampTime = self->lastBusyTime;
     switch (self->state) {
     case PLAYER_STATE_STAND: {
-        f32 turnRate = fabsf(self->angularVelocity.z);
+        f32 turnRate = fabsf(self->spin.z);
         pose->lookAheadDistance *= g_unitRange.Limit(g_standLookAheadCurve.Eval(turnRate));
         break;
     }
@@ -2154,7 +2154,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
     if (g_waitingSequenceCount > 0 || self->pendingKeyLock || self->pendingTreasureKey || self->pendingPickup) {
         switch (self->state) {
         case PLAYER_STATE_BINOCUCOM:
-            if (!self->pendingCaption) {
+            if (!self->pendingConversation) {
                 SetPlayerState(g_player, PLAYER_STATE_BINOCUCOM, PLAYER_SUBSTATE_BINOCUCOM_LOWER);
             }
             break;
@@ -2312,7 +2312,7 @@ jumpChosen:
         if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && !sequence->buttonSkipBlocked
             && (routedPad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1)) && *sequence->playedSlot) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
-                self->pendingCaption = NULL;
+                self->pendingConversation = NULL;
                 toggleBinocucom = 1;
             }
             SkipRemainingSteps(g_binocucomScreen.sequence);
@@ -2320,7 +2320,7 @@ jumpChosen:
         } else if (self->binocucomBlocked || (pad->pressed & (PAD_BUTTON_L1 | PAD_BUTTON_R1))) {
             if (self->state == PLAYER_STATE_BINOCUCOM) {
                 if (!g_binocucomScreen.sequence) {
-                    self->pendingCaption = NULL;
+                    self->pendingConversation = NULL;
                     toggleBinocucom = 1;
                 }
             } else if (!g_binocucomScreen.sequence) {
@@ -2329,7 +2329,7 @@ jumpChosen:
                         || g_replayPromptElement.owner->mode == SEQUENCE_MODE_FRAMED_CAPTION)) {
                     SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_WAITING);
                 } else if (!self->binocucomBlocked) {
-                    self->pendingCaption = NULL;
+                    self->pendingConversation = NULL;
                     toggleBinocucom = 1;
                 }
             }
@@ -2717,12 +2717,12 @@ void UpdatePlayer(Player* self, f32 dt)
         Vu0::Q(self->ledgeSlack) = ApproachPointWithRamp(Vu0::Q(self->ledgeSlack), Vu0::Q(g_zeroVector), dt,
                                                          &g_ledgeSlackRamp, NULL);
         TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &ledgePoint);
-        if (!ComputeLedgeOffsetForContact(self, self->ledgeCollider, &ledgePoint, self->ledgeKind,
-                                          self->ledgeFeature, &self->ledgeOffset)) {
+        if (!ComputeLedgeFacing(self, self->ledgeCollider, &ledgePoint, self->ledgeKind,
+                                          self->ledgeFeature, &self->ledgeFacing)) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
-        self->heading = ArctangentOfRatio(-self->ledgeOffset.y, -self->ledgeOffset.x);
+        self->heading = ArctangentOfRatio(-self->ledgeFacing.y, -self->ledgeFacing.x);
         break;
     }
     case PLAYER_STATE_KEY_SCENE:
@@ -2738,8 +2738,8 @@ void UpdatePlayer(Player* self, f32 dt)
         if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
             if (g_uprightThreshold < self->rot.r[2].z) {
                 s32 slow =
-                    Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->angularVelocity),
-                                                      Vu0::Q(self->angularVelocity)))) < g_rollEndSpinThreshold;
+                    Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->spin),
+                                                      Vu0::Q(self->spin)))) < g_rollEndSpinThreshold;
                 if (slow) {
                     SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
                 }
@@ -2766,8 +2766,8 @@ void UpdatePlayer(Player* self, f32 dt)
         f32 gap;
         if (self->swingHook) {
             GetObjectWorldPosition(self->swingHook, &hookPos);
-            for (s32 i = 1; i < self->boundsPointCount; i++) {
-                MeasurePointToSegment(&hookPos, &self->boundsPoints[i - 1], &self->boundsPoints[i], &along, &distance);
+            for (s32 i = 1; i < self->caneReachPointCount; i++) {
+                MeasurePointToSegment(&hookPos, &self->caneReachPoints[i - 1], &self->caneReachPoints[i], &along, &distance);
                 if (distance < self->aimTarget->radius + self->boundsRadius) {
                     SetPlayerState(self, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
                     break;
@@ -2775,15 +2775,15 @@ void UpdatePlayer(Player* self, f32 dt)
             }
         } else if (self->climbable) {
             s32 i;
-            for (i = 0; i < self->boundsPointCount; i++) {
-                TransformPointBetweenFrames(NULL, self->climbable->parent, &self->boundsPoints[i], &reachPoints[i]);
+            for (i = 0; i < self->caneReachPointCount; i++) {
+                TransformPointBetweenFrames(NULL, self->climbable->parent, &self->caneReachPoints[i], &reachPoints[i]);
                 PathCurve* curve = self->climbable->curve;
                 if (curve->vt->findNearestNearLength) {
                     curve->vt->findNearestNearLength(curve, &reachPoints[i], self->climbGrabPos, NULL,
                                                      &curvePoints[i], NULL, NULL, NULL);
                 }
             }
-            for (i = 1; i < self->boundsPointCount; i++) {
+            for (i = 1; i < self->caneReachPointCount; i++) {
                 FindClosestPointsOnSegments(&reachPoints[i - 1], &reachPoints[i], &curvePoints[i - 1],
                                             &curvePoints[i], &hookPos.x, &gap, &closest);
                 if (gap < self->boundsRadius) {
@@ -3328,8 +3328,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             f32 heading;
             ComputeHookArmPose(self, &handPos, &handRot, &caneRot);
             Vu0::Q(self->swingArmOffset) = Vu0::Sub(Vu0::Q(self->rightHand->pos), Vu0::Q(handPos));
-            MultiplyTransposedByMatrix3x3(&handRot, &self->rightHand->rot, &self->swingArmRotation);
-            MultiplyTransposedByMatrix3x3(&caneRot, &self->cane->rot, &self->swingCaneRotation);
+            ComputeTurnBetweenRotations(&handRot, &self->rightHand->rot, &self->swingArmRotation);
+            ComputeTurnBetweenRotations(&caneRot, &self->cane->rot, &self->swingCaneRotation);
             ListenToGrabbedObject(self, self->swingHook);
             GetHookHeading(self, &heading);
             f32 back = WrapAngle(heading + PI);
@@ -3363,8 +3363,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 if (collider->desc->flags & CLASS_FLAG_COLLIDER) {
                     if ((collider->linearAnchor.mode != ANCHOR_LOCKED && collider->positionSource
                          && collider->positionSource->positionMode == POSE_SOURCE_MODE_SPRING)
-                        || (collider->angularAnchor.mode != ANCHOR_LOCKED && collider->orientationSource
-                            && collider->orientationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
+                        || (collider->angularAnchor.mode != ANCHOR_LOCKED && collider->rotationSource
+                            && collider->rotationSource->rotationMode == POSE_SOURCE_MODE_SPRING)) {
                         ColliderAttachment* attachment = TakeColliderAttachment(self->world);
                         attachment->owner = self;
                         attachment->target = collider;
@@ -3375,7 +3375,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                 }
             }
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
-            SwingPlayerOnHook(self);
+            ComputePlayerSwingAcceleration(self);
             break;
         }
         case PLAYER_STATE_CLIMB: {
@@ -3439,7 +3439,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vec4 minusOne;
             TransformPointBetweenFrames(self->ledgeCollider, NULL, &self->ledgeLocalPoint, &pos);
             Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
-            Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeOffset), Vu0::Q(minusOne));
+            Vu0::Q(frame.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeFacing), Vu0::Q(minusOne));
             BuildPerpendicularPair(&frame.r[0], &frame.r[1], &g_unitZVector, &g_unitZVector);
             Vu0::Q(pos) = Vu0::Sub(Vu0::Q(pos), Vu0::Rotate(frame, Vu0::Q(self->ledgeHandOffset)));
             stateAnim = self->ledgeGrabAnim;
@@ -3504,7 +3504,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->invisibilityObject->desc->addToParent(self->invisibilityObject);
                     hushed = 1;
                 }
-                if (HasNoAlertedGuardSquad(self)) {
+                if (AreGuardSquadsCalm(self)) {
                     StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
                                      g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 } else {
@@ -3530,7 +3530,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
         }
         case PLAYER_STATE_KEY_SCENE:
             FaceKeySceneFocus(self);
-            TurnColliderTowardHeading(self);
+            TurnCharacterTowardHeading(self);
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             SetPlayerCaneMode(self, PLAYER_CANE_MODE_NONE);
             break;
@@ -3821,7 +3821,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             if (self->tossTarget.obj && IsObjectOfKind(self->tossTarget.obj, CLASS_CLIMBABLE)) {
                 self->heading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-                TurnColliderTowardHeading(self);
+                TurnCharacterTowardHeading(self);
             }
             SetSelfPoseMode(self, POSE_SOURCE_MODE_TIMED_BLEND);
             SetColliderBodyUntouchable(self, 1);
@@ -4023,8 +4023,8 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
             SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, 0.6f);
             StartTargetCameraSounds(&g_camera->targetController);
             SnapCamera(g_camera, NULL);
-            g_binocucomScreen.sequence = self->pendingCaption;
-            self->pendingCaption = NULL;
+            g_binocucomScreen.sequence = self->pendingConversation;
+            self->pendingConversation = NULL;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
             break;
         case PLAYER_SUBSTATE_BINOCUCOM_LOWER:
@@ -4050,7 +4050,7 @@ void SetPlayerState(Player* self, s32 state, s32 sub)
                     self->heading = WrapAngle(
                         self->heading
                         + WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI - self->heading) * share);
-                    TurnColliderTowardHeading(self);
+                    TurnCharacterTowardHeading(self);
                 }
             }
             stateAnim = self->subStateAnims[sub];
@@ -4414,7 +4414,7 @@ void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, s32* all
         break;
     case PLAYER_STATE_BINOCUCOM:
         allowed[0] = 0;
-        allowed[1] = self->pendingCaption == sequence;
+        allowed[1] = self->pendingConversation == sequence;
         break;
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_KEY_SCENE:
@@ -4442,7 +4442,7 @@ void ShowSequenceToPlayer(Player* self, StepSequence* sequence)
     }
     if (self->state != PLAYER_STATE_BINOCUCOM) {
         self->pendingSubState = PLAYER_SUBSTATE_BINOCUCOM_RAISE;
-        self->pendingCaption = sequence;
+        self->pendingConversation = sequence;
         self->pendingState = PLAYER_STATE_BINOCUCOM;
         self->pendingFlags |= PLAYER_PENDING_STATE;
     }

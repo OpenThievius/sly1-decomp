@@ -6,7 +6,7 @@
 //
 // How they run (screen_element_set.cpp, element_stack.cpp):
 // - InstallScreenElements, once at start-up, installs the tables and calls init on each;
-//   InitScreenElements calls setUp on each as a level starts.
+//   SetUpScreenElements calls setUp on each as a level starts.
 // - Each frame UpdateElementStack hands the pad to the top element of g_elementStack (handlePad)
 //   and then UpdateScreenElements calls updateSlide on all of them and steps g_screenFade.
 // - QueueScreenElementDraws (queueDraw) runs before the world is drawn, DrawAllScreenElements
@@ -230,7 +230,7 @@ struct CounterCaption : ScreenElement {
 // What a timer is doing (TimerElement::state, SetTimerState).
 enum TimerState {
     TIMER_STATE_STOPPED = 0,    // slides out by itself
-    TIMER_STATE_SHOWN = 1,      // on screen at its start time, not yet counting (StartTimer)
+    TIMER_STATE_SHOWN = 1,      // on screen at its start time, not yet counting (ShowTimer)
     TIMER_STATE_COUNTING = 2,   // counts at its rate, ticking (StepTimer)
 };
 
@@ -496,7 +496,7 @@ struct BinocucomScreen : ScreenElement {
                                 // (UpdateTargetCameraController)
     f32 targetZoom;             // 0 to 1, the zoom a step waits for the camera to reach
     f32 aimX;                   // the reticle's offset from its resting place, eased toward the sticks
-                                // (HandleBinocucomPad)
+                                // (HandleBinocucomInput)
     f32 aimY;
     f32 colorPhase;             // the angle the rim's and reticle's color wave has turned, faster with the
                                 // right stick
@@ -539,7 +539,7 @@ struct PauseMenu : ScreenElement {
     s32 queuedPage;             // that page
     s32 savePage;               // the page whose choice started a save (CONFIRM_QUIT, which leaves the game
                                 // once saved, or SAVE_GAME), PAUSE_MENU_PAGE_NONE for the autosave
-    StateWalker* walker;        // the state walker a script passed with the page (ShowPauseMenuPageWith),
+    StateWalker* walker;        // the state walker a script passed with the page (ShowPauseMenuPageForWalker),
                                 // which the race's "Try again?" sends to its answer's key
     f32 fade;                   // 0 to 1, the alpha of the menu and of the counter captions over it; on the
                                 // main page it eases toward 1 - the right stick's push
@@ -575,9 +575,9 @@ enum SprintCaptionState {
     SPRINT_CAPTION_STATE_RUNNING = 2,       // the sprint's hourglass was collected (SetSprintHourglassState):
                                             // the timer counts down
     SPRINT_CAPTION_STATE_FINISHED = 3,      // the timer stopped or a finishing exit was reached
-                                            // (StartLevelExitFinish): the result page opens
+                                            // (TakeLevelExit): the result page opens
     SPRINT_CAPTION_STATE_LEFT_LEVEL = 4,    // the level was left another way while the state was 2 or more
-                                            // (StartLevelExitFinish)
+                                            // (TakeLevelExit)
 };
 
 // The caption above the timer (g_sprintCaption): the bonus commentary's

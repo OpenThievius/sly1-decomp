@@ -170,7 +170,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
 void ActivateTargetCameraController(TargetCameraController* self, void* arg)
 {
     Camera* cam = self->owner;
-    VectorToAngles(&cam->forward, &self->yaw, &self->pitch);
+    ConvertVectorToAngles(&cam->forward, &self->yaw, &self->pitch);
     self->pitch = g_targetCameraStartPitch;
     self->yawSpeed = 0.0f;
     self->pitchSpeed = 0.0f;
@@ -254,7 +254,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             // where it will be in 0.1 seconds
             f32 fov = 2.0f * Arctangent(size / (self->frameFraction * dist));
             fov = MaxF(self->fieldOfViewMin, fov);
-            ComputeObjectFrameAtTime(kept, NULL, 0.1f, &pos, NULL, NULL, NULL);
+            ComputeObjectFrameAhead(kept, NULL, 0.1f, &pos, NULL, NULL, NULL);
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(kept->worldPos)).q;
             Camera* gc = g_camera;
             Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(kept->worldPos), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
@@ -298,7 +298,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             } else {
                 profile = &g_targetCameraZoomOutRamp;
             }
-            self->zoomFraction = ApproachValueClampingVelocity(self->zoomFraction, self->zoomSpeed, zoom, dt, profile,
+            self->zoomFraction = ApproachValueLimitingAcceleration(self->zoomFraction, self->zoomSpeed, zoom, dt, profile,
                                                                &self->zoomSpeed);
         } else {
             self->zoomSpeed = ApproachValueWithRamp(self->zoomSpeed, 0.0f, dt, &g_targetCameraZoomDecayRamp.ramp, NULL);
@@ -362,8 +362,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             self->yawSpeed = 0.0f;
         }
         f32 pitchPush = stickY * stickY * stickY * (scale * 10.0f);
-        if ((mode == TARGET_CAMERA_MODE_FREE_LOOK && (g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) == 0)
-            || (mode == TARGET_CAMERA_MODE_KEEP_IN_VIEW && (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) == 0)) {
+        if ((mode == TARGET_CAMERA_MODE_FREE_LOOK && (g_saveData->flags & GAME_FLAG_INVERT_LOOK) == 0)
+            || (mode == TARGET_CAMERA_MODE_KEEP_IN_VIEW && (g_saveData->flags & GAME_FLAG_INVERT_TURRET) == 0)) {
             pitchPush = -pitchPush;
         }
         if (pitchPush * self->pitchSpeed <= 0.0f) {
@@ -415,7 +415,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
                 Vu0::RotateRowsKeepW(row0, row1, row2, Vu0::MulX(Vu0::Vec::Of(g_unitXVector), Vu0::Vec::Scalar(100.0f)))).q;
             ProjectPointToCamera(g_camera, &ahead, &screen);
             push.x = pad->stickX;
-            if (g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) {
+            if (g_saveData->flags & GAME_FLAG_INVERT_TURRET) {
                 push.y = pad->stickY;
             } else {
                 push.y = -pad->stickY;
@@ -429,7 +429,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         BuildBasisFromX(&dir, &basis);
         f32 yaw;
         f32 pitch;
-        VectorToAngles(&basis.r[0], &yaw, &pitch);
+        ConvertVectorToAngles(&basis.r[0], &yaw, &pitch);
         orbitFlags = CAMERA_ORBIT_EASED;
         orbitStiffness = 20.0f;
         orbitDamping = -7.0f;

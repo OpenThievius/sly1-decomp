@@ -106,7 +106,7 @@ void ResetActiveSetSolver(ActiveSetSolver* self)
     ClearList(&self->atHigh);
     ClearList(&self->pending);
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* item = SolverItem(self, i);
+        ActiveSetItem* item = GetSolverItem(self, i);
         item->x = item->residual = 0.0f;
         FillMemory(&item->next, 0, sizeof(ListLink));
         AppendToList(&self->pending, item);
@@ -117,7 +117,7 @@ void ResetActiveSetSolver(ActiveSetSolver* self)
 void AddActiveSetItem(ActiveSetSolver* self, ActiveSetItem* item)
 {
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* other = SolverItem(self, i);
+        ActiveSetItem* other = GetSolverItem(self, i);
         f32* row = other->row;
         if (row) {
             Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(item->axis), Vu0::Vec::Of(other->responses[item->contact->groupIndex]));
@@ -171,7 +171,7 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 passFlags, ActiveSetItem* i
     f32* row = (f32*)AllocateBackMemory(self->capacity * sizeof(f32));
     item->row = row;
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* other = SolverItem(self, i);
+        ActiveSetItem* other = GetSolverItem(self, i);
         Vu0::StoreX(*row, Vu0::Dot(Vu0::Vec::Of(other->axis), Vu0::Vec::Of(item->responses[other->contact->groupIndex])).q);
         row++;
     }
@@ -275,7 +275,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         }
         // Take the step
         for (i = 0; i < self->count; i++) {
-            ActiveSetItem* item = SolverItem(self, i);
+            ActiveSetItem* item = GetSolverItem(self, i);
             item->residual += bestStep * item->rate;
         }
         solved = self->solution;
@@ -373,7 +373,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
         f32 bestSlideSq = FRICTION_MIN_SLIDE_SQ;
         BodyContact* bestContact = NULL;
         for (s32 i = 0; i < contactCount; i++) {
-            ActiveSetItem* item = SolverItem(self, i);
+            ActiveSetItem* item = GetSolverItem(self, i);
             if (item->twin || item->x < ACTIVE_SET_EPSILON || item->kind == ACTIVE_SET_KIND_EQUALITY) {
                 continue;
             }
@@ -384,7 +384,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
             // The contact's relative velocity plus every solved item's effect on it
             Vec4 velocity = contact->relativeVelocity;
             for (s32 otherIndex = 0; otherIndex < self->count; otherIndex++) {
-                ActiveSetItem* other = SolverItem(self, otherIndex);
+                ActiveSetItem* other = GetSolverItem(self, otherIndex);
                 if (other->x != 0.0f) {
                     Vu0::Q(velocity) = Vu0::MulAddX(Vu0::Q(velocity), Vu0::Q(other->responses[i]), Vu0::Scalar(other->x));
                 }
@@ -408,8 +408,8 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
         }
         // Add a friction item against that sliding, bounded by the normal force times the
         // friction, paired with the contact's normal item
-        ActiveSetItem* frictionItem = SolverItem(self, self->count);
-        ActiveSetItem* twin = SolverItem(self, bestIndex);
+        ActiveSetItem* frictionItem = GetSolverItem(self, self->count);
+        ActiveSetItem* twin = GetSolverItem(self, bestIndex);
         frictionItem->twin = twin;
         twin->twin = frictionItem;
         f32 negSlideSpeed = -Fpu::Sqrt(bestSlideSq);
@@ -431,7 +431,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
 }
 
 // Adds v to sum, cut to length limit when it is longer (limitSq is limit squared).
-static inline void AddLimited(Vec4* sum, Vec4* v, f32 limitSq, f32 limit)
+static inline void AddClampedVector(Vec4* sum, Vec4* v, f32 limitSq, f32 limit)
 {
     f32 lengthSq = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*v), Vu0::Vec::Of(*v)));
     if (limitSq < lengthSq) {
@@ -460,7 +460,7 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partC
     f32 maxLinearSq = maxLinear * maxLinear;
     f32 maxAngularSq = maxAngular * maxAngular;
     for (s32 i = 0; i < self->count; i++) {
-        ActiveSetItem* item = SolverItem(self, i);
+        ActiveSetItem* item = GetSolverItem(self, i);
         s32 endIndex;
         if (item->x == 0.0f) {
             continue;
@@ -507,11 +507,11 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partC
                 Vu0::Q(angLocal) = Vu0::RotateTransposed(parent->worldRot, Vu0::Vec::Of(ang)).q;
                 ConstrainColliderVector(part, &part->linearAnchor, &linLocal, &linLocal, NULL);
                 ConstrainColliderVector(part, &part->angularAnchor, &angLocal, &angLocal, NULL);
-                AddLimited(&part->pendingLinear, &linLocal, maxLinearSq, maxLinear);
-                AddLimited(&part->pendingAngular, &angLocal, maxAngularSq, maxAngular);
+                AddClampedVector(&part->pendingLinear, &linLocal, maxLinearSq, maxLinear);
+                AddClampedVector(&part->pendingAngular, &angLocal, maxAngularSq, maxAngular);
             } else {
-                AddLimited(&part->pendingLinear, &own->linear, maxLinearSq, maxLinear);
-                AddLimited(&part->pendingAngular, &own->angular, maxAngularSq, maxAngular);
+                AddClampedVector(&part->pendingLinear, &own->linear, maxLinearSq, maxLinear);
+                AddClampedVector(&part->pendingAngular, &own->angular, maxAngularSq, maxAngular);
             }
         }
     }
@@ -528,7 +528,7 @@ void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out)
     PushBackMemoryMark();
     InitActiveSetSolver(&solver, count);
     for (i = 0; i < count; i++) {
-        ActiveSetItem* item = SolverItem(&solver, i);
+        ActiveSetItem* item = GetSolverItem(&solver, i);
         item->row = (f32*)AllocateBackMemory(count * sizeof(f32));
         CopyMemory(item->row, matrix + i * count, count * sizeof(f32));
         item->residual = values[i];
@@ -537,7 +537,7 @@ void SolveActiveSetSystem(s32 count, f32* matrix, f32* values, f32* out)
     solver.count = count;
     RunActiveSetSolver(&solver, 0, 0, NULL, NULL, NULL);
     for (i = 0; i < count; i++) {
-        out[i] = SolverItem(&solver, i)->x;
+        out[i] = GetSolverItem(&solver, i)->x;
     }
     PopBackMemoryMark();
 }

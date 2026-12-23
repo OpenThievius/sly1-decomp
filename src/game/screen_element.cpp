@@ -330,14 +330,14 @@ static inline void AddCounterTextCodes(ScreenElement* self, char* dst, GlyphChar
 
 // Rewrites a counter's text with the codes it needs to be drawn.
 #ifdef VERSION_EU
-void SubstituteScreenElementGlyphs(ScreenElement* self, u8* src)
+void ApplyCounterTextCodes(ScreenElement* self, u8* src)
 {
     char rewritten[SCREEN_ELEMENT_TEXT_CAPACITY];
     AddCounterTextCodes(self, rewritten, src);
     SetScreenElementByteText(self, rewritten);
 }
 #else
-void SubstituteScreenElementGlyphs(ScreenElement* self)
+void ApplyCounterTextCodes(ScreenElement* self)
 {
     char rewritten[SCREEN_ELEMENT_TEXT_CAPACITY];
     AddCounterTextCodes(self, rewritten, (GlyphChar*)self->text);
@@ -826,15 +826,15 @@ void FormatCounterCaption(CounterCaption* self)
         break;
     }
 #ifdef VERSION_EU
-    SubstituteScreenElementGlyphs(self, (u8*)text);
+    ApplyCounterTextCodes(self, (u8*)text);
 #else
-    SubstituteScreenElementGlyphs(self);
+    ApplyCounterTextCodes(self);
 #endif
 }
 
 // How long a counter stays: 2.5 s while the game runs, or until it is hidden while it is stopped (the
 // pause menu).
-f32 GetCaptionHoldTime(ScreenElement* self)
+f32 GetCounterCaptionHoldTime(ScreenElement* self)
 {
     return g_gameClock.running ? 2.5f : 0.0f;
 }
@@ -919,7 +919,7 @@ void DrawTimerElement(TimerElement* self)
 
 // Shows the timer at startTime, set to count down a second per second with no limit, warning or
 // callbacks. It waits for StartTimerCounting.
-void StartTimer(TimerElement* self, f32 startTime)
+void ShowTimer(TimerElement* self, f32 startTime)
 {
     self->onWarn = NULL;
     self->warned = 0;

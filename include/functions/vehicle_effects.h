@@ -10,7 +10,7 @@ struct Vehicle;
 
 void EmitVehicleWheelParticles(Vehicle* self);
 void UseNitro(Vehicle* self);
-void RecordRaceProgress(Vehicle* self);
+void RecordLostRace(Vehicle* self);
 void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount);
 void UpdateVehicleSound(Vehicle* self, f32 dt);
 

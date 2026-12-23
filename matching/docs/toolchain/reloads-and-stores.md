@@ -307,7 +307,7 @@ GPR, issued last in the first block; and it has 3 references (the copy and the a
 the lowest priority of the function's saved registers. An asm with two outputs holds its inputs
 once per SET and counts them twice (5 references).
 
-The matched form is that asm with its instruction written (`Vu0::ScalarGprMove`,
+The matched form is that asm with its instruction written (`Vu0::FromGprFloat`,
 `"move %0, %1"` with `"r"`, as Splat takes its float), at each of the function's two uses of the
 scale: loops.md, "An asm kept in its loop", says why the first stays in the loop and where the
 second goes.

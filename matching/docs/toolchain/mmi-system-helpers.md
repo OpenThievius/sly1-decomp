@@ -11,10 +11,10 @@ shared helpers.
   fields, and ToFpuFloat, ToFloatY (prot3w), ToFloatZ (pextuw with $zero) for a vector's lanes
   in a GPR. No include/mmi.h: none of pmaxw, pminw, por, qfsrv, mfsa, plzcw or a multu read
   through hi is in game code's C. Matched with them: SetWorldGravityZ, BuildUniformScaleAboutPoint,
-  ResetFlagTable, HandleJetpackActivation, ResetHoverBlasterOrientation,
+  ResetFlagTable, HandleJetpackActivation, AlignHoverBlasterToMotion,
   HandleTurretVanActivation, func_00125BF0, ApplyTumblingEffectSettings, InitCaptionSpeaker,
   LaunchExplosiveShot, SetTextureProjectorPosition and SetTextureProjectorDirection, InitPlayer,
-  MatrixToAxisAngle.
+  ConvertMatrixToAxisAngle.
 - **include/system.h** holds the system instructions, as static inline functions (C and C++
   include it: the libraries have .c files), each one volatile asm, as matching/AGENTS.md allows hardware
   access to be: retail never schedules anything across them.
@@ -47,7 +47,7 @@ shared helpers.
   that passes it (texture_projector.cpp's IsNearlyEqual) gives retail's code: each inlined body is a
   block of its own to CSE.
 - **Tails merged by cross-jumping.** Code that two arms share after the registers are allocated
-  is merged by jump.c's cross-jumping, leaving in each arm only what differs: MatrixToAxisAngle's
+  is merged by jump.c's cross-jumping, leaving in each arm only what differs: ConvertMatrixToAxisAngle's
   sign fix of the largest axis z is written in both arms of the x test (retail negates x from the
   register both arms hold), and func_001478F0 (near miss) evaluates its curve in each arm, which
   leaves the arms' own `c[0]` loads in them, as retail's.

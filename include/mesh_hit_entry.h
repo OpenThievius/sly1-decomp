@@ -17,6 +17,6 @@ struct MeshHitEntry {
 
 // What ComputeConstrainedPushOut asks of a hit: how far to push along its normal. context, center and point are
 // the function's own arguments.
-typedef f32 (*MeshHitWeigh)(void* context, void* center, void* point, MeshHitEntry* hit);
+typedef f32 (*MeshHitClearanceFn)(void* context, void* center, void* point, MeshHitEntry* hit);
 
 #endif

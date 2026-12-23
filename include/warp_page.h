@@ -92,7 +92,7 @@ struct WarpPage : PlacedObject {
     AnimationPlayer* entryPlayer; // plays or holds an entry's animation
     s32 episode;            // the page's episode, 1 to 5
     WarpEntry entries[WARP_ENTRY_COUNT];
-    s32 selected;           // the entry the marker goes to (WARP_ENTRY_NONE for none, SetWarpPageSelectedEntry)
+    s32 selected;           // the entry the marker goes to (WARP_ENTRY_NONE for none, MoveWarpMarkerToEntry)
     Vec4 markerPoint;       // the marker's point in the page's frame, eased towards markerTarget
     Vec4 markerTarget;      // the selected entry's ring anchor
     s32 warpChosen;         // set once the player has confirmed a warp

@@ -9,7 +9,7 @@ keep theirs because the exact form without reads worse:
 - SolveContacts: a `switch` on one bit;
 - ApplyPlayerAttackHits: a `switch` of one case around the whole body;
 - SetCharacterTargetShape: a helper of eight parameters;
-- QueryPlaneTreePoint: a function that only forwards to an inline copy of itself;
+- ClassifySphereInFaceTree: a function that only forwards to an inline copy of itself;
 - ApproachValueWithRamp: an `if` whose condition holds the statements of both arms;
 - ResolveCharacterGroundContact: two vectors stored and read back through a cast;
 - FindScriptVariable, RemoveQueuedCalls, BuildCombinedBlendAnimation: a "found" flag with a store
@@ -149,7 +149,7 @@ loop falls into the test, and cse folds it with what it knows of the flag there.
   `return ok;` is no better: gcse writes the constant into it, and the `ok = 0;` at the top dies
   (InvertMatrix3x3).
 - **`return x;` written twice,** where retail has one. The copies merge only in jump2, after sched2,
-  so the `move v0,x` cannot mix with the epilogue (QueryPlaneTreePoint, one swapped pair).
+  so the `move v0,x` cannot mix with the epilogue (ClassifySphereInFaceTree, one swapped pair).
 - **A repeated tail that ends in a call and then a label.** flow.c puts `(use (const_int 0))` after
   the call in the copy that falls through, and find_cross_jump stops there. It also stops at a
   label inside the tail, at an instruction sched2 has mixed in from the block before, and where cse

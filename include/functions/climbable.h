@@ -24,7 +24,7 @@ void CopyClimbable(Climbable* self, Climbable* src);
 void LoadPointObject(PointObject* self, BufferedStream* stream);
 void ConvertPositionToWorld(BaseObject* self, Vec4* out);
 void ReparentPointObject(PointObject* self, BaseObject* parent);
-void ConvertPointObjectPosition(PointObject* self, PlacedObject* other);
+void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other);
 void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream);
 void ResetBinocucomLabel(BinocucomLabel* self);
 

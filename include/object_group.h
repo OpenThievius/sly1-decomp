@@ -11,7 +11,7 @@
 struct ObjectGroup;
 
 // A member of a group (ObjectGroup::members). The member's alias points to it, so it starts like an
-// ObjectAlias (base_object.h).
+// ObjectGroupRecord (base_object.h).
 struct ObjectGroupMember {
     PlacedObject* object;
     s32 groupId;

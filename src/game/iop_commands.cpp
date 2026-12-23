@@ -541,7 +541,7 @@ void SetIopMonoOutput(s32 mono)
 }
 
 // Sends IOP command 0xD, part of the sound system's start-up (InitSoundSystem).
-void QueueIopCommandD(s32 word0, s32 word1)
+void QueueIopStartupCommandD(s32 word0, s32 word1)
 {
     s32 args[2];
     args[0] = word0;
@@ -992,7 +992,7 @@ void SetIopChannelValuePair(s32 channel, s32 first, s32 second)
 }
 
 // Sends IOP command 0x51, part of the sound system's start-up (InitSoundSystem).
-void QueueIopCommand51(s32 word0, s32 word1)
+void QueueIopStartupCommand51(s32 word0, s32 word1)
 {
     s32 args[2];
     args[0] = word0;

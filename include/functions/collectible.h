@@ -54,7 +54,7 @@ void MarkClueBottleFound(ClueBottle* self);
 void GetClueBottleFound(ClueBottle* self, s32* found);
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 moved);
 s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event);
-void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, FadedTransform* transformIn);
+void DrawClueBottleTree(ClueBottle* self, Camera* camera, FadedTransform* transformIn);
 void CollectAllClueBottles(s32 arg);
 void SetVaultRewards(s32 value);
 s32 IsLastVaultLocked(s32 reward);

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A ring drawn around a set of anchors (DrawAngleSortedRing): a strip along the outline that encloses
+// A ring drawn around a set of anchors (DrawRingAroundAnchors): a strip along the outline that encloses
 // them, such as the shock around the player or a burning boss. Its parameters are function-local
 // statics of the functions that draw one.
 #ifndef RING_PARAMS_H

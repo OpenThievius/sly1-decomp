@@ -355,7 +355,7 @@ void LoadGraphics(BufferedStream* stream)
     BuildMaterialPackets(IMAGE_MASK_RESIDENT);
     InitBumpAllocator(&g_levelImageAllocator, residentBlocks.next, GS_MEMORY_BLOCKS);
     UploadAllFontImages();
-    InitScreenElements();
+    SetUpScreenElements();
     for (s32 group = 0; group < WARP_PAGE_IMAGE_GROUP_COUNT; group++) {
         g_warpPageImageUploads[group] = BuildMaskedImagesVifPacket((1 << group) | IMAGE_MASK_WARP_PAGE);
     }
@@ -368,7 +368,7 @@ void SendResidentImages(void)
 {
     BumpAllocator scratch;
     InitBumpAllocator(&scratch, GS_IMAGE_BLOCK_START, GS_MEMORY_BLOCKS);
-    SendMaskedImagesToGif(IMAGE_MASK_RESIDENT, &scratch);
+    UploadMaskedImages(IMAGE_MASK_RESIDENT, &scratch);
     g_activeImageMask = 0;
 }
 
@@ -379,7 +379,7 @@ void SwitchActiveImageMask(s32 mask)
     FlushCursors();
     if (mask != g_activeImageMask) {
         ResetBumpAllocator(&g_levelImageAllocator);
-        SendMaskedImagesToGif(mask, &g_levelImageAllocator);
+        UploadMaskedImages(mask, &g_levelImageAllocator);
         BuildMaterialPackets(mask);
         RemakePacketCopies();
         RebuildParticleTexturesInAreas(mask);

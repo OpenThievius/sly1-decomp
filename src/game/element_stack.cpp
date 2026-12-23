@@ -95,7 +95,7 @@ void UpdateElementStack(ElementStack* self)
     // Once the memory card check is over and its page closed, on to the next level.
     case ELEMENT_STACK_MEMORY_CARD:
         if (IsMemoryCardCheckOver()) {
-            StartLevelExitFinish(FindDefaultLevelExit());
+            TakeLevelExit(FindDefaultLevelExit());
         }
         break;
     // The title screen: Start resumes the newest save or starts a new game, Select opens the

@@ -43,10 +43,10 @@
     case ARG_SOUND_ID: case ARG_LEVEL: case 16: case 17
 
 // A property's getter, a function or a method slot: fills `out` with the value of `obj`.
-typedef void (*PropertyGetter)(void* obj, void* out);
+typedef void (*PropertyGetterFn)(void* obj, void* out);
 // A property's setter, a function or a method slot: stores `value` into `obj`.
-typedef void (*PropertySetter)(void* obj, s32 value);
-typedef void (*PropertyPayloadSetter)(void* obj, void* payload);  // of the kinds with a payload, and of ARG_OBJECT
+typedef void (*PropertySetterFn)(void* obj, s32 value);
+typedef void (*PropertyPayloadSetterFn)(void* obj, void* payload);  // of the kinds with a payload, and of ARG_OBJECT
 
 // Transfer `index`: its tags, read uncached, and its half of the scratchpad.
 static inline SprTransfer MakeSprTransfer(s32 index)
@@ -156,7 +156,7 @@ PropertyDescriptor* FindPropertyDescriptor(BaseObject* self, s32 id)
 }
 
 // Returns the script list that `fill` builds from the object: values of the given type.
-ScriptValue BuildScriptListFromCallback(void* obj, s32 type, PropertyGetter fill)
+ScriptValue BuildScriptListFromCallback(void* obj, s32 type, PropertyGetterFn fill)
 {
     ScriptValue result;
     ScriptListBuilder builder;
@@ -180,7 +180,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
     s32 intResult, boolResult, wordResult, pointerResult;
     f32 floatResult;
     char* source;           // the field's address, or the object the getter is called on
-    PropertyGetter getter;
+    PropertyGetterFn getter;
     if (desc->flags & PROP_CALLABLE) {
         ScriptBoundMethod* method = NewScriptBoundMethod();
         method->self = base;
@@ -251,9 +251,9 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             source = (char*)base;
         }
         if (desc->flags & PROP_GET_FUNCTION) {
-            getter = (PropertyGetter)desc->getter;
+            getter = (PropertyGetterFn)desc->getter;
         } else {
-            getter = *(PropertyGetter*)(*(char**)base + desc->getter);
+            getter = *(PropertyGetterFn*)(*(char**)base + desc->getter);
         }
         switch (desc->type) {
         CASE_INT_ARG_KINDS:
@@ -277,7 +277,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
         case ARG_MATRIX: {
             Mat4A* payload = AcquireMatrixPayload();
             getter(source, payload);
-            ResetMatrixHomogeneous(payload);
+            ClearMatrixTranslation(payload);
             SetScriptValueMatrix(&result, payload);
             break;
         }
@@ -320,7 +320,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
 
 // Appends the value at `value`, of the builder's type, to the list; the getters of ARG_LIST
 // properties call it for each element.
-s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
+s32 AppendValueToScriptList(ScriptListBuilder* self, void* value)
 {
     PropertyDescriptor desc;
     FillMemory(&desc, 0, sizeof(PropertyDescriptor));
@@ -340,7 +340,7 @@ s32 AppendPropertyToScriptList(ScriptListBuilder* self, void* value)
 
 // Whether the value at `value`, of the list's type, is in the script list. Vectors, matrices,
 // quadratics, pairs and triples cannot be compared.
-s32 ScriptListContainsValue(ScriptListBuilder* list, void* value)
+s32 IsValueInScriptList(ScriptListBuilder* list, void* value)
 {
     ScriptValue probe;
     ScriptCell* node = list->head;
@@ -445,7 +445,7 @@ ScriptValue BuildScriptListFromValues(s32 count, const s32* kinds, void** values
     list.tail = NULL;
     for (s32 i = 0; i < count; i++) {
         list.type = kinds[i];
-        AppendPropertyToScriptList(&list, values[i]);
+        AppendValueToScriptList(&list, values[i]);
     }
     if (list.head) {
         SetScriptValueList(&result, list.head);
@@ -461,7 +461,7 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
 {
     ScriptValue result;
     void* field;
-    PropertySetter setter;
+    PropertySetterFn setter;
     void* target;
     result.tag = SCRIPT_TAG_NOTHING;
     if (desc->flags & PROP_SET_FIELD) {
@@ -473,8 +473,8 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
         result = StoreScriptArguments(1, val, &desc->type, &field);
     } else {
         target = (desc->flags & PROP_IN_TARGET) ? desc->target(base, PROPERTY_TARGET_WRITE) : base;
-        setter = (desc->flags & PROP_SET_FUNCTION) ? (PropertySetter)desc->putter
-                                                   : *(PropertySetter*)(*(char**)base + desc->putter);
+        setter = (desc->flags & PROP_SET_FUNCTION) ? (PropertySetterFn)desc->putter
+                                                   : *(PropertySetterFn*)(*(char**)base + desc->putter);
         switch (desc->type) {
         CASE_INT_ARG_KINDS: {
             s32 intArg;
@@ -504,19 +504,19 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
             setter(target, val->i);
             break;
         case ARG_VECTOR:
-            ((PropertyPayloadSetter)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, val->p);
             break;
         case ARG_MATRIX:
-            ((PropertyPayloadSetter)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, val->p);
             break;
         case ARG_QUADRATIC:
-            ((PropertyPayloadSetter)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, val->p);
             break;
         case ARG_PAIR:
-            ((PropertyPayloadSetter)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, val->p);
             break;
         case ARG_TRIPLE:
-            ((PropertyPayloadSetter)setter)(target, val->p);
+            ((PropertyPayloadSetterFn)setter)(target, val->p);
             break;
         case ARG_COLOR:
             break;
@@ -524,7 +524,7 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
             if (desc->type & ARG_ENUM) {
                 setter(target, val->i);
             } else if (desc->type & ARG_OBJECT) {
-                ((PropertyPayloadSetter)setter)(target, val->p);
+                ((PropertyPayloadSetterFn)setter)(target, val->p);
             }
             break;
         }

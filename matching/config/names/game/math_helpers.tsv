@@ -2,15 +2,15 @@ symbol	name	evidence
 func_001EA408	WrapAngle	brings an angle outside -pi .. pi back into it by WrapModulo of (a + pi) by 2 pi, minus pi
 func_001EA480	ClampToMagnitude	limits a to the range -b .. b
 func_001EA4B8	ApproachValueWithRamp	moves a value toward a target within a time step using a profile of three floats (top speed, end speed, the time over which the speed falls to the end speed before the target), writes the new speed through the out pointer and returns the new value; callers pass a profile table, the current value, the target and the clock step
-func_001EA620	ApproachValueClampingVelocity	runs ApproachValueWithRamp, then when the RampProfile's maxAccel is positive keeps the new velocity within the old velocity +- maxAccel times the step
+func_001EA620	ApproachValueLimitingAcceleration	runs ApproachValueWithRamp, then when the RampProfile's maxAccel is positive keeps the new velocity within the old velocity +- maxAccel times the step
 func_001EA728	ApproachAngleWithRamp	wraps the angle difference with WrapAngle, runs ApproachValueWithRamp on it and wraps the sum with the start angle
-func_001EA798	ApproachAngleClampingVelocity	wraps the angle difference, runs ApproachValueClampingVelocity on it and wraps the sum with the start angle
-func_001EA818	ApproachPointWithRamp	moves a point toward a target along the line between them by ApproachValueWithRamp of the distance, writing the new point and, when asked, the velocity; UpdatePlayer, HandleBinocucomPad and the player's path and target controls call it
-func_001EA918	ApproachRotationWithRamp	turns a rotation toward a target rotation: the axis and angle between them (MultiplyTransposedByMatrix3x3, MatrixToAxisAngle), ApproachValueWithRamp on the angle and the rotation about the axis (BuildAxisAngleMatrix); ControlJetpack, ControlTurretVan and UpdateHookArmPose call it
+func_001EA798	ApproachAngleLimitingAcceleration	wraps the angle difference, runs ApproachValueLimitingAcceleration on it and wraps the sum with the start angle
+func_001EA818	ApproachPointWithRamp	moves a point toward a target along the line between them by ApproachValueWithRamp of the distance, writing the new point and, when asked, the velocity; UpdatePlayer, HandleBinocucomInput and the player's path and target controls call it
+func_001EA918	ApproachRotationWithRamp	turns a rotation toward a target rotation: the axis and angle between them (ComputeTurnBetweenRotations, ConvertMatrixToAxisAngle), ApproachValueWithRamp on the angle and the rotation about the axis (BuildAxisAngleMatrix); ControlJetpack, ControlTurretVan and UpdateHookArmPose call it
 func_001EAA70	RandomIntInRange	returns a + (random value mod 611957 mod (b - a + 1)) for a != b, using NextRandom
 func_001EAAE0	RandomFloatInRange	returns a when a == b, else a + (b - a) times a random 31-bit integer from NextRandom scaled by 2^-31
 func_001EAB48	RandomGaussian	draws points in the unit circle by RandomFloatInRange, applies the polar transform with log and square root, scales by deviation, adds mean and clamps to mean +- limit when limit is nonzero
-func_001EAC68	AreFloatsNearlyEqual	returns 1 when the difference of two floats over the larger of 1 and the first's magnitude is below the tolerance; TestScriptNearlyEqual and the projector setters call it
+func_001EAC68	AreFloatsNearlyEqual	returns 1 when the difference of two floats over the larger of 1 and the first's magnitude is below the tolerance; AreScriptNumbersNearlyEqual and the projector setters call it
 func_001EACA0	SolveQuadratic	computes the discriminant of a x^2 + b x + c, returns 0 when negative, 1 root when the roots' half-difference sqrt(discriminant) / 2a is below 0.0001 and 2 roots otherwise, written to the array
 func_001EAD30	RemapQuadraticParameter	from quadratic coefficients (x, y, z) computes the coefficients of the same polynomial after the substitution t -> s t + u (z s s, 2 z s u + y s, z u u + y u + x)
 func_001EAD88	ComputeSinCos	reduces the angle by multiples of pi, evaluates a five-term odd polynomial for the sine and takes the cosine as sqrt(1 - sin^2) with the sign of the reduction; callers use both outputs for rotations

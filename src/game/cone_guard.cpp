@@ -100,7 +100,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
                && ((Controllable*)target)->descriptor()->getHitPhase((Controllable*)target) == HIT_PHASE_DOWN) {
         offLeash = 1;
     } else if (self->leashZone) {
-        offLeash = TestPointAgainstObjectShape(self->leashZone, &target->worldPos) == 0;
+        offLeash = IsPointInsideObjectShape(self->leashZone, &target->worldPos) == 0;
     } else if (fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         offLeash = 1;
     } else {
@@ -115,7 +115,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
     if (self->engagedOrLaunched != 0) {
         return 1;
     }
-    if (!self->sightZone || !TestPointAgainstObjectShape(self->sightZone, &target->worldPos)) {
+    if (!self->sightZone || !IsPointInsideObjectShape(self->sightZone, &target->worldPos)) {
         u128 toTarget = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
         f32 distance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(toTarget, toTarget)));
         if (!(distance < self->farRange)) {

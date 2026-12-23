@@ -189,7 +189,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         }
         from.z += lowest;
         to.z += lowest;
-        if (CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0 || !spans[0].entryFace) {
+        if (CollectFaceTreeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0 || !spans[0].entryFace) {
             continue;
         }
         f32 speed = c->velocity.z;
@@ -309,7 +309,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoi
         from.z += collider->boundsMin.z - collider->worldPos.z;
     }
     to.z += collider->boundsMax.z - collider->worldPos.z;
-    s32 count = CollectTreeNodeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans);
+    s32 count = CollectFaceTreeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans);
     if (count == 0) {
         if (outNormal) {
             *outNormal = g_unitZVector;

@@ -176,9 +176,9 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
             Mat3 turn;
             Vec4 axis;
             TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderPose->pos);
-            MultiplyTransposedByMatrix3x3(&self->gun->initialRot, &rot, &turn);
+            ComputeTurnBetweenRotations(&self->gun->initialRot, &rot, &turn);
             TransformRotationBetweenFrames(self->gun->parent, self->riderBody->parent, &turn, &turn);
-            MatrixToAxisAngle(&turn, &angle, &axis);
+            ConvertMatrixToAxisAngle(&turn, &angle, &axis);
             BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->riderPose->rot);
             ResetRootRestFrames(self);
         }
@@ -222,7 +222,7 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
 }
 
 // Moves pathFrameObject along the path with the van, turned as the path runs.
-void RecomputeTurretVan(TurretVan* self)
+void RecomputeTurretVanFrame(TurretVan* self)
 {
     RecomputeVehicleFrame(self);
     if (self->path && self->pathFrameObject) {
@@ -235,7 +235,7 @@ void RecomputeTurretVan(TurretVan* self)
         if (sampleAtTime) {
             sampleAtTime(curve, self->pathTime, &pos, &dir);
         }
-        MultiplyTransposedByMatrix3x3(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
+        ComputeTurnBetweenRotations(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
         Mat3 turned;
         MulRotationThenSet(&turned, restRot, frameRot);
@@ -259,7 +259,7 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
 }
 
 // Flashes the van red after a hit, and lets the flash fade out once Sly has recovered.
-void ApplyTurretVanTint(TurretVan* self, Camera* camera, FadedTransform* transform)
+void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;
     Rgba tint;
@@ -284,11 +284,11 @@ void ApplyTurretVanTint(TurretVan* self, Camera* camera, FadedTransform* transfo
         color = g_defaultOutlineColor;
     }
     SetObjectTreeOutlineColor(self, color.word);
-    ApplyPlacedObjectTransform(self, camera, transform);
+    DrawPlacedObjectTree(self, camera, transform);
 }
 
 // The camera follows the gun.
-void CaptureTurretVanTarget(TurretVan* self, f32 dt, ColliderPose* pose)
+void CaptureTurretVanPose(TurretVan* self, f32 dt, ColliderPose* pose)
 {
     CaptureVehiclePose(self, dt, pose);
     pose->position = self->gun->worldPos;
@@ -324,7 +324,7 @@ void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
     player->descriptor()->setVelocity(player, &velocity);
     f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
     player->heading = WrapAngle(flightHeading + PI);
-    TurnColliderTowardHeading(player);
+    TurnCharacterTowardHeading(player);
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 

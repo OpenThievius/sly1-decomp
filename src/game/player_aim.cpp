@@ -131,7 +131,7 @@ void SumLayerRotations(LayerSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outS
         if (POSE_MODE_GIVES_POSE(source->rotationMode)) {
             if (source->vt != &g_restPoseSourceMethods) {
                 source->vt->getRotation(source, t, &sourceRot, &sourceSpin);
-                MultiplyTransposedByMatrix3x3(&ownerRot, &sourceRot, &turn);
+                ComputeTurnBetweenRotations(&ownerRot, &sourceRot, &turn);
                 *outRot = MulRotation(turn, *outRot);
                 Vu0::Q(*outSpin) = Vu0::Rotate(turn, Vu0::Q(*outSpin));
                 Vu0::Q(*outSpin) = Vu0::Add(Vu0::Q(*outSpin), Vu0::Q(sourceSpin));
@@ -333,7 +333,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     }
     self->caneMode = mode;
     self->caneModeStartTime = g_gameClock.time;
-    self->boundsPointCount = 0;
+    self->caneReachPointCount = 0;
     ReplaceAnimationPlayer(anim, self, 1, &self->caneAnimPlayer, start, speed);
     if (delay != 0.0f) {
         // The parts the clip drives reach its pose by the end of the delay.
@@ -479,7 +479,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot
         if ((spot->attackMask & attackMask) == 0) {
             continue;
         }
-        ComputeObjectFrameAtTime(spot->parent, NULL, leadTime, &spotOrigin, &spotRot, NULL, NULL);
+        ComputeObjectFrameAhead(spot->parent, NULL, leadTime, &spotOrigin, &spotRot, NULL, NULL);
         GetObjectWorldPosition(spot, &spotNow);
         Vu0::Q(spotNow) = Vu0::Add(Vu0::Q(spotNow), Vu0::Q(shift));
         Vu0::Q(spotLater) = Vu0::Add(Vu0::Rotate(spotRot, Vu0::Q(spot->pos)), Vu0::Q(spotOrigin));
@@ -537,7 +537,7 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* clips, BlendAnimation
     self->climbable = NULL;
     if (nearest.found && self->state == PLAYER_STATE_STAND) {
         self->heading = ArctangentOfRatio(nearest.dir.y, nearest.dir.x);
-        TurnColliderTowardHeading(self);
+        TurnCharacterTowardHeading(self);
     }
 }
 
@@ -549,7 +549,7 @@ static inline void TurnTowardAimSpot(Player* self, NearestAhead& nearest)
     self->climbable = NULL;
     if (nearest.found) {
         self->heading = ArctangentOfRatio(nearest.dir.y, nearest.dir.x);
-        TurnColliderTowardHeading(self);
+        TurnCharacterTowardHeading(self);
     }
 }
 

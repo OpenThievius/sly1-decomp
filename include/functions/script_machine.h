@@ -42,7 +42,7 @@ void DestroyScriptScope(ScriptScope* scope);
 void InitScriptCollector(ScriptCollector* self);
 void ShutDownScriptCollector(ScriptCollector* self);
 void AddScriptRootScope(ScriptCollector* self, ScriptScope* scope);
-void AddScriptRootList(ScriptCollector* self, ScriptBindingList* list);
+void AddScriptRootBindingList(ScriptCollector* self, ScriptBindingList* list);
 void PushMarkedScope(ScriptCollector* self, ScriptScope* scope);
 ScriptScope* PopMarkedScope(ScriptCollector* self);
 void PushMarkedList(ScriptCollector* self, ScriptCell* list);

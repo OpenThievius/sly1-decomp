@@ -2,7 +2,7 @@ symbol	name	evidence
 func_001AA268	SetupScreenElementText	the base element's setUp method: takes the font from g_defaultFont, sets scale 1, color TEXT_COLOR_NO_TINT and an empty text
 func_001AA298	UpdateScreenElementSlide	the base element's updateSlide method: advances the blend by the slide-in, hold or slide-out time, moves the element between its hidden and shown positions, then sets the mode through setMode
 func_001AA4F0	SetScreenElementText	the setText method in the element tables: copies the text (or clears it), measures it with the font and sets the element's size
-func_001AA5A0	SubstituteScreenElementGlyphs	rewrites the text so characters missing from the font are taken from fonts 3 or 4 and digits after a slash are wrapped in color codes; font 3 has the episode's icons and font 4 the level's
+func_001AA5A0	ApplyCounterTextCodes	rewrites the text so characters missing from the font are taken from fonts 3 or 4 and digits after a slash are wrapped in color codes; font 3 has the episode's icons and font 4 the level's
 func_001AA788	SetScreenElementScale	stores the text scale in scale
 func_001AA790	DrawScreenElementText	the base element's draw method: builds a LayoutBuilder from position, size and color, draws the frame behind it, then draws the text with the font
 func_001AA898	GetScreenElementSlideInTime	the slideInTime method of screen elements: returns inTime
@@ -24,11 +24,11 @@ func_001AAF88	InitCounterCaption	the setUp method in the sixteen caption tables:
 func_001AB058	UpdateCounterCaption	the updateSlide method in the caption tables: slides, counts shown towards target at rate, runs the onDone callback once, rebuilds the text and resizes the element
 func_001AB198	DrawCounterCaption	the draw method in the counter caption tables: draws the text with its alpha set by the pause menu's fade (g_pauseMenuElement.fade) while that menu is not hidden, else opaque
 func_001AB2B8	FormatCounterCaption	by element index formats the shown value (and limit) with a per-caption format string into the text, then substitutes glyphs
-func_001AB5D8	GetCaptionHoldTime	the holdTime method in the caption tables: returns 2.5 while g_gameClock is running, else 0
+func_001AB5D8	GetCounterCaptionHoldTime	the holdTime method in the caption tables: returns 2.5 while g_gameClock is running, else 0
 func_001AB600	InitTimerElement	the setUp method in g_timerElementMethods: text setup, font FONT_ID_COUNTER, lastSecond and lastTenth -1, no warning time (TIMER_NO_WARNING), hideWhenStopped set, state TIMER_STATE_STOPPED
 func_001AB660	UpdateTimerElement	the updateSlide method in g_timerElementMethods: slides, and unless hidden steps the timer, or in TIMER_STATE_STOPPED hides itself if arriving or shown, at once with hideWhenStopped set, else after a second
 func_001AB710	DrawTimerElement	the draw method in g_timerElementMethods: draws the frame, then the glyph TIMER_GLYPH_CLOCK and the time text, in warnColor once warned
-func_001AB890	StartTimer	clears the callbacks and warning, sets the time to the argument, rate -1 and state 1, steps once and shows the element
+func_001AB890	ShowTimer	clears the callbacks and warning, sets the time to the argument, rate -1 and state 1, steps once and shows the element
 func_001AB920	SetTimerRate	stores the rate (seconds per second) in rate
 func_001AB928	SetTimerLimit	stores the end callback and the limit time
 func_001AB938	StartTimerCounting	sets the timer state to 2
@@ -80,7 +80,7 @@ func_001AE5E0	DrawBeatGlyphElement	the draw method in g_beatGlyphElementMethods:
 func_001AE758	InitSavingIconElement	the setUp method in the saving icon's table g_savingIconElementMethods: SetupScreenElementText, slide-in and slide-out of 0.25, no hold, the font FONT_ID_BUTTON_ICONS at the scale g_savingIconScale and the glyph GetSavingIconGlyph returns as its text
 func_001AE7F8	SetSavingIconElementMode	the setMode method in the saving icon's table g_savingIconElementMethods: clears withLetterbox when the mode is SCREEN_ELEMENT_MODE_HIDDEN, then runs SetScreenElementMode
 func_001AE820	DrawSavingIconElement	draws the saving icon g_savingIconElement (DrawScreenElements calls it last): the glyph GetSavingIconGlyph gives, then the completion percent; lowered with the letterbox while withLetterbox holds, hiding itself a second into mode 2 once the background job (the save) has ended
-func_001AEA08	GetSavingIconGlyph	returns the character of g_savingIconGlyphs ("ab") at index (elapsed time * 5) modulo its length: the saving icon's frame; UpdatePauseMenu writes it into the autosave notice's "&2a" too; font 1 draws them as Sly's mask with its eyes lit and unlit
+func_001AEA08	GetSavingIconGlyph	returns the character of g_savingIconGlyphs ("ab") at index (elapsed time * 5) modulo its length: the saving icon's frame; HandlePauseMenuInput writes it into the autosave notice's "&2a" too; font 1 draws them as Sly's mask with its eyes lit and unlit
 func_001AEA70	ConstructScreenTextStyles	the file's static initializer: clears three arrays (0x38, 0x38 and 3 entries) and builds five frame styles (FrameStyle, g_framedCaptionStyle to g_titlePromptStyle: glyph '-' or '=', padding 2.0, 0.3 twice, color 0xFF7D4B00); the arrays are the lines of the two portrait windows (g_leftPortrait, g_rightPortrait) and the lines of the opening credits
 func_001AEC90	ConstructScreenTextStylesAtStartup	the file's _GLOBAL_$I$: calls ConstructScreenTextStyles with (1, STATIC_INIT_DEFAULT_PRIORITY); an entry of the startup init-list g_constructorList
 func_eu_001AB238	SetScreenElementByteText	only in PAL: widens an 8-bit string into the element's 16-bit text (CopyStringToWide), or clears it for a null or empty string, and passes that text to the element's setText; the functions that set an element's text from 8-bit strings (InitReplayPromptElement, ShowPasswordMessage, StepTimer, UpdateSprintCaption and others) call it

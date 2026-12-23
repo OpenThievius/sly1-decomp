@@ -9,8 +9,8 @@ func_0011D420	NotifyIopBanksChanged	queues IOP command 8 without data; EnsureSou
 func_0011D450	UnloadSoundBank	sends command 6 with a bank handle; sound_system.cpp calls it with the bank handle after stopping the voice started from that bank
 func_0011D480	SetIopVolumeChannel	sends command 9 with a channel number and a value; callers pass values scaled by 1024 (the master channel 8 from SetMasterVolume, channels 0 to 3 from ApplyVolumeChannelFactors)
 func_0011D4B8	GetIopVolumeChannel	sends command 10 with a channel number and returns the reply; StartMovieAudio saves channels 2 and 8 with it and StopMovieAudio restores them with SetIopVolumeChannel
-func_0011D4E0	SetIopMonoOutput	queues IOP_CMD_SET_MONO_OUTPUT with one word, 1 for mono and 0 for stereo: its only caller ApplySpeakersOption passes whether the save data's GAME_OPTION_SPEAKERS_MONO is set, the Speakers option of the pause menu (ActivatePauseMenuSelection)
-func_0011D520	QueueIopCommandD	queues IOP command 0xD with two words (8 bytes); the sound system's start-up sends it with 0 and 1
+func_0011D4E0	SetIopMonoOutput	queues IOP_CMD_SET_MONO_OUTPUT with one word, 1 for mono and 0 for stereo: its only caller ApplySpeakersOption passes whether the save data's GAME_FLAG_SPEAKERS_MONO is set, the Speakers option of the pause menu (ActivatePauseMenuSelection)
+func_0011D520	QueueIopStartupCommandD	queues IOP command 0xD with two words (8 bytes); the sound system's start-up sends it with 0 and 1
 func_0011D558	QueueIopChannelConfig	queues IOP_CMD_CHANNEL_CONFIG with three words (a channel index and two values); the sound system's start-up (InitSoundSystem) sends it for channels 0 to 3 with 0x2F and 0 or 0x18
 func_0011D598	StartSoundVoice	sends IOP_CMD_START_VOICE with six words (bank handle, sound index, volume in 1/1024ths, a word, pitch in 1524ths of an octave, a word: StartSoundEffect's bare voices pass volume * 1024 and pitch * 1524) and returns the voice handle that StopSoundVoice, IsVoiceBusy and RequestVoiceCallback later take
 func_0011D600	StopSoundVoice	queues IOP_CMD_STOP_VOICE with a voice handle; callers use it to stop the voice (or to cut it at once when the fade time is 0)
@@ -44,7 +44,7 @@ func_0011E2A0	CloseDiscStream	without IOP disc access calls StopDiscRead, else q
 func_0011E2E8	GetDiscReadError	with g_iopDiscAccess zero it forwards to GetDiscError, otherwise returns result of the shared packet g_iopSharedPacket; disc_access.cpp reads it after SyncDiscRead as the read's error
 func_0011E328	SetIopChannelValue	sends command 0xE with a channel number and a value; PushIopChannel2Setting, PopIopChannel2Setting and SetIopChannel2Setting call it for channel 2 with a table entry
 func_0011E360	SetIopChannelValuePair	sends command 0xF with a channel number and two words; the channel 2 setting functions pass the same value twice
-func_0011E3A0	QueueIopCommand51	queues IOP_CMD_STARTUP_51 with two words (8 bytes); the sound system's start-up sends it with 2 and 4 last
+func_0011E3A0	QueueIopStartupCommand51	queues IOP_CMD_STARTUP_51 with two words (8 bytes); the sound system's start-up sends it with 2 and 4 last
 func_0011E428	OpenIopRing	sends IOP_CMD_OPEN_RING with five words (PAL six) and returns the reply, the ring's IOP address: US StartMovieAudio passes 0x6000, 0x400, 0, 2, 2; PAL's InitIopRingSinkFromHeader 0x6000, 0, 0x400, 0, 2, 2, or 0x400, 0x1000, 0x400, 0, 2, 3 for format 0x10 audio
 func_0011E460	ResetIopRing	sends IOP_CMD_RESET_RING and waits; ResetMovieAudio calls it when its stream is open, then sets it to read the header again and resets its two ring buffers
 func_0011E498	StopIopMovieStream	sends IOP_CMD_STOP_MOVIE_STREAM without data and waits (SendIopCommandAndWait); StopMovieAudio calls it

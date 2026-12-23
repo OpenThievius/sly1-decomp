@@ -415,7 +415,7 @@ f32 ScoreSneakPointAt(void* context, f32 place)
     LandingScoreContext* search = (LandingScoreContext*)context;
     Vec4 point;
     f32 cost;
-    PlaceOnSneakPoint((SneakPoint*)search->target, &point, NULL, place);
+    ComputePlaceOnSneakPoint((SneakPoint*)search->target, &point, NULL, place);
     ScorePlayerLanding(search->player, &search->velocity, search->target->parent, &point, NULL, NULL, &cost, NULL, NULL);
     return cost;
 }
@@ -426,7 +426,7 @@ f32 ScoreSneakCurveAt(void* context, f32 length)
     LandingScoreContext* search = (LandingScoreContext*)context;
     Vec4 point;
     f32 cost;
-    PlaceOnSneakCurve((SneakCurve*)search->target, &point, NULL, length);
+    ComputePlaceOnSneakCurve((SneakCurve*)search->target, &point, NULL, length);
     ScorePlayerLanding(search->player, &search->velocity, search->target->parent, &point, NULL, NULL, &cost, NULL, NULL);
     return cost;
 }
@@ -443,7 +443,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
     Vu0::Set(fallPos, Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(time),
                                     Vu0::Q(self->gravity), Vu0::Scalar(time * (time * 0.5f))));
     targetPos = *point;
-    TransformStateAtTime(frame, NULL, time, &targetPos, NULL, NULL, NULL);
+    TransformStateAhead(frame, NULL, time, &targetPos, NULL, NULL, NULL);
     Vu0::Set(toTarget, Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(fallPos)));
     // The cane reaches it without any push.
     f32 reach = g_caneReach;
@@ -568,7 +568,7 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void
 }
 
 // The cost of a target with the bias of its kind, and a penalty for the one the player has just left.
-f32 AddRepeatTargetPenalty(Player* self, void* target, f32 cost, f32 bias)
+f32 BiasLeapTargetCost(Player* self, void* target, f32 cost, f32 bias)
 {
     f32 total = cost + bias;
     if (target == self->penalizedTarget) {
@@ -636,7 +636,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep)
             if (cost >= g_leapTargetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, candidate, cost, g_spireTargetBias);
+            cost = BiasLeapTargetCost(self, candidate, cost, g_spireTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
@@ -677,7 +677,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep)
             if (cost >= g_leapTargetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, rail, cost, g_railTargetBias);
+            cost = BiasLeapTargetCost(self, rail, cost, g_railTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
@@ -735,7 +735,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep)
             if (cost >= g_leapTargetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, candidate, cost, g_hookTargetBias);
+            cost = BiasLeapTargetCost(self, candidate, cost, g_hookTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
@@ -783,7 +783,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep)
             if (cost >= g_leapTargetMaxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, candidate, cost, g_climbableTargetBias);
+            cost = BiasLeapTargetCost(self, candidate, cost, g_climbableTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
@@ -834,12 +834,12 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep)
             if (cost >= maxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, candidate, cost, g_sneakPointTargetBias);
+            cost = BiasLeapTargetCost(self, candidate, cost, g_sneakPointTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
-        PlaceOnSneakPoint(candidate, &targetPos, NULL, pointBestPlace);
+        ComputePlaceOnSneakPoint(candidate, &targetPos, NULL, pointBestPlace);
         ScorePlayerLanding(self, &self->velocity, candidate->parent, &targetPos, NULL, &leapTime, NULL, &landPoint, &landVel);
         landVel.z = self->velocity.z + leapTime * self->gravity.z;
         if (candidate != keep && IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex,
@@ -880,12 +880,12 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* keep)
             if (cost >= maxCost) {
                 continue;
             }
-            cost = AddRepeatTargetPenalty(self, candidate, cost, g_sneakCurveTargetBias);
+            cost = BiasLeapTargetCost(self, candidate, cost, g_sneakCurveTargetBias);
             if (bestCost <= cost) {
                 continue;
             }
         }
-        PlaceOnSneakCurve(candidate, &nearestPos, NULL, curveBestLength);
+        ComputePlaceOnSneakCurve(candidate, &nearestPos, NULL, curveBestLength);
         ScorePlayerLanding(self, &self->velocity, candidate->parent, &nearestPos, NULL, &leapTime, NULL, &landPoint, &landVel);
         landVel.z = self->velocity.z + leapTime * self->gravity.z;
         if (candidate != keep && IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex,
@@ -1427,7 +1427,7 @@ void SetPlayerSneakPhase(Player* self, s32 phase)
     case SNEAK_PHASE_LEFT:
     case SNEAK_PHASE_RIGHT:
         if (self->forcedCameraZone == self->ownCameraZone) {
-            self->cameraSpringMode = CAMERA_SPRING_POSITION_ONLY;
+            self->cameraSpringMode = CAMERA_SPRING_LOOK_POINT;
         } else {
             self->cameraSpringMode = CAMERA_SPRING_NORMAL;
         }
@@ -1484,7 +1484,7 @@ void StepPlayerInContext(Player* self)
 }
 
 // Whether no guard squad is searching or alerted.
-s32 HasNoAlertedGuardSquad(Player* self)
+s32 AreGuardSquadsCalm(Player* self)
 {
     void* squads[MAX_GUARD_SQUADS];
     s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_GUARD_SQUAD, NULL, MAX_GUARD_SQUADS, squads);

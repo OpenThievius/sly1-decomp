@@ -159,7 +159,7 @@ void UpdatePlayerWaterContact(Player* self)
                                           WATER_WAVE_MIN_LENGTH, &chest, NULL, &moved, NULL, NULL);
             Vu0::Q(chest) = Vu0::MulXSum(Vu0::Q(chest), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
-        inWater = FindPlaneTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != 0;
+        inWater = FindFaceTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != 0;
     } else {
         inWater = 0;
     }
@@ -202,7 +202,7 @@ void UpdatePlayerWaterContact(Player* self)
             s32 crosses = 0;
             GetObjectWorldPosition(member, &now);
             next = member->pos;
-            TransformStateAtTime(emitter->parent, NULL, g_gameClock.dt, &next, NULL, NULL, NULL);
+            TransformStateAhead(emitter->parent, NULL, g_gameClock.dt, &next, NULL, NULL, NULL);
             if (surface.z <= now.z) {
                 if (next.z <= surface.z) {
                     crosses = 1;
@@ -250,7 +250,7 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface
     Vu0::Q(bottom) = still;
     top.z += g_waterProbeTop;
     bottom.z += g_waterProbeBottom;
-    if (!CollectTreeNodeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span)) {
+    if (!CollectFaceTreeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span)) {
         return 0;
     }
     Vu0::Q(*surface) = Vu0::Add(Vu0::Q(span.point[0]), Vu0::Q(wave));
@@ -286,7 +286,7 @@ void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt)
         Vu0::Q(drag) = Vu0::LoadX(g_swimDrag);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)),
                                            Vu0::Q(flowVelocity)), Vu0::Q(drag)));
-        ApproachValueClampingVelocity(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z,
+        ApproachValueLimitingAcceleration(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z,
                                       surface.z, dt, &g_swimSurfaceRamp, &riseSpeed);
         force.z = MaxF((riseSpeed - self->velocity.z) / dt - self->gravity.z, force.z);
         AddColliderForce(self, &force);

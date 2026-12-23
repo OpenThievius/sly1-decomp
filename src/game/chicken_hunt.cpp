@@ -489,7 +489,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             self->nextRoosterTime = TIME_NEVER;
             return;
         }
-        ChooseObjectPoolItem(self->bombRoosterPool);
+        ChoosePoolObject(self->bombRoosterPool);
         if (!self->bombRoosterPool->chosenObject) {
             return;
         }
@@ -560,7 +560,7 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
         self->nextChickenTime = TIME_NEVER;
         return;
     }
-    ChooseObjectPoolItem(self->chickenPool);
+    ChoosePoolObject(self->chickenPool);
     if (!self->chickenPool->chosenObject) {
         return;
     }
@@ -664,7 +664,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
                 g_minigameCountCaption.target = &self->chickensWhacked;
                 g_minigameCountCaption.limit = &self->chickenGoal;
                 SetWorldHudOwner(self->world, self);
-                StartTimer(&g_timerElement, self->timeLimit);
+                ShowTimer(&g_timerElement, self->timeLimit);
                 SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);
                 StartTimerCounting(&g_timerElement);
             }

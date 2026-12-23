@@ -28,9 +28,9 @@ void SetupScreenElementText(ScreenElement* self);
 void UpdateScreenElementSlide(ScreenElement* self);
 void SetScreenElementText(ScreenElement* self, const char* text);
 #ifdef VERSION_EU
-void SubstituteScreenElementGlyphs(ScreenElement* self, u8* src);
+void ApplyCounterTextCodes(ScreenElement* self, u8* src);
 #else
-void SubstituteScreenElementGlyphs(ScreenElement* self);
+void ApplyCounterTextCodes(ScreenElement* self);
 #endif
 void SetScreenElementScale(ScreenElement* self, f32 scale);
 void DrawScreenElementText(ScreenElement* self);
@@ -53,11 +53,11 @@ void InitCounterCaption(CounterCaption* self);
 void UpdateCounterCaption(CounterCaption* self);
 void DrawCounterCaption(CounterCaption* self);
 void FormatCounterCaption(CounterCaption* self);
-f32 GetCaptionHoldTime(ScreenElement* self);
+f32 GetCounterCaptionHoldTime(ScreenElement* self);
 void InitTimerElement(TimerElement* self);
 void UpdateTimerElement(TimerElement* self);
 void DrawTimerElement(TimerElement* self);
-void StartTimer(TimerElement* self, f32 startTime);
+void ShowTimer(TimerElement* self, f32 startTime);
 void SetTimerRate(TimerElement* self, f32 rate);
 void SetTimerLimit(TimerElement* self, f32 limit, TimerElementFn onEnd);
 void StartTimerCounting(TimerElement* self);

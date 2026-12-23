@@ -20,7 +20,7 @@ void StepPlayerInAir(Player* self);
 void ControlPlayerInAir(Player* self, PadRecord* pad);
 s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, Vec4* outNormal);
 s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src);
-s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset);
+s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset);
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos);
 s32 ChoosePlayerGroundState(Player* self);
 void SendDiveLandingEvents(Player* self);

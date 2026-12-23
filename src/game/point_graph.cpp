@@ -613,7 +613,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
         Mat3 rows;
         BuildAxisAngleMatrix(&g_unitZVector, g_turnAngleSearchOrder[i], &turn);
         Vu0::Vec k;
-        k.q = Vu0::ScalarGprMove(scale);
+        k.q = Vu0::FromGprFloat(scale);
         *(Vu0::Vec*)&rows.r[0] = Vu0::MulX(Vu0::Vec::Of(turn.r[0]), k);
         Vu0::Q(rows.r[1]) = Vu0::MulX(Vu0::Vec::Of(turn.r[1]), k).q;
         Vu0::Q(rows.r[2]) = Vu0::MulX(Vu0::Vec::Of(turn.r[2]), k).q;
@@ -629,7 +629,7 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
             }
         }
     }
-    Vu0::Q(*step) = Vu0::DivX(Vu0::Sub(Vu0::Q(reached), Vu0::Q(*pos)), Vu0::ScalarGprMoveSlot(scale));
+    Vu0::Q(*step) = Vu0::DivX(Vu0::Sub(Vu0::Q(reached), Vu0::Q(*pos)), Vu0::ScalarFromGpr(scale));
 }
 
 // Twice a triangle's area seen from above, with its two edges from the first corner.

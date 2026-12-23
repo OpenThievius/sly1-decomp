@@ -136,7 +136,7 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 skipRecompute)
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
         self->pos = pos;
         self->velocity = vel;
-        ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp.ramp, dt, &self->rot, &self->angularVelocity);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp.ramp, dt, &self->rot, &self->spin);
     }
     ListWalk children(&self->children);
     PlacedObject* child = (PlacedObject*)children.First();

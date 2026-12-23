@@ -71,7 +71,7 @@ struct CollisionMesh {
 
 // A node of a BSP tree of solid space: the face whose plane splits it, then its child behind the plane
 // (the solid side) and in front of it. A null child is a leaf. A query cuts a tree down to the nodes near
-// a sphere (QueryPlaneTreePoint): a list of copies, the cut's root last.
+// a sphere (ClassifySphereInFaceTree): a list of copies, the cut's root last.
 struct FaceTreeNode {
     union {
         MeshFace* face;         // a mesh's tree
@@ -86,11 +86,11 @@ struct FaceTreeNode {
     };
 };
 
-// Where a sphere lies against a face tree (QueryPlaneTreePoint).
-enum PlaneTreeSide {
-    PLANE_TREE_INSIDE = 0,      // wholly in the solid
-    PLANE_TREE_OUTSIDE = 1,     // wholly outside it
-    PLANE_TREE_CUT = 2,         // across the surface: the nodes it cuts are written, the cut's root last
+// Where a sphere lies against a face tree (ClassifySphereInFaceTree).
+enum FaceTreeSide {
+    FACE_TREE_INSIDE = 0,      // wholly in the solid
+    FACE_TREE_OUTSIDE = 1,     // wholly outside it
+    FACE_TREE_CUT = 2,         // across the surface: the nodes it cuts are written, the cut's root last
 };
 
 // The plane of a node of a level object's tree, which has no mesh (ReadVolumeTree).
@@ -134,7 +134,7 @@ struct ContactEnd {
 
 // What a span ran through (ColliderSpan::spanKind).
 enum SpanKind {
-    SPAN_KIND_TREE = 0,         // the solid side of a face tree (CollectTreeNodeSpans)
+    SPAN_KIND_TREE = 0,         // the solid side of a face tree (CollectFaceTreeSpans)
     SPAN_KIND_SPHERE = 1,       // a bounding sphere (CollectSphereSpans, FindSegmentSphereSpan)
     SPAN_KIND_CAPSULE = 2,      // the capsule around a swept segment (IntersectSegmentWithCapsule)
     SPAN_KIND_GRAPH_AREA = 3,   // a point graph's area (CollectSegmentSpansInPlaneTree)
@@ -241,7 +241,7 @@ struct TouchedPartLink {
 
 // The types of the methods Collider adds.
 typedef void (*ColliderFn)(Collider* self);
-typedef void (*ColliderFlagFn)(Collider* self, s32 flag);
+typedef void (*ColliderApplyPendingFn)(Collider* self, s32 flag);
 typedef void (*ColliderAttachmentStepFn)(Collider* self, ColliderAttachment* node, f32 dt);
 typedef void (*ColliderMeshCopyFn)(Collider* self, Collider* src, s32 extraVerts);
 typedef void (*ColliderPartNumberFn)(Collider* self, s32* count, Collider** parts);
@@ -265,9 +265,9 @@ typedef s32 (*ColliderFilterFn)(void* context, Collider* part);
 // handled by the nearest object from the part up that has the method asked for (FindContactHandler:
 // computeContactMaterial, resolveContact, clampContactLimit and handleContact).
 #define COLLIDER_DESCRIPTOR_SLOTS \
-    ColliderFlagFn applyPendingMove;    /* move by the queued move and turn; the flag: an ancestor moved */ \
-    ColliderFlagFn applyPendingImpulse; /* add the queued impulses to the velocities */ \
-    ColliderFlagFn applyPendingImpulseHalfStep; /* the same, moving by half a step of them too */ \
+    ColliderApplyPendingFn applyPendingMove;    /* move by the queued move and turn; the flag: an ancestor moved */ \
+    ColliderApplyPendingFn applyPendingImpulse; /* add the queued impulses to the velocities */ \
+    ColliderApplyPendingFn applyPendingImpulseHalfStep; /* the same, moving by half a step of them too */ \
     ColliderFn updateBounds;            /* recompute a body's box, bounding sphere and outer radius */ \
     ColliderAttachmentStepFn stepAttached; /* act on a collider attached to this one for a step */ \
     ColliderMeshCopyFn copyMeshesInFrame; /* become a deforming copy of another's mesh */ \

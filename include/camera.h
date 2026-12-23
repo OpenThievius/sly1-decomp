@@ -24,7 +24,7 @@ struct CameraTargetPose {
 enum CameraSpringMode {
     CAMERA_SPRING_NORMAL = 0,       // look-ahead and look offsets at the normal rates
     CAMERA_SPRING_SLOW = 1,         // a weak look-ahead spring; the look offset only slows down
-    CAMERA_SPRING_POSITION_ONLY = 2 // only the look-ahead offset moves
+    CAMERA_SPRING_LOOK_POINT = 2 // only the look-ahead offset moves
 };
 
 // RemoveCameraControllers' flags: which fields an entry must match to be removed.

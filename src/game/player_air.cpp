@@ -474,7 +474,7 @@ s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* src)
 
 #define LEDGE_VERTEX_EDGE_MAX 64    // the most edges gathered around a contact's vertex
 
-// The scratch space of ComputeLedgeOffsetForContact.
+// The scratch space of ComputeLedgeFacing.
 union LedgeScratch {
     MeshEdge* vertexEdges[LEDGE_VERTEX_EDGE_MAX];
     struct {
@@ -485,11 +485,11 @@ union LedgeScratch {
 typedef char check_LedgeScratch[sizeof(LedgeScratch) == 0x100 ? 1 : -1];
 
 // Adds the way an edge faces to sum, when it is a ledge that touches Sly's shape.
-static inline void AddFaceEdgeOffset(Collider* self, Collider* part, MeshEdge* edge, LedgeScratch& scratch, u128& sum, s32& found)
+static inline void AddLedgeEdgeFacing(Collider* self, Collider* part, MeshEdge* edge, LedgeScratch& scratch, u128& sum, s32& found)
 {
     if (ComputeLedgeEdgeNormal(self, part, edge, &scratch.edgeOffset) != 0) {
         Vec4* verts = part->meshCopy.verts;
-        if (CollectTreeNodeSpans(self->tree.nodes, verts + edge->v[0], verts + edge->v[1], NULL, 2, &scratch.span) > 0) {
+        if (CollectFaceTreeSpans(self->tree.nodes, verts + edge->v[0], verts + edge->v[1], NULL, 2, &scratch.span) > 0) {
             found = 1;
             sum = Vu0::Add(sum, Vu0::Q(scratch.edgeOffset));
         }
@@ -498,7 +498,7 @@ static inline void AddFaceEdgeOffset(Collider* self, Collider* part, MeshEdge* e
 
 // Finds the way the ledge at a contact with part faces, from the edges round the feature touched (feature,
 // by the ContactKind), and returns whether the ledge can be grabbed.
-s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset)
+s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, MeshFeature feature, Vec4* offset)
 {
     LedgeScratch scratch __attribute__((aligned(16)));
     Vec4 edgeOffset;
@@ -535,10 +535,10 @@ s32 ComputeLedgeOffsetForContact(Collider* self, Collider* part, Vec4* point, s3
         s32 found = 0;
         // The face's own edges, and those it lies across.
         for (MeshEdge* edge = face->edges; edge; edge = edge->next) {
-            AddFaceEdgeOffset(self, part, edge, scratch, sum, found);
+            AddLedgeEdgeFacing(self, part, edge, scratch, sum, found);
         }
         for (MeshEdge* edge = face->acrossEdges; edge; edge = edge->link) {
-            AddFaceEdgeOffset(self, part, edge, scratch, sum, found);
+            AddLedgeEdgeFacing(self, part, edge, scratch, sum, found);
         }
         if (found == 0) {
             return 0;
@@ -601,7 +601,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
             default:
                 continue;
             }
-            if (ComputeLedgeOffsetForContact(self, other, &contact->end[1 - side].point, contact->kind, feature, &offset) == 0) {
+            if (ComputeLedgeFacing(self, other, &contact->end[1 - side].point, contact->kind, feature, &offset) == 0) {
                 continue;
             }
             if ((self->stateBits & CONTACT_STATE_MOTION_CURRENT) == 0
@@ -616,7 +616,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outEnd, Vec4* outPos)
                                                Vu0::Vec::Of(offset), Vu0::Vec::Scalar(-g_ledgeClearanceBack),
                                                Vu0::Vec::Of(g_unitZVector),
                                                Vu0::Vec::LoadScalar(g_ledgeClearanceHeight)).q;
-            if (FindPlaneTreeNodeForPoint(&clearPoint, other->tree.nodes) != 0) {
+            if (FindFaceTreeNodeForPoint(&clearPoint, other->tree.nodes) != 0) {
                 continue;
             }
             if (!best || !(contact->end[1 - side].point.z < best->end[1 - side].point.z)) {
@@ -879,17 +879,17 @@ static inline void RetargetPlayerLeap(Player* player, const Vec4& targetPos, con
 // Updates the player in the air: his facing, a ledge to grab, and how each sub-state ends.
 void UpdatePlayerInAir(Player* self)
 {
-    Vec4 ledgeOffset;
+    Vec4 ledgeFacing;
     Vec4 targetPos;
     Vec4 targetVel;
     s32 end;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
         switch (self->subState) {
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
-            PlaceOnSneakPoint(self->sneakPoint, NULL, &self->heading, self->sneakPointPlace);
+            ComputePlaceOnSneakPoint(self->sneakPoint, NULL, &self->heading, self->sneakPointPlace);
             break;
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
-            PlaceOnSneakCurve(self->sneakCurve, NULL, &self->heading, self->sneakCurvePos);
+            ComputePlaceOnSneakCurve(self->sneakCurve, NULL, &self->heading, self->sneakCurvePos);
             break;
         default:
             if (g_airFaceVelocitySpeed < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(self->velocity), Vu0::Q(self->velocity))))) {
@@ -931,7 +931,7 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     }
-    BodyContact* hit = FindPlayerLedgeContact(self, &end, &ledgeOffset);
+    BodyContact* hit = FindPlayerLedgeContact(self, &end, &ledgeFacing);
     if (hit) {
         ContactEnd* hitEnd = &hit->end[1 - end];
         Collider* part = hitEnd->part;
@@ -945,7 +945,7 @@ void UpdatePlayerInAir(Player* self)
             feature = hit->featureEnd0;
         }
         self->ledgeFeature = feature;
-        self->ledgeOffset = ledgeOffset;
+        self->ledgeFacing = ledgeFacing;
         SetPlayerState(self, PLAYER_STATE_LEDGE_HANG, PLAYER_SUBSTATE_NONE);
         return;
     }
@@ -995,7 +995,7 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        ComputeObjectFrameAtTime(self->barrel, NULL, landing->endTime - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
+        ComputeObjectFrameAhead(self->barrel, NULL, landing->endTime - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
@@ -1022,7 +1022,7 @@ void UpdatePlayerInAir(Player* self)
         }
         targetPos = self->leapTarget->pos;
         targetVel = g_zeroVector;
-        TransformStateAtTime(self->leapTarget->parent, NULL, landing->endTime - g_gameClock.time, &targetPos,
+        TransformStateAhead(self->leapTarget->parent, NULL, landing->endTime - g_gameClock.time, &targetPos,
                              NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
@@ -1037,7 +1037,7 @@ void UpdatePlayerInAir(Player* self)
         }
         targetPos = self->spire->pos;
         targetVel = g_zeroVector;
-        TransformStateAtTime(self->spire->parent, NULL, landing->endTime - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
+        TransformStateAhead(self->spire->parent, NULL, landing->endTime - g_gameClock.time, &targetPos, NULL, &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
@@ -1053,7 +1053,7 @@ void UpdatePlayerInAir(Player* self)
         if (curve->vt->sampleAtTime) {
             curve->vt->sampleAtTime(curve, self->railTime, &targetPos, NULL);
         }
-        TransformStateAtTime(self->rail->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time,
+        TransformStateAhead(self->rail->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time,
                              &targetPos, NULL, NULL, NULL);
         self->landingPoseSource->pos = targetPos;
         self->landingPoseSource->pos.z += LEAP_AIM_RAISE;
@@ -1067,10 +1067,10 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        PlaceOnSneakPoint(self->sneakPoint, &targetPos, NULL, self->sneakPointPlace);
+        ComputePlaceOnSneakPoint(self->sneakPoint, &targetPos, NULL, self->sneakPointPlace);
         TransformPointBetweenFrames(NULL, self->sneakPoint->parent, &targetPos, &targetPos);
         targetVel = g_zeroVector;
-        TransformStateAtTime(self->sneakPoint->parent, NULL,
+        TransformStateAhead(self->sneakPoint->parent, NULL,
                              self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL, &targetVel,
                              NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
@@ -1084,10 +1084,10 @@ void UpdatePlayerInAir(Player* self)
             SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
             break;
         }
-        PlaceOnSneakCurve(self->sneakCurve, &targetPos, NULL, self->sneakCurvePos);
+        ComputePlaceOnSneakCurve(self->sneakCurve, &targetPos, NULL, self->sneakCurvePos);
         TransformPointBetweenFrames(NULL, self->sneakCurve->parent, &targetPos, &targetPos);
         targetVel = g_zeroVector;
-        TransformStateAtTime(self->sneakCurve->parent, NULL,
+        TransformStateAhead(self->sneakCurve->parent, NULL,
                              self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL, &targetVel,
                              NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);

@@ -59,8 +59,8 @@ struct Bee : Collider {
     Vec4 targetVelocity;    // and its velocity there
     ValueRange targetRadiusRange; // targetPos about its home
     ValueRange targetHeightRange;
-    ValueRange tangentRadiusRange; // targetVelocity
-    ValueRange tangentHeightRange;
+    ValueRange targetSpeedRange; // targetVelocity
+    ValueRange targetClimbSpeedRange;
     s32 endFrameId;         // the id of the frame it ends a flight with, -1 for none (perch mode)
     s32 endFrame;           // that frame's index in flyFrames
     f32 endFrameShare;      // the last fraction of the flight that shows it

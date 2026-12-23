@@ -36,7 +36,7 @@
 #include "normalize.h"
 #include "scalar_math.h"
 
-#define OBJECT_POOL_MAX_ENTRIES 4
+#define OBJECT_POOL_ENTRY_CAPACITY 4
 #define OBJECT_POOL_MAX_REACH 20000.0f
 #define OBJECT_POOL_DEFAULT_LIFETIME 5.0f
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX
@@ -86,7 +86,7 @@ void* GetObjectPoolShare(ObjectPool* self)
 void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s32 enabled)
 {
     if (!self->entries) {
-        self->entries = (ObjectPoolEntry*)AllocateZeroedFrontMemory(OBJECT_POOL_MAX_ENTRIES * sizeof(ObjectPoolEntry));
+        self->entries = (ObjectPoolEntry*)AllocateZeroedFrontMemory(OBJECT_POOL_ENTRY_CAPACITY * sizeof(ObjectPoolEntry));
     }
     ObjectPoolEntry* entry = &self->entries[self->entryCount++];
     entry->id = id;
@@ -312,7 +312,7 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* object)
 
 // Whether an object can be launched: it is not in the level, not in a state of its own that keeps it, and no
 // other pool that shares it has chosen it.
-s32 IsObjectPoolItemFree(ObjectPool* self, PlacedObject* object)
+s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object)
 {
     ObjectPoolShare* share = self->share;
     if (share && share->shared != 0) {
@@ -371,7 +371,7 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
             if (i < entry->count) {
                 s32 isFree;
                 do {
-                    isFree = IsObjectPoolItemFree(self, entry->objects[i]);
+                    isFree = IsPoolObjectFree(self, entry->objects[i]);
                 } while (!isFree && ++i < entry->count);
                 if (isFree) {
                     break;
@@ -392,7 +392,7 @@ static inline void MovePoolObjects(PlacedObject** dst, PlacedObject** src, s32 s
 
 // Chooses the object to launch next, if any is free: from the next entry, or the same one when the pool holds
 // it. The object leaves its entry unless the entry keeps its objects.
-void ChooseObjectPoolItem(ObjectPool* self)
+void ChoosePoolObject(ObjectPool* self)
 {
     ObjectPoolPose* chosenPose = NULL;
     PlacedObject* chosen = NULL;
@@ -403,7 +403,7 @@ void ChooseObjectPoolItem(ObjectPool* self)
         ObjectPoolEntry* entry = &self->entries[self->entryIndex];
         if (entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) {
             for (s32 i = 0; i < entry->count; i++) {
-                if (IsObjectPoolItemFree(self, entry->objects[i])) {
+                if (IsPoolObjectFree(self, entry->objects[i])) {
                     chosen = entry->objects[i];
                     if (self->share && self->share->shared != 0) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];
@@ -424,12 +424,12 @@ void ChooseObjectPoolItem(ObjectPool* self)
 }
 
 // Whether the pool has an object to launch, choosing one if need be.
-s32 HasObjectPoolChoice(ObjectPool* self)
+s32 EnsureObjectPoolChoice(ObjectPool* self)
 {
     if (self->chosenObject) {
         return 1;
     }
-    ChooseObjectPoolItem(self);
+    ChoosePoolObject(self);
     return self->chosenObject != NULL;
 }
 
@@ -443,7 +443,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     Mat3 launchRot;
     PlacedObject* obj = pool->chosenObject;
     if (!obj) {
-        ChooseObjectPoolItem(pool);
+        ChoosePoolObject(pool);
         if (!pool->chosenObject) {
             return 0;
         }
@@ -461,7 +461,7 @@ s32 LaunchChosenPoolObject(ObjectPool* pool, s32 aimAtTarget)
     // A shot does not hit whoever launched it.
     if (pool->parent && pool->parent->root && (pool->parent->root->desc->flags & CLASS_FLAG_COLLIDER)
         && IsObjectOfKind(obj, CLASS_EXPLOSIVE_SHOT)) {
-        ((ExplosiveShot*)obj)->allowedContact = pool->parent->root;
+        ((ExplosiveShot*)obj)->launcher = pool->parent->root;
     }
 
     // It stays in the moving frame it is launched in.
@@ -679,10 +679,10 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec
         TransformPointBetweenFrames(frame, NULL, localPoint, &here);
         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(here), Vu0::Q(*launchPoint))));
         f32 lead = self->leadTime.Limit(self->leadCurve.Eval(distance));
-        ComputeObjectFrameAtTime(frame, NULL, lead, &here, &rot, NULL, NULL);
+        ComputeObjectFrameAhead(frame, NULL, lead, &here, &rot, NULL, NULL);
         Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(*localPoint)), Vu0::Q(here));
         if (to) {
-            ComputeObjectFrameAtTime(to, NULL, lead, &toPos, &toRot, NULL, NULL);
+            ComputeObjectFrameAhead(to, NULL, lead, &toPos, &toRot, NULL, NULL);
             Vu0::Q(*out) = Vu0::RotateTransposed(toRot, Vu0::Sub(Vu0::Q(*out), Vu0::Q(toPos)));
         }
         break;

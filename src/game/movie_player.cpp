@@ -279,12 +279,12 @@ void MoveExplosiveShot(ExplosiveShot* self, s32 hold, f32 dt)
         BuildBasisFromX(&self->velocity, &self->rot);
     }
     PoseSource* savedPosition = self->positionSource;
-    PoseSource* savedOrientation = self->orientationSource;
+    PoseSource* savedOrientation = self->rotationSource;
     self->positionSource = NULL;
-    self->orientationSource = NULL;
+    self->rotationSource = NULL;
     MoveCollider(self, dt, hold);
     self->positionSource = savedPosition;
-    self->orientationSource = savedOrientation;
+    self->rotationSource = savedOrientation;
 }
 
 // Its launch method: takes the object and the point on it to fly to, starts its animation and turns
@@ -315,16 +315,16 @@ void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTra
     FadedTransform objectTransform;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
-        if (!self->positionSource && !self->orientationSource) {
-            ApplyPlacedObjectTransform(self, camera, parentTransform);
+        if (!self->positionSource && !self->rotationSource) {
+            DrawPlacedObjectTree(self, camera, parentTransform);
         } else {
             if (self->positionSource) {
                 self->positionSource->vt->getPosition(self->positionSource, 0.0f, &position, &positionVector);
             } else {
                 position = g_zeroVector;
             }
-            if (self->orientationSource) {
-                self->orientationSource->vt->getRotation(self->orientationSource, 0.0f, &rotation,
+            if (self->rotationSource) {
+                self->rotationSource->vt->getRotation(self->rotationSource, 0.0f, &rotation,
                                                            &rotationVector);
             } else {
                 rotation = g_identityMatrix;
@@ -333,7 +333,7 @@ void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTra
             BuildMatrixFromRotationAndTranslation(&position, &rotation, &sourceTransform);
             Mat4A combined = MultiplyMatrices(objectTransform.matrix, sourceTransform);
             objectTransform.matrix = combined;
-            ApplyPlacedObjectTransform(self, camera, &objectTransform);
+            DrawPlacedObjectTree(self, camera, &objectTransform);
         }
     }
 }
@@ -342,7 +342,7 @@ void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTra
 // ignored ids or kinds, or whatever any collider ignores.
 s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other)
 {
-    if (other == self->allowedContact) {
+    if (other == self->launcher) {
         return 1;
     }
     for (s32 i = 0; i < self->ignoredIdCount; i++) {
@@ -423,7 +423,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
         self->arrivalTime = g_gameTime + flightTime;
     } else {
         // Where the anchor point will be a moment from now.
-        ComputeObjectFrameAtTime(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
+        ComputeObjectFrameAhead(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         // One over the trip's time: how far along from minus half the velocity toward 1.5 times the
         // gap an acceleration of turnRate reaches, a quarter at least.
@@ -452,7 +452,7 @@ void MoveHomingShot(SteeredShot* self, s32 hold, f32 dt)
         Vec4 vel;
         Mat3 rot;
         f32 remain = self->arrivalTime - now + dt;
-        ComputeObjectFrameAtTime(self->anchorObject, NULL, MinF(g_homingShotLookahead, remain), &pos, &rot,
+        ComputeObjectFrameAhead(self->anchorObject, NULL, MinF(g_homingShotLookahead, remain), &pos, &rot,
                                  NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
         if (IsNearlyZeroVector(self->goalVelocity)) {

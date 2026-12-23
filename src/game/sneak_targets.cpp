@@ -46,7 +46,7 @@ ObjectList g_sneakPointList = { NULL };
 ObjectList g_barrelList = { NULL };
 
 // Tells each list where its members keep their link.
-void InitTargetLists()
+void InitSneakTargetLists()
 {
     SetListLinkOffset(&g_sneakCurveList, offsetof(SneakCurve, link));
     SetListLinkOffset(&g_sneakPointList, offsetof(SneakPoint, link));
@@ -54,7 +54,7 @@ void InitTargetLists()
 }
 
 // Empties the lists, when a world is unloaded.
-void ClearTargetLists()
+void ClearSneakTargetLists()
 {
     ClearList(&g_sneakCurveList);
     ClearList(&g_sneakPointList);
@@ -103,7 +103,7 @@ void CopySneakCurve(SneakCurve* self, SneakCurve* src)
 // Where the player is held on a sneak curve at an arc length, and the heading he takes there, each when
 // given: he stands off the curve to its right with his back to it, or, in the reversed sneak, farther off
 // and facing it.
-void PlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f32 length)
+void ComputePlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f32 length)
 {
     Vec4 pos;
     Vec4 tangent;
@@ -159,7 +159,7 @@ void FindNearestPlaceOnSneakCurve(SneakCurve* self, f32* outLength, Vec4* outPos
         f32 margin = SNEAK_CURVE_END_MARGIN;
         length = ClampBetween(length, margin, self->curve->vt->endLength(self->curve) - margin);
     }
-    PlaceOnSneakCurve(self, outPos, outHeading, length);
+    ComputePlaceOnSneakCurve(self, outPos, outHeading, length);
     *outLength = length;
 }
 
@@ -201,8 +201,8 @@ void CopySneakPoint(SneakPoint* self, SneakPoint* src)
     self->link = saved;
 }
 
-// PlaceOnSneakCurve for a sneak point: the place at arcLength round its circle.
-void PlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f32 arcLength)
+// ComputePlaceOnSneakCurve for a sneak point: the place at arcLength round its circle.
+void ComputePlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f32 arcLength)
 {
     Vec4 offset;
     f32 angle = arcLength / self->circleRadius;
@@ -236,7 +236,7 @@ void FindNearestPlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeadin
     PlacedObject* player = GetActiveControllable();
     ConvertPositionToWorld(self, &center);
     Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(center));
-    PlaceOnSneakPoint(self, outPos, outHeading, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
+    ComputePlaceOnSneakPoint(self, outPos, outHeading, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
 }
 
 void InitBarrel(Barrel* self)
@@ -328,8 +328,8 @@ void SetBarrelOccupied(Barrel* self, s32 occupied)
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         RotateMatrixUpright(&g_player->worldRot, NULL, &playerUpright);
         RotateMatrixUpright(&self->worldRot, &barrelTilt, &barrelUpright);
-        MatrixToAxisAngle(&barrelTilt, &tiltAngle, &tiltAxis);
-        MultiplyTransposedByMatrix3x3(&playerUpright, &barrelUpright, &self->linkRecord->innerRotation);
+        ConvertMatrixToAxisAngle(&barrelTilt, &tiltAngle, &tiltAxis);
+        ComputeTurnBetweenRotations(&playerUpright, &barrelUpright, &self->linkRecord->innerRotation);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     self->occupied = occupied;

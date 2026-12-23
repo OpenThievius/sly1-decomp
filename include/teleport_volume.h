@@ -15,8 +15,8 @@ struct TeleportVolume : Collider {
     s32 mode;               // a TeleportVolumeMode: which member below holds the place
     union {
         s32 id;             // before its start: the id of found, or -1
-        PointObject* found; // TELEPORT_AT_FOUND: the place is this point
-        Vec4 pos;           // TELEPORT_AT_POINT: the place
+        PointObject* found; // TELEPORT_TO_POINT_OBJECT: the place is this point
+        Vec4 pos;           // TELEPORT_TO_POSITION: the place
     };
     Collider* pendingTarget; // the object that touched it, moved at the next update
     Collider* placedTarget; // the last one moved: nothing else is until it is twice its radius away
@@ -28,8 +28,8 @@ typedef char check_TeleportVolume[sizeof(TeleportVolume) == 0x5B0 ? 1 : -1];
 // TeleportVolume::mode: where the volume puts what touches it.
 enum TeleportVolumeMode {
     TELEPORT_INACTIVE = 0,
-    TELEPORT_AT_POINT = 1,  // where its only child was at the start
-    TELEPORT_AT_FOUND = 2,  // at the point object its id names
+    TELEPORT_TO_POSITION = 1,  // where its only child was at the start
+    TELEPORT_TO_POINT_OBJECT = 2,  // at the point object its id names
 };
 
 #endif

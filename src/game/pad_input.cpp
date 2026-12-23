@@ -706,7 +706,7 @@ s32 GetPadVerticalStep(PadRecord* self)
 
 // How hard a button (PadPressure) is pressed, from 0 to 1. On a pad that does not report pressures it
 // is always 1 while down.
-f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex)
+f32 GetPadButtonPressure(PadRecord* self, s32 pressureIndex)
 {
     if (self->buttons & g_padButtonMasks[pressureIndex]) {
         if (self->connectionStep >= PAD_STEP_PRESSURE) {

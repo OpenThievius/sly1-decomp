@@ -156,7 +156,7 @@ ScriptValue EvalScriptCond(ScriptCell* expr, ScriptScope* scope)
 }
 
 // (case key ((constant...) body...)... [(else body...)]): the last value of the first body with a
-// constant identical to the key (TestScriptValuesIdentical).
+// constant identical to the key (AreScriptValuesIdentical).
 ScriptValue EvalScriptCase(ScriptCell* expr, ScriptScope* scope)
 {
     ScriptValue result;
@@ -176,7 +176,7 @@ ScriptValue EvalScriptCase(ScriptCell* expr, ScriptScope* scope)
             ScriptCell* constant = cell->value.list;
             while (constant) {
                 compared[1] = constant->value;
-                same = TestScriptValuesIdentical(2, compared, scope);
+                same = AreScriptValuesIdentical(2, compared, scope);
                 if (same.tag == SCRIPT_TAG_BOOL && same.i != 0) {
                     matched = 1;
                     constant = NULL;
@@ -560,7 +560,7 @@ ScriptCollector::~ScriptCollector()
 void InitScriptCollector(ScriptCollector* self)
 {
     self->rootScopeCount = 0;
-    self->rootListCount = 0;
+    self->rootBindingListCount = 0;
 }
 
 void ShutDownScriptCollector(ScriptCollector* self)
@@ -579,9 +579,9 @@ void AddScriptRootScope(ScriptCollector* self, ScriptScope* scope)
 }
 
 // Keeps an object's extra properties for the rest of the level.
-void AddScriptRootList(ScriptCollector* self, ScriptBindingList* list)
+void AddScriptRootBindingList(ScriptCollector* self, ScriptBindingList* list)
 {
-    self->rootLists[self->rootListCount++] = list;
+    self->rootBindingLists[self->rootBindingListCount++] = list;
 }
 
 void PushMarkedScope(ScriptCollector* self, ScriptScope* scope)
@@ -744,9 +744,9 @@ void CollectScriptGarbage(ScriptCollector* self)
     while (--scope >= 0) {
         MarkScriptScope(self, self->rootScopes[scope]);
     }
-    s32 list = self->rootListCount;
+    s32 list = self->rootBindingListCount;
     while (--list >= 0) {
-        for (ScriptBinding* property = self->rootLists[list]->head; property; property = property->next) {
+        for (ScriptBinding* property = self->rootBindingLists[list]->head; property; property = property->next) {
             MarkPoolEntry(property);
             MarkScriptValue(self, &property->value);
         }

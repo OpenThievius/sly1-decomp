@@ -18,7 +18,7 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out);
 f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis);
 void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Vec4* d, f32* outParams, f32* dist, Vec4* normal);
 void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0, const Vec4* q1, f32* outParams, f32* dist, Vec4* dir);
-void GetVectorAngles(Vec4* v, f32* heading, f32* elevation);
+void ConvertVectorToWrappedAngles(Vec4* v, f32* heading, f32* elevation);
 void ConvertEulerRatesToSpin(Vec3* angles, Vec3* rates, Vec3* out);
 s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Collider* body);
 s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Collider* body);

@@ -12,7 +12,7 @@ func_001DAC20	UpdateVehicleBounds	Vehicle's updateBounds method: updates the col
 func_001DACB0	StartVehicleKeyScene	Vehicle's startKeyScene method: with a partner clears the partner's patrol clip (SetAgentPatrolClip with NULL) and forwards the call to the partner's startKeyScene, else runs StartControllableKeyScene
 func_001DAD28	LocateVehicleOnPath	original assembly: samples path at pathTime through its curve's methods and stores the distance in pathDistance and the sideways offset in sideOffset; RecomputeVehicleFrame and SetVehiclePath call it
 func_001DAE18	RecomputeVehicleFrame	slot of class 0x19: recomputes the collider frame and runs LocateVehicleOnPath
-func_001DAE48	CaptureVehiclePose	Vehicle's capturePose method: runs CaptureColliderPose (CaptureTurretVanTarget calls it too)
+func_001DAE48	CaptureVehiclePose	Vehicle's capturePose method: runs CaptureColliderPose (CaptureTurretVanPose calls it too)
 func_001DAE68	HandleVehicleActivation	Vehicle's handleActivation method: runs HandleControllableActivation, then on activation points the global race captions at its nitros, lap, lapCount, place and placeCount, and on deactivation in VEHICLE_MODE_PAD resets the mode to VEHICLE_MODE_IDLE
 func_001DAF08	HandleVehicleNotification	Vehicle's handleNotification method: runs HandleControllableNotification and on OBJECT_NOTIFY_BROKEN from a breakable with id VEHICLE_TALLY_COLLIDER_ID adds one to ownCount of g_vanTallyCaption when the toucher's root is itself or of g_fireSlugTallyCaption when not, while both are below g_vehicleTallyGoal
 func_001DAFB8	SetVehiclePath	stores the path object in path, queries its curve's findNearestPoint for the start pathTime, copies sideOffset to sideTarget, reads the path's length from the curve's endLength into pathLength and queries the path for each lap marker in markers
@@ -22,12 +22,12 @@ func_001DB1E8	AddVehicleZoneMarker	appends a marker (object, grip, maxSpeed, spi
 func_001DB238	SetVehicleMode	stores the mode in mode and its time in modeTime and, in VEHICLE_MODE_PAD when the object is not the active controllable, activates it with ActivateControllable
 func_001DB290	ResetVehicle	sets lap to 1, currentMarker to firstMarker and its timers to -10.0, then blends hardPace and easyPace into racePace by a clamped curve of the level's assistLevel and stores the clamped result in pace and paceTarget
 func_001DB460	AddWeightedVectors	returns a1 times a0.x plus a3 times a2.x as one quad (the VU0 multiply-add); ResetVehicle calls it to blend two vectors
-func_001DB480	InitWorldHashLists	CreateObject calls it for a world (CLASS_WORLD): sets the link offset of nextHashed on each of the 0x200 lists in hashLists that GetHashedSlot picks from
-func_001DB4C8	InitWorldPools	World's init method: allocates its front-memory buffers, sets up the sixteen slot pools (InitSlotPool, InitAlignedSlotPool) from contactRowPool to objectFadePool and the lists from bodies to runningScreenFlashes, and sets the world's default fields
+func_001DB480	InitWorldHashLists	CreateObject calls it for a world (CLASS_WORLD): sets the link offset of nextHashed on each of the 0x200 lists in hashLists that GetObjectHashList picks from
+func_001DB4C8	InitWorld	World's init method: allocates its front-memory buffers, sets up the sixteen slot pools (InitSlotPool, InitAlignedSlotPool) from contactRowPool to objectFadePool and the lists from bodies to runningScreenFlashes, and sets the world's default fields
 func_001DB838	ResetWorldSubsystems	when its argument is nonzero, runs a series of subsystem reset functions and zeroes the globals g_controllableCount, g_player, g_padSelectFlags, g_camera and g_raccoonLogo
 func_001DB928	ReadLevelFileHeader	reads the level file's first two words (RunPendingWorldLoad calls it on the new stream before the world's load slot): the image data's size and a key; allocates the image data's front-memory buffer and decides whether to read it, from its argument (whether the level changes) for a sector stream, cutting the stream short by g_levelImageTailBytes when not
 func_001DBA38	ReadLevelImageData	LoadWorld's last read: when g_levelImageDataWanted is set, saves the stream's bytesToRead in g_levelImageTailBytes, aligns the stream to 16 (AlignStreamPosition) and reads g_levelImageDataSize bytes into g_levelImageData, the data the image and palette records point into
-func_001DBA90	SetWorldGravityZ	stores the vector (0, 0, z) as the world's gravity; InitWorldPools, its only caller, gives -1500, or -900 with BUTTON_CODE_FLAG_LOW_GRAVITY
+func_001DBA90	SetWorldGravityZ	stores the vector (0, 0, z) as the world's gravity; InitWorld, its only caller, gives -1500, or -900 with BUTTON_CODE_FLAG_LOW_GRAVITY
 func_001DBAC0	SetMusicParamBuiltin	the script built-in SetScriptMusicParam calls: passes its two arguments to SetMusicParam
 func_001DBAE0	GetMusicParamBuiltin	returns GetMusicParam of the index, for the script built-ins
 func_001DBB00	ReadBackMusicParamBuiltin	calls ReadBackMusicParam with its two arguments, for the script built-ins
@@ -73,30 +73,30 @@ func_001DD7E8	SetLevelSavedValue	in the four key/value slots of savedValues in t
 func_001DD888	GetLevelSavedValue	searches the four key/value slots of savedValues in the LevelProgress that GetLevelProgress returns and returns the value of the one with the key, else 0
 func_001DD8E8	IsEpisodeVisited	the script built-in IsScriptEpisodeVisited calls it: EPISODE_FLAG_VISITED of episode n
 func_001DD908	IsBossBeaten	the script built-in IsScriptBossBeaten calls it: EPISODE_FLAG_BOSS_BEATEN of episode n, which MarkBossBeaten sets
-func_001DD928	RecomputeSaveCompletion	the script built-in RecomputeScriptSaveCompletion calls: runs ComputeCompletionPercent on the save data g_saveData
+func_001DD928	GetSaveCompletionPercent	the script built-in GetScriptSaveCompletionPercent calls: runs ComputeCompletionPercent on the save data g_saveData
 func_001DD950	ScatterRandomCoins	picks a count with RandomIntInRange(a, b) and, if nonzero, calls ScatterPickups on the current world with that count
-func_001DD9A0	SetScriptAssistLevel	passes its value to SetAssistLevel on g_assistController, for the script built-ins (RegisterObjectProperties)
-func_001DD9C0	GetScriptAssistLevel	reads the level's assist level (LevelProgress::assistLevel) through its out pointer
-func_001DD9D8	SetScriptExtraLifeMeter	clamps its value to g_unitRange (ClampToRange) and stores it in g_currentLevel's extraLifeMeter, for the script built-ins
-func_001DDA08	GetScriptExtraLifeMeter	writes g_currentLevel's extraLifeMeter through its out pointer, for the script built-ins
+func_001DD9A0	SetAssistLevelBuiltin	passes its value to SetAssistLevel on g_assistController, for the script built-ins (RegisterObjectProperties)
+func_001DD9C0	GetAssistLevelBuiltin	reads the level's assist level (LevelProgress::assistLevel) through its out pointer
+func_001DD9D8	SetExtraLifeMeter	clamps its value to g_unitRange (ClampToRange) and stores it in g_currentLevel's extraLifeMeter, for the script built-ins
+func_001DDA08	GetExtraLifeMeter	writes g_currentLevel's extraLifeMeter through its out pointer, for the script built-ins
 func_001DDA20	AcquirePadSelectFlag	increments World::padSelectHolds and on the 0 to 1 transition sets PAD_SELECT_SCENE (SetPadSelectFlags), which takes the pad from the player's control, the camera and the pause; an in-engine cutscene (SetStepSequenceState), paths, animation players and scripts take it; its pair is ReleasePadSelectFlag
 func_001DDA50	ReleasePadSelectFlag	decrements World::padSelectHolds and on reaching 0 clears PAD_SELECT_SCENE (ClearPadSelectFlags)
 func_001DDA80	IsPadSelectFlagHeld	returns whether World::padSelectHolds, which AcquirePadSelectFlag raises and ReleasePadSelectFlag lowers, is above 0: while held guards and chickens do not see Sly and he and others are immune to hits (CanConeGuardSeeTarget, IsHackingAvatarImmuneToHit, the player's hit handling)
-func_001DDA90	GetHasStreamVoice	the script built-in RegisterObjectProperties calls: stores HasStreamVoice's result in the out word
+func_001DDA90	GetStreamVoicePresent	the script built-in RegisterObjectProperties calls: stores HasStreamVoice's result in the out word
 func_001DDAB8	SetWorldBrightness	stores the brightness the VU programs multiply every vertex color by, in World::brightness, and its target in brightnessTarget, so UpdateWorldBrightness has nothing to do (RunAnimationEvent and the script built-ins)
 func_001DDAC8	SetWorldBrightnessTarget	stores World::brightnessTarget, the target that UpdateWorldBrightness moves the world's brightness towards (RunAnimationEvent and the script built-ins)
 func_001DDAD0	PopActiveSequenceElement	when g_activeStepSequence exists, is not closing (SEQUENCE_STATE_CLOSING) and is a framed caption or a cutscene (SEQUENCE_MODE_FRAMED_CAPTION, SEQUENCE_MODE_CUTSCENE), pops its Binocucom screen off g_elementStack, which ends it; SetPlayerState (the key scene's sub-states), LoseLife, StartScreenFade (not for a cutscene), SetSprintCaptionState (the sprint caption) and the script builtin PopScriptActiveSequenceElement call it
-func_001DDB20	ShowPauseMenuPageWith	the script built-in ShowScriptPauseMenuPageWith calls: stores the state walker in the pause menu element's walker and sets its layer page with SetPauseMenuLayerPage
+func_001DDB20	ShowPauseMenuPageForWalker	the script built-in ShowScriptPauseMenuPageForWalker calls: stores the state walker in the pause menu element's walker and sets its layer page with SetPauseMenuLayerPage
 func_001DDB58	ShowLetterbox	increments World::letterboxHolds and on reaching 1 shows g_letterboxElement, the letterbox bars, with a hold time of 0 (its show method); a step sequence's STEP_SHOW_LETTERBOX step, the scene builtins and SetPlayerClimbDrive call it
 func_001DDBB8	HideLetterbox	decrements World::letterboxHolds and on reaching 0 hides g_letterboxElement (its hide method); ShowLetterbox's pair (STEP_HIDE_LETTERBOX)
 func_001DDBF8	PushSoundLevelBuiltin	passes the record to PushSoundLevel, for the script built-ins
-func_001DDC18	RemoveSoundLevelBuiltin	calls RemoveSoundLevelAndRecompute on the record, for the script built-ins
+func_001DDC18	RemoveSoundLevelBuiltin	calls ReleaseSoundLevelGradually on the record, for the script built-ins
 func_001DDC38	SetWorldHudOwner	stores the object whose showScreenElements method draws the HUD, in World::hudOwner; HandleVehicleActivation passes the activated vehicle
 func_001DDC40	UpdateWorldHud	calls the showScreenElements method of World::hudOwner, when it has one (UpdateWorld calls it)
-func_001DDC78	AllowWorldVaultRewardBit	sets bit n in World::allowedVaultRewards, the mask GetUsableVaultRewards puts over the saved vault rewards; the script built-in AllowScriptVaultRewardBit calls it
-func_001DDC90	DisallowWorldVaultRewardBit	clears bit n in World::allowedVaultRewards, so that GetUsableVaultRewards leaves that reward out in this world (a power-up drops its selection, UpdatePowerUps); the script built-in DisallowScriptVaultRewardBit calls it
+func_001DDC78	AllowWorldVaultReward	sets bit n in World::allowedVaultRewards, the mask GetUsableVaultRewards puts over the saved vault rewards; the script built-in AllowScriptVaultReward calls it
+func_001DDC90	DisallowWorldVaultReward	clears bit n in World::allowedVaultRewards, so that GetUsableVaultRewards leaves that reward out in this world (a power-up drops its selection, UpdatePowerUps); the script built-in DisallowScriptVaultReward calls it
 func_001DDCB0	GetSavedLuckyCharms	writes g_saveData->luckyCharms through its out pointer: a script property getter (object_host_functions.cpp)
 func_001DDCC8	GetSavedLives	writes g_saveData->lives through its out pointer: a script property getter (object_host_functions.cpp)
 func_eu_001DDA10	LoadTextTable	only in PAL: reads a halfword count into g_textTableCount, allocates a pointer per entry at g_textTableEntries and reads each entry with ReadStreamWideString; LoadWorld calls it
 func_eu_001DDAB0	GetTextTableEntry	only in PAL: returns entry i of the text table LoadTextTable read when i is in range, else the empty text g_emptyText; menus, captions and screen elements take their texts from it
-func_eu_001DE018	GetWorldVoiceKey	only in PAL: returns the i-th of the 14 disc file keys LoadWorld reads into g_worldVoiceKeys (ReadOptionalDiscFileKey) for i below 14, else the empty record g_emptyVoiceKey; StartCarmelitaBark opens the result with StartStreamVoice where US picks from its static KeyRecords g_carmelitaBarkKeys, and ChangePauseMenuPage and SetHideoutChoice call it too
+func_eu_001DE018	GetWorldVoiceKey	only in PAL: returns the i-th of the 14 disc file keys LoadWorld reads into g_worldVoiceKeys (ReadOptionalDiscFileKey) for i below 14, else the empty record g_emptyVoiceKey; StartCarmelitaBark opens the result with StartStreamVoice where US picks from its static KeyRecords g_carmelitaBarkKeys, and RunPauseMenuPageTransition and SetHideoutChoice call it too

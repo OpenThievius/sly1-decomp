@@ -433,7 +433,7 @@ void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
 s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list)
 {
     for (s32 i = 0; i < self->deviceCount; i++) {
-        if (!AppendPropertyToScriptList(list, &self->devices[i])) {
+        if (!AppendValueToScriptList(list, &self->devices[i])) {
             return 0;
         }
     }
@@ -464,7 +464,7 @@ s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 0.05f * 0.05f;
 }
 
-static inline void StoreDefaultOrientationMode(PlacedObject* self, s32 mode) { self->defaultOrientationMode = mode; }
+static inline void StoreDefaultRotationMode(PlacedObject* self, s32 mode) { self->defaultRotationMode = mode; }
 static inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
 
 // Sets a placed object up: its lists, the culling modes of a root or a child, no fade, every
@@ -485,7 +485,7 @@ void InitPlacedObject(PlacedObject* self)
     self->outerFadeDistance = FADE_DISTANCE_UNSET;
     self->visibilityMask = VISIBILITY_ALL_AREAS;
     self->innerFadeDistance = FADE_DISTANCE_UNSET;
-    StoreDefaultOrientationMode(self, POSE_SOURCE_MODE_UNSET);
+    StoreDefaultRotationMode(self, POSE_SOURCE_MODE_UNSET);
     self->defaultPositionMode = POSE_SOURCE_MODE_UNSET;
     self->positionSpring = &g_defaultPositionSpring;
     self->velocitySpring = &g_defaultVelocitySpring;
@@ -555,10 +555,10 @@ void RegisterPlacedObject(PlacedObject* self)
         self->descriptor()->setPosition(self, &pos);
         self->descriptor()->setVelocity(self, &velocity);
     }
-    if (self->orientationSource) {
+    if (self->rotationSource) {
         Mat3 rot;
         Vec4 spin;
-        self->orientationSource->vt->getRotation(self->orientationSource, 0.0f, &rot, &spin);
+        self->rotationSource->vt->getRotation(self->rotationSource, 0.0f, &rot, &spin);
         self->descriptor()->setRotation(self, &rot);
         self->descriptor()->setSpin(self, &spin);
     }
@@ -634,7 +634,7 @@ void SavePlacedObjectInitialFrame(PlacedObject* self)
     self->initialPos = self->pos;
     self->initialRot = self->rot;
     self->descriptor()->removeFrameOffsetFromPose(self, &self->initialRot);
-    MatrixToEulerAngles(&self->initialRot, &self->initialAngles);
+    ConvertMatrixToEulerAngles(&self->initialRot, &self->initialAngles);
 }
 
 // Moves the object under a new parent (or none) while keeping its world position, orientation,
@@ -661,7 +661,7 @@ void ReparentPlacedObject(PlacedObject* self, BaseObject* parent)
         ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &vel, &spin, NULL, NULL);
     } else {
         vel = self->velocity;
-        spin = self->angularVelocity;
+        spin = self->spin;
     }
     // Out of the old parent; the pose into the new parent's frame, the motion relative to it
     self->desc->removeFromParent(self);
@@ -721,7 +721,7 @@ void ReframePlacedObject(PlacedObject* self, PlacedObject* frame)
     self->descriptor()->setRotation(self, &rot);
     ComputeObjectMotionInFrame(frame->parent, NULL, &pos, &frameVel, &frameSpin, NULL, NULL);
     TransformDirectionBetweenFrames(frame, NULL, &self->velocity, &vel);
-    TransformDirectionBetweenFrames(frame, NULL, &self->angularVelocity, &spin);
+    TransformDirectionBetweenFrames(frame, NULL, &self->spin, &spin);
     Vu0::Set(newVel, Vu0::Add(Vu0::Q(frameVel), Vu0::Q(vel)));
     Vu0::Set(newSpin, Vu0::Add(Vu0::Q(frameSpin), Vu0::Q(spin)));
     self->descriptor()->setVelocity(self, &newVel);
@@ -1004,7 +1004,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
     s32 maskMode = self->visibilityMaskMode;
     if (maskMode == PLACED_VISIBILITY_MASK_QUERIED) {
         if (self->world->visibilityAreaTree) {
-            QueryVisibilityAreaMask(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
+            FindVisibilityAreasOfSphere(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
         } else {
             self->visibilityMask = VISIBILITY_ALL_AREAS;
         }
@@ -1045,11 +1045,11 @@ void BeginPlacedObjectMove(PlacedObject* self, f32 dt)
 void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
 {
     PoseSource* positionSource = self->positionSource;
-    PoseSource* rotationSource = self->orientationSource;
+    PoseSource* rotationSource = self->rotationSource;
     s32 moved = parentMoved;
     // Unless both pose sources give the pose, the step's forces are gathered first
     if (!POSE_FROM_SOURCE(positionSource, positionMode) || !POSE_FROM_SOURCE(rotationSource, rotationMode)) {
-        Vu0::Q(self->angularAcceleration) = Vu0::Q(self->acceleration) = Vu0::Zero();
+        Vu0::Q(self->spinAcceleration) = Vu0::Q(self->acceleration) = Vu0::Zero();
         self->descriptor()->stepBeforeMove(self, g_gameClock.dt);
     }
     // The position: from its pose source, or p += v dt + a dt^2 / 2 and v += a dt
@@ -1067,16 +1067,16 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
     if (POSE_FROM_SOURCE(rotationSource, rotationMode)) {
         ApplyPoseSourceRotation(rotationSource);
         moved = 1;
-    } else if (!IsSpinNegligible(&self->angularVelocity) || !IsSpinAccelerationNegligible(&self->angularAcceleration)) {
+    } else if (!IsSpinNegligible(&self->spin) || !IsSpinAccelerationNegligible(&self->spinAcceleration)) {
         GameClock* clock = &g_gameClock;
         Vec4 oldSpin;
         Vec4 turn;
         Mat3 turnRotation;
-        oldSpin = self->angularVelocity;
-        Vu0::Q(self->angularVelocity) = Vu0::MulAddX(Vu0::Q(self->angularVelocity), Vu0::Q(self->angularAcceleration),
+        oldSpin = self->spin;
+        Vu0::Q(self->spin) = Vu0::MulAddX(Vu0::Q(self->spin), Vu0::Q(self->spinAcceleration),
                                                      Vu0::LoadScalar(clock->dt));
         moved = 1;
-        Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(clock->dt * 0.5f), Vu0::Q(self->angularVelocity),
+        Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(clock->dt * 0.5f), Vu0::Q(self->spin),
                                     Vu0::Scalar(clock->dt * 0.5f));
         BuildRotationFromVector(&turn, &turnRotation);
         MulRotationInto(&self->rot, turnRotation, self->rot);
@@ -1100,7 +1100,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
 
 // AccumulateFrameChain at a time: the position, rotation, velocity and spin of self relative to top
 // at time t, from what each object between them gives for that time. Any output may be null.
-void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
+void ComputeObjectFrameAhead(PlacedObject* self, PlacedObject* top, f32 t, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
 {
     PlacedObject* chain[16];
     Vec4 sumPos;
@@ -1130,7 +1130,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
         self = chain[depth];
         if (pos || vel) {
             // position += R p; velocity += R v + spin x (R p)
-            self->descriptor()->getPositionAt(self, t, &levelPos, &levelVel);
+            self->descriptor()->getPositionAhead(self, t, &levelPos, &levelVel);
             Vu0::Q(levelPos) = Vu0::RotateXyz(sumRot, Vu0::Q(levelPos));
             Vu0::Q(sumPos) = Vu0::Add(Vu0::Q(sumPos), Vu0::Q(levelPos));
             if (vel) {
@@ -1138,7 +1138,7 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
                                           Vu0::Cross(Vu0::Q(sumSpin), Vu0::Q(levelPos)));
             }
         }
-        self->descriptor()->getRotationAt(self, t, &levelRot, &levelSpin);
+        self->descriptor()->getRotationAhead(self, t, &levelRot, &levelSpin);
         if (spin || vel) {
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Rotate(sumRot, Vu0::Q(levelSpin)));
         }
@@ -1160,14 +1160,14 @@ void ComputeObjectFrameAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4
 
 // Converts a position, rotation, velocity and spin from self's frame to top's as they are at time
 // t. Any may be null.
-void TransformStateAtTime(PlacedObject* self, PlacedObject* top, f32 t, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
+void TransformStateAhead(PlacedObject* self, PlacedObject* top, f32 t, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
 {
     Mat3 frameRot;
     Vec4 framePos;
     Vec4 frameVel;
     Vec4 frameSpin;
     Vec4 offset;
-    ComputeObjectFrameAtTime(self, top, t, (pos || vel) ? &framePos : NULL, &frameRot, vel ? &frameVel : NULL,
+    ComputeObjectFrameAhead(self, top, t, (pos || vel) ? &framePos : NULL, &frameRot, vel ? &frameVel : NULL,
                              (spin || vel) ? &frameSpin : NULL);
     // pos' = P + R pos; vel' = V + R vel + W x (R pos); spin' = W + R spin; rot' = R rot
     if (pos || vel) {
@@ -1220,7 +1220,7 @@ void QueueObjectShadow(PlacedObject* self, Camera* cam, FadedTransform* transfor
 }
 
 // The product a b, for an a with its scale divided out.
-static inline void MulUnscaledRotation(Mat3* out, const Mat3& a, const Mat3& b)
+static inline void RemoveScaleFromRotation(Mat3* out, const Mat3& a, const Mat3& b)
 {
     const u128* p = (const u128*)&a;
     u128 a0 = p[0];
@@ -1241,7 +1241,7 @@ static inline void MulUnscaledRotation(Mat3* out, const Mat3& a, const Mat3& b)
 // frame). A hidden object, one outside the camera's areas, or one that culls as a whole and lies
 // outside the camera's planes or beyond its far distance is not drawn. The transform is faded by
 // distance and by a fade in or out, and scaled by the pose source that gives a scale.
-void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, FadedTransform* transform)
+void DrawPlacedObjectTree(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
     FadedTransform faded;
     if (self->hidden) {
@@ -1303,7 +1303,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, FadedTransform*
                     unscale.r[1].y = 1.0f / unscale.r[1].y;
                     unscale.r[2].z = 1.0f / unscale.r[2].z;
                     BuildPlacedObjectTransform(self, transform, &faded);
-                    MulUnscaledRotation(&rot, unscale, *(Mat3*)&faded.matrix);
+                    RemoveScaleFromRotation(&rot, unscale, *(Mat3*)&faded.matrix);
                     BuildMatrixFromRotationAndTranslation((const Vec4*)faded.matrix.m[3], &rot, &faded.matrix);
                     transform = &faded;
                 }
@@ -1325,7 +1325,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, FadedTransform*
     if (!transform) {
         for (; child; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-                child->descriptor()->applyTransform(child, cam, NULL);
+                child->descriptor()->drawTree(child, cam, NULL);
             }
         }
     } else {
@@ -1344,7 +1344,7 @@ void ApplyPlacedObjectTransform(PlacedObject* self, Camera* cam, FadedTransform*
                 }
                 childTransform.outerFade = transform->outerFade;
                 childTransform.innerFade = transform->innerFade;
-                child->descriptor()->applyTransform(child, cam, &childTransform);
+                child->descriptor()->drawTree(child, cam, &childTransform);
             }
         }
     }
@@ -1790,8 +1790,8 @@ void SetPlacedObjectRotation(PlacedObject* self, const Mat3* rot)
     if (self->desc->recomputeFrame) {
         self->desc->recomputeFrame(self);
     }
-    if (self->orientationSource) {
-        UnsettlePoseSource(self->orientationSource);
+    if (self->rotationSource) {
+        UnsettlePoseSource(self->rotationSource);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_ROTATED, self);
 }
@@ -1821,9 +1821,9 @@ void SetPlacedObjectVelocityFromFloats(PlacedObject* self, f32 x, f32 y, f32 z)
 // Sets the spin, which wakes the object when it is not negligible.
 void SetPlacedObjectSpin(PlacedObject* self, const Vec4* spin)
 {
-    self->angularVelocity = *spin;
-    if (self->orientationSource) {
-        UnsettlePoseSource(self->orientationSource);
+    self->spin = *spin;
+    if (self->rotationSource) {
+        UnsettlePoseSource(self->rotationSource);
     }
     if (!IsSpinNegligible(spin)) {
         ResetRootRestFrames(self);
@@ -1865,7 +1865,7 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
     TransformPointBetweenFrames(NULL, self->parent, &other->worldPos, &pos);
     TransformRotationBetweenFrames(NULL, self->parent, &other->worldRot, (Mat3*)&rot);
     ConvertMotionBetweenObjectFrames(other->parent, self->parent, &other->worldPos, &other->velocity,
-                                     &other->angularVelocity, NULL, NULL, &vel, &spin, NULL, NULL);
+                                     &other->spin, NULL, NULL, &vel, &spin, NULL, NULL);
     self->descriptor()->setPosition(self, &pos);
     self->descriptor()->setRotation(self, (Mat3*)&rot);
     self->descriptor()->setVelocity(self, &vel);
@@ -1929,11 +1929,11 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* ori
     for (cursor--; cursor >= chain; cursor--) {
         link = *cursor;
         if (vel || spin || accel) {
-            TransformDirectionBetweenFrames(prev, top, &link->angularVelocity, &vec);
+            TransformDirectionBetweenFrames(prev, top, &link->spin, &vec);
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Q(vec));
         }
         if (spinAccel || accel) {
-            TransformDirectionBetweenFrames(prev, top, &link->angularAcceleration, &vec);
+            TransformDirectionBetweenFrames(prev, top, &link->spinAcceleration, &vec);
             Vu0::Q(sumSpinAccel) = Vu0::Add(Vu0::Q(sumSpinAccel), Vu0::Q(vec));
         }
         if (vel || accel) {
@@ -2026,7 +2026,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
             }
         }
         if (spin || vel) {
-            Vu0::Q(work0) = Vu0::Rotate(sumRot, Vu0::Q(self->angularVelocity));
+            Vu0::Q(work0) = Vu0::Rotate(sumRot, Vu0::Q(self->spin));
             Vu0::Q(sumSpin) = Vu0::Add(Vu0::Q(sumSpin), Vu0::Q(work0));
         }
         const u128* levelRot = (const u128*)&self->rot;
@@ -2144,7 +2144,7 @@ void TransformRotationBetweenFrames(PlacedObject* from, PlacedObject* to, Mat3* 
             in = &world;
         }
         if (to) {
-            local = MultiplyByTransposedMatrix3x3(to->worldRot, *in);
+            local = ComputeRotationInFrame(to->worldRot, *in);
             *out = local;
             return;
         }
@@ -2160,7 +2160,7 @@ s32 HasSelfDrivenPoseSource(PlacedObject* self)
     if (source && source->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         return 1;
     }
-    source = self->orientationSource;
+    source = self->rotationSource;
     if (source && source->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         return 1;
     }
@@ -2173,8 +2173,8 @@ void ReleaseSelfDrivenPoseSources(PlacedObject* self)
     while (self->positionSource && self->positionSource->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
         self->positionSource->vt->release(self->positionSource, 0);
     }
-    while (self->orientationSource && self->orientationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
-        self->orientationSource->vt->release(self->orientationSource, 0);
+    while (self->rotationSource && self->rotationSource->rotationMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+        self->rotationSource->vt->release(self->rotationSource, 0);
     }
 }
 
@@ -2272,7 +2272,7 @@ void ComputeFollowSteering(f32 dt, f32 currentHeading, PlacedObject* self, Padde
     }
     // Where the pose sources would put the object, and how fast
     PoseSource* posSource = self->positionSource;
-    PoseSource* rotSource = self->orientationSource;
+    PoseSource* rotSource = self->rotationSource;
     if (posSource) {
         posSource->vt->getPosition(posSource, 0.0f, &targetPos, &targetVel);
     } else {
@@ -2338,7 +2338,7 @@ s32 ListObjectChildren(PlacedObject* self, ScriptListBuilder* builder)
     BeginListWalk(&walk, &self->children);
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&walk))) {
-        if (!AppendPropertyToScriptList(builder, &child)) {
+        if (!AppendValueToScriptList(builder, &child)) {
             EndListWalk(&walk);
             return 0;
         }
@@ -2504,7 +2504,7 @@ void RemoveObjectFrameOffsetFromPose(PlacedObject* self, Mat3* rotation)
             *rotation = result;
         }
         if (link->flags & LINK_OUTER_ROTATION) {
-            result = MultiplyByTransposedMatrix3x3(link->outerRotation, *rotation);
+            result = ComputeRotationInFrame(link->outerRotation, *rotation);
             *rotation = result;
         }
     }
@@ -2520,7 +2520,7 @@ void StorePlacedObjectLocalVelocity(PlacedObject* self, const Vec4* localVel)
 // Stores a spin given in the object's own frame, without waking the object.
 void StorePlacedObjectLocalSpin(PlacedObject* self, const Vec4* localSpin)
 {
-    Vu0::Q(self->angularVelocity) = Vu0::Rotate(self->rot, Vu0::Q(*localSpin));
+    Vu0::Q(self->spin) = Vu0::Rotate(self->rot, Vu0::Q(*localSpin));
 }
 
 // The object's start record, made with no animation if it has none.
@@ -2700,7 +2700,7 @@ void GetRotationDegrees(PlacedObject* self, f32* out)
     Mat3 rotation;
     rotation = self->rot;
     self->descriptor()->removeFrameOffsetFromPose(self, &rotation);
-    MatrixToEulerAngles(&rotation, (Vec4*)out);
+    ConvertMatrixToEulerAngles(&rotation, (Vec4*)out);
     for (s32 i = 0; i < 3; i++) {
         out[i] *= DEGREES_PER_RADIAN;
     }
@@ -2797,7 +2797,7 @@ void ChooseActivePoseSources(PlacedObject* self)
         }
     }
     self->scaleSource = scaleSource;
-    if (positionSource != self->positionSource || rotationSource != self->orientationSource) {
+    if (positionSource != self->positionSource || rotationSource != self->rotationSource) {
         ResetRootRestFrames(self);
         if (positionSource != self->positionSource) {
             self->positionSource = positionSource;
@@ -2805,8 +2805,8 @@ void ChooseActivePoseSources(PlacedObject* self)
                 UnsettlePoseSource(positionSource);
             }
         }
-        if (rotationSource != self->orientationSource) {
-            self->orientationSource = rotationSource;
+        if (rotationSource != self->rotationSource) {
+            self->rotationSource = rotationSource;
             if (rotationSource) {
                 UnsettlePoseSource(rotationSource);
             }
@@ -2890,8 +2890,8 @@ AnimationPlayer* FindDrivingAnimationPlayer(PlacedObject* object)
         if (object->positionSource && object->positionSource->vt == &g_trackPoseSourceMethods) {
             return ((TrackPoseSource*)object->positionSource)->player;
         }
-        if (object->orientationSource && object->orientationSource->vt == &g_trackPoseSourceMethods) {
-            return ((TrackPoseSource*)object->orientationSource)->player;
+        if (object->rotationSource && object->rotationSource->vt == &g_trackPoseSourceMethods) {
+            return ((TrackPoseSource*)object->rotationSource)->player;
         }
     }
     return NULL;
@@ -2911,7 +2911,7 @@ void AddOffsetPoseSource(PlacedObject* self, s32 key, StoredPoseSource** out)
 // Whether the object and every placed object below it have a negligible velocity and spin.
 s32 IsObjectTreeAtRest(PlacedObject* self)
 {
-    if (!IsVelocityNegligible(&self->velocity) || !IsSpinNegligible(&self->angularVelocity)) {
+    if (!IsVelocityNegligible(&self->velocity) || !IsSpinNegligible(&self->spin)) {
         return 0;
     }
     for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
@@ -3063,9 +3063,9 @@ void SetDefaultPositionMode(PlacedObject* self, s8 mode)
 }
 
 // Sets the mode a new orientation source of the object's is given.
-void SetDefaultOrientationMode(PlacedObject* self, s8 mode)
+void SetDefaultRotationMode(PlacedObject* self, s8 mode)
 {
-    self->defaultOrientationMode = mode;
+    self->defaultRotationMode = mode;
 }
 
 // Pulls the object back to its own place on its position spring, or not: the rest pose source's
@@ -3104,14 +3104,14 @@ void SetRestPositionMode(PlacedObject* self, s32 mode)
 
 // Turns the object back to its own orientation on its rotation spring, or not: the rest pose
 // source's orientation mode.
-void SetRestOrientationEnabled(PlacedObject* self, s32 enabled)
+void SetRestRotationEnabled(PlacedObject* self, s32 enabled)
 {
-    SetRestOrientationMode(self, enabled ? POSE_SOURCE_MODE_SPRING : POSE_SOURCE_MODE_UNSET);
+    SetRestRotationMode(self, enabled ? POSE_SOURCE_MODE_SPRING : POSE_SOURCE_MODE_UNSET);
 }
 
 // Sets the rest pose source's orientation mode (creating it if needed) and lets the class choose
 // its active pose sources again.
-void SetRestOrientationMode(PlacedObject* self, s32 mode)
+void SetRestRotationMode(PlacedObject* self, s32 mode)
 {
     EnsureRestPoseSource(self);
     self->restPoseSource->rotationMode = mode;
@@ -3129,7 +3129,7 @@ void SetRestPoseSourceKey(PlacedObject* self, s32 key)
 
 // Sets the aim pose source's orientation mode (creating it if needed; a ramp is stored as a ramp
 // that holds, never settled) and lets the class choose its active pose sources again.
-void SetAimOrientationMode(PlacedObject* self, s32 mode)
+void SetAimRotationMode(PlacedObject* self, s32 mode)
 {
     EnsureTargetAimSource(self);
     if (mode == POSE_SOURCE_MODE_RAMP) {
@@ -4499,7 +4499,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 scale, PlacedObject* 
             ((PoseSampleFn)rotationCurve->vt->evaluate)(rotationCurve, object, t, speed, 0, &localRot, &localSpin);
         } else {
             localRot = object->rot;
-            localSpin = object->angularVelocity;
+            localSpin = object->spin;
         }
         if (pos || vel) {
             Vec4 offset;
@@ -4936,7 +4936,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* out)
         BeginLevelExit(event->firstArg.i, event->secondArg.i);
         break;
     case ANIM_EVENT_START_TIMER:
-        StartTimer(&g_timerElement, event->firstArg.f);
+        ShowTimer(&g_timerElement, event->firstArg.f);
         StartTimerCounting(&g_timerElement);
         break;
     case ANIM_EVENT_STOP_TIMER:
@@ -5459,7 +5459,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             Mat3 rot;
             Mat3 rel;
             follower->vt->getRotation(follower, 0.0f, &rot, NULL);
-            MultiplyTransposedByMatrix3x3(&follower->owner->rot, &rot, &rel);
+            ComputeTurnBetweenRotations(&follower->owner->rot, &rot, &rel);
             f32 scale = GetDriveFalloffScale(turn, Arccosine(GetMatrixRotationCosine(&rel)));
             if (scale < weight) {
                 weight = scale;
@@ -5518,7 +5518,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
                 follower->owner->descriptor()->setPosition(follower->owner, &pos);
                 follower->owner->descriptor()->setVelocity(follower->owner, &vec);
             }
-            if (track->rot && !track->rot->closed && follower == follower->owner->orientationSource) {
+            if (track->rot && !track->rot->closed && follower == follower->owner->rotationSource) {
                 Mat3 rot;
                 Vec4 vec;
                 follower->vt->getRotation(follower, 0.0f, &rot, &vec);
@@ -5771,7 +5771,7 @@ void StartTeleportVolume(TeleportVolume* self)
     StartPlacedObject(self);
     if (self->id != OBJECT_ID_NONE) {
         self->found = (PointObject*)FindNearestObjectById(self->world, self->id, self);
-        self->mode = TELEPORT_AT_FOUND;
+        self->mode = TELEPORT_TO_POINT_OBJECT;
         return;
     }
     ListFrame walk;
@@ -5786,7 +5786,7 @@ void StartTeleportVolume(TeleportVolume* self)
         return;
     }
     TransformPointBetweenFrames(self, NULL, &child->pos, &self->pos);
-    self->mode = TELEPORT_AT_POINT;
+    self->mode = TELEPORT_TO_POSITION;
     child->desc->removeFromParent(child);
     EndListWalk(&walk);
 }
@@ -5799,10 +5799,10 @@ void UpdateTeleportVolume(TeleportVolume* self, f32 dt)
         self->pendingTarget->descriptor()->setVelocity(self->pendingTarget, &g_zeroVector);
         self->pendingTarget->descriptor()->setSpin(self->pendingTarget, &g_zeroVector);
         switch (self->mode) {
-        case TELEPORT_AT_POINT:
+        case TELEPORT_TO_POSITION:
             self->pendingTarget->descriptor()->setPosition(self->pendingTarget, &self->pos);
             break;
-        case TELEPORT_AT_FOUND: {
+        case TELEPORT_TO_POINT_OBJECT: {
             Vec4 location;
             TransformPointBetweenFrames(self->found->parent, NULL, &self->found->pos, &location);
             self->pendingTarget->descriptor()->setPosition(self->pendingTarget, &location);
@@ -5857,10 +5857,10 @@ void HandleTeleportVolumeContact(TeleportVolume* self, BodyContact* contact, s32
     if (self->mode != TELEPORT_INACTIVE && !self->pendingTarget) {
         if (self->placedTarget) {
             switch (self->mode) {
-            case TELEPORT_AT_POINT:
+            case TELEPORT_TO_POSITION:
                 place = self->pos;
                 break;
-            case TELEPORT_AT_FOUND:
+            case TELEPORT_TO_POINT_OBJECT:
                 TransformPointBetweenFrames(self->found->parent, NULL, &self->found->pos, &place);
                 break;
             }
@@ -6067,7 +6067,7 @@ void EnsureCustomPropertyList(BaseObject* self)
 {
     if (!self->customProperties) {
         self->customProperties = NewScriptBindingList();
-        AddScriptRootList(&g_scriptCollector, self->customProperties);
+        AddScriptRootBindingList(&g_scriptCollector, self->customProperties);
     }
 }
 

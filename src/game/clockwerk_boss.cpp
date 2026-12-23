@@ -148,7 +148,7 @@ f32 g_clockwerkHeadEndingDelay = 3.0f;
 
 ObjectLink g_clockwerkHeadLinks[] = {
     { 0, 0x478, offsetof(ClockwerkHead, hitAnimation) },
-    { 0, 0x479, offsetof(ClockwerkHead, otherSwingHitAnimation) },
+    { 0, 0x479, offsetof(ClockwerkHead, backhandHitAnimation) },
     { 0, 0x47A, offsetof(ClockwerkHead, jumpAttackHitAnimation) },
 };
 // The state the head takes on its next update.
@@ -359,7 +359,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         ApproachValueWithRamp(self->aimY, centerY + g_jetpackAimMargin.hi, 0.0f, &g_jetpackAimBoundsRamp.ramp, &highY);
         ApproachValueWithRamp(self->aimY, centerY + g_jetpackAimMargin.lo, 0.0f, &g_jetpackAimBoundsRamp.ramp, &lowY);
         f32 stickY = pad->stickY;
-        if (g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) {
+        if (g_saveData->flags & GAME_FLAG_INVERT_JET_PACK) {
             stickY = -stickY;
         }
         f32 goalX;
@@ -460,7 +460,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
                                  dt, &eased, NULL);
         self->rocketLaunchers[i]->descriptor()->setRotation(self->rocketLaunchers[i], &eased);
     }
-    if (!self->slyHead->orientationSource) {
+    if (!self->slyHead->rotationSource) {
         MulRotationInto(&headAim, headAim, self->slyHead->initialRot);
         ApproachRotationWithRamp(&self->slyHead->rot, &headAim, &g_jetpackHeadRotationRamp.ramp, dt, &eased, NULL);
         self->slyHead->descriptor()->setRotation(self->slyHead, &eased);
@@ -522,7 +522,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transfo
         tint = g_defaultOutlineColor;
     }
     SetObjectTreeOutlineColor(self, tint.word);
-    ApplyPlacedObjectTransform(self, camera, transform);
+    DrawPlacedObjectTree(self, camera, transform);
 }
 
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind)
@@ -687,7 +687,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         Mat3 aheadRot;
         ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &motion, NULL, NULL, NULL);
         Vu0::Q(localMotion) = Vu0::RotateTransposed(self->worldRot, Vu0::Q(motion));
-        ComputeObjectFrameAtTime(self, NULL, g_clockwerkBlendLookaheadTime, &aheadPos, &aheadRot, &aheadVel, NULL);
+        ComputeObjectFrameAhead(self, NULL, g_clockwerkBlendLookaheadTime, &aheadPos, &aheadRot, &aheadVel, NULL);
         Vu0::Q(localAheadVel) = Vu0::RotateTransposed(aheadRot, Vu0::Q(aheadVel));
         if (self->mode == CLOCKWERK_BOSS_MODE_FLY) {
             f32 speed = ClampBetween(localAheadVel.x / g_clockwerkFlyBlendSpeed, -1.0f, 1.0f);
@@ -917,7 +917,7 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
                     if (caneMode == PLAYER_CANE_MODE_FOREHAND || caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
                         animation = self->hitAnimation;
                     } else {
-                        animation = self->otherSwingHitAnimation;
+                        animation = self->backhandHitAnimation;
                     }
                 }
             } else if (attacks & ATTACK_KIND_JUMP_ATTACK) {

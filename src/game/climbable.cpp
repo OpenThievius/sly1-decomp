@@ -89,7 +89,7 @@ void ReparentPointObject(PointObject* self, BaseObject* parent)
 }
 
 // Takes the point's position out of another object's frame into the world.
-void ConvertPointObjectPosition(PointObject* self, PlacedObject* other)
+void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other)
 {
     Vec4* pos = &self->pos;
     TransformPointBetweenFrames(other, NULL, pos, pos);

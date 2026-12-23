@@ -1,7 +1,7 @@
 symbol	name	evidence
-func_001884C0	ResetMatrixHomogeneous	zeroes the fourth word of a matrix's first three rows and sets its fourth row to g_unitWQuad (CopyRotationMatrix and six others call it)
-func_001884E0	CopyRotationMatrix	copies a matrix's first three rows and resets the rest (ResetMatrixHomogeneous); returns the destination
-func_00188520	MultiplyByTransposedMatrix3x3	writes each of the three rows of the second matrix as dot products with the three rows of the first (out = b times a transposed), on VU0; CopyRotationMatrix's neighbor, used by TransformRotationBetweenFrames and SolveTwoBoneChain
+func_001884C0	ClearMatrixTranslation	zeroes the fourth word of a matrix's first three rows and sets its fourth row to g_unitWVector (CopyRotationMatrix and six others call it)
+func_001884E0	CopyRotationMatrix	copies a matrix's first three rows and resets the rest (ClearMatrixTranslation); returns the destination
+func_00188520	ComputeRotationInFrame	writes each of the three rows of the second matrix as dot products with the three rows of the first (out = b times a transposed), on VU0; CopyRotationMatrix's neighbor, used by TransformRotationBetweenFrames and SolveTwoBoneChain
 func_001885E0	InitIdentityMatrix	clears 0x40 bytes and sets the four diagonal floats to 1.0
 func_00188628	ScaleMatrix	multiplies all four rows of a matrix by one float into the output
 func_00188668	MultiplyMatrices	writes the product of two 4x4 matrices with the first argument on the right: each row of the second through the first (Transform4), b a for MultiplyMatrices(a, b) (DrawFlashlightBeam multiplies its transform by its scale with it; MultiplyInverseFrameByMatrix, BuildScaleAboutFrame, BuildViewProjectionMatrix and others call it)
@@ -11,17 +11,17 @@ func_00188770	CopyTransposedMatrix	copies four rows, then swaps m[i][j] with m[j
 func_00188810	AddMatrices	out[i] = a[i] + b[i] for 16 floats
 func_00188850	BuildAxisAngleMatrix	sine and cosine of an angle, t*axis[i]*axis[j] plus cosine on the diagonal and the cross-product terms: the axis-angle rotation matrix
 func_00188978	BuildRotationFromVector	a rotation about the vector's direction by its length (BuildAxisAngleMatrix), or the identity when it is shorter than 1e-4 (ApplyPropertyRecord)
-func_00188A20	BuildEulerRotationMatrix	takes the sine and cosine of three angles and fills the nine elements of the rotation Rx(a) Ry(b) Rz(c) (first row cos b cos c, cos b sin c, -sin b); MatrixToEulerAngles reads the angles back
+func_00188A20	BuildEulerRotationMatrix	takes the sine and cosine of three angles and fills the nine elements of the rotation Rx(a) Ry(b) Rz(c) (first row cos b cos c, cos b sin c, -sin b); ConvertMatrixToEulerAngles reads the angles back
 func_00188B08	BuildMatrixFromRotationAndTranslation	copies three rows of b with w = 0 and a as the fourth row with w = 1
 func_00188B48	InvertRigidTransform	from a translation and a rotation writes the inverse transform: the transposed rotation and the translation rotated by it and negated, with w 1 (SetVertexBatchTransform, BuildScaleAboutFrame)
 func_00188C10	BuildScaledTransformMatrix	multiplies each rotation row by a scale component, with the position as fourth row and w column 0, 0, 0, 1
 func_00188CE0	GetMatrixRotationCosine	returns half of the matrix's trace less one, clamped to -1..1 (ClampToMagnitude): the cosine of its rotation's angle
-func_00188D28	MatrixToAxisAngle	finds the axis and angle of a rotation matrix from its trace ((m00+m11+m22-1)/2) and its diagonal, giving angle 0 about x when the cosine is above 0.999999 (ReadAxisRotationCurve)
-func_00188FD8	MatrixToEulerAngles	asin of -m[0][2] for the y angle and atan2 of m[1][2], m[2][2] and of m[0][1], m[0][0] for x and z: the angles of BuildEulerRotationMatrix, with x 0 in the singular case within 1e-4 of +-pi/2
+func_00188D28	ConvertMatrixToAxisAngle	finds the axis and angle of a rotation matrix from its trace ((m00+m11+m22-1)/2) and its diagonal, giving angle 0 about x when the cosine is above 0.999999 (ReadAxisRotationCurve)
+func_00188FD8	ConvertMatrixToEulerAngles	asin of -m[0][2] for the y angle and atan2 of m[1][2], m[2][2] and of m[0][1], m[0][0] for x and z: the angles of BuildEulerRotationMatrix, with x 0 in the singular case within 1e-4 of +-pi/2
 func_001890A0	OrthonormalizeMatrix	normalizes row 0, makes row 2 the normalized cross product of rows 0 and 1 and row 1 the normalized cross product of rows 2 and 0 (ApplyPoseSourceRotation, MovePlacedObject and SimulateChain call it)
-func_00189150	MultiplyTransposedByMatrix3x3	writes a's transpose times b (a^T b) for two 3x3 matrices (rows of 16 bytes) on VU0: row c of the result is b's rows weighted by column c of a (vmulax/vmaddax/vmaddx); ApproachRotationWithRamp takes the turn from one rotation to another with it (ReadAxisRotationCurve)
+func_00189150	ComputeTurnBetweenRotations	writes a's transpose times b (a^T b) for two 3x3 matrices (rows of 16 bytes) on VU0: row c of the result is b's rows weighted by column c of a (vmulax/vmaddax/vmaddx); ApproachRotationWithRamp takes the turn from one rotation to another with it (ReadAxisRotationCurve)
 func_001891C0	MultiplyInverseFrameByMatrix	inverts its first matrix as a rigid transform (InvertRigidTransform of rows 0 to 2 and row 3) and writes that inverse times the second (MultiplyMatrices(second, inverse)); TransformPointsBetweenFrames and TransformSplinePoints carry points between two frames with it
-func_00189230	VectorToAngles	atan2(y, x) and atan2(z, sqrt(x*x + y*y)) stored through the two output pointers
+func_00189230	ConvertVectorToAngles	atan2(y, x) and atan2(z, sqrt(x*x + y*y)) stored through the two output pointers
 func_001892A0	BuildYawPitchMatrix	BuildAxisAngleMatrix about z by the yaw and about y by the negated pitch, multiplied so that the x row is (cos p cos y, cos p sin y, sin p): the frame looking at that heading and elevation
 func_00189350	BuildBasisFromX	BuildBasisFromXAndZHint with the unit z vector as the hint
 func_00189378	RotateMatrixUpright	builds the rotation that turns the matrix's row 2 onto the unit z vector (BuildShortestArcRotation) and, given an output, writes the matrix's rows rotated by it; StepSwampSkiff, StepVehicle and a dozen others call it

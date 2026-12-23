@@ -90,7 +90,7 @@ D_00218560	g_letterboxElementMethods	screen-element table (InitLetterboxElement,
 D_002185B0	g_beatGlyphElementMethods	screen-element table (InitBeatGlyphElement, DrawBeatGlyphElement), used by two elements; g_mzRubyCallGlyphElement and g_mzRubyResponseGlyphElement
 D_00218600	g_savingIconElementMethods	screen-element table of the saving icon (InitSavingIconElement, SetSavingIconElementMode); screen_element_set.cpp stores it in g_savingIconElement
 D_00218650	g_raccoonLogoClass	class descriptor of RaccoonLogo (include/raccoon_logo.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors); the lists draw a raccoon's head, Sly's calling card
-D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad UpdatePauseMenu; screen_element_set.cpp stores it in g_pauseMenuElement
+D_002186D0	g_pauseMenuElementMethods	screen-element table whose init is InitPauseMenu, open SetPauseMenuOpen, pad HandlePauseMenuInput; screen_element_set.cpp stores it in g_pauseMenuElement
 D_00218720	g_openingCreditsMethods	screen-element table of the opening credits (InitOpeningCredits, SetupOpeningCredits, UpdateOpeningCredits, DrawOpeningCredits, SetOpeningCreditsClock) that InstallScreenElements stores in g_openingCredits
 D_00218770	g_liquidVolumeClass	class descriptor of LiquidVolume (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named LiquidVolume methods and its parent chain is read from the descriptor)
 D_002188A0	g_cameraZoneClass	class descriptor of CameraZone (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named CameraZone methods and its parent chain is read from the descriptor); a camera zone: on while the active controllable is inside its face tree, it pushes the camera's follow controller with its settings (SetCameraZoneState)
@@ -104,7 +104,7 @@ D_002190B0	g_switchClass	class descriptor of Switch (class_descriptors.cpp defin
 D_002191E0	g_activationGroupClass	class descriptor of ActivationGroup, class 0x87 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to ActivationGroup methods and its parent chain is read from the descriptor). Its start method StartActivationGroup registers the objects its ids name as one object group (RegisterActivationGroup), which UpdateGroupsNearCamera starts or freezes together
 D_00219260	g_boneClass	class descriptor of CLASS_BONE: a child of the placed object (g_placedObjectClass) with no method, size (sizeof(PlacedObject), 0x2D0) or property (D_0023A6B8) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (LoadChildObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (g_cameraShotClass, g_effectSpawnerClass) say nothing of it. Identified as a bone of a character's skeleton: the levels hold 8,944 in 44 levels, chained bone to bone under the characters (guards, Sly, caption speakers, Carmelita, the bosses), nearly all with skinned models
 D_00219330	g_bossBodyClass	class descriptor of CLASS_BOSS_BODY: a child of the collider (g_colliderClass) with no method, size (sizeof(Collider), 0x550) or property (D_0022F690) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (LoadChildObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (g_carmelitaPerchZoneClass, g_collectibleClass) say nothing of it. In the levels it sits between a guard and its body: under Cletus the bulldog, Chow Mei the chimpanzee and Raleigh it holds the guard's bones, animations, attack part, bite hazards and Binocucom label. At run time it is a collider in every respect (the same methods, size, class flags and property list), and nothing names the class: no code makes or tests it, no class-filter property of any level holds CLASS_BOSS_BODY, and no script names it (built-in 110, which gathers by class, and the is-of-kind test never take it; the number appears in no script). So the game cannot treat these bodies apart from a plain collider: the class differs only in the level data, and why these three guards use it is not in the game.; named after its class id, CLASS_BOSS_BODY
-D_00219460	g_visibilityAreaTreeClass	class descriptor of VisibilityAreaTree (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named VisibilityAreaTree methods and its parent chain is read from the descriptor). Its plane tree and area table give the camera's area mask (UpdateCameraLocation) and the visibility masks of placed objects, pickups, lasers and lights (QueryVisibilityAreaMask)
+D_00219460	g_visibilityAreaTreeClass	class descriptor of VisibilityAreaTree (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named VisibilityAreaTree methods and its parent chain is read from the descriptor). Its plane tree and area table give the camera's area mask (UpdateCameraLocation) and the visibility masks of placed objects, pickups, lasers and lights (FindVisibilityAreasOfSphere)
 D_002194E0	g_emptyObjectClass	class descriptor of CLASS_EMPTY_OBJECT: a child of the base object (g_objectClass) with no method, size (sizeof(BaseObject), 0x34) or property (D_00243CC8) of its own and no child class (matching/config/us/classes.tsv); no code creates or tests it by its id (creators.tsv has no row), so only a level's object list (LoadChildObjects' class index into g_classDescriptorTable) or a script's class id can reach it, and its neighbors (g_blendAnimationClass, g_visibilityAreaTreeClass) say nothing of it. Unused: no US or PAL level places one, and no script gathers it by class; named after its class id, CLASS_EMPTY_OBJECT
 D_00219560	g_restPoseSourceMethods	pose-source table of GetRestPosition, GetRestRotation, GetRestChainTwist, GetIdentityScaleMatrix and GetRestMorphWeight, which give the owner's initial pose
 D_00219588	g_storedPoseSourceMethods	pose-source table of InitStoredPoseSource GetStoredPosition, GetStoredRotation, GetStoredChainTwist, GetStoredScaleMatrix and GetStoredMorphWeight, which give the pose the record holds
@@ -172,12 +172,12 @@ D_0021A220	g_effectSourceClass	class descriptor of EffectSource (class_descripto
 D_0021A2A0	g_effectBurstClass	class descriptor of EffectBurst (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named EffectBurst methods and its parent chain is read from the descriptor)
 D_0021A320	g_objectGroupClass	class descriptor of ObjectGroup (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ObjectGroup methods and its parent chain is read from the descriptor)
 D_0021A3F0	g_portraitWindowMethods	screen-element method table of the two portrait windows, g_leftPortrait and g_rightPortrait (InitPortraitWindow, CreatePortraitLight, UpdatePortraitWindow, DrawPortraitWindow, QueuePortraitDraw)
-D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomPad, StartBinocucomScreen, DrawBinocucomScreen ...) screen_element_set.cpp stores in g_binocucomScreen
+D_0021A440	g_binocucomScreenMethods	the Binocucom screen's ScreenElementMethods (InitBinocucomScreen, SetupBinocucomScreen, SetBinocucomScreenOpen, HandleBinocucomInput, StartBinocucomScreen, DrawBinocucomScreen ...) screen_element_set.cpp stores in g_binocucomScreen
 D_0021A490	g_stepSequenceClass	class descriptor of StepSequence (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named StepSequence methods and its parent chain is read from the descriptor)
 D_0021A560	g_sneakCurveClass	class descriptor of SneakCurve (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SneakCurve methods and its parent chain is read from the descriptor)
 D_0021A5E0	g_sneakPointClass	class descriptor of SneakPoint (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SneakPoint methods and its parent chain is read from the descriptor)
 D_0021A660	g_barrelClass	class descriptor of Barrel (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Barrel methods and its parent chain is read from the descriptor). Identified as the barrel Sly leaps into: ControlPlayerInAir makes an object of this class (on g_barrelList) the leap's target for PLAYER_CONTEXT_MODE_BARREL, and entering and leaving that mode take and drop it (SetBarrelOccupied); thrown darts stick in it [inference: the word barrel comes from the mode's name and its sounds]
-D_0021A790	g_targetAimPoseSourceMethods	pose-source table of InitAim, SwitchAimByTargetDistance (update) and GetAimRotation, which turn the owner toward a target
+D_0021A790	g_targetAimPoseSourceMethods	pose-source table of InitTargetAimPoseSource, SwitchAimByTargetDistance (update) and GetAimRotation, which turn the owner toward a target
 D_0021A7B8	g_aimBlendGridClass	class descriptor of AimBlendGrid (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named AimBlendGrid methods and its parent chain is read from the descriptor)
 D_0021A838	g_characterClass	class descriptor of Character (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named Character methods and its parent chain is read from the descriptor)
 D_0021A9A8	g_layerSumPoseSourceMethods	pose-source table whose position is SumLayerPositions and rotation SumLayerRotations
@@ -204,7 +204,7 @@ D_0021BCF8	g_coneGuardClass	class descriptor of ConeGuard (class_descriptors.cpp
 D_0021BE98	g_flashlightGuardClass	class descriptor of FlashlightGuard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named FlashlightGuard methods and its parent chain is read from the descriptor)
 D_0021C038	g_contactHazardClass	class descriptor of ContactHazard (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named ContactHazard methods and its parent chain is read from the descriptor). Identified as the contact hazard: InitContactHazard sets partMode 1, so UpdatePlayer knocks Sly back on touching it, and PrepareContactHazardHit gives that hit the hazard's kind and ReturnPlayerFromHazard, which puts him back at the best of its return points; UpdateContactHazard catches the rats touching it
 D_0021C168	g_hazardZoneClass	class descriptor of HazardZone, class 0x37 (class_descriptors.cpp defines it; matching/config/us/classes.tsv maps its own methods to HazardZone methods and its parent chain is read from the descriptor). Identified as the hazard zone: UpdateHazardZone hits the active player with its record's kind whenever he overlaps it and puts him back at its return points; with HIT_KIND_PIT it does so only once he is falling or at rest wholly inside it (the bottomless pit)
-D_0021C298	g_zoneShapeClass	class descriptor of class 0x7B (class_descriptors.cpp defines it): an object with a transform and mesh tables (ReadObjectTransformAndTables) that a SignalRepeater (class 0x38) keeps as its trigger shapes (SignalRepeater::triggers), activating when the player enters one of them (UpdateSignalRepeater, docs/OBJECTS.md). The levels also make it a cone guard's leash and sight zones (ConeGuard.zoneId, sightZoneId): a zone a point is tested against (TestPointAgainstObjectShape)
+D_0021C298	g_zoneShapeClass	class descriptor of class 0x7B (class_descriptors.cpp defines it): an object with a transform and mesh tables (LoadMeshObject) that a SignalRepeater (class 0x38) keeps as its trigger shapes (SignalRepeater::triggers), activating when the player enters one of them (UpdateSignalRepeater, docs/OBJECTS.md). The levels also make it a cone guard's leash and sight zones (ConeGuard.zoneId, sightZoneId): a zone a point is tested against (IsPointInsideObjectShape)
 D_0021C318	g_signalRepeaterClass	class descriptor of SignalRepeater, the checkpoint (include/signal_repeater.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors) [inference: Bentley's signal repeaters, by behavior]
 D_0021C448	g_pointGraphObjectClass	class descriptor of PointGraphObject (include/point_graph_object.h names it as the descriptor of that class; class_descriptors.cpp defines it and lists it among the class descriptors)
 D_0021C4C8	g_skyDomeClass	class descriptor of SkyDome (class_descriptors.cpp defines it; the class's own methods in matching/config/us/classes.tsv are named SkyDome methods and its parent chain is read from the descriptor). Identified as the sky: the levels place exactly one in each outdoor level (39 of 46) and none in the indoor or virtual ones; UpdateSkyDome keeps it centered on the camera and its group is never culled
@@ -462,7 +462,7 @@ D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0
 D_00248470	g_memoryCardIconKey	disc file key of the data WriteMemoryCardIcon writes under the name sly.ico and GetDiscFileSize measures
 D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (IsSameDiscFile) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
 D_002484B0	g_movieKeys	16 disc file keys of 32 bytes, one per Movie; FindMovieIndex looks an argument up in them and QueueMovieByIndex queues the movie's key by its index; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyedFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
-D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, InitScreenElements and the teardown call slots on in turn
+D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, SetUpScreenElements and the teardown call slots on in turn
 D_00248748	g_levelBonuses	the 33 LevelBonus records FindLevelBonus searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
 D_00248D10	g_unitYVector	constant quad (0,1,0,0) copied into object axis fields and listed as an axis in the table in collider.cpp
@@ -481,8 +481,8 @@ D_002495A0	g_bankLoadCdBusyMessage	"snd_BankLoadByLoc: CD BUSY!" printed by Load
 D_002495C0	g_bankLoadFailureMessages	the failure texts (RPC call failed, load in progress, CD busy) LoadSoundBankAtLocation prints in one string
 D_002497D8	g_iopBufferFullMessage	"BUFFER %d FULL(%d)! Sound stalled..." printed by QueueIopCommand with the buffer index and its first word
 D_00249838	g_iopContinueMessage	"continueing (%d)." printed by QueueIopCommand with the loop counter
-D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomPad (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
-D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomPad eases the reticle's aim back with while the sticks are at rest
+D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomInput (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
+D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomInput eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the vtable of EmptySource (include/memory_reader.h), the byte source with no bytes, its entry 1 being ReadNothing; nothing builds that class
 D_00249D98	g_memoryReaderMethods	the vtable of MemoryReader (include/memory_reader.h), stored in the reader FillRingBufferFromMemory builds; entry 1 is ReadMemoryReader
 D_00249DD0	g_slidePointStartDistance	(F32_MAX, 0, 0, 0): FindNearestSwitchSlidePoint starts the nearest distance from its first word, and returns it when the object stores no point
@@ -540,7 +540,7 @@ D_0024A6F8	g_gifPacketMethods	GifWriter's vtable (include/packet_writer.h), whic
 D_0024A7E0	g_unusedChainLimitLow	-F32_MAX, the first of two words after InitHookSpot's F32_MAX (0x24A7DC) in two_bone_chain.cpp's .rodata; no code or data of US or PAL refers to it, through its own address or D_0024A7DC's [inference: a constant of a function the linker stripped, func_0016C4D8 being what is left of one] (no reader)
 D_0024A7E4	g_unusedChainLimitHigh	-F32_MAX after D_0024A7E0, the last word of two_bone_chain.cpp's .rodata before the linker's padding; no code or data of US or PAL refers to it (no reader)
 D_0024A848	g_passwordMessageFormat	"The password is: %s" format ShowPasswordMessage prints the decoded password with
-D_0024B260	g_unitWQuad	the quadword (0, 0, 0, 1): ResetMatrixHomogeneous stores it as the matrix's last row q30 (the homogeneous origin)
+D_0024B260	g_unitWVector	the quadword (0, 0, 0, 1): ClearMatrixTranslation stores it as the matrix's last row q30 (the homogeneous origin)
 D_0024B340	g_cardRootPath	"/" the path CreateMemoryCardSaveFiles asks the card for its free space with (RequestCardSpaceForPath)
 D_0024B348	g_saveDirectoryPath	the "/<save directory>" path the save code reads the directory entries of (ReadCardDirectory) and creates files under
 D_0024B360	g_saveFilePath	the path CreateMemoryCardSaveFiles passes to CreateMemoryCardFile with the title g_saveTitle (the save directory path twice)
@@ -622,7 +622,7 @@ D_002505D8	g_objectPropertyDescriptors	the 1,179 property descriptors RegisterOb
 D_00259938	g_scriptMathFunctions	table of eight one-float functions; CallScriptMathFunction calls g_scriptMathFunctions[index]
 D_00259958	g_scriptBuiltins	the built-ins' table (script_builtin.h): 125 records of a function, how many arguments it needs and whether it takes further ones as a list, which EvalScriptCall indexes with the word of a tag 0x1D value; the levels' scripts name built-ins by these indexes
 D_00259DE8	g_scheduleScriptCallArgCount	a label inside g_scriptBuiltins at the argCount of ScheduleScriptCall's own record (0x259DE4 + 4); ScheduleScriptCall reads it as the index of its remaining-argument chain
-D_00259F38	g_scriptCollector	the garbage collector's roots and mark stacks (0x2318 bytes): AddScriptRootScope and AddScriptRootList add roots, the functions that push on and pop from the stacks use them, and CollectScriptGarbage runs it
+D_00259F38	g_scriptCollector	the garbage collector's roots and mark stacks (0x2318 bytes): AddScriptRootScope and AddScriptRootBindingList add roots, the functions that push on and pop from the stacks use them, and CollectScriptGarbage runs it
 D_0025C250	g_scriptCellPool	EntryPool of 0xC-byte list cells: NewScriptCell takes from it, DestroyScriptCell is its finalizer
 D_0025C268	g_scriptCellPoolFinalizer	a label at g_scriptCellPool's finalizer (EntryPool::finalizer); ConstructValuePools clears it through this label
 D_0025C270	g_scriptScopePool	EntryPool of 0x1C-byte scopes: NewScriptScope takes from it, DestroyScriptScope is its finalizer
@@ -730,10 +730,10 @@ D_00261360	g_explosiveKnockbackSpeed	600.0: ApplyExplosiveKnockback multiplies t
 D_00261364	g_explosiveKnockbackLift	800.0: ApplyExplosiveKnockback adds this much along z to the knockback velocity
 D_00261370	g_explosiveApproachCurve	quadratic curve (1, -1, 0) DetonateExplosive evaluates at the other collider's speed away from the blast (its velocity along the blast-to-object direction) over pushStrength, limited to g_unitRange, as a factor of the push: an object already moving away is pushed less
 D_00261380	g_explosiveDistanceCurve	quadratic curve (2, -1.5, 0) DetonateExplosive evaluates at the gap between the two radii (sphereRadius plus outerRadius) over blastRadius, limited to g_unitRange, as a factor of the push
-D_00261390	g_planeTreeBelowBounds	a mesh face with no normal and a plane distance of -1e8 (its fifth float), the face of the stand-in node g_planeTreeEmptyBelow QueryPlaneTreePoint gives a cut's empty back side
-D_002613B0	g_planeTreeAboveBounds	the same face with a plane distance of +1e8, the face of the stand-in node g_planeTreeEmptyAbove QueryPlaneTreePoint gives a cut's empty front side
-D_002613D0	g_planeTreeEmptyBelow	the stand-in node QueryPlaneTreePoint sets the plane tree's back link to
-D_002613E0	g_planeTreeEmptyAbove	the stand-in node QueryPlaneTreePoint sets the plane tree's front link to
+D_00261390	g_faceTreeBelowBounds	a mesh face with no normal and a plane distance of -1e8 (its fifth float), the face of the stand-in node g_faceTreeEmptyBelow ClassifySphereInFaceTree gives a cut's empty back side
+D_002613B0	g_faceTreeAboveBounds	the same face with a plane distance of +1e8, the face of the stand-in node g_faceTreeEmptyAbove ClassifySphereInFaceTree gives a cut's empty front side
+D_002613D0	g_faceTreeEmptyBelow	the stand-in node ClassifySphereInFaceTree sets the plane tree's back link to
+D_002613E0	g_faceTreeEmptyAbove	the stand-in node ClassifySphereInFaceTree sets the plane tree's front link to
 D_002613EC	g_discSectorCheckState	state of StepDiscSectorCheck: ResetDiscSectorCheck stores 3, the steps move it to 1 and 2, movie_player tests it for 3
 D_002613F0	g_discType	-1 at start; RefreshDiscType stores GetDiscType's result in it when it changes and tests it against DISC_TYPE_PS2_DVD, as SetMediaModeForGameDisc does; the value 0x14 is a PS2 DVD in the public CD/DVD command documentation
 D_002613F4	g_lastDiscReadResult	result of the last StartDiscRead call, stored by StartDiscReadUntilAccepted and its twin StartLowLevelDiscReadUntilAccepted
@@ -754,7 +754,7 @@ D_002618A0	g_cameraDefaultFogNear	500.0: InitCamera stores it as fogNear, which 
 D_002618A4	g_cameraDefaultFogFar	20000.0: InitCamera stores it as fogFar, which SetCameraFogFar sets
 D_002618A8	g_cameraDefaultFogStrength	0.5: InitCamera stores it as fogStrength, which SetCameraFogStrength sets
 D_002618B0	g_cameraDefaultFogColor	packed color word 0x80303030 InitCamera stores in fogColor, the fog color
-D_002618B8	g_cameraDefaultRamp	four floats (0.5, 0, 0.1, 10) InitCamera copies to Camera::fieldOfViewRamp, the ramp profile UpdateCamera eases the field of view toward its goal with (ApproachValueClampingVelocity)
+D_002618B8	g_cameraDefaultRamp	four floats (0.5, 0, 0.1, 10) InitCamera copies to Camera::fieldOfViewRamp, the ramp profile UpdateCamera eases the field of view toward its goal with (ApproachValueLimitingAcceleration)
 D_002618C8	g_cameraShakeDuration	0.5: the camera shake's length in seconds: UpdateCameraMatrices shakes the view while the time since Camera::shakeStartTime (StartCameraShake) is below it, and divides that time by it for the falloff
 D_002618CC	g_cameraShakeAngularFrequency	50.0 radians a second (about 8 Hz): UpdateCameraMatrices takes the sine of the time since the shake started times it
 D_002618D0	g_cameraShakeFalloffCurve	quadratic curve (1, -2, 1), (1-t)^2 of the shake's time fraction, limited to g_unitRange: the shake's amplitude falls off to 0 over g_cameraShakeDuration (UpdateCameraMatrices)
@@ -774,22 +774,22 @@ D_00261990	g_camera	pointer to the Camera object (InitCamera is its init method)
 D_002619A0	g_pickupLinks	five-entry link table LoadPickup installs through ResolveObjectLinks
 D_002619DC	g_pickupDragRate	-5.0: MovePickup multiplies the velocity by (this * dt + 1) in states 0 and 6
 D_002619E0	g_pickupAimZScale	0.25: MovePickup (state 4) and SetPickupState scale the z of the direction to the lead by it before building the basis
-D_002619E4	g_pickupGrowTime	1.0: ApplyPickupTransform divides the time since stateSince by it for the scale curve of state 4
+D_002619E4	g_pickupOrbitScaleTime	1.0: ApplyPickupTransform divides the time since stateSince by it for the scale curve of state 4
 D_002619E8	g_pickupArriveTime	0.25: the time state 5 takes to reach its target (MovePickup), the time scale of the state-5 curve in ApplyPickupTransform, and the wait before the spare-count branch of UpdatePickup
 D_002619EC	g_pickupFallTimeout	5.0: UpdatePickup moves a notifier in state 3 on to state 2 once more than this many seconds have passed since stateSince
 D_002619F0	g_pickupFallAcceleration	vector (0, 0, -2250, 0) SetPickupState stores in v310, the acceleration MovePickup adds to the velocity v300, when entering state 3
 D_00261A00	g_pickupOrbitTarget	vector (angle slot, 75, 85) the target of the cylindrical position MovePickup approaches in state 4 (the angle slot is replaced by the lead's heading, the others are radius and height)
 D_00261A10	g_pickupRollRamp	ramp profile (10, 0, 0.25, 0) MovePickup passes to ApproachAngleWithRamp to bring the roll spinAngle to 0 in state 4
-D_00261A20	g_pickupOrbitRamps	three ramp profiles of four floats MovePickup passes to ApproachValueClampingVelocity, one for each of angle, radius and height of the state-4 orbit
+D_00261A20	g_pickupOrbitRamps	three ramp profiles of four floats MovePickup passes to ApproachValueLimitingAcceleration, one for each of angle, radius and height of the state-4 orbit
 D_00261A50	g_pickupCollectRadius	300.0: CollectPickupNearPlayer compares the squared distance to the active collider's object with its square
 D_00261A54	g_pickupGlintInterval	1.0: UpdatePickup requires more than this many seconds since lastGlintTime before a random glint (glintChance) fires
 D_00261A60	g_pickupFacingDirection	vector (1, 1, 0, 0) UpdatePickup turns to world space and dots with the camera's left row (which side the pickup's face shows, glintSide) and forward row (which of the two glint anchors it uses)
-D_00261A70	g_charmPushOffOffset	vector (-250, 0, 600, 0) UpdatePickup rotates by the reach object's rotation, adds to its velocity and passes to the descriptor's setVelocity before entering state 3
-D_00261A80	g_pickupGrowScaleCurve	quadratic curve (1, -0.3, 0) ApplyPickupTransform evaluates at the clamped time fraction in state 4 for the drawn scale
+D_00261A70	g_charmPushOffVelocity	vector (-250, 0, 600, 0) UpdatePickup rotates by the reach object's rotation, adds to its velocity and passes to the descriptor's setVelocity before entering state 3
+D_00261A80	g_pickupOrbitScaleCurve	quadratic curve (1, -0.3, 0) ApplyPickupTransform evaluates at the clamped time fraction in state 4 for the drawn scale
 D_00261A90	g_pickupArriveScaleCurve	quadratic curve (0.7, -0.4, 0) ApplyPickupTransform evaluates at the clamped time fraction in state 5 for the drawn scale
-D_00261AA0	g_awardedCharmStartVelocity	vector (0, 800, 1200, 0) SetPickupState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
+D_00261AA0	g_charmOrbitStartVelocity	vector (0, 800, 1200, 0) SetPickupState stores in v300 when entering state 4 (after ConvertOffsetToCylindrical)
 D_00261AB0	g_awardedCharmScreenPoint	screen point (-0.6, 0.85) at depth 300 AwardLuckyCharm unprojects (UnprojectCameraPoint) to place the charm pickup it launches
-D_00261AC0	g_awardedCharmVelocity	velocity (5, -500, 0, 0) AwardLuckyCharm gives the charm pickup it launches (motionVel)
+D_00261AC0	g_awardedCharmOrbitVelocity	velocity (5, -500, 0, 0) AwardLuckyCharm gives the charm pickup it launches (motionVel)
 D_00261AD0	g_coinCollectEffectParams	28-word effect parameter table SetCoinPickupState gives the effect (kind 0x10) it creates as params
 D_00261B40	g_scatterStagger	0.05: ScatterPickups sets each pickup's walkerTimeOffset to its index times this
 D_00261B48	g_scatterSpeedRange	range (75, 100) ScatterPickups draws the horizontal speed of each pickup from
@@ -820,8 +820,8 @@ D_00261CC8	g_dartLinks	one-entry link table StartDart (class 0x46) resolves thro
 D_00261CD4	g_dartKnockbackSpeed	500.0: KnockBackFromDart multiplies the unit horizontal direction of the dart's velocity by it for the launch velocity it gives the other object
 D_00261CD8	g_dartKnockbackLift	800.0: KnockBackFromDart adds this much along z to that launch velocity
 D_00261CE0	g_dartShooterLinks	the link table of the dart shooter (StartDartShooter)
-D_00261D08	g_stepWaitButtonMasks	15 pad button masks TestStepWaitConditions ANDs with the pad's pressed buttons (default case, indexed by the wait key): PAD_BUTTON_CROSS, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE, PAD_BUTTON_CIRCLE, PAD_BUTTON_TRIANGLE, PAD_BUTTON_L1, PAD_BUTTON_L2, PAD_BUTTON_R1, PAD_BUTTON_R2 and six zeros
-D_00261D28	g_stepWaitButtonGlyphs	16 character codes TestStepWaitConditions stores as g_binocucomScreen's buttonGlyph while the wait of a key is not met, one per key (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
+D_00261D08	g_stepWaitButtonMasks	15 pad button masks UpdateStepWaits ANDs with the pad's pressed buttons (default case, indexed by the wait key): PAD_BUTTON_CROSS, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE, PAD_BUTTON_CIRCLE, PAD_BUTTON_TRIANGLE, PAD_BUTTON_L1, PAD_BUTTON_L2, PAD_BUTTON_R1, PAD_BUTTON_R2 and six zeros
+D_00261D28	g_stepWaitButtonGlyphs	16 character codes UpdateStepWaits stores as g_binocucomScreen's buttonGlyph while the wait of a key is not met, one per key (0x58, 0x58, 0x53, 0x4F, 0x54, ...)
 D_00261D38	g_waitingSequenceCount	the number of step sequences in SEQUENCE_STATE_WAITING other than framed captions: SetStepSequenceState raises it on entering that state and lowers it on leaving, the world's reset clears it; while above 0 ControlPlayer gives Sly a blank pad (he stops while a triggered conversation or cutscene waits to show)
 D_00261D40	g_extraLifeIntervals	the drops between two extra lives by the extra-life meter (LevelProgress::extraLifeMeter): from 0.8 2 to 5, from 0.4 6 to 10, from 0.2 15 to 25, else 50 to 100; four ThresholdRange entries that ResetAssistForLevel and DropRewardPickups scan for the first whose threshold is at or below the meter, then draw a count from low..high; every tuning points at it
 D_00261D70	g_assistTuningNormal	two AssistTuning records; ResetAssistForLevel takes the first for a level outside the prologue, the last episode and the hubs whose treasure key is not found (LEVEL_FLAG_KEY clear): the assist level 0 to 1, capped at 0.6 on a fresh entry, +0.1 per failure, -0.8 for a signal repeater reached or a boss phase hit for the first time (ActivateSignalRepeater, EnterRaleighBossState), one mercy charm from 0.399 and two from 0.799, bonus coin drops every 4 to 6 drops at 0 and 0 to 2 at 1. The second (0 to 0.5, no mercy charms) has no reader
@@ -839,8 +839,8 @@ D_00262050	g_liquidSplashSounds	ids (82..85) are the sound ids SpawnLiquidSplash
 D_00262178	g_burstSpeedScaleRange	range (0.5, 2.0) SpawnEffectBurst clamps the scale to with ClampToRange, for the ratio it multiplies the burst's speeds by
 D_00262180	g_beeTargetRadiusRange	range (200, 200) Bee picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
 D_00262188	g_beeTargetHeightRange	range (100, 100) the height of the random target offset (targetHeightRange) in the same ComputePolarOffset call
-D_00262190	g_beeTangentRadiusRange	range (500, 800) the radius of the random tangent targetVelocity (tangentRadiusRange) of the Hermite move
-D_00262198	g_beeTangentHeightRange	range (-300, 300) the height of the random tangent targetVelocity (tangentHeightRange)
+D_00262190	g_beeTargetSpeedRange	range (500, 800) the radius of the random tangent targetVelocity (targetSpeedRange) of the Hermite move
+D_00262198	g_beeTargetClimbSpeedRange	range (-300, 300) the height of the random tangent targetVelocity (targetClimbSpeedRange)
 D_002621A0	g_beeLandingCheckDelayRange	range (15, 60) the delay between checks (landingCheckDelayRange) StartBee and the state steps draw nextLandingCheckTime from
 D_002621A8	g_beePerchTimeRange	range (30, 120) a random time added to stateEnd when the bee enters state 6 (perchTimeRange)
 D_002621B0	g_beePerchFrameDelayRange	range (0.05, 0.2) the delay to the next index advance in state 6 for every index but 0 (perchFrameDelayRange)
@@ -901,7 +901,7 @@ D_002626C4	g_drawFieldParity	the field parity FlipDisplayFrame, ApplyPendingDisp
 D_002626C8	g_displayFieldParity	the draw field parity of the frame being shown: FlipDisplayFrame copies g_drawFieldParity into it and ApplyFieldDisplayOffset reads it
 D_002626CC	g_displayFieldMode	field-offset mode: HandleVblankStart switches on it, FlipDisplayFrame applies the offset while it is DISPLAY_FIELD_MODE_REARM or DISPLAY_FIELD_MODE_CORRECT, RunRenderThread sets DISPLAY_FIELD_MODE_REARM, DrainRenderFrames and FinishMovie DISPLAY_FIELD_MODE_FLIP_IN_VBLANK, SwitchActiveImageMask DISPLAY_FIELD_MODE_CORRECT, ResetDisplayBuffers clears it to DISPLAY_FIELD_MODE_OFF
 D_002626D0	g_packetCopyCount	count of the entries AddMaterialPassCopy and AddTexCoordOffsetCopy add to g_packetCopies; zeroed by InitPacketCopies
-D_002626D8	g_levelImageAllocator	a bump allocator set to GS_IMAGE_BLOCK_START..GS_MEMORY_BLOCKS (0x1E00..0x4000) by InitPacketCopies, set again by LoadGraphics to start after the resident blocks, reset by SwitchActiveImageMask (ResetBumpAllocator), which passes it to SendMaskedImagesToGif
+D_002626D8	g_levelImageAllocator	a bump allocator set to GS_IMAGE_BLOCK_START..GS_MEMORY_BLOCKS (0x1E00..0x4000) by InitPacketCopies, set again by LoadGraphics to start after the resident blocks, reset by SwitchActiveImageMask (ResetBumpAllocator), which passes it to UploadMaskedImages
 D_002626E8	g_sneakCurveList	list RegisterSneakCurve appends class 0x6F objects to and UnregisterSneakCurve removes them from
 D_002626F8	g_sneakPointList	list RegisterSneakPoint appends class 0x7F objects to and UnregisterSneakPoint removes them from
 D_00262708	g_barrelList	list RegisterBarrel appends to and UnregisterBarrel removes from
@@ -909,7 +909,7 @@ D_00262718	g_souvenirDisplayLinks	the nine-entry link table SouvenirDisplay's st
 D_00262788	g_hideoutLinks	the 18-entry link table Hideout's start method (StartHideout) resolves (ResolveObjectLinks): the walker graphs 0x4F9 to 0x4FC, the episode start animations 0x50B to 0x50F, the episode panels (0x510 to 0x514, flat panels the start animations move [inference]) and the step sequences 0x33B to 0x33E, at their Hideout fields
 D_00262860	g_hideoutChoiceKeys	the six ChoiceKeys, by choice: the state of the hideout's graphs walker 0 stands at while the choice is browsed and the one it goes to on confirming (SetHideoutChoice indexes it by keyIndex); SetupHideoutChoices teleports Murray's walkers 2 and 3 to the browse state of murrayChoice and ConfirmHideoutChoice sends walker 3 to its confirm state
 D_00262890	g_hideoutEpisodeLines	the six disc file keys (0x20 bytes each, the first empty for the movies) SetHideoutChoice opens (StartStreamVoice) as the voice line of an episode not yet entered, by choice; in PAL the six file key ids (-1, 0 to 4) PAL's SetHideoutChoice (0x16B8F8) passes to GetWorldVoiceKey
-D_00262950	g_hideoutEnteredEpisodeLine	the DiscFileKey SetHideoutChoice opens once (setting GAME_OPTION_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetWorldVoiceKey)
+D_00262950	g_hideoutEnteredEpisodeLine	the DiscFileKey SetHideoutChoice opens once (setting GAME_FLAG_CHOICE_LINE_PLAYED) when the choice is an episode already entered; PAL has none (its SetHideoutChoice passes the literal id 5 to GetWorldVoiceKey)
 D_00262970	g_hideoutEpisodeLineGap	the least time between two episode voice lines: SetHideoutChoice opens one only when the clock is this far past HideoutCaption::lastLineTime, which InitHideoutCaption sets to its negative
 D_00262974	g_hideoutUnusedLockedScale	0.5 after g_hideoutEpisodeLineGap in selection_menus.cpp's .data; no code or data of US or PAL refers to it. Named as g_warpMenuUnavailableScale, the 0.5 an unavailable warp entry's scale eases to, with the same ramp after it [inference]
 D_00262978	g_hideoutUnusedScaleRamp	RampProfile {2, 0, 0.1, 0} after g_hideoutUnusedLockedScale, the same four words as g_warpPictureRampFromMenu, which eases the warp menu's scale; no code or data of US or PAL refers to it [inference]
@@ -922,7 +922,7 @@ D_002629D0	g_carmelitaLoadLinks	five-entry link table Carmelita's load method (L
 D_00262A10	g_carmelitaStartLinks	the link table StartCarmelita resolves
 D_00262A28	g_carmelitaShotLifetimeScale	(1.25, 1.5): FireCarmelitaShot gives a shot the first times its flight time to live
 D_00262A30	g_stickDirectionAxes	four 2D directions (1,0) (0,1) (.7,.7) (.7,-.7) the pad code dots with the stick to find the nearest of its directions
-D_00262A50	g_padButtonMasks	button mask for each of 12 indices that GetPadButtonAnalog tests against the pad's key word
+D_00262A50	g_padButtonMasks	button mask for each of 12 indices that GetPadButtonPressure tests against the pad's key word
 D_00262A68	g_reloadButtonSequence	the button sequence of g_reloadButtonCode: the shared prefix, then Select
 D_00262A80	g_reloadButtonCode	the button code ending in Select (players' "plain reload"): ReloadLevel(0)
 D_00262AA0	g_disableCodesButtonSequence	the button sequence of g_disableCodesButtonCode: the shared prefix, then Start
@@ -959,8 +959,8 @@ D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, SOUND_EFFE
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and its airborne counterpart aims the angular velocity at stickLevel * it / sphereRadius about the axis a quarter turn from the heading (ComputePolarOffset(&spin, heading + HALF_PI, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to setVelocity
 D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in sphereRadius, which divides the roll's speed into its spin (StepPlayer, the roll start)
-D_00262E34	g_rollContactFriction	0.8: ComputePlayerContactRates gives it as a contact's friction while the player is in PLAYER_STATE_ROLL (the Roll power-up)
-D_00262E38	g_rollContactBounce	0.5: ComputePlayerContactRates gives it as a contact's bounce while the player is in PLAYER_STATE_ROLL
+D_00262E34	g_rollContactFriction	0.8: ComputePlayerContactMaterial gives it as a contact's friction while the player is in PLAYER_STATE_ROLL (the Roll power-up)
+D_00262E38	g_rollContactBounce	0.5: ComputePlayerContactMaterial gives it as a contact's bounce while the player is in PLAYER_STATE_ROLL
 D_00262E3C	g_rollMinDuration	0.25: ControlPlayer ends PLAYER_STATE_ROLL (PLAYER_SUBSTATE_ROLL_END) on Triangle's release only once g_gameClock.time - stateStartTime exceeds it
 D_00262E40	g_playerCharacterLinks	the 151-entry ObjectLink table LoadPlayer gives ResolveObjectLinks: his clips, collision shapes, emitters
 D_00263558	g_playerObjectLinks	the 27-entry ObjectLink table StartPlayer gives ResolveObjectLinks: his parts, cane, hats, attack volumes
@@ -974,7 +974,7 @@ D_00263700	g_playerGravityScale	1.3: passed to SetCharacterGravityScale in the p
 D_00263704	g_playerMass	passed to SetColliderMass in the player's start-up
 D_00263710	g_caneTrailSpeedAlphaCurve	(-1.5, 0.001, 0): StartPlayer copies it into speedAlphaCurve of the cane trail ring (trail), a new point's alpha over the trail's speed
 D_00263720	g_caneTrailAgeAlphaCurve	(1, -4, 0): StartPlayer copies it into ageAlphaCurve of the cane trail ring (trail), the alpha curve over a point's age
-D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueClampingVelocity uses for the tilt speed in ApplyPlayerDefaultSteering
+D_00263730	g_playerTiltRampProfile	the RampProfile ApproachValueLimitingAcceleration uses for the tilt speed in ApplyPlayerDefaultSteering
 D_00263740	g_steeringRampProfileSlow	the ramp ApplyPlayerDefaultSteering turns him to his heading with, blended toward g_steeringRampProfileFast by his ground speed while running
 D_00263750	g_steeringRampProfileFast	the other end of that blend, taken at full ground speed
 D_00263760	g_steeringBlendBySpeedCurve	(-0.2, 0.002, 0): the quadratic of the ground speed, clamped to 0..1, that blends the two steering ramps
@@ -982,15 +982,15 @@ D_00263770	g_steeringScaleByStickCurve	(0.2, 0, 0.8): ApplyPlayerDefaultSteering
 D_00263780	g_rollEndTurnGain	(40, 0, 0.1): the gain StepPlayer passes to TurnColliderTowardRotation in PLAYER_SUBSTATE_ROLL_END, turning the ball back upright to the heading
 D_00263790	g_rollSpinGain	(0, 2.5, 0): StepPlayer in the roll sub-states multiplies it by stickLevel and passes it as the gain of SteerColliderTowardRotation toward the roll's angular velocity (g_rollSpeed)
 D_002637A0	g_keySceneStopGain	(0, 5, 0): StepPlayer in PLAYER_STATE_KEY_SCENE, after 0.25 s, cancels gravity and passes it as the velocity gain (turn) of SteerColliderTowardPosition toward a zero velocity
-D_002637B0	g_hurtContactFriction	1.0: ComputePlayerContactRates gives it as the friction in PLAYER_STATE_HURT (with bounce 0 while sinking, else g_hurtContactBounce)
-D_002637B4	g_hurtContactBounce	0.3: ComputePlayerContactRates gives it as the bounce in PLAYER_STATE_HURT except while sinking
-D_002637B8	g_standContactFriction	1.5: ComputePlayerContactRates gives it as the friction (bounce 0) of a contact the player can stand on (the isGroundContact method), except on a sliding rail
+D_002637B0	g_hurtContactFriction	1.0: ComputePlayerContactMaterial gives it as the friction in PLAYER_STATE_HURT (with bounce 0 while sinking, else g_hurtContactBounce)
+D_002637B4	g_hurtContactBounce	0.3: ComputePlayerContactMaterial gives it as the bounce in PLAYER_STATE_HURT except while sinking
+D_002637B8	g_standContactFriction	1.5: ComputePlayerContactMaterial gives it as the friction (bounce 0) of a contact the player can stand on (the isGroundContact method), except on a sliding rail
 D_002637BC	g_hurtContactLimitRate	2.0: ClampPlayerContactLimit in PLAYER_STATE_HURT lowers a friction item's limit in a half step to -mass * gravity.z * dt * it
 D_002637C0	g_hurtContactLimitScale	{0.1, 2.0, 0}: ClampPlayerContactLimit in PLAYER_STATE_HURT lowers a friction item's limit in a full step to -mass * gravity.z * [0]
 D_002637CC	g_keyEffectScale	0.876: the scale HandlePlayerNotification starts a key effect with where it leaves Sly, and 1 / it where it comes back from a padlock [inference]
 D_002637D0	g_spinTargetRateDefault	50: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) outside PLAYER_SUBSTATE_DIVE_COLLECTION, as a float
 D_002637D4	g_diveCollectionSpinRate	100: the spinTargetRate HandlePlayerNotification sets on a spin-start marker (ANIMATION_MARKER_SPIN_START) in PLAYER_SUBSTATE_DIVE_COLLECTION, as a float; g_spinTargetRateDefault otherwise
-D_002637D8	g_motionLookaheadTime	0.1 s: PosePlayerBody moves the point he stands on by this time (TransformStateAtTime) and divides the change of its velocity by it
+D_002637D8	g_motionLookaheadTime	0.1 s: PosePlayerBody moves the point he stands on by this time (TransformStateAhead) and divides the change of its velocity by it
 D_002637DC	g_bodySwayRange	1000: PosePlayerBody divides the acceleration of what he stands on by it, up to 1, for g_bodySwayCurve; it scales the lean on a sliding rail too
 D_002637E0	g_bodySwayOffset	20: PosePlayerBody sways bodyOffset along the horizontal acceleration of what he stands on by it times g_bodySwayCurve's value
 D_002637E4	g_bodySwayDrop	-7.5: the z of the same offset is it times that value
@@ -1003,28 +1003,28 @@ D_00263830	g_railSlideAttackBodyAngles	(0, -0.6, 0.5): its Euler angles in that 
 D_00263840	g_railWalkAttackBodyPivot	(0, 0, -100): the point PosePlayerBody turns g_railWalkAttackBodyOffset about (about the y axis): pivot + rotate(offset - pivot)
 D_00263850	g_railWalkAttackTiltScale	-0.5: the angle of that turn is it times ArctangentOfRatio(height of leftFootOffset over rightFootOffset, g_railWalkFootSpan)
 D_00263854	g_railWalkFootSpan	100: the run of that arctangent: PosePlayerBody tilts his body by the feet's height difference over it
-D_00263858	g_railLeanRamp	the ramp ApproachValueClampingVelocity eases railLean with, the lean into a sliding rail's turn (PosePlayerBody)
+D_00263858	g_railLeanRamp	the ramp ApproachValueLimitingAcceleration eases railLean with, the lean into a sliding rail's turn (PosePlayerBody)
 D_00263870	g_bodySwayFootCurve	(0, 0.5, 0): PosePlayerBody evaluates it at the pos.z of leftFootOffset and rightFootOffset and keeps bodyOffset's z at or below the results
 D_00263880	g_footProbeTopOffset	50: MeasurePlayerFootProbe starts the probe segment it gives CollectSphereSpans this far above the sampled foot point (along g_unitZVector)
 D_00263884	g_footProbeBottomOffset	-50: MeasurePlayerFootProbe ends that probe segment this far along g_unitZVector (below the point)
-D_00263888	g_playerFadeScaleRamp	RampProfile BlendPlayerPose passes to ApproachValueWithRamp to ease outerFadeScale and innerFadeScale, the multipliers of Sly's two fades (alphas), toward their targets
-D_00263894	g_invisibleOuterFadeScale	0.35: BlendPlayerPose eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while HasNoAlertedGuardSquad holds
-D_00263898	g_invisibleInnerFadeScale	0.0: the target BlendPlayerPose ramps innerFadeScale toward (g_playerFadeScaleRamp) in that case; 1 otherwise
+D_00263888	g_playerFadeScaleRamp	RampProfile ApplyPlayerTransform passes to ApproachValueWithRamp to ease outerFadeScale and innerFadeScale, the multipliers of Sly's two fades (alphas), toward their targets
+D_00263894	g_invisibleOuterFadeScale	0.35: ApplyPlayerTransform eases outerFadeScale to it over 0.5 s in PLAYER_CONTEXT_MODE_INVISIBLE while AreGuardSquadsCalm holds
+D_00263898	g_invisibleInnerFadeScale	0.0: the target ApplyPlayerTransform ramps innerFadeScale toward (g_playerFadeScaleRamp) in that case; 1 otherwise
 D_002638A0	g_spinStopRamp	the ramp UpdatePlayerSpin gives ApproachValueWithRamp to bring the cane's spin on to a full turn once spinTargetRate is 0
 D_002638B0	g_unusedCaneIds	0x16F and 0x170, the link ids of Player::cane and Player::caneTip (g_playerObjectLinks), after g_spinStopRamp; no code of US or PAL reads them
 D_002638B8	g_focusMaxOffset	75: CapturePlayerPose keeps the camera's focus at most this far above his position
 D_002638BC	g_focusMinOffset	-325: and at least this far below it
-D_002638C0	g_cameraHeightMaxOffset	-50: CapturePlayerPose keeps cameraHeight, the height of the ground he is over, at most this above his position
-D_002638C4	g_cameraHeightMinOffset	-350: and at least this
-D_002638C8	g_hookCameraHeightOffset	-300: CapturePlayerPose in PLAYER_STATE_SWING sets cameraHeight this far above the hook
-D_002638D0	g_standLookAheadCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |angularVelocity.z|, clamps it to g_unitRange and scales ColliderPose::lookAheadDistance by it
+D_002638C0	g_cameraGroundHeightMaxOffset	-50: CapturePlayerPose keeps cameraGroundHeight, the height of the ground he is over, at most this above his position
+D_002638C4	g_cameraGroundHeightMinOffset	-350: and at least this
+D_002638C8	g_hookCameraGroundHeightOffset	-300: CapturePlayerPose in PLAYER_STATE_SWING sets cameraGroundHeight this far above the hook
+D_002638D0	g_standLookAheadCurve	(1.5, -0.5, 0): CapturePlayerPose in PLAYER_STATE_STAND evaluates it at |spin.z|, clamps it to g_unitRange and scales ColliderPose::lookAheadDistance by it
 D_002638E0	g_poseOffsetRamp	the ramp CapturePlayerPose eases Player::poseOffset to zero with (ApproachPointWithRamp)
 D_002638F0	g_focusHeightRamp	the ramp CapturePlayerPose eases the camera focus's height with (ApproachValueWithRamp)
 D_00263900	g_sneakEndPushRamp	the ramp FillPlayerSneakPose eases his camera zone's push near a curve's end with (cameraSettings.placementCurves[0])
 D_00263910	g_hurtRecoverPressWindow	{0.15, 0.25}: ControlPlayer in PLAYER_STATE_HURT runs the hit's callback early (RunPlayerHurtCallback) when Cross was pressed with a Lucky Charm (recoverPressTime) less than [0] ago while the hurt clip's press window is open (pressArmed, markers 0x15E to 0x15F)
 D_00263918	g_ledgeSlackRamp	the ramp UpdatePlayer eases Player::ledgeSlack to zero with in PLAYER_STATE_LEDGE_HANG (ApproachPointWithRamp)
 D_00263924	g_uprightThreshold	0.9: the player's rot z axis must have z above it before UpdatePlayer ends a roll in PLAYER_SUBSTATE_ROLL_END (with g_rollEndSpinThreshold)
-D_00263928	g_rollEndSpinThreshold	[inference] 8: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of angularVelocity (the spin the roll start sets through setSpin) is under it
+D_00263928	g_rollEndSpinThreshold	[inference] 8: UpdatePlayer in PLAYER_SUBSTATE_ROLL_END, once upright (g_uprightThreshold), puts the player in PLAYER_SUBSTATE_FALL when the horizontal length of spin (the spin the roll start sets through setSpin) is under it
 D_00263930	g_hurtShapeFallbacks	14 sub-states, one per hurt sub-state from PLAYER_SUBSTATE_HURT_RECOVER on: SelectPlayerStateShape goes from a hurt sub-state with no shape of its own to the next that has one (-1 ends the chain)
 D_00263970	g_hurtTailGravity	(0, 0, -750): SetPlayerState entering PLAYER_STATE_HURT sets the gravity of tailChain and maskTailChain to it
 D_00263980	g_waterTailGravity	(0, 0, 500): SetPlayerState entering PLAYER_SUBSTATE_DEATH_DROWN or WATER_SURVIVE sets tailChain's gravity to it (upward)
@@ -1071,12 +1071,12 @@ D_00263D40	g_jetpackHurtTintPulseCurve	(0.7, 0.3, 0): ApplyJetpackHurtTint evalu
 D_00263D50	g_jetpackKnockbackSpeed	700.0 after the pulse curve in clockwerk_boss.cpp; no code reads it; with the 650.0 after it the pair of g_mzRubyKnockbackSpeed and g_mzRubyKnockbackLift (700, 650) [inference]
 D_00263D54	g_jetpackKnockbackLift	650.0, the second of the unread pair after the jetpack's pulse curve [inference]
 D_00263D58	g_clockwerkBossLinks	13-entry link table StartClockwerkBoss (class 0x4A) installs through ResolveObjectLinks: the clips of his flight, hover and look blends
-D_00263DF4	g_clockwerkBlendLookaheadTime	0.5: UpdateClockwerkBoss takes its frame's velocity this many seconds ahead (ComputeObjectFrameAtTime) for the flight and hover blend weights
+D_00263DF4	g_clockwerkBlendLookaheadTime	0.5: UpdateClockwerkBoss takes its frame's velocity this many seconds ahead (ComputeObjectFrameAhead) for the flight and hover blend weights
 D_00263DF8	g_clockwerkFlyBlendSpeed	[inference] 1250: UpdateClockwerkBoss in CLOCKWERK_BOSS_MODE_FLY divides that velocity's local x by it, clamps to -1..1 and splits it into flightBlend items 0 (positive) and 2 (negative), item 1 taking the rest
 D_00263DFC	g_clockwerkHoverBlendSpeedX	[inference] 750: UpdateClockwerkBoss in hover divides the local x by it, clamped to 0..1, for hoverBlend item 1
 D_00263E00	g_clockwerkHoverBlendSpeedY	[inference] 750: UpdateClockwerkBoss in hover divides the local y by it, clamped to -1..1, for hoverBlend items 2 (positive) and 3 (negative)
 D_00263E04	g_clockwerkHeadEndingDelay	the float 3.0 that UpdateClockwerkHead compares the time elapsed since the object's start time against
-D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to ResolveObjectLinks: his three hit animations (hitAnimation, otherSwingHitAnimation, jumpAttackHitAnimation)
+D_00263E08	g_clockwerkHeadLinks	the three-entry table StartClockwerkHead hands to ResolveObjectLinks: his three hit animations (hitAnimation, backhandHitAnimation, jumpAttackHitAnimation)
 D_00263E2C	g_clockwerkHeadStateRequest	clockwerk_boss.cpp resets it to -1, sets it to 2 when the countdown reaches 0, and passes it to SetClockwerkHeadState when it is not -1
 D_00263E30	g_clockwerkHeadEndingStarted	defined in clockwerk_boss.cpp only: InitClockwerkHead clears it and UpdateClockwerkHead sets it to 1 once, calling FadeOutToGoalMovie(LEVEL_FLAG_KEY), when the time since the defeat passes g_clockwerkHeadEndingDelay
 D_00263E34	g_commandHookGoalDrop	-200: StartNextPlayerCommand aims a queued jump at a hook (class 0x76) this far below its anchor, so the player catches it with the cane
@@ -1104,7 +1104,7 @@ D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
 D_00263EB0	g_doubleJumpLeapDelay	0.4: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes it
 D_00263EC0	g_ledgeProbeSegments	22 points (11 pairs) IsLedgeUsable transforms by the probe matrix two at a time (player_air.cpp 467)
-D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindPlaneTreeNodeForPoint)
+D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindFaceTreeNodeForPoint)
 D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
 D_00264028	g_diveLandingRadius	300: SendDiveLandingEvents gathers colliders in a sphere of it, and only aim spots and colliders within it of the ground contact point (g_diveLandingCoinRadius under a coin) get the ATTACK_KIND_DIVE_LANDING event
 D_0026402C	g_diveLandingCoinRadius	the larger range used in place of g_diveLandingRadius when an ancestor of the object is a coin (CLASS_COIN_PICKUP, player_air.cpp)
@@ -1129,8 +1129,8 @@ D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives riderPose this fracti
 D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales riderBody's position and rotation springs by it
 D_00264150	g_turretVanPositionSpring	6: UpdateTurretVan gives SetScaledPositionSpring(riderBody) the ramp times it
 D_00264154	g_turretVanRotationSpring	3: UpdateTurretVan gives SetScaledRotationSpring(riderBody) the ramp times it
-D_00264160	g_turretVanTintFadeCurve	(1, 0, -0.75): ApplyTurretVanTint evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
-D_00264170	g_turretVanTintPulseCurve	(0.7, 0.3, 0): ApplyTurretVanTint evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
+D_00264160	g_turretVanTintFadeCurve	(1, 0, -0.75): DrawTurretVanTree evaluates it at half the time since pulseFadeStart (0 in mode 2), clamped: the tint's fade
+D_00264170	g_turretVanTintPulseCurve	(0.7, 0.3, 0): DrawTurretVanTree evaluates it at the cosine of 10 times the time since pulseStartTime, clamped; times the fade it mixes the color toward 0x800000A0
 D_00264180	g_turretVanThrowPoint	(-300, 0, 200): ThrowPlayerFromTurretVan takes it from the van's frame to the world as the point the player is thrown to
 D_00264190	g_turretVanThrowApexHeight	150: ThrowPlayerFromTurretVan gives it to ComputeColliderJumpVelocity as the height the throw rises above the higher end
 D_00264198	g_turretVanAimRateRamp	RampProfileHead that SteerTurretVanReticle passes to ApproachValueWithRamp for aimRate.x and aimRate.y
@@ -1149,10 +1149,10 @@ D_00264264	g_hasDynamicLights	set by UploadLightVolumes each frame: 1 when one o
 D_00264268	g_sortedLights	256 light pointers: the world's lights in the order of CompareLightsForGrouping (UploadLightVolumes fills it)
 D_00264668	g_lightGroupCount	the number of runs in g_lightGroups (at most 16; UploadLightVolumes fills them, CollectLightsForSphere walks them)
 D_00264670	g_lightGroups	16 runs of g_sortedLights of one kind and one set of flags (static, leaving skinned parts out, frozen) each (struct LightGroup): first light, count, flags and the kind CollectLightsForSphere tests them with
-D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitAim copies it into yaw.curve, the quadratic applied to the yaw toward the target (the identity)
-D_00264780	g_defaultAimYawLimits	{-F32_MAX, F32_MAX}: InitAim copies it into yaw.limits, the low and high the yaw is clamped to
-D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitAim copies it into pitch.curve, the quadratic applied to the pitch (the identity)
-D_002647A0	g_defaultAimPitchLimits	{-1, 1}: InitAim copies it into pitch.limits, the low and high the pitch is clamped to
+D_00264770	g_defaultAimYawCurve	(0, 1, 0): InitTargetAimPoseSource copies it into yaw.curve, the quadratic applied to the yaw toward the target (the identity)
+D_00264780	g_defaultAimYawLimits	{-F32_MAX, F32_MAX}: InitTargetAimPoseSource copies it into yaw.limits, the low and high the yaw is clamped to
+D_00264790	g_defaultAimPitchCurve	(0, 1, 0): InitTargetAimPoseSource copies it into pitch.curve, the quadratic applied to the pitch (the identity)
+D_002647A0	g_defaultAimPitchLimits	{-1, 1}: InitTargetAimPoseSource copies it into pitch.limits, the low and high the pitch is clamped to
 D_002647A8	g_iopModuleNames	six module file names (sio2man.irx ... 989snd.irx) that LoadIopModules passes in turn to FormatDiscPath
 D_002647C0	g_startupInitializers	29 function pointers that RunStartupInitializers walks at start-up (tables.tsv: data table of 29 methods)
 D_00264834	g_mainArgumentCount	RunMainLoop stores its first argument here (the argument count it is started with); no code reads it
@@ -1163,9 +1163,9 @@ D_00264910	g_muggshotBossLoadLinks	the 2-entry ObjectLink table LoadMuggshotBoss
 D_00264928	g_muggshotBossStartLinks	the 3-entry ObjectLink table StartMuggshotBoss resolves
 D_00264950	g_muggshotBossPhaseEndClipIds	the three animation ids StartMuggshotBoss resolves with ResolveAgentClip into phaseEndClips
 D_00264960	g_muggshotBossRingAnchors	the burn ring's 6 RingAnchor records (id, scale, object), copied to front memory into ringAnchors (StartMuggshotBoss) and drawn around by DrawMuggshotBossBurnRing
-D_002649B0	g_muggshotBossSeeThroughKinds	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
-D_002649C4	g_muggshotBossLineRadius	150: the radius IsMuggshotBossLineBlocked sweeps his line of fire with (FindNearestHitObject passes it to CollectSweptColliderSpans as the segment's radius)
-D_002649C8	g_muggshotBossAimLookaheadTime	0.25: CanMuggshotBossAttackTarget, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAtTime)
+D_002649B0	g_muggshotBossSeeThroughClasses	the five object kinds IsMuggshotBossBlocker tests the query's object against (muggshot_boss.cpp 217)
+D_002649C4	g_muggshotBossLineRadius	150: the radius IsMuggshotBossLineBlocked sweeps his line of fire with (FindFirstColliderOnSweptSegment passes it to CollectSweptColliderSpans as the segment's radius)
+D_002649C8	g_muggshotBossAimLookaheadTime	0.25: CanMuggshotBossAttackTarget, when the line to the target is blocked, tests it again to where the target will be this many seconds ahead (ComputeObjectFrameAhead)
 D_002649D0	g_muggshotBossLeadTimeLimits	{0, 0.25}: UpdateMuggshotBossState in state 14 blends the most lead time from [0] (level factor 1) to [1] (level factor 0) and aims at where the target will be after the smaller of it and the distance's lead
 D_002649D8	g_muggshotBossPhaseEndStates	the state AdvanceMuggshotBossPhase gives ChangeAgentState for each phase
 D_002649E8	g_muggshotBossRetreatStages	the value AdvanceMuggshotBossPhase stores in pendingStage for the phase
@@ -1181,7 +1181,7 @@ D_00269990	g_backgroundJob	the one BackgroundJob record: InitBackgroundJob sets 
 D_002699A4	g_heapStart	InitHeap sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	InitHeap sets it to 0x2000000 and copies it into the heap's back pointer g_backCursor and g_heapTop
 D_002699B0	g_explosiveShotLinks	the one ObjectLink of ExplosiveShot (OBJECT_LINK_OPTIONAL, id 0x317, stored in animation) that LoadExplosiveShot resolves with ResolveObjectLinks
-D_002699BC	g_homingShotLookahead	0.5: how far ahead LaunchHomingShot and MoveHomingShot evaluate the anchor object's frame (ComputeObjectFrameAtTime), the latter at most the time left to arrival (<? remain); nothing of the movie player reads it
+D_002699BC	g_homingShotLookahead	0.5: how far ahead LaunchHomingShot and MoveHomingShot evaluate the anchor object's frame (ComputeObjectFrameAhead), the latter at most the time left to arrival (<? remain); nothing of the movie player reads it
 D_002699C0	g_movieTitles	16 title strings (PAL: text ids) GetMovieTitle returns by Movie index
 D_00269A00	g_moviePlayer	the movie player state (MoviePlayer): QueueMovieByIndex, QueueMovieWithSuccessor, RunMovieDisplayThread, CreateMovieDisplayThread, InitMoviePlayback and the main loop's on flag all use it
 D_00269B48	g_movieChecksumFailed	set to 1 by AdvanceCodeChecksum, which InitMoviePlayback starts over the code from 0x100010 and StepMovieFrame advances while a movie plays, when it reaches the end with a nonzero CRC-32
@@ -1203,22 +1203,22 @@ D_00269D00	g_messagePageItems	item list {2} (Continue) that the message pages of
 D_00269D08	g_saveSlotPageItems	item list {10, 11, 12, 17}: the three card slot labels and Back, the items of the Save, New and Load Game pages of g_pauseMenuPages
 D_00269D18	g_optionsPageChoices	the 9 choices BuildPauseMenuPage walks for the options page, keeping those whose condition holds
 D_00269D40	g_controlsPageItems	item list {24, 25, 26, 17}: the three look/aim/fly controls choices and Back, the items of the Controls page
-D_00269D50	g_pauseMenuPages	33-entry table of title, scales, item count and item list that DrawPauseMenu, UpdatePauseMenu and ActivatePauseMenuSelection index by page
+D_00269D50	g_pauseMenuPages	33-entry table of title, scales, item count and item list that DrawPauseMenu, HandlePauseMenuInput and ActivatePauseMenuSelection index by page
 D_0026A068	g_menuChoiceLabels	27 label strings (Yes, No, Continue, Return to Game, ...) and a closing NULL that GetMenuChoiceLabel returns by choice for the pause menu's items
 D_0026A0D8	g_newGameSlotText	"New Game" text RefreshChoiceLabels formats into a save slot label whose slot is empty on the pages 0x10 and 0x11
 D_0026A0DC	g_emptySlotText	"Empty" text RefreshChoiceLabels formats into a save slot label whose slot is empty on the other card pages
 D_0026A0E0	g_quitChoiceTexts	the two texts (Quit Game, Save and Quit) of PAUSE_MENU_CHOICE_QUIT; the second is the label while a memory card save slot is set (g_memoryCard.saveSlot), as quitting then saves first
 D_0026A0E8	g_vibrationChoiceTexts	the two texts (Vibrations: On, Vibrations: Off) of choice 13, chosen by IsVibrationEnabled
-D_0026A0F0	g_musicChoiceTexts	the two texts (Music: On, Music: Off) of PAUSE_MENU_CHOICE_MUSIC, chosen by bit 0x80 of GameProgress::optionFlags
-D_0026A0F8	g_speakerChoiceTexts	the two texts (Speakers: Stereo, Speakers: Mono) of PAUSE_MENU_CHOICE_SPEAKERS, chosen by bit 0x40 of GameProgress::optionFlags
-D_0026A100	g_lookControlChoiceTexts	the two texts for the binoculars' up direction of choice 24 (g_lookControlChoiceLabel), chosen by bit 0x200 of GameProgress::optionFlags
-D_0026A108	g_turretControlChoiceTexts	the two texts for the turrets' up direction of choice 25, chosen by bit 0x400 of the save's optionFlags
-D_0026A110	g_jetPackControlChoiceTexts	the two texts for the jet pack's up direction of choice 26, chosen by bit 0x800 of the save's optionFlags
-D_0026A118	g_autosaveNoticeLine	the DiscFileKey BuildPauseMenuPage passes to StartStreamVoice when the autosave notice (page 20) opens and no voice runs: the notice's voice line; PAL's ChangePauseMenuPage plays loaded disc file key 6 there
+D_0026A0F0	g_musicChoiceTexts	the two texts (Music: On, Music: Off) of PAUSE_MENU_CHOICE_MUSIC, chosen by bit 0x80 of GameProgress::flags
+D_0026A0F8	g_speakerChoiceTexts	the two texts (Speakers: Stereo, Speakers: Mono) of PAUSE_MENU_CHOICE_SPEAKERS, chosen by bit 0x40 of GameProgress::flags
+D_0026A100	g_lookControlChoiceTexts	the two texts for the binoculars' up direction of choice 24 (g_lookControlChoiceLabel), chosen by bit 0x200 of GameProgress::flags
+D_0026A108	g_turretControlChoiceTexts	the two texts for the turrets' up direction of choice 25, chosen by bit 0x400 of the save's flags
+D_0026A110	g_jetPackControlChoiceTexts	the two texts for the jet pack's up direction of choice 26, chosen by bit 0x800 of the save's flags
+D_0026A118	g_autosaveNoticeLine	the DiscFileKey BuildPauseMenuPage passes to StartStreamVoice when the autosave notice (page 20) opens and no voice runs: the notice's voice line; PAL's RunPauseMenuPageTransition plays loaded disc file key 6 there
 D_0026A138	g_choiceStateTexts	27 records (count, texts), one per PauseMenuChoice; BuildPauseMenuPage copies the text of the choice's current state into that choice's label buffer in g_menuChoiceLabels
 D_0026A210	g_pauseMenuStyle	the frame style (FrameStyle, '-', padding 15, scale 0.6) that InitPauseMenu stores as the menu's frame (self->frame) and DrawPauseMenu reads the color of
-D_0026A22C	g_screenAdjustRateX	5.0: the speed UpdatePauseMenu moves the screen position's x at on the screen-position page (analog difference times it)
-D_0026A230	g_screenAdjustRateY	2.0: the speed UpdatePauseMenu moves the screen position's y at (g_screenAdjustRateX for x)
+D_0026A22C	g_screenAdjustRateX	5.0: the speed HandlePauseMenuInput moves the screen position's x at on the screen-position page (analog difference times it)
+D_0026A230	g_screenAdjustRateY	2.0: the speed HandlePauseMenuInput moves the screen position's y at (g_screenAdjustRateX for x)
 D_0026A238	g_pausedPageItems	the item list (8 entries) of the first page "Paused" in g_pauseMenuPages
 D_0026A258	g_optionsPageItems	the item list (9 entries) of the page titled "Options" in g_pauseMenuPages
 D_0026A280	g_unusedMenuText	512 zero bytes between g_optionsPageItems' 9 words and g_saveSlotLabel0 in US's .data; no code or data refers to them, and PAL has its language page's items there: a text buffer by its size and its place among the label buffers [inference]
@@ -1232,8 +1232,8 @@ D_0026A600	g_speakerChoiceLabel	64-byte label buffer of item 16, filled from g_s
 D_0026A640	g_lookControlChoiceLabel	64-byte label buffer of item 24, filled from g_lookControlChoiceTexts
 D_0026A680	g_turretControlChoiceLabel	64-byte label buffer of item 25, filled from g_turretControlChoiceTexts
 D_0026A6C0	g_jetPackControlChoiceLabel	64-byte label buffer of item 26, filled from g_jetPackControlChoiceTexts
-D_0026A700	g_screenAdjustX	the screen position's x being adjusted: set from the display register when page 24 opens, moved and clamped to 424..848 by UpdatePauseMenu, written back to the display registers
-D_0026A704	g_screenAdjustY	the screen position's y being adjusted: set from the display register on page 24, moved and clamped to 10..90 by UpdatePauseMenu
+D_0026A700	g_screenAdjustX	the screen position's x being adjusted: set from the display register when page 24 opens, moved and clamped to 424..848 by HandlePauseMenuInput, written back to the display registers
+D_0026A704	g_screenAdjustY	the screen position's y being adjusted: set from the display register on page 24, moved and clamped to 10..90 by HandlePauseMenuInput
 D_0026A708	g_screenAdjustSavedX	the x read from the display register when page 24 opens; CancelPauseMenuPage writes it back
 D_0026A70C	g_screenAdjustSavedY	the y read from the display register when page 24 opens; CancelPauseMenuPage writes it back
 D_0026A710	g_swampSkiffAfloatTopSpeed	2200: topSpeed while the skiff has no floor contact but rides a liquid volume (liquid, UpdateSwampSkiff) [inference: afloat on the water]; 2000 on a floor
@@ -1249,7 +1249,7 @@ D_0026A800	g_swampSkiffCoastTime	0.25: StepSwampSkiff divides the time since las
 D_0026A810	g_swampSkiffCoastDriveCurve	(1.2, -1.2, 0): StepSwampSkiff evaluates it at that phase, limited to g_unitRange, and scales the driving and drag forces by it (they fade out off the ground)
 D_0026A820	g_swampSkiffProbeTop	60: UpdateSwampSkiff starts each ground probe's segment (GatherCollidersInBox, FindFirstColliderOnSegment) this far above the probe point
 D_0026A824	g_swampSkiffProbeBottom	-30: UpdateSwampSkiff ends each ground probe's segment this far along z from the probe point (below it)
-D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by its velocity times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAtTime)
+D_0026A828	g_swampSkiffTorchLookaheadTime	0.25: FindUnlitTorchAhead moves the skiff ahead by its velocity times it and takes each torch anchor's target frame that many seconds ahead (ComputeObjectFrameAhead)
 D_0026A82C	g_swampSkiffTorchMaxAngle	0.7: FindUnlitTorchAhead skips a torch whose direction from the skiff is more than it (radians) off the heading
 D_0026A830	g_swampSkiffTorchSearchRange	250: starting value of the nearest-distance search
 D_0026A834	g_swampSkiffTorchLightDelay	0.25: seconds from the shot (fireTime) until ControlSwampSkiff lights the torch aimed at
@@ -1448,8 +1448,8 @@ D_00274500	g_imageCount	LoadImages sets it to the count of the 0x20-byte ImageRe
 D_00274504	g_images	the array of ImageRecord entries (0x20 bytes each) LoadImages allocates; PlaceMaskedImages and LoadFont index it
 D_00274508	g_paletteCount	LoadPalettes sets it to the count of the 0x18-byte PaletteRecord entries of g_palettes; PlaceMaskedImages loops to it
 D_0027450C	g_palettes	the array of PaletteRecord entries (0x18 bytes each) LoadPalettes allocates; PlaceMaskedImages and LoadFont index it
-D_00274510	g_imageSlotCount	the larger of the counts of images with and without bit 0x10000000 (LoadImages): the slots SendMaskedImagesToGif, BuildMaskedImagesGifPacket and BuildMaskedImagesVifPacket make room for
-D_00274514	g_paletteSlotCount	the larger of the counts of palettes with and without bit 0x10000000 (LoadPalettes): the slots SendMaskedImagesToGif, BuildMaskedImagesGifPacket and BuildMaskedImagesVifPacket make room for
+D_00274510	g_imageSlotCount	the larger of the counts of images with and without bit 0x10000000 (LoadImages): the slots UploadMaskedImages, BuildMaskedImagesGifPacket and BuildMaskedImagesVifPacket make room for
+D_00274514	g_paletteSlotCount	the larger of the counts of palettes with and without bit 0x10000000 (LoadPalettes): the slots UploadMaskedImages, BuildMaskedImagesGifPacket and BuildMaskedImagesVifPacket make room for
 D_00274518	g_activeImageMask	the image mask SwitchActiveImageMask last sent; it sends again only for another mask, and SendResidentImages clears it
 D_0027451C	g_pendingCursors	head of the list of cursors SetCursorFrame and SetCursorCoords chain on; FlushCursors walks it, applies each frame and clears the head
 D_00274520	g_warpPageImageUploads	six results of BuildMaskedImagesVifPacket, one per mask bit 0 to 5 with 0x40000000, kept by LoadGraphics; on the disc those bits are the images of the warp pages' materials (kind 8)
@@ -1475,7 +1475,7 @@ D_00274728	g_levelMusicVoice	the voice StartLevelMusic starts from sound 0 of th
 D_0027472C	g_streamVoice	the voice handle StartLockedStreamVoice and StartStreamVoice store; HasStreamVoice tests it and StopStreamVoice stops and clears it
 D_00274730	g_streamVoicePending	set to 1 by StartStreamVoice when it opens a stream voice, cleared by ClearStreamVoicePending (the voice's completion callback), StopStreamVoice and StartLockedStreamVoice
 D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundSystem
-D_00274738	g_previousSoundLevel	PushSoundLevel and RemoveSoundLevelAndRecompute keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
+D_00274738	g_previousSoundLevel	PushSoundLevel and ReleaseSoundLevelGradually keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
 D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreLevelMusicBank stores when StartSoundBankLoad's reply arrives and UnloadLevelMusic unloads (UnloadSoundBank)
 D_00274740	g_loadedSoundBank	index of the bank EnsureSoundBankLoaded has loaded, -1 initially
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
@@ -1523,7 +1523,7 @@ D_00274B68	g_characterShapeRamp	ApproachValueWithRamp profile moving each hooked
 D_00274B74	g_characterContactFriction	ComputeCharacterContactMaterial sets friction to it (bounce 0) when the isGroundContact method says so
 D_00274B78	g_characterUnusedFactor	the float 2.0 in character.cpp's .data, between g_characterContactFriction (1.5) and D_00274B7C; no code or data of US or PAL refers to it (no reader)
 D_00274B7C	g_characterUnusedFrameTime	the float 1/30 after D_00274B78, before g_characterTurnRampDefaults; no code or data of US or PAL refers to it (no reader)
-D_00274B80	g_characterTurnRampDefaults	ScaleCharacterRamp resets the character's turnRamp, all three values, from these three words
+D_00274B80	g_characterTurnRampDefaults	SetCharacterTurnRampScale resets the character's turnRamp, all three values, from these three words
 D_00274B90	g_attackPoseDelay	0.0667: the delay SetPlayerCaneMode adds to the game time for the start time of the animation items (it->time) of a cane attack (modes 4 to 7)
 D_00274B94	g_forehandDuration	0.1667: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side A (modes 4 and 6)
 D_00274B98	g_backhandDuration	0.1167: SetPlayerCaneMode sets caneModeEndTime to the game time plus this for the attacks of side B (modes 5 and 7)
@@ -1562,16 +1562,16 @@ D_00274D18	g_guardLoseTargetDelayRange	random range (seconds) after the squad's 
 D_00274D20	g_guardSquadSearchSpacing	700: arc length per member; AssignGuardSquadSearchSpots takes the ring radius as members * it / 2 pi
 D_00274D28	g_guardSquadSearchAngleJitter	range (-0.2, 0.2) of the random fraction of one angular step added to each member's place angle
 D_00274D30	g_guardSquadSearchRadiusScale	range (0.8, 1.2) of the random factor applied to each search ring radius (AssignGuardSquadSearchSpots); a second pair of zeros has no reader
-D_00274D40	g_swingDrag	-0.25: SwingPlayerOnHook damps the swing's turning rate about the hook's y axis by (this * dt + 1) each frame
+D_00274D40	g_swingDrag	-0.25: ComputePlayerSwingAcceleration damps the swing's turning rate about the hook's y axis by (this * dt + 1) each frame
 D_00274D44	g_swingSidewaysDragPushing	-2.5: the same damping of the turning across the hook's y axis while pushing (PLAYER_SUBSTATE_SWING_PUSH_TOWARD or _AWAY)
 D_00274D48	g_swingSidewaysDrag	-1.0: that damping in the other swing sub-states
-D_00274D4C	g_swingPushDuration	0.25: how long after a push sub-state starts SwingPlayerOnHook kicks the swing about the hook's y axis
+D_00274D4C	g_swingPushDuration	0.25: how long after a push sub-state starts ComputePlayerSwingAcceleration kicks the swing about the hook's y axis
 D_00274D50	g_swingPushAcceleration	{5, 0, 0, 0}: the first element times dt is the kick's turning rate, negated for PLAYER_SUBSTATE_SWING_PUSH_TOWARD and again when Player::swingReversed
-D_00274D60	g_swingPushByPeakHeightCurve	the quadratic (0.5, -0.01, 0) SwingPlayerOnHook evaluates at (g z + v^2 / 2) / g, the height above the hook the swing would rise to from the player's place below it and his speed, limited to g_unitRange, that scales the push: full at 50 below the hook, none at 50 above
-D_00274D70	g_swingLengthRamp	the ramp profile (1000, 0, 0.25, 5000) SwingPlayerOnHook passes to ApproachValueClampingVelocity to ease the swing's length toward g_swingLengthMax less the swingHook's tipOvershoot
-D_00274D80	g_swingLengthMin	75.0: the shortest swing length SwingPlayerOnHook scales the turning rate by (rate times the old length over the new, the new at least this)
+D_00274D60	g_swingPushByPeakHeightCurve	the quadratic (0.5, -0.01, 0) ComputePlayerSwingAcceleration evaluates at (g z + v^2 / 2) / g, the height above the hook the swing would rise to from the player's place below it and his speed, limited to g_unitRange, that scales the push: full at 50 below the hook, none at 50 above
+D_00274D70	g_swingLengthRamp	the ramp profile (1000, 0, 0.25, 5000) ComputePlayerSwingAcceleration passes to ApproachValueLimitingAcceleration to ease the swing's length toward g_swingLengthMax less the swingHook's tipOvershoot
+D_00274D80	g_swingLengthMin	75.0: the shortest swing length ComputePlayerSwingAcceleration scales the turning rate by (rate times the old length over the new, the new at least this)
 D_00274D84	g_swingLengthMax	230.0: the length the swing eases to (less HookSpot::tipOvershoot), and the longest old length in that scaling
-D_00274D88	g_swingTurnRamp	the ramp profile (15, 0, 0.1) TurnPlayerTowardHook passes to TurnColliderTowardRotation to turn the swinging player toward the hook
+D_00274D88	g_swingTurnRamp	the ramp profile (15, 0, 0.1) StepPlayerOnHook passes to TurnColliderTowardRotation to turn the swinging player toward the hook
 D_00274D94	g_swingTowardPushMaxTime	1.4: ControlPlayerOnHook leaves PLAYER_SUBSTATE_SWING_PUSH_TOWARD for PLAYER_SUBSTATE_SWING once the push toward has been held this long
 D_00274D98	g_swingAwayPushMaxTime	1.4: the same for PLAYER_SUBSTATE_SWING_PUSH_AWAY
 D_00274D9C	g_swingPushReleaseDelay	0.25: ControlPlayerOnHook leaves a push sub-state for PLAYER_SUBSTATE_SWING once the stick has pushed neither way this long (Player::swingPushTime)
@@ -1596,13 +1596,13 @@ D_00274E14	g_leapGapCostWeight	2.0: ScorePlayerGrabLeap's cost for a leap that m
 D_00274E18	g_vaultUseDistance	250: how near Sly must be to the vault's use point for ChooseNearbyPlayerTarget to make the vault his target
 D_00274E1C	g_railLandingRampTime	0.2: the ramp time of the end ramps PlaceOnRail limits a landing's walk along the rail with (ChoosePlayerLeapTarget's rail scoring)
 D_00274E20	g_leapTargetMaxCost	2500.0: ChoosePlayerLeapTarget drops a candidate (other than the one to keep) whose cost reaches it, before the bias and the repeat penalty are added
-D_00274E24	g_spireTargetBias	-250.0: AddRepeatTargetPenalty's bias for a spire in ChoosePlayerLeapTarget, the only negative one: a spire wins over other kinds of target of equal cost
-D_00274E28	g_railTargetBias	0: AddRepeatTargetPenalty's bias for a rail in ChoosePlayerLeapTarget
-D_00274E2C	g_hookTargetBias	0: AddRepeatTargetPenalty's bias for a hook (class 0x76, PLAYER_SUBSTATE_LEAP_TO_HOOK) in ChoosePlayerLeapTarget
-D_00274E30	g_climbableTargetBias	1250.0: AddRepeatTargetPenalty's bias for a climbable (class 0x70, PLAYER_SUBSTATE_LEAP_TO_CLIMB, scored by ScoreClimbableAt) in ChoosePlayerLeapTarget
-D_00274E34	g_sneakCurveTargetBias	500.0: AddRepeatTargetPenalty's bias for a sneak curve (ScoreSneakCurveAt) in ChoosePlayerLeapTarget
-D_00274E38	g_sneakPointTargetBias	500.0: AddRepeatTargetPenalty's bias for a sneak point (ScoreSneakPointAt) in ChoosePlayerLeapTarget
-D_00274E3C	g_repeatTargetPenalty	1000.0: AddRepeatTargetPenalty adds it when the candidate is Player::penalizedTarget
+D_00274E24	g_spireTargetBias	-250.0: BiasLeapTargetCost's bias for a spire in ChoosePlayerLeapTarget, the only negative one: a spire wins over other kinds of target of equal cost
+D_00274E28	g_railTargetBias	0: BiasLeapTargetCost's bias for a rail in ChoosePlayerLeapTarget
+D_00274E2C	g_hookTargetBias	0: BiasLeapTargetCost's bias for a hook (class 0x76, PLAYER_SUBSTATE_LEAP_TO_HOOK) in ChoosePlayerLeapTarget
+D_00274E30	g_climbableTargetBias	1250.0: BiasLeapTargetCost's bias for a climbable (class 0x70, PLAYER_SUBSTATE_LEAP_TO_CLIMB, scored by ScoreClimbableAt) in ChoosePlayerLeapTarget
+D_00274E34	g_sneakCurveTargetBias	500.0: BiasLeapTargetCost's bias for a sneak curve (ScoreSneakCurveAt) in ChoosePlayerLeapTarget
+D_00274E38	g_sneakPointTargetBias	500.0: BiasLeapTargetCost's bias for a sneak point (ScoreSneakPointAt) in ChoosePlayerLeapTarget
+D_00274E3C	g_repeatTargetPenalty	1000.0: BiasLeapTargetCost adds it when the candidate is Player::penalizedTarget
 D_00274E40	g_sneakPointSearchStep	100.0: FindLocalMinimum's first step round a sneak point's circle for ScoreSneakPointAt in ChoosePlayerLeapTarget
 D_00274E44	g_sneakCurveSearchStep	100.0: FindLocalMinimum's first step along a sneak curve for ScoreSneakCurveAt in ChoosePlayerLeapTarget
 D_00274E48	g_sneakApproachRampTime	0.3: the ramp time ControlPlayerInContext eases a sneaking player onto his place on the target with, and the end ramps of an open sneak curve
@@ -1641,9 +1641,9 @@ D_00275040	g_sinkVelocity	(0, 0, -1000): ApplyHitToPlayer gives it to the player
 D_00275050	g_knockbackLandingVolumeCurve	(-0.5, -0.0025, 0): ContinueAfterPlayerKnockback's quadratic of velocity.z giving the volume of SOUND_EFFECT_LAND, louder the faster Sly falls
 D_00275060	g_knockbackLandingVolumeRange	{0, 0.7}: the clamp of g_knockbackLandingVolumeCurve's volume
 D_00275068	g_hurtLandingSoundPitch	the pitch (0) ContinueAfterPlayerKnockback gives the landing sound (SOUND_EFFECT_LAND)
-D_0027506C	g_hullAngleStep	DrawAngleSortedRing divides the angle between two hull points by it for how many points to put between them
-D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawAngleSortedRing call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
-D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawAngleSortedRing takes with count 17, for the electric roll's ring (DrawPlayerElectricRollRing)
+D_0027506C	g_ringFillAngleStep	DrawRingAroundAnchors divides the angle between two hull points by it for how many points to put between them
+D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawRingAroundAnchors call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
+D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawRingAroundAnchors takes with count 17, for the electric roll's ring (DrawPlayerElectricRollRing)
 D_00275140	g_charmPulseFadeCurve	the quadratic (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the fraction of Player::pulseFadeDuration gone (0 while hurt), clamped to g_unitRange: the red pulse after a Lucky Charm takes a hit fades out with it
 D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's outline toward red (CHARM_PULSE_COLOR)
 D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit
@@ -1651,7 +1651,7 @@ D_00275164	g_waterProbeTop	100.0: ProbeColliderSurfaceAtPlayer's segment starts 
 D_00275168	g_waterProbeBottom	-100.0: and ends this far below it
 D_0027516C	g_waterChestHeight	50.0 added to the player's z for the point UpdatePlayerWaterContact tests against a liquid volume's plane tree, and for his height in ApplyPlayerLiquidContact's rise to the surface while swimming (PLAYER_SUBSTATE_WATER_SURVIVE, DEATH_DROWN)
 D_00275170	g_swimDrag	{-10, 0}: the first element is the factor ApplyPlayerLiquidContact multiplies the player's velocity less the liquid's flow at the point under him (GetLiquidFlowAtPoint) by for the drag force while swimming; the second is unread
-D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerLiquidContact passes to ApproachValueClampingVelocity to raise a swimming player to the liquid volume's surface
+D_00275178	g_swimSurfaceRamp	the ramp profile (250, 0, 1, 4500) ApplyPlayerLiquidContact passes to ApproachValueLimitingAcceleration to raise a swimming player to the liquid volume's surface
 D_00275188	g_explosiveHatSpinRate	StepExplosiveHat scales the explosive hat's rot.r[2] by this 10.0 for the spin target of SteerColliderTowardRotation
 D_0027518C	g_explosiveHatPushSpeed	StepExplosiveHat scales the explosive hat's rot.r[0] by this 50.0 for the push target of SteerColliderTowardPosition
 D_00275190	g_explosiveHatUprightGain	(0, 45, 0, 0): StepExplosiveHat scales it by the gain curve for the pull of SteerColliderTowardRotation toward upright
@@ -1673,7 +1673,7 @@ D_00275250	g_vehicleDefaultPaces	two VehiclePace records InitVehicle copies into
 D_00275290	g_vehicleDefaultAssistCurve	quadratic (0, 1, 0) InitVehicle copies into assistCurve, which ResetVehicle evaluates at the assist level
 D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), ...) into the Vehicle's fields (part, strutTop and suspensionBone for each of the four wheels, then single fields, among them frontAxle, rearAxle, walkerGraph, bumper, nitroEffect, spinEmitter and skidEmitter)
 D_00275390	g_uprightSteerDelay	1.0: StepVehicle steers toward upright (SteerColliderTowardRotation) only when the time since uprightTime exceeds it
-D_00275394	g_uprightRampTime	2.0: StepVehicle waits that long since pushedTime before steering upright, and divides the time since pushedTime by it for g_airSpinDampingCurve
+D_00275394	g_pushRecoveryTime	2.0: StepVehicle waits that long since pushedTime before steering upright, and divides the time since pushedTime by it for g_airSpinDampingCurve
 D_002753A0	g_uprightGains	vector (0, 30, 3, 0) the pull argument of StepVehicle's steering toward upright
 D_002753B0	g_wheelSlipCurve	quadratic curve (0, 0.01, 0) StepVehicle evaluates at the sideways speed of the wheel point, clamped by g_wheelSlipRange, and adds to the wheel's skidParticlesOwed times dt
 D_002753C0	g_wheelSlipRange	range (0, 45) clamp of g_wheelSlipCurve in StepVehicle
@@ -1683,7 +1683,7 @@ D_002753D0	g_suspensionDampingCurve	quadratic curve (0, 0.25, 0.75) of the wheel
 D_002753E0	g_suspensionSpringCurve	quadratic curve (0, 0, 1) of the wheel's compression fraction t that weights the displacement term of the push in StepVehicle
 D_002753F0	g_airSpinDampingCurve	quadratic curve (0, 0, 1) StepVehicle evaluates at the time fraction since pushedTime, clamped to g_unitRange, when no wheel pushes (supportForce == 0) to scale g_airSpinDampingGains
 D_00275400	g_airSpinDampingGains	vector (0, 2.5, 0.25, 0) StepVehicle scales by g_airSpinDampingCurve for the turn argument of SteerColliderTowardRotation when no wheel pushes
-D_00275410	g_driveForceFull	6000.0: StepVehicle divides the wheels' summed push by mass times this and clamps to 0..1 for the drive fraction stored in drive
+D_00275410	g_fullWheelLoad	6000.0: StepVehicle divides the wheels' summed push by mass times this and clamps to 0..1 for the drive fraction stored in drive
 D_00275414	g_gripLimitCap	11250.0: upper bound (<? operator) of the grip limit grip * sum / mass in StepVehicle
 D_00275418	g_steerRateGain	7.0 multiplies steerRate, the steering ratio times steerAngle, in the yaw torque of StepVehicle
 D_0027541C	g_steerSpeedCap	2500.0: StepVehicle takes the minimum of the forward speed local.x and this for the yaw term
@@ -1699,8 +1699,8 @@ D_00275490	g_paceRamp	ramp profile (0.05, 0, 0.25, 0) UpdateVehiclePace uses to 
 D_002754A0	g_paceChangeInterval	range (1.5, 2.5) UpdateVehiclePace draws a random time from it for the next pace change, paceChangeTime
 D_002754B0	g_avoidSpanCurve	quadratic curve (1000, -0.5, 0) ChooseVehicleSideOffset evaluates at the wrapped gap to a vehicle ahead; the result, limited by g_avoidSpanRange, is the half width of the blocked span
 D_002754C0	g_avoidSpanRange	range (0, 625) limit of g_avoidSpanCurve in ChooseVehicleSideOffset
-D_002754C8	g_lateralOffsetRange	range (-1300, 1300) ChooseVehicleSideOffset uses as the two lateral ends of the line it intersects with the curve and as the allowed range of the chosen lateral offset
-D_002754D0	g_lateralOffsetRamp	ramp profile (1125, 0, 0.1) ChooseVehicleSideOffset passes to ApproachValueWithRamp to move the lateral offset sideTarget toward the nearest curve point
+D_002754C8	g_sideOffsetRange	range (-1300, 1300) ChooseVehicleSideOffset uses as the two lateral ends of the line it intersects with the curve and as the allowed range of the chosen lateral offset
+D_002754D0	g_sideOffsetRamp	ramp profile (1125, 0, 0.1) ChooseVehicleSideOffset passes to ApproachValueWithRamp to move the lateral offset sideTarget toward the nearest curve point
 D_002754DC	g_turnProbeLength	750.0: AimVehicleAlongPath samples the tangent this far beyond the look-ahead and divides it by the turn angle for the corner speed
 D_002754E0	g_cornerSpeedFactor	first element 1.0 multiplies the corner speed radicand (probe length / bend angle * grip * gravity term) in AimVehicleAlongPath; second element 0 unread
 D_002754E8	g_steerAngleRamp	ramp profile (8, 0, 0.25) SteerVehicle passes to ApproachAngleWithRamp to move steerAngle
@@ -1768,8 +1768,8 @@ D_00275840	g_hoverBlasterSpeedSwayCurve	(0, 0.00125, 0): evaluated at the collid
 D_00275850	g_hoverBlasterStickSwayCurve	(0, 2, -1): evaluated at the left stick's magnitude, limited to g_unitRange, for the share of g_hoverBlasterStickSway
 D_00275860	g_hoverBlasterSpeedSway	15: how far the spring target of the seated Sly's torso moves along the blaster's velocity (ControlHoverBlaster)
 D_00275864	g_hoverBlasterStickSway	10: how far that target moves the way the left stick points (ControlHoverBlaster)
-D_00275870	g_hoverBlasterHitFadeCurve	(1, 0, -0.75): ApplyHoverBlasterTint fades the red flash after a hit by it, over the 2 s of recovery
-D_00275880	g_hoverBlasterHitPulseCurve	(0.7, 0.3, 0): ApplyHoverBlasterTint turns the cosine since hitTime into the strength of the red flash with it
+D_00275870	g_hoverBlasterHitFadeCurve	(1, 0, -0.75): DrawHoverBlasterTree fades the red flash after a hit by it, over the 2 s of recovery
+D_00275880	g_hoverBlasterHitPulseCurve	(0.7, 0.3, 0): DrawHoverBlasterTree turns the cosine since hitTime into the strength of the red flash with it
 D_00275890	g_hoverBlasterRiderImpulseScale	0.5: ApplyHoverBlasterPendingImpulse takes the blaster's pending impulse times it off the velocity of the seated Sly's torso (link 0x60)
 D_00275894	g_hoverBlasterLaunchSpeed	horizontal speed given to the other object along its normalized horizontal velocity
 D_00275898	g_hoverBlasterLaunchLift	z component of that launch velocity

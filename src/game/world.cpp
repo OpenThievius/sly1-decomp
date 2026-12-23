@@ -120,13 +120,13 @@ struct RaccoonLogo;
 
 // The samples DrawProjectedCurve draws a curve through.
 #define PROJECTED_CURVE_SAMPLES 10
-struct CurveFrame {
+struct SampledCurve {
     Vec4 points[PROJECTED_CURVE_SAMPLES];
     Rgba color;
 };
 
 // DrawProjectedLine's line: its ends in world space, then in clip space.
-struct SegmentFrame {
+struct ProjectedLine {
     Vec4 world[2];
     Vec4 clip[2];
     Rgba color;
@@ -856,7 +856,7 @@ void InitWorldHashLists(World* self)
 }
 
 // Sets up a new world: its pools of records, its lists and its default settings.
-void InitWorldPools(World* self)
+void InitWorld(World* self)
 {
     InitObject(self);
     SetIopChannel2Setting(self, 0, 0);
@@ -941,7 +941,7 @@ void ResetWorldSubsystems(World* world)
         ClearAimSpotList();
         ClearLeapTargetPointList();
         ClearClimbableList();
-        ClearTargetLists();
+        ClearSneakTargetLists();
         StopAllSoundsAndWait();
         ResetGraphics();
         ShutDownScriptValuePools();
@@ -1702,7 +1702,7 @@ s32 ClipSegmentToPlanes(Vec4* ends)
 // Draws a line between two points of the world, for debugging paths (path_curve.cpp).
 void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest)
 {
-    SegmentFrame frame;
+    ProjectedLine frame;
     s32 k;
     frame.world[0] = *from;
     frame.world[0].w = 1.0f;
@@ -1734,7 +1734,7 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
 void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color,
                         Camera* camera, s32 unused, f32 duration)
 {
-    CurveFrame frame;
+    SampledCurve frame;
 
     SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, frame.points,
                       0.0f, duration);
@@ -1873,7 +1873,7 @@ s32 IsBossBeaten(void* unused, s32 episode)
 }
 
 // Script built-in: the save's completion percentage.
-s32 RecomputeSaveCompletion(void* unused)
+s32 GetSaveCompletionPercent(void* unused)
 {
     return ComputeCompletionPercent(g_saveData);
 }
@@ -1888,25 +1888,25 @@ void ScatterRandomCoins(void* unused, s32 minCount, s32 maxCount, void* center)
 }
 
 // Script built-in: sets the current level's assist level.
-void SetScriptAssistLevel(f32 level)
+void SetAssistLevelBuiltin(f32 level)
 {
     SetAssistLevel(&g_assistController, level);
 }
 
 // Script built-in: the current level's assist level.
-void GetScriptAssistLevel(void* unused, f32* out)
+void GetAssistLevelBuiltin(void* unused, f32* out)
 {
     *out = g_currentLevel->assistLevel;
 }
 
 // Script built-in: sets the current level's extra-life meter, clamped to 0..1.
-void SetScriptExtraLifeMeter(void* unused, f32 level)
+void SetExtraLifeMeter(void* unused, f32 level)
 {
     g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, level);
 }
 
 // Script built-in: the current level's extra-life meter.
-void GetScriptExtraLifeMeter(void* unused, f32* out)
+void GetExtraLifeMeter(void* unused, f32* out)
 {
     *out = g_currentLevel->extraLifeMeter;
 }
@@ -1935,7 +1935,7 @@ s32 IsPadSelectFlagHeld(World* self)
 }
 
 // Script built-in: whether there is a streamed voice.
-void GetHasStreamVoice(void* unused, s32* out)
+void GetStreamVoicePresent(void* unused, s32* out)
 {
     *out = HasStreamVoice();
 }
@@ -1966,7 +1966,7 @@ void PopActiveSequenceElement(World* world)
 }
 
 // Script built-in: shows a page of the pause menu whose answer goes to a state walker.
-void ShowPauseMenuPageWith(void* unused, s32 page, s32 walker)
+void ShowPauseMenuPageForWalker(void* unused, s32 page, s32 walker)
 {
     PauseMenu* menu = &g_pauseMenuElement;
     STORE_WORD(&menu->walker, walker);
@@ -1999,7 +1999,7 @@ SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)
 // Script built-in: removes a sound level PushSoundLevelBuiltin gave.
 void RemoveSoundLevelBuiltin(World* self, SoundLevelEntry* entry)
 {
-    RemoveSoundLevelAndRecompute(entry);
+    ReleaseSoundLevelGradually(entry);
 }
 
 // Has an object show its screen elements from now on, in place of the last one.
@@ -2021,13 +2021,13 @@ void UpdateWorldHud(World* self)
 }
 
 // Lets Sly use a vault reward in this level again.
-void AllowWorldVaultRewardBit(World* self, s32 bit)
+void AllowWorldVaultReward(World* self, s32 bit)
 {
     self->allowedVaultRewards |= 1 << bit;
 }
 
 // Keeps Sly from using a vault reward in this level.
-void DisallowWorldVaultRewardBit(World* self, s32 bit)
+void DisallowWorldVaultReward(World* self, s32 bit)
 {
     self->allowedVaultRewards &= ~(1 << bit);
 }

@@ -273,7 +273,7 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
                 Vec4 offset;
                 Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
                 self->heading = ArctangentOfRatio(offset.y, offset.x);
-                TurnColliderTowardHeading(self);
+                TurnCharacterTowardHeading(self);
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
             } else {
                 SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DROP);

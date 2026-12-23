@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_001A9C68	InstallScreenElements	stores the method table of each of the 37 elements in its global element, calls init on every element of g_screenElements and resets g_screenFade
-func_001A9F78	InitScreenElements	calls setUp on each of the 37 elements of g_screenElements from the last to the first
+func_001A9F78	SetUpScreenElements	calls setUp on each of the 37 elements of g_screenElements from the last to the first
 func_001A9FD0	UpdateScreenElements	calls updateSlide on each of the 37 elements from the last to the first, then advances the screen fade g_screenFade
 func_001AA060	HideScreenElements	calls setMode with SCREEN_ELEMENT_MODE_HIDDEN on each of the 37 elements
 func_001AA0C0	ResetScreenElements	calls reset on each of the 37 elements

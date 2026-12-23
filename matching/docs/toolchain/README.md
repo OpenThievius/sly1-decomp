@@ -316,7 +316,7 @@ section explaining it; search for the title or the function name.
   (func_001EBF40 "A Load method's reader", func_00143418 "A time step passed
   on", func_0018AD88, func_00161B10, func_001719E8).
 - **A surplus parameter is the reverse error** (func_001F5268). A near miss gave
-  CollectTreeNodeSpans a seventh argument: the base pointer its two vertex
+  CollectFaceTreeSpans a seventh argument: the base pointer its two vertex
   addresses come from, since retail keeps that pointer in $t2. The copy
   `$t2 = verts` kills `verts`, giving it INSN_REG_WEIGHT 0, so sched1 schedules
   it before the two `verts + index` sums. `verts` then dies at the second sum
@@ -375,7 +375,7 @@ section explaining it; search for the title or the function name.
   use, not at the top; retail stores it late (func_001C3EB0, func_0018DDD8,
   func_0014A8F8).
 - **Weight-first helpers.** The parameter order of a sum helper decides when
-  slot stores are emitted (`MulAddX3`, `MulAddX2WeightFirst`; func_001DDE90,
+  slot stores are emitted (`MulAddX3WeightFirst`, `MulAddX2WeightFirst`; func_001DDE90,
   func_001218C0).
 - **A store after a call at the end of a block** makes the jump depend on every
   insn. Write the store once, after the join, so the call ends the block

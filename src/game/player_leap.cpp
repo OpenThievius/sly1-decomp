@@ -100,10 +100,10 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
             ComputeClimbFrameAt(self, climbable, &frame, target->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::LoadScalar(g_climbableArcBackOffset));
         } else if (IsObjectOfKind(target->obj, CLASS_SNEAK_CURVE)) {
-            PlaceOnSneakCurve((SneakCurve*)target->obj, &endPos, NULL, target->curveDistance);
+            ComputePlaceOnSneakCurve((SneakCurve*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
         } else if (IsObjectOfKind(target->obj, CLASS_SNEAK_POINT)) {
-            PlaceOnSneakPoint((SneakPoint*)target->obj, &endPos, NULL, target->curveDistance);
+            ComputePlaceOnSneakPoint((SneakPoint*)target->obj, &endPos, NULL, target->curveDistance);
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
         } else if (IsObjectOfKind(target->obj, CLASS_PATH_CURVE_OBJECT)) {
             PathCurve* curve = ((PathCurveObject*)target->obj)->curve;
@@ -121,7 +121,7 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
     }
     // The target moves on during the leap
     endVelocity = g_zeroVector;
-    TransformStateAtTime(parent, NULL, duration, &endPos, NULL, &endVelocity, NULL);
+    TransformStateAhead(parent, NULL, duration, &endPos, NULL, &endVelocity, NULL);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
     u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(duration));
     launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(duration * -0.5f));

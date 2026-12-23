@@ -429,12 +429,12 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
     if (choice != self->murrayChoice && choice > 0) {
         DiscFileKey* line = NULL;
         if (g_saveData->episodes[choice].flags & EPISODE_FLAG_VISITED) {
-            if (!(g_saveData->optionFlags & GAME_OPTION_CHOICE_LINE_PLAYED)) {
+            if (!(g_saveData->flags & GAME_FLAG_CHOICE_LINE_PLAYED)) {
 #ifdef VERSION_EU
                 line = GetWorldVoiceKey(HIDEOUT_CHOICE_LINE_VOICE_KEY);
-                g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
+                g_saveData->flags |= GAME_FLAG_CHOICE_LINE_PLAYED;
 #else
-                g_saveData->optionFlags |= GAME_OPTION_CHOICE_LINE_PLAYED;
+                g_saveData->flags |= GAME_FLAG_CHOICE_LINE_PLAYED;
                 line = &g_hideoutEnteredEpisodeLine;
 #endif
             }

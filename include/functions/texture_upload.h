@@ -26,7 +26,7 @@ void StartPaletteUpload(PaletteRecord* palette, s32 address, GifWriter* writer);
 void BuildImageTexRegister(ImageRecord* self, u32 address);
 void StartImageUpload(ImageRecord* image, u32 address, GifWriter* writer);
 s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet);
-void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator);
+void UploadMaskedImages(s32 mask, BumpAllocator* allocator);
 void* BuildMaskedImagesGifPacket(s32 mask);
 void MakePacketCopy(PacketCopy* self);
 void AddMaterialPassCopy(Material* material, MaterialPass* pass, u8* dstAddr, s32 size, s32 vertexCount, MaterialCursor* cursor);

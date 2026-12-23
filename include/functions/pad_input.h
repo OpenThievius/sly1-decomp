@@ -24,7 +24,7 @@ void StartPadRecordPattern(PadRecord* self, s32 pattern, f32 duration);
 void ResetPadStepRepeat(PadRecord* self);
 s32 GetPadHorizontalStep(PadRecord* self);
 s32 GetPadVerticalStep(PadRecord* self);
-f32 GetPadButtonAnalog(PadRecord* self, s32 pressureIndex);
+f32 GetPadButtonPressure(PadRecord* self, s32 pressureIndex);
 void AddButtonCode(ButtonCode* code);
 void ResetButtonCodes(void);
 void AdvanceButtonCodes(PadRecord* self, s32 previousButtons);

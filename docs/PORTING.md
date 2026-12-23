@@ -24,13 +24,13 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   registers or MMI shuffles; several of them (`Scalar`, `ScalarInGpr`, `LoadScalar*`) exist only
   to place a stack store or a load as retail did, and in meaning are plain float-to-vector
   conversions.
-- Two interfaces are not arithmetic at all: `Vu0::ParticleFilter` (the microprogram at 0x10)
+- Two interfaces are not arithmetic at all: `Vu0::ParticleStep` (the microprogram at 0x10)
   and `Vu0::NextLightGroup` with `LoadVf`, `CallMs`, `MoveToVi` and `ReadViWait` (the light
   test microprograms at 0x60 and 0x168). Each is used by one function
   (`StepParticlesVu0`, `CollectLightsForSphere`); a port reimplements the
   microprograms' work in those two functions.
-- A few other helpers serve one function each: `Vu0::ScalarInGprAt`, `ScalarGprMove` and
-  `ScalarGprMoveSlot` (conversions of a float to a vector), `SetTlbWired` and
+- A few other helpers serve one function each: `Vu0::LoadScalarInGpr`, `FromGprFloat` and
+  `ScalarFromGpr` (conversions of a float to a vector), `SetTlbWired` and
   `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library), and
   `ResetVu1` and `ReadVpuStat` (include/system.h, VU1's reset and status for the graphics
   library's ResetGsPaths and WaitGsPaths). None changes what its function computes. The one
@@ -60,7 +60,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   on 64-bit pointers, which changes only those two lines. They hold the property descriptors'
   getters and setters (include/property_descriptor.h), the stream readers' buffer addresses
   (include/stream_reader.h), the plane trees' children (`PlaneNode`, include/plane_node.h) and
-  the node a point falls in (FindPlaneTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
+  the node a point falls in (FindFaceTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
   of pointers (`i * sizeof(void*) + (uptr)arr`). A pointer stored at an address the code does not
   trust to be aligned is stored with `STORE_POINTER` (include/unaligned_word.h).
   What still carries an address in 32 bits:
@@ -103,7 +103,7 @@ change:
 
 - **g++ 2.95's named return values**, `T F(args) return r { ... }`: seven matrix functions
   (`Vu0::Transpose` in include/vu0.h, `MulRotation` and `MulLinkRotation` in
-  include/mul_rotation.h, `MultiplyMatrices` and `MultiplyByTransposedMatrix3x3` in
+  include/mul_rotation.h, `MultiplyMatrices` and `ComputeRotationInFrame` in
   src/game/matrix.cpp, and an inline helper each in collider.cpp and hover_blaster.cpp) need them
   to keep retail's code. A port declares the named value at the top of the body and returns it.
 - **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,

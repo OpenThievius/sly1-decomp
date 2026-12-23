@@ -177,7 +177,7 @@ void SimulateChain(ChainLink* self)
     // The first point that moves: the head's own object holds the first, and unless it swings the
     // second too.
     s32 first = self->headSwings != 0 ? 1 : 2;
-    if (self->steps[first - 1].node->orientationSource) {
+    if (self->steps[first - 1].node->rotationSource) {
         self->resync = 1;
         return;
     }
@@ -242,7 +242,7 @@ void SimulateChain(ChainLink* self)
             f32 damp = MinF(maxDamp, -self->drag * subDt);
             f32 bend = self->bendStiffness * angle * subDt;
             Vu0::Set(pull, Vu0::Cross(Vec::Of(axis), Vec::Of(segment)));
-            Vu0::Set(step->vel, Vu0::MulAddX3(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),
+            Vu0::Set(step->vel, Vu0::MulAddX3WeightFirst(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel), Vec::Scalar(damp),
                                              Vec::Of(step->vel), Vec::Scalar(bend), Vec::Of(pull)));
             Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(step->pos), Vec::Of(step->vel), Vec::Scalar(subDt)));
             bendFrom = segment;
@@ -291,7 +291,7 @@ void SimulateChain(ChainLink* self)
         linkRot = MulRotation(turn, linkRot);
         OrthonormalizeMatrix(&linkRot);
         step->node->worldRot = linkRot;
-        step->node->rot = MultiplyByTransposedMatrix3x3(frameRot, linkRot);
+        step->node->rot = ComputeRotationInFrame(frameRot, linkRot);
         frameRot = linkRot;
     }
     PlacedObject* firstTurned = self->steps[first - 1].node;
@@ -356,7 +356,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 
     UpdateCharacter(self, dt);
     if (HasSelfDrivenPoseSource(self)) {
-        ResetHoverBlasterOrientation(self);
+        AlignHoverBlasterToMotion(self);
     }
     BodyContact* head = self->hitContacts;
     if (head) {
@@ -398,7 +398,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 }
 
 // Heads the blaster the way an animation moves it.
-void ResetHoverBlasterOrientation(HoverBlaster* self)
+void AlignHoverBlasterToMotion(HoverBlaster* self)
 {
     f32 heading, pitch, speed;
     ComputeFollowSteering(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, &pitch, &speed);
@@ -484,7 +484,7 @@ void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
     f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterRiderLeanAngle * leanAmount, &lean);
     PlacedObject* frame = self->riderTorso->parent;
-    riderRot = MultiplyByTransposedMatrix3x3(frame->worldRot, TurnRotationRows(lean, frame->worldRot));
+    riderRot = ComputeRotationInFrame(frame->worldRot, TurnRotationRows(lean, frame->worldRot));
     self->riderTorsoPose->rot = riderRot;
     self->riderHeadPose->rot = riderRot;
     // The rider sways the way the blaster moves and the way the stick points.
@@ -515,7 +515,7 @@ void HandleHoverBlasterActivation(HoverBlaster* self, s32 active)
 }
 
 // Draws it, flashing red while it recovers from a hit.
-void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, FadedTransform* xf)
+void DrawHoverBlasterTree(HoverBlaster* self, Camera* cam, FadedTransform* xf)
 {
     Rgba out;
     Rgba hitColor;
@@ -541,7 +541,7 @@ void ApplyHoverBlasterTint(HoverBlaster* self, Camera* cam, FadedTransform* xf)
             out = g_defaultOutlineColor;
         }
         SetObjectTreeOutlineColor(self, out.word);
-        ApplyPlacedObjectTransform(self, cam, xf);
+        DrawPlacedObjectTree(self, cam, xf);
     }
 }
 
@@ -584,7 +584,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
     launch.z = lift;
     player->descriptor()->setVelocity(player, &launch);
     player->heading = WrapAngle(ArctangentOfRatio(launch.y, launch.x) + PI);
-    TurnColliderTowardHeading(player);
+    TurnCharacterTowardHeading(player);
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 

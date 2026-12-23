@@ -507,7 +507,7 @@ void AddOscillatorWobble(Oscillator* self)
 }
 
 // The current entry, null for none. forWrite is set when the caller will change it.
-OscillatorEntry* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 kind)
+OscillatorEntry* GetCurrentOscillatorEntry(Oscillator* self, s32 forWrite, s32 kind)
 {
     if (self->entryCount == 0) {
         return NULL;
@@ -520,12 +520,12 @@ OscillatorEntry* GetOscillatorCurrentEntry(Oscillator* self, s32 forWrite, s32 k
 
 OscillatorEntry* GetCurrentOscillatorWave(Oscillator* self, s32 forWrite)
 {
-    return GetOscillatorCurrentEntry(self, forWrite, OSC_ENTRY_KIND_WAVE);
+    return GetCurrentOscillatorEntry(self, forWrite, OSC_ENTRY_KIND_WAVE);
 }
 
 OscillatorEntry* GetCurrentOscillatorWobble(void* self, s32 forWrite)
 {
-    return GetOscillatorCurrentEntry((Oscillator*)self, forWrite, OSC_ENTRY_KIND_WOBBLE);
+    return GetCurrentOscillatorEntry((Oscillator*)self, forWrite, OSC_ENTRY_KIND_WOBBLE);
 }
 
 void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
@@ -596,7 +596,7 @@ void ReparentObjectKeepingTransform(TransformObject* self, BaseObject* newParent
 }
 
 // Takes the object's place as being in frame's coordinates and converts it to the world's.
-void TransformObjectIntoFrame(TransformObject* self, PlacedObject* frame)
+void ReframeTransformObject(TransformObject* self, PlacedObject* frame)
 {
     TransformPointBetweenFrames(frame, NULL, &self->pos, &self->pos);
     TransformRotationBetweenFrames(frame, NULL, &self->rot, &self->rot);
@@ -718,7 +718,7 @@ void StartArrivalPoint(ArrivalPoint* self)
 // Puts the player at an arrival point, facing as it does, plays its animations and has the level as it should be
 // when he comes: its walkers' states, the objects it removes, and the exits, which must not take him until he has
 // left them. The camera is put behind him. Without a player only the camera goes there.
-void PlaceAtArrivalPoint(ArrivalPoint* self)
+void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
 {
     Vec4 pos;
     Mat3 rot;
@@ -786,11 +786,11 @@ void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset)
 
 // Puts the player at the arrival point with these ids (FindArrivalPoint). In a level that has none he starts
 // where the level data put him.
-void PlacePlayerAtArrival(World* world, s32 id, s32 scopeId)
+void PlacePlayerAtArrivalId(World* world, s32 id, s32 scopeId)
 {
     ArrivalPoint* arrivalPoint = FindArrivalPoint(id, scopeId);
     if (arrivalPoint) {
-        PlaceAtArrivalPoint(arrivalPoint);
+        PlacePlayerAtArrivalPoint(arrivalPoint);
     } else if (!GetActiveControllable()) {
         Controllable* current = GetCurrentControllable();
         if (current) {
@@ -839,7 +839,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
             if (skipAnimations != 0) {
                 defaultExit->animationCount = 0;
             }
-            StartLevelExitFinish(defaultExit);
+            TakeLevelExit(defaultExit);
         } else {
             FadeRequest reload;
             reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -917,7 +917,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
 
 // The player takes an exit. If a Master Thief Sprint is under way and this is its finish, the sprint is won and he
 // stays; otherwise the sprint is lost and he leaves.
-void StartLevelExitFinish(LevelExit* self)
+void TakeLevelExit(LevelExit* self)
 {
     BaseObject* player = GetActiveControllable();
     s32 fadeByEvent = 0;
@@ -1039,7 +1039,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     switch (self->state) {
     case LEVEL_EXIT_STATE_ARMED:
         if (inside != 0) {
-            StartLevelExitFinish(self);
+            TakeLevelExit(self);
         } else if (near != 0) {
             // Announce it once it is in view, unless another caption is still there.
             if (g_locationCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
@@ -1056,7 +1056,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         break;
     case LEVEL_EXIT_STATE_ANNOUNCING:
         if (inside != 0) {
-            StartLevelExitFinish(self);
+            TakeLevelExit(self);
         } else if (near == 0) {
             SetLevelExitState(self, LEVEL_EXIT_STATE_ARMED);
         }
@@ -1172,7 +1172,7 @@ void CopyContactHazard(ContactHazard* self, ContactHazard* source)
 
 void ApplyContactHazardTransform(ContactHazard* self, Camera* camera, FadedTransform* transform)
 {
-    ApplyPlacedObjectTransform(self, camera, transform);
+    DrawPlacedObjectTree(self, camera, transform);
 }
 
 int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer)
@@ -1232,7 +1232,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         if (player->velocity.z > 0.0f) {
             return;
         }
-        if (FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes) == 0) {
+        if (FindFaceTreeNodeForPoint(playerPos, self->tree.nodes) == 0) {
             return;
         }
         // Wholly inside: his sphere, or every edge of his mesh, is clear of the zone's faces.
@@ -1245,7 +1245,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
             for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
                 MeshEdge* edge = player->meshCopy.edges + i;
                 Vec4* verts = player->meshCopy.verts;
-                if (CollectTreeNodeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL, 1, &span) == 0) {
+                if (CollectFaceTreeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL, 1, &span) == 0) {
                     return;
                 }
                 if (span.entryFace) {
@@ -1265,7 +1265,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
                 inside = 0;
             }
         } else {
-            inside = (sptr)FindPlaneTreeNodeForPoint(playerPos, self->tree.nodes);
+            inside = (sptr)FindFaceTreeNodeForPoint(playerPos, self->tree.nodes);
         }
         if (inside == 0) {
             if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {

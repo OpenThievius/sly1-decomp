@@ -171,7 +171,7 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
 }
 
 // Uploads the images of a mask now and waits for it.
-void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
+void UploadMaskedImages(s32 mask, BumpAllocator* allocator)
 {
     u8* packet;
 
@@ -180,7 +180,7 @@ void SendMaskedImagesToGif(s32 mask, BumpAllocator* allocator)
     }
     GifWriter writer;
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&writer, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
+    AllocateBackPacketBuffer(&writer, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&writer);
     if (PlaceMaskedImages(mask, allocator, &writer) != 0) {
         // Flush the texture cache and raise FINISH, which SendGsPacketAndWait waits for.
@@ -204,7 +204,7 @@ void* BuildMaskedImagesGifPacket(s32 mask)
     u8* out = NULL;
     InitBumpAllocator(&span, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&packet, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
+    AllocateBackPacketBuffer(&packet, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&packet);
     if (PlaceMaskedImages(mask, &span, &packet) != 0) {
         BeginGifTag(&packet, 0, 1, GIF_REG_AD);
@@ -341,7 +341,7 @@ void* BuildMaskedImagesVifPacket(u32 mask)
     VifWriter vifWriter;
     u8 scratch[160];
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&vifWriter, MASKED_IMAGES_VIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
+    AllocateBackPacketBuffer(&vifWriter, MASKED_IMAGES_VIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&vifWriter);
     WriteVifFlush(&vifWriter);
     for (s32 i = 0; i < g_paletteCount; i++) {

@@ -24,7 +24,7 @@ void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
 void SetIopMonoOutput(s32 mono);
-void QueueIopCommandD(s32 word0, s32 word1);
+void QueueIopStartupCommandD(s32 word0, s32 word1);
 void QueueIopChannelConfig(s32 channel, s32 word1, s32 word2);
 s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 word5);
 void StopSoundVoice(s32 voice);
@@ -62,7 +62,7 @@ s32 CloseDiscStream();
 s32 GetDiscReadError();
 void SetIopChannelValue(s32 channel, s32 value);
 void SetIopChannelValuePair(s32 channel, s32 first, s32 second);
-void QueueIopCommand51(s32 word0, s32 word1);
+void QueueIopStartupCommand51(s32 word0, s32 word1);
 #ifdef VERSION_EU
 s32 OpenIopRing(s32 size, s32 word1, s32 word2, s32 word3, s32 word4, s32 word5);
 #else

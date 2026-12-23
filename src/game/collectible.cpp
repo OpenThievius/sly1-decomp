@@ -465,20 +465,20 @@ void RecordClueBottleFound(ClueBottle* self)
     s32 found = g_currentLevel->clueBottlesFound;
     s32 sequenceId = OBJECT_ID_NONE;
     s32 onceFlag = 0;
-    if (!(g_saveData->optionFlags & GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED)) {
+    if (!(g_saveData->flags & GAME_FLAG_FIRST_BOTTLE_SCENE_PLAYED)) {
         if (found > 0) {
             sequenceId = SEQUENCE_FIRST_BOTTLE;
-            onceFlag = GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED;
+            onceFlag = GAME_FLAG_FIRST_BOTTLE_SCENE_PLAYED;
         }
-    } else if ((g_saveData->optionFlags & GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED) == 0
+    } else if ((g_saveData->flags & GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED) == 0
                && found >= g_currentWorld->clueBottleCount) {
         sequenceId = SEQUENCE_LAST_BOTTLE;
-        onceFlag = GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED;
+        onceFlag = GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED;
     }
     if (found >= g_currentWorld->clueBottleCount) {
         StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
-    g_saveData->optionFlags |= onceFlag;
+    g_saveData->flags |= onceFlag;
     StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, NULL);
     if (scene) {
         TriggerStepSequence(scene);
@@ -562,7 +562,7 @@ s32 HandleClueBottleObjectEvent(ClueBottle* self, ObjectEvent* event)
 
 // The transform a clue bottle is drawn with: it turns about the vertical, upright when it has a
 // parent, and bobs through its keyframes and back over each cycle.
-void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, FadedTransform* transformIn)
+void DrawClueBottleTree(ClueBottle* self, Camera* camera, FadedTransform* transformIn)
 {
     Mat3 spin;
     Mat3 turned;
@@ -593,7 +593,7 @@ void ApplyClueBottleTransform(ClueBottle* self, Camera* camera, FadedTransform* 
         BuildMatrixFromRotationAndTranslation(&keyframe->pos, &keyframe->rot, &bob);
         transform.matrix = MultiplyMatrices(transform.matrix, bob);
     }
-    ApplyPlacedObjectTransform(self, camera, &transform);
+    DrawPlacedObjectTree(self, camera, &transform);
 }
 
 // The button code "Collect All Clue Bottles in Current Level": finds every bottle and removes the

@@ -185,7 +185,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         f32 horizontalDistance = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(delta), Vu0::Q(delta))));
         s32 near;
         if (self->sneakMusicZone) {
-            near = TestPointAgainstObjectShape(self->sneakMusicZone, &lookPoint);
+            near = IsPointInsideObjectShape(self->sneakMusicZone, &lookPoint);
         } else {
             near = horizontalDistance < self->sneakMusicRadius && fabsf(delta.z) < self->sneakMusicHeight;
         }
@@ -194,7 +194,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
                 self->sneakSoundLevel = PushSoundLevel(FLASHLIGHT_GUARD_SNEAK_SOUND_LEVEL);
             }
         } else {
-            RemoveSoundLevelAndRecompute(self->sneakSoundLevel);
+            ReleaseSoundLevelGradually(self->sneakSoundLevel);
             self->sneakSoundLevel = NULL;
         }
         if (!IsPointInFlashlightBeam(self->beam, &lookPoint)) {

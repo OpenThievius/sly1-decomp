@@ -2325,7 +2325,7 @@ VU0_OUTPUTS = {
     0x168: [("vi", 2)],
 }
 # The entries whose outputs the EE reads without waiting for the program to end: the particle
-# filter's, with SQC2 and QMFC2 after its vcallms (include/vu0.h, Vu0::ParticleFilter). The light
+# filter's, with SQC2 and QMFC2 after its vcallms (include/vu0.h, Vu0::ParticleStep). The light
 # tests' mask is read after a CTC2.I, which waits (Vu0::NextLightGroup).
 VU0_UNSYNCED = {0x10}
 

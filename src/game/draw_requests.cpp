@@ -143,11 +143,11 @@ void QueueWorldDraws(World* self, Camera* camera)
     BeginListWalk(&activeFrame, &self->activeRoots);
     g_deferredQueue.next = g_sharedBuffers.render.deferredRequests;
     while ((node = NextInList<PlacedObject>(&activeFrame))) {
-        node->descriptor()->applyTransform(node, camera, NULL);
+        node->descriptor()->drawTree(node, camera, NULL);
     }
     BeginListWalk(&steppedFrame, &self->stepClockRoots);
     while ((node = NextInList<PlacedObject>(&steppedFrame))) {
-        node->descriptor()->applyTransform(node, camera, NULL);
+        node->descriptor()->drawTree(node, camera, NULL);
     }
     ScreenFlash* flash;
     BeginListWalk(&flashFrame, &self->runningScreenFlashes);
@@ -221,7 +221,7 @@ void PrepareBackgroundGroup(DeferredRequest* marker)
     VifWriter* writer = &g_vifPacketWriter;
     AddDmaRefTagIfChanged(writer, g_meshMicroprogram, g_meshMicroprogramEnd);
     g_colorCleared = 1;
-    g_buildFrame->hasMaskedImages = 1;
+    g_buildFrame->needsSkyImages = 1;
     BeginDmaTag(writer);
     WriteVifFlushA(writer);
     CloseDmaTag(writer);
@@ -256,9 +256,9 @@ void PrepareParticleOutlineGroup(DeferredRequest* marker)
 
 // PAL's picture is a little taller.
 #ifdef VERSION_EU
-#define UNZOOMED_GROUP_ZOOM 0.975f
+#define UNZOOMED_GROUP_FIELD_OF_VIEW 0.975f
 #else
-#define UNZOOMED_GROUP_ZOOM 1.0f
+#define UNZOOMED_GROUP_FIELD_OF_VIEW 1.0f
 #endif
 
 // The group drawn at a fixed field of view, whatever the camera's. On a map screen it also uploads
@@ -281,7 +281,7 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     // Send the camera's matrices at the fixed zoom, then put its zoom back.
     f32 savedZoom = g_camera->fieldOfView;
     f32 savedZoomGoal = g_camera->fieldOfViewGoal;
-    SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_ZOOM);
+    SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_FIELD_OF_VIEW);
     WriteCameraMatricesPacket(g_camera);
     SnapCameraFieldOfView(g_camera, savedZoom);
     g_camera->fieldOfViewGoal = savedZoomGoal;

@@ -251,7 +251,7 @@ static inline void SweepEffectsThroughPart(EffectSystem* self, Collider* part, L
     FaceTreeNode* nearNodes;
     if (part->tree.count > 0) {
         nearNodes = (FaceTreeNode*)AllocateBackMemory(part->tree.cutNodeCapacity * sizeof(FaceTreeNode));
-        if (QueryPlaneTreePoint(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != PLANE_TREE_CUT) {
+        if (ClassifySphereInFaceTree(part->tree.nodes, &self->worldPos, self->outerRadius, &nearNodes) != FACE_TREE_CUT) {
             return;
         }
         nearNodes--;
@@ -626,7 +626,7 @@ void UpdateEffect(Effect* self, f32 dt)
         return;
     }
     s32 inside = 0;
-    if (IsObjectAttached(target) && FindPlaneTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
+    if (IsObjectAttached(target) && FindFaceTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0) {
         inside = 1;
     }
     self->vt->checkTarget(self, inside);
@@ -743,7 +743,7 @@ void EndDropletInTarget(Effect* self, s32 inside)
         ColliderSpan crossings[16];
         crossings[0].point[0] = self->pos;
         if (self->target->tree.nodes) {
-            CollectTreeNodeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, ARRAY_COUNT(crossings), crossings);
+            CollectFaceTreeSpans(self->target->tree.nodes, &self->prevPos, &self->pos, NULL, ARRAY_COUNT(crossings), crossings);
         }
         Effect* ripple = CreateEffect(EFFECT_KIND_RIPPLE, NULL);
         if (ripple) {
@@ -1241,9 +1241,9 @@ void DrawCollectFlightEffect(Effect* self, Camera* cam)
     Mat3* rotation = &self->rotation;
 
     UnprojectCameraPoint(cam, &self->cameraPoint.x, &point);
-    MultiplyTransposedByMatrix3x3(rotation, &cam->rotationMatrix, &toCamera);
+    ComputeTurnBetweenRotations(rotation, &cam->rotationMatrix, &toCamera);
     f32 angle;
-    MatrixToAxisAngle(&toCamera, &angle, &axis);
+    ConvertMatrixToAxisAngle(&toCamera, &angle, &axis);
     f32 age = (g_gameTime - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * age, &follow);
     BuildAxisAngleMatrix(&self->params->spinAxis, (2.0f * age) * PI, &spin);
@@ -1781,7 +1781,7 @@ void ApplyTumblingEffectSettings(Effect* self, SpawnSettings* settings)
 
 // Turns an effect's velocity and orientation by angle about the second row of rot, its orientation.
 // Gives the turn.
-static inline void TurnEffectAboutRow(Effect* effect, const Mat3& rot, Mat3* turn, f32 angle)
+static inline void TurnEffectAboutSideAxis(Effect* effect, const Mat3& rot, Mat3* turn, f32 angle)
 {
     BuildAxisAngleMatrix(&rot.r[1], angle, turn);
     Vu0::Q(effect->velocity) = Vu0::Rotate(*turn, Vu0::Q(effect->velocity));
@@ -1808,7 +1808,7 @@ void MoveTumblingEffect(Effect* self, f32 dt)
     f32 value = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(self->rotation.r[0])));
     f32 spinRate = EvaluateClampedQuadratic(g_tumbleSpinCurve.c, &g_tumbleSpinRange.lo, value);
     Mat3 turn;
-    TurnEffectAboutRow(self, self->rotation, &turn, spinRate * dt);
+    TurnEffectAboutSideAxis(self, self->rotation, &turn, spinRate * dt);
     f32 drag = self->drag;
     self->drag = 0.0f;
     Vec4 along;
@@ -2064,12 +2064,12 @@ void StartKeyFlightEffect(Effect* self)
     PlacedObject* src = (PlacedObject*)self->source;
     self->pos = src->worldPos;
     self->rotation = src->worldRot;
-    ComputeObjectFrameAtTime((PlacedObject*)self->object, NULL, self->life, &endPos, &endRot, NULL, NULL);
+    ComputeObjectFrameAhead((PlacedObject*)self->object, NULL, self->life, &endPos, &endRot, NULL, NULL);
     // v = (end - start) / life - acceleration * life / 2
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
                                      Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
-    MultiplyTransposedByMatrix3x3(&endRot, &self->rotation, &turn);
-    MatrixToAxisAngle(&turn, &self->turnAngle, &self->turnAxis);
+    ComputeTurnBetweenRotations(&endRot, &self->rotation, &turn);
+    ConvertMatrixToAxisAngle(&turn, &self->turnAngle, &self->turnAxis);
     if (self->turnAngle > 0.0f) {
         self->turnAngle += TWO_PI;
     } else {
@@ -2093,7 +2093,7 @@ void MoveKeyFlightEffect(Effect* self, f32 dt)
         self->prevPos = self->pos;
         f32 timeLeft = self->start + self->life - g_gameClock.time;
         timeLeft = MaxF(dt, timeLeft);
-        ComputeObjectFrameAtTime((PlacedObject*)self->object, NULL, timeLeft, &endPos, &endRot, NULL, NULL);
+        ComputeObjectFrameAhead((PlacedObject*)self->object, NULL, timeLeft, &endPos, &endRot, NULL, NULL);
         // The velocity to arrive with: 1.5 (end - pos) / timeLeft - velocity / 2
         // + acceleration * timeLeft / 4.
         u128 toEnd = Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos));

@@ -163,7 +163,7 @@ void UseNitro(Vehicle* self)
 
 // Records how far the player got in a race he lost, and makes the next one easier unless he has done better
 // than ever before.
-void RecordRaceProgress(Vehicle* self)
+void RecordLostRace(Vehicle* self)
 {
     f32 progress = (f32)((self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
     progress = ClampBetween(progress, 0.0f, 1.0f);
@@ -195,7 +195,7 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* marker = &self->markers[i];
-        s32 inside = TestPointAgainstObjectShape(marker->item, &self->pos);
+        s32 inside = IsPointInsideObjectShape(marker->item, &self->pos);
         if (inside == marker->inside) {
             continue;
         }
@@ -229,7 +229,7 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
                         case RACE_KEY_RIVAL_FINISHED:
                             if (self == GetActiveControllable()) {
                                 SetStateWalkerTarget(walker, RACE_KEY_LOST);
-                                RecordRaceProgress(self);
+                                RecordLostRace(self);
                             }
                             break;
                         }

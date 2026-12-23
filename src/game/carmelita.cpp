@@ -222,7 +222,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
             }
         }
         if (player && mode == CARMELITA_MODE_ATTACK && self->nextShotTime < g_gameTime) {
-            if (self->shotPool && HasObjectPoolChoice(self->shotPool)) {
+            if (self->shotPool && EnsureObjectPoolChoice(self->shotPool)) {
                 TransformObject* target = ChooseAttackPatternTarget(self->perchZone->attackPattern);
                 if (target) {
                     self->shotTarget = target;
@@ -270,13 +270,13 @@ void SetCarmelitaPerchZone(Carmelita* self, CarmelitaPerchZone* zone)
     self->perchZone = zone;
     if (pattern) {
         self->shotPool->entryIndex = zone->attackPattern->shotKind;
-        ChooseObjectPoolItem(self->shotPool);
+        ChoosePoolObject(self->shotPool);
         if (self->soundLevel) {
             return;
         }
         self->soundLevel = PushSoundLevel(SOUND_LEVEL_MAX);
     } else if (self->soundLevel) {
-        RemoveSoundLevelAndRecompute(self->soundLevel);
+        ReleaseSoundLevelGradually(self->soundLevel);
         self->soundLevel = NULL;
     }
 }

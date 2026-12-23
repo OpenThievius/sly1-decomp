@@ -155,9 +155,9 @@ void SolveTwoBoneChain(PlacedObject* self)
     Mat3 upper;
     Mat3 lower;
     lower = MulRotation(bend, rot[1]);
-    lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
+    lowerBone->rot = ComputeRotationInFrame(rot[2], lower);
     upper = MulRotation(swing, rot[2]);
-    upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
+    upperBone->rot = ComputeRotationInFrame(rot[3], upper);
     if (upperBone->desc->recomputeFrame) {
         upperBone->desc->recomputeFrame(upperBone);
     }
@@ -198,11 +198,11 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vu0::Q(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::LoadScalar(self->linkRecord->chainTwistRate)).q;
         Vu0::Q(total) = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin)).q;
         Vu0::Q(rel) = Vu0::Sub(Vec::Of(total), Vec::Of(spins[3])).q;
-        Vu0::Q(lowerBone->angularVelocity) = Vu0::RotateTransposed(rot[2], Vec::Of(spin)).q;
-        Vu0::Q(upperBone->angularVelocity) = Vu0::RotateTransposed(rot[3], Vec::Of(rel)).q;
+        Vu0::Q(lowerBone->spin) = Vu0::RotateTransposed(rot[2], Vec::Of(spin)).q;
+        Vu0::Q(upperBone->spin) = Vu0::RotateTransposed(rot[3], Vec::Of(rel)).q;
     } else {
-        lowerBone->angularVelocity = g_zeroVector;
-        upperBone->angularVelocity = g_zeroVector;
+        lowerBone->spin = g_zeroVector;
+        upperBone->spin = g_zeroVector;
     }
     lowerBone->linkRecord->chainDirty = 0;
     upperBone->linkRecord->chainDirty = 0;

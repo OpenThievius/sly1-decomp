@@ -132,10 +132,10 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
             Vu0::Set(torqueArm, Vu0::Cross(arm, Vu0::Vec::Of(axis)).q);
             Vu0::Vec mass = Vu0::Vec::LoadScalar(body->mass);
             Vu0::Set(linearResponse, Vu0::DivX(Vu0::Vec::Of(axis), mass).q);
-            ConstrainVectorByParentAnchor(body, &body->linearAnchor, &linearResponse,
+            ConstrainColliderWorldVector(body, &body->linearAnchor, &linearResponse,
                                           &responses[bodyIndex][axisIndex].linear, NULL);
             ApplyColliderInverseInertia(body, &torqueArm, &angularResponse);
-            ConstrainVectorByParentAnchor(body, &body->angularAnchor, &angularResponse,
+            ConstrainColliderWorldVector(body, &body->angularAnchor, &angularResponse,
                                           &responses[bodyIndex][axisIndex].angular, NULL);
             ComputeColliderPointVelocity(body, point, &responses[bodyIndex][axisIndex], &pointVelocity[bodyIndex]);
         }
@@ -177,7 +177,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
 
 // Steps the swing: a pendulum about the hook, with drag, the push of the stick and a length that eases to
 // the arm's and cane's reach. Leaves the acceleration that follows it in swingResponses.
-void SwingPlayerOnHook(Player* self)
+void ComputePlayerSwingAcceleration(Player* self)
 {
     Vec4 anchorPos;
     Vec4 offset;
@@ -243,7 +243,7 @@ void SwingPlayerOnHook(Player* self)
     }
     // Ease the length, and keep the speed as it changes: a shorter swing turns faster.
     f32 lengthRate;
-    f32 length = ApproachValueClampingVelocity(dist, speed, g_swingLengthMax - self->swingHook->tipOvershoot,
+    f32 length = ApproachValueLimitingAcceleration(dist, speed, g_swingLengthMax - self->swingHook->tipOvershoot,
                                                ClockDt(&g_gameClock), &g_swingLengthRamp, &lengthRate);
     Vu0::Q(turnRate) = Vu0::MulX(Vu0::Q(turnRate), Vu0::Scalar(MinF(g_swingLengthMax, dist) / MaxF(g_swingLengthMin, length)));
     // The hook's velocity next step, with the pull of the springs its body hangs from.
@@ -262,7 +262,7 @@ void SwingPlayerOnHook(Player* self)
         } else {
             springLinear = g_zeroVector;
         }
-        source = anchorBody->orientationSource;
+        source = anchorBody->rotationSource;
         if (source && source->rotationMode == POSE_SOURCE_MODE_SPRING) {
             Mat3 springRot;
             Vec4 springSpin;
@@ -304,7 +304,7 @@ void SwingPlayerOnHook(Player* self)
 
 // Applies the swing's acceleration to the player and turns him so that he hangs from the hook, facing his
 // heading.
-void TurnPlayerTowardHook(Player* self)
+void StepPlayerOnHook(Player* self)
 {
     Vec4 anchorPos;
     Vec4 toAnchor;
@@ -419,7 +419,7 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         break;
     }
     SetPlayerState(self, PLAYER_STATE_SWING, subState);
-    SwingPlayerOnHook(self);
+    ComputePlayerSwingAcceleration(self);
     if (self->hookAttachment) {
         ResetRootRestFrames(self->hookAttachment->target);
     }
@@ -616,11 +616,11 @@ void UpdateHookArmPose(Player* self)
 }
 
 // The player's rotation at a time, which the swing leaves to his own motion.
-void GetPlayerPose(Player* self, f32 time, Mat3* rot, Vec4* angularVel)
+void GetPlayerRotationAt(Player* self, f32 time, Mat3* rot, Vec4* angularVel)
 {
     if (self->state == PLAYER_STATE_SWING) {
-        GetPlacedObjectRotationAt(self, time, rot, angularVel);
+        GetPlacedObjectRotationAhead(self, time, rot, angularVel);
     } else {
-        GetCharacterPose(self, rot, angularVel, time);
+        GetCharacterRotationAt(self, rot, angularVel, time);
     }
 }

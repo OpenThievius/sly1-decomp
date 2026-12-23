@@ -38,8 +38,8 @@ s32 IsBeeUnsupported(Bee* self);
 
 extern ValueRange g_beeTargetRadiusRange;
 extern ValueRange g_beeTargetHeightRange;
-extern ValueRange g_beeTangentRadiusRange;
-extern ValueRange g_beeTangentHeightRange;
+extern ValueRange g_beeTargetSpeedRange;
+extern ValueRange g_beeTargetClimbSpeedRange;
 extern ValueRange g_beeLandingCheckDelayRange;
 extern ValueRange g_beePerchTimeRange;
 extern ValueRange g_beePerchFrameDelayRange;

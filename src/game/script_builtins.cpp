@@ -82,13 +82,13 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { PrintScriptValue, 1, 0 },
     { PrintScriptValues, 0, 1 },
     { DiscardScriptArgument, 1, 0 },
-    { TestScriptNumbersEqual, 2, 0 },
-    { TestScriptLess, 2, 0 },
-    { TestScriptLessOrEqual, 2, 0 },
-    { TestScriptGreater, 2, 0 },
-    { TestScriptGreaterOrEqual, 2, 0 },
-    { TestScriptValuesIdentical, 2, 0 },
-    { TestScriptValuesEqual, 2, 0 },
+    { AreScriptNumbersEqual, 2, 0 },
+    { IsScriptNumberLess, 2, 0 },
+    { IsScriptNumberLessOrEqual, 2, 0 },
+    { IsScriptNumberGreater, 2, 0 },
+    { IsScriptNumberGreaterOrEqual, 2, 0 },
+    { AreScriptValuesIdentical, 2, 0 },
+    { AreScriptValuesDeeplyEqual, 2, 0 },
     { IsScriptBool, 1, 0 },
     { IsScriptNumber, 1, 0 },
     { IsScriptInt, 1, 0 },
@@ -105,7 +105,7 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { IsScriptNullObject, 1, 0 },
     { IsScriptMethod, 1, 0 },
     { IsScriptFunction, 1, 0 },
-    { TestScriptNearlyEqual, 3, 0 },
+    { AreScriptNumbersNearlyEqual, 3, 0 },
     { IsScriptFalse, 1, 0 },
     { PrependScriptListItem, 2, 0 },
     { GetScriptListHead, 1, 0 },
@@ -114,7 +114,7 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { SetScriptListTail, 2, 0 },
     { GetScriptListLength, 1, 0 },
     { GetScriptListItem, 2, 0 },
-    { TestScriptListContains, 2, 0 },
+    { IsScriptListMember, 2, 0 },
     { MakeScriptList, 0, 1 },
     { AppendScriptLists, 0, 1 },
     { MapScriptList, 2, 0 },
@@ -147,7 +147,7 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { ProjectScriptVector, 2, 0 },
     { RemoveScriptVectorComponent, 2, 0 },
     { GetScriptBallisticVelocity, 3, 1 },
-    { GetScriptAngleAndAxis, 2, 0 },
+    { GetScriptAxisAngleBetweenVectors, 2, 0 },
     { TransposeScriptMatrix, 1, 0 },
     { InvertScriptMatrix, 1, 0 },
     { MultiplyScriptInverseByMatrix, 2, 0 },
@@ -162,7 +162,7 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { EvalScriptClampedQuadratic, 3, 0 },
     { FitScriptQuadratic, 4, 0 },
     { ClampScriptNumberToRange, 2, 0 },
-    { TestScriptNumberInRange, 2, 0 },
+    { IsScriptNumberInRange, 2, 0 },
     { ConvertScriptFloatToInt, 1, 0 },
     { RoundScriptFloatUp, 1, 0 },
     { RoundScriptFloat, 1, 0 },
@@ -485,7 +485,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
                 *matrix = ScaledMatrix(matrix, Vu0::ScalarInGpr((f32)operand->value.i));
                 break;
             case SCRIPT_TAG_FLOAT:
-                *matrix = ScaledMatrix(matrix, Vu0::ScalarInGprAt(operand->value.f));
+                *matrix = ScaledMatrix(matrix, Vu0::LoadScalarInGpr(operand->value.f));
                 break;
             case SCRIPT_TAG_VECTOR:
                 vector = AcquireVectorPayload();
@@ -706,7 +706,7 @@ ScriptValue DiscardScriptArgument(s32 count, ScriptValue* args, ScriptScope* sco
 }
 
 // (= a b), for two numbers of the same kind.
-ScriptValue TestScriptNumbersEqual(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue AreScriptNumbersEqual(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     SetScriptValueBool(&result, args[0].i == args[1].i);
@@ -750,32 +750,32 @@ ScriptValue CompareScriptNumbers(ScriptValue* args, s32 comparison)
 }
 
 // (< a b)
-ScriptValue TestScriptLess(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue IsScriptNumberLess(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CompareScriptNumbers(args, SCRIPT_COMPARE_LESS);
 }
 
 // (<= a b)
-ScriptValue TestScriptLessOrEqual(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue IsScriptNumberLessOrEqual(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CompareScriptNumbers(args, SCRIPT_COMPARE_LESS_OR_EQUAL);
 }
 
 // (> a b)
-ScriptValue TestScriptGreater(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue IsScriptNumberGreater(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CompareScriptNumbers(args, SCRIPT_COMPARE_GREATER);
 }
 
 // (>= a b)
-ScriptValue TestScriptGreaterOrEqual(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue IsScriptNumberGreaterOrEqual(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CompareScriptNumbers(args, SCRIPT_COMPARE_GREATER_OR_EQUAL);
 }
 
 // (eqv? a b): whether two ints, bools, symbols, lists, functions or objects are the same one.
 // Bug: gives an undefined result for two floats, vectors or other payloads of the same kind.
-ScriptValue TestScriptValuesIdentical(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue AreScriptValuesIdentical(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     s32 identical;
@@ -884,7 +884,7 @@ ScriptValue CompareScriptValues(ScriptValue* a, ScriptValue* b)
 }
 
 // (equal? a b): CompareScriptValues.
-ScriptValue TestScriptValuesEqual(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue AreScriptValuesDeeplyEqual(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     return CompareScriptValues(&args[0], &args[1]);
 }
@@ -1007,7 +1007,7 @@ ScriptValue IsScriptFunction(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (nearly-equal? a b tolerance): AreFloatsNearlyEqual.
-ScriptValue TestScriptNearlyEqual(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue AreScriptNumbersNearlyEqual(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     f32 numbers[3];
@@ -1129,7 +1129,7 @@ ScriptValue GetScriptListItem(s32 count, ScriptValue* args, ScriptScope* scope)
 }
 
 // (member? item list): whether the list has an item equal to `item`.
-ScriptValue TestScriptListContains(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue IsScriptListMember(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue found;
     ScriptValue equal;
@@ -1139,7 +1139,7 @@ ScriptValue TestScriptListContains(s32 count, ScriptValue* args, ScriptScope* sc
         compared[0] = args[0];
         for (ScriptCell* cell = args[1].list; cell; cell = cell->next) {
             compared[1] = cell->value;
-            equal = TestScriptValuesEqual(2, compared, scope);
+            equal = AreScriptValuesDeeplyEqual(2, compared, scope);
             if (equal.tag == SCRIPT_TAG_BOOL && equal.i != 0) {
                 SetScriptValueBool(&found, 1);
                 break;
@@ -1358,14 +1358,14 @@ ScriptValue MakeScriptMatrix(s32 count, ScriptValue* args, ScriptScope* scope)
     switch (count) {
     case 3:
     case 4:
-        ResetMatrixHomogeneous(matrix);
+        ClearMatrixTranslation(matrix);
         for (s32 row = 0; row < count; row++) {
             *(Vec4*)matrix->m[row] = *argument->value.vector;
             argument = argument->next;
         }
         break;
     case 9:
-        ResetMatrixHomogeneous(matrix);
+        ClearMatrixTranslation(matrix);
     case 16: {
         s32 size = count == 9 ? 3 : 4;
         for (s32 row = 0; row < size; row++) {
@@ -1714,7 +1714,7 @@ ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope
 
 // (angle-and-axis a b): the list (angle axis) of the rotation that turns the first vector to the
 // second.
-ScriptValue GetScriptAngleAndAxis(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue GetScriptAxisAngleBetweenVectors(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     ScriptCell* angleCell = NewScriptCell();
@@ -1766,11 +1766,11 @@ ScriptValue InterpolateScriptRotation(s32 count, ScriptValue* args, ScriptScope*
     Vec4 axis;
     f32 angle;
     Mat4A* matrix = AcquireMatrixPayload();
-    MultiplyTransposedByMatrix3x3(args[0].rotation, args[1].rotation, &delta);
-    MatrixToAxisAngle(&delta, &angle, &axis);
+    ComputeTurnBetweenRotations(args[0].rotation, args[1].rotation, &delta);
+    ConvertMatrixToAxisAngle(&delta, &angle, &axis);
     BuildAxisAngleMatrix(&axis, angle * args[2].f, &delta);
     MulRotationInto((Mat3*)matrix, delta, *args[0].rotation);
-    ResetMatrixHomogeneous(matrix);
+    ClearMatrixTranslation(matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -1791,17 +1791,17 @@ ScriptValue GetScriptMatrixRotation(s32 count, ScriptValue* args, ScriptScope* s
     ScriptValue result;
     Mat4A* matrix = AcquireMatrixPayload();
     *matrix = *args[0].matrix;
-    ResetMatrixHomogeneous(matrix);
+    ClearMatrixTranslation(matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
 
-// (matrix-euler-angles matrix): its rotation's angles, as a vector (MatrixToEulerAngles).
+// (matrix-euler-angles matrix): its rotation's angles, as a vector (ConvertMatrixToEulerAngles).
 ScriptValue GetScriptMatrixEulerAngles(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     Vec4* angles = AcquireVectorPayload();
-    MatrixToEulerAngles(args[0].rotation, angles);
+    ConvertMatrixToEulerAngles(args[0].rotation, angles);
     SetScriptValueVector(&result, angles);
     return result;
 }
@@ -1816,7 +1816,7 @@ ScriptValue GetScriptMatrixAxisAngle(s32 count, ScriptValue* args, ScriptScope* 
     Vec4* axis = AcquireVectorPayload();
     SetScriptValueVector(&axisCell->value, axis);
     angleCell->next = axisCell;
-    MatrixToAxisAngle(args[0].rotation, &angle, axis);
+    ConvertMatrixToAxisAngle(args[0].rotation, &angle, axis);
     SetScriptValueFloat(&angleCell->value, angle);
     SetScriptValueList(&result, angleCell);
     return result;
@@ -1836,7 +1836,7 @@ ScriptValue MakeScriptLookAtMatrix(s32 count, ScriptValue* args, ScriptScope* sc
     u128 direction = Vu0::Sub(Vu0::Q(*args[1].vector), Vu0::Q(*args[0].vector));
     Mat4A* matrix = AcquireMatrixPayload();
     BuildBasisFromXAndZHint((const Vec4*)&direction, up, (Mat3*)matrix);
-    ResetMatrixHomogeneous(matrix);
+    ClearMatrixTranslation(matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }
@@ -1903,7 +1903,7 @@ ScriptValue ClampScriptNumberToRange(s32 count, ScriptValue* args, ScriptScope* 
 }
 
 // (in-range? range number)
-ScriptValue TestScriptNumberInRange(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue IsScriptNumberInRange(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     ValueRange* range = (ValueRange*)args[0].pair;
@@ -2389,7 +2389,7 @@ ScriptValue TransformScriptRotationBetweenFrames(s32 count, ScriptValue* args, S
     ScriptValue result;
     Mat4A* matrix = AcquireMatrixPayload();
     TransformRotationBetweenFrames(args[0].placed, args[1].placed, args[2].rotation, (Mat3*)matrix);
-    ResetMatrixHomogeneous(matrix);
+    ClearMatrixTranslation(matrix);
     SetScriptValueMatrix(&result, matrix);
     return result;
 }

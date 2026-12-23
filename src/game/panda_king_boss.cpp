@@ -106,7 +106,7 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
                 || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
                 hitAnimation = self->hitAnimation;
             } else {
-                hitAnimation = self->otherSwingHitAnimation;
+                hitAnimation = self->backhandHitAnimation;
             }
         } else if ((event->attackMask & ATTACK_KIND_JUMP_ATTACK) != 0) {
             hitAnimation = self->jumpAttackHitAnimation;
@@ -122,6 +122,6 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
 void SetPandaKingBossHitAnimations(PandaKingBoss* self, Animation* hit, Animation* otherSwing, Animation* jumpAttack)
 {
     self->hitAnimation = hit;
-    self->otherSwingHitAnimation = otherSwing;
+    self->backhandHitAnimation = otherSwing;
     self->jumpAttackHitAnimation = jumpAttack;
 }

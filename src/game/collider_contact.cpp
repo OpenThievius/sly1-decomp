@@ -290,7 +290,7 @@ s32 CollectMeshEdgeSpans(Collider* other, Collider* self, FaceTreeNode* tree, s3
     Vec4* verts = self->meshCopy.verts;
     while (--i >= 0) {
         MeshEdge* edge = &edges[i];
-        total += CollectTreeNodeSpans(tree, &verts[edge->v[0]], &verts[edge->v[1]], NULL, cap - total, &out[total]);
+        total += CollectFaceTreeSpans(tree, &verts[edge->v[0]], &verts[edge->v[1]], NULL, cap - total, &out[total]);
         for (; filled < total; filled++) {
             out[filled].edge = edge;
         }
@@ -328,7 +328,7 @@ s32 CollectNearFaceEdgeSpans(Collider* self, Collider* other, s32 count, FaceTre
                 if (!(farFace->flags & MESH_FACE_NEAR)) {
                     continue;
                 }
-                total += CollectTreeNodeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL,
+                total += CollectFaceTreeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL,
                                               cap - total, &out[total]);
                 for (; filled < total; filled++) {
                     out[filled].edge = edge;
@@ -719,7 +719,7 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
     if (!cut) {
         FaceTreeNode* nodes = (FaceTreeNode*)AllocateBackMemory(count * sizeof(FaceTreeNode));
         cut = nodes;
-        if (QueryPlaneTreePoint(list, center, radius, &cut) != PLANE_TREE_CUT) {
+        if (ClassifySphereInFaceTree(list, center, radius, &cut) != FACE_TREE_CUT) {
             goto done;
         }
         list = nodes;
@@ -762,7 +762,7 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
         Vec4 pt;
         Vu0::Set(top, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(radius)));
         Vu0::Set(bottom, Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(-radius)));
-        s32 spanCount = CollectTreeNodeSpans(cut, &top, &bottom, NULL, ARRAY_COUNT(spans), spans);
+        s32 spanCount = CollectFaceTreeSpans(cut, &top, &bottom, NULL, ARRAY_COUNT(spans), spans);
         s32 index;
         for (index = 0; index < spanCount; index++) {
             ColliderSpan* span = &spans[index];
@@ -989,7 +989,7 @@ s32 AddSweptPartMeshContact(Collider* part, Collider* other, s32 faceCount, Face
     ColliderSpan spans[2];
     Vec4 support;
     f32 depth;
-    s32 count = CollectTreeNodeSpans(tree, &part->previousPos, &part->worldPos, NULL, ARRAY_COUNT(spans), spans);
+    s32 count = CollectFaceTreeSpans(tree, &part->previousPos, &part->worldPos, NULL, ARRAY_COUNT(spans), spans);
     // The first span with an entry: a motion that starts inside the mesh first leaves it
     s32 entered = 0;
     if (count > 0) {
@@ -1194,8 +1194,8 @@ BodyContact* BuildObjectPairContacts(World* world, Collider** pair, s32 sweep)
                     continue;
                 }
                 cut = faceBuffer;
-                if (QueryPlaneTreePoint(tree, &ordered.smaller->boundsCenter, ordered.smaller->boundsRadius,
-                                        &cut) != PLANE_TREE_CUT) {
+                if (ClassifySphereInFaceTree(tree, &ordered.smaller->boundsCenter, ordered.smaller->boundsRadius,
+                                        &cut) != FACE_TREE_CUT) {
                     continue;
                 }
                 faceCount = cut - faceBuffer;

@@ -7,7 +7,7 @@ func_00119030	EvalScriptIf	the form of operator 6: evaluates the first expressio
 func_00119128	EvalScriptOr	the form of operator 7: evaluates the operands in turn and returns the first value that is not a false bool, or false
 func_00119218	EvalScriptAnd	the form of operator 8: starts from true, evaluates the operands in turn and stops at the first false bool, returning the last value
 func_00119310	EvalScriptCond	the form of operator 9: for each clause evaluates its test (a clause headed by operator 10, else, always matches) and on the first non-false runs the rest of the clause, returning its last value
-func_001194A8	EvalScriptCase	the form of operator 11: evaluates a key, then finds the first clause (else always matches) with a constant TestScriptValuesIdentical calls identical and runs the clause's body
+func_001194A8	EvalScriptCase	the form of operator 11: evaluates a key, then finds the first clause (else always matches) with a constant AreScriptValuesIdentical calls identical and runs the clause's body
 func_001196C8	EvalScriptLet	the form of operator 12: if the first operand is a list of (name value) pairs, makes a new scope with those variables (DefineScriptVariable) under the current one, then evaluates the remaining expressions in it
 func_00119878	EvalScriptWhile	the form of operator 13: loops evaluating the first expression and, while it is not a false bool, the second; returns the empty result
 func_00119970	EvalScriptLambda	the form of operator 14: makes a closure (tag 0x1F) of the current scope, the parameters, their count, whether SCRIPT_FORM_REST (the rest marker) is among them, and the body; EvalScriptCall later calls it
@@ -27,10 +27,10 @@ func_0011A630	NewScriptScope	takes an entry from g_scriptScopePool and clears it
 func_0011A670	DestroyScriptScope	the finalizer InitScriptValuePools gives g_scriptScopePool, empty: named as the cells' and the bindings' (DestroyScriptCell, DestroyScriptBinding)
 func_0011A678	ConstructScriptCollector	the compiler's constructor of ScriptCollector (g_scriptCollector): an empty body that returns this
 func_0011A680	DestructScriptCollector	the compiler's destructor of ScriptCollector: an empty body that frees the object with FreeObjectMemory when bit 0 of its second argument is set
-func_0011A6A8	InitScriptCollector	sets both root counts of g_scriptCollector (rootScopeCount and rootListCount) to 0; InitScriptValuePools calls it before it sets up the pools
+func_0011A6A8	InitScriptCollector	sets both root counts of g_scriptCollector (rootScopeCount and rootBindingListCount) to 0; InitScriptValuePools calls it before it sets up the pools
 func_0011A6B8	ShutDownScriptCollector	empty; ShutDownScriptValuePools calls it on g_scriptCollector last, as InitScriptValuePools starts with InitScriptCollector
 func_0011A6C0	AddScriptRootScope	adds a scope to the collector's rootScopes unless already there; LoadScriptEntryTable, GetScriptEntryScope and CopyObjectData pass a scope
-func_0011A708	AddScriptRootList	adds a binding list to the collector's rootLists (count in rootListCount); its callers pass an object's new list of custom properties
+func_0011A708	AddScriptRootBindingList	adds a binding list to the collector's rootBindingLists (count in rootBindingListCount); its callers pass an object's new list of custom properties
 func_0011A728	PushMarkedScope	pushes a scope on the collector's scopes stack (count in scopeCount) once it is marked; MarkReachableScriptValues pops it to walk its variables and parents
 func_0011A748	PopMarkedScope	pops a scope from the collector's scopes stack, 0 when empty
 func_0011A770	PushMarkedList	pushes a list on the collector's lists stack once its first cell is marked (tag 0x1E payloads, closures' bodies)

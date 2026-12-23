@@ -6,7 +6,7 @@
 // scales and choices are in g_pauseMenuPages). Three layers ask for pages (SetPauseMenuLayerPage):
 // the menu's own pages, the memory card's questions and notices over them, and the disc-removed
 // notice over everything; the highest layer that asks shows its page. While a page is up the menu
-// is on g_elementStack, whose top gets the pad (UpdatePauseMenu). Opening slows the game to a stop
+// is on g_elementStack, whose top gets the pad (HandlePauseMenuInput). Opening slows the game to a stop
 // and closing speeds it up again (SetPauseMenuOpen). A page change while the box is shown slides
 // it out and the next page in (SetPauseMenuMode).
 //
@@ -606,19 +606,19 @@ u16* GetMenuChoiceLabel(s32 page, s32 choice)
             textId = states->texts[!IsVibrationEnabled(g_saveData)];
             break;
         case PAUSE_MENU_CHOICE_MUSIC:
-            textId = states->texts[(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF) != 0];
+            textId = states->texts[(g_saveData->flags & GAME_FLAG_MUSIC_OFF) != 0];
             break;
         case PAUSE_MENU_CHOICE_SPEAKERS:
-            textId = states->texts[(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO) != 0];
+            textId = states->texts[(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO) != 0];
             break;
         case PAUSE_MENU_CHOICE_LOOK_CONTROL:
-            textId = states->texts[(g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) != 0];
+            textId = states->texts[(g_saveData->flags & GAME_FLAG_INVERT_LOOK) != 0];
             break;
         case PAUSE_MENU_CHOICE_TURRET_CONTROL:
-            textId = states->texts[(g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) != 0];
+            textId = states->texts[(g_saveData->flags & GAME_FLAG_INVERT_TURRET) != 0];
             break;
         case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
-            textId = states->texts[(g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) != 0];
+            textId = states->texts[(g_saveData->flags & GAME_FLAG_INVERT_JET_PACK) != 0];
             break;
         }
         break;
@@ -698,19 +698,19 @@ static inline void RefreshChoiceLabels(s32 page)
             CopyString(label, states->texts[!IsVibrationEnabled(g_saveData)]);
             break;
         case PAUSE_MENU_CHOICE_MUSIC:
-            CopyString(label, states->texts[(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF) != 0]);
+            CopyString(label, states->texts[(g_saveData->flags & GAME_FLAG_MUSIC_OFF) != 0]);
             break;
         case PAUSE_MENU_CHOICE_SPEAKERS:
-            CopyString(label, states->texts[(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO) != 0]);
+            CopyString(label, states->texts[(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO) != 0]);
             break;
         case PAUSE_MENU_CHOICE_LOOK_CONTROL:
-            CopyString(label, states->texts[(g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) != 0]);
+            CopyString(label, states->texts[(g_saveData->flags & GAME_FLAG_INVERT_LOOK) != 0]);
             break;
         case PAUSE_MENU_CHOICE_TURRET_CONTROL:
-            CopyString(label, states->texts[(g_saveData->optionFlags & GAME_OPTION_INVERT_TURRET) != 0]);
+            CopyString(label, states->texts[(g_saveData->flags & GAME_FLAG_INVERT_TURRET) != 0]);
             break;
         case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
-            CopyString(label, states->texts[(g_saveData->optionFlags & GAME_OPTION_INVERT_JET_PACK) != 0]);
+            CopyString(label, states->texts[(g_saveData->flags & GAME_FLAG_INVERT_JET_PACK) != 0]);
             break;
         case PAUSE_MENU_CHOICE_SAVE_SLOT_0:
         case PAUSE_MENU_CHOICE_SAVE_SLOT_1:
@@ -966,7 +966,7 @@ static inline void HideCounterCaptions()
 }
 
 // Leaves page `from` for page `to` (PAUSE_MENU_PAGE_NONE when the menu opens or closes).
-void ChangePauseMenuPage(PauseMenu* self, s32 from, s32 to)
+void RunPauseMenuPageTransition(PauseMenu* self, s32 from, s32 to)
 {
     if (from == to) {
         return;
@@ -1027,7 +1027,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         } else {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         }
-        ChangePauseMenuPage(self, PAUSE_MENU_PAGE_NONE, self->page);
+        RunPauseMenuPageTransition(self, PAUSE_MENU_PAGE_NONE, self->page);
         self->vt->show(self);
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
@@ -1042,7 +1042,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         } else {
             SetElementStackState(&g_elementStack, ELEMENT_STACK_UNPAUSING);
         }
-        ChangePauseMenuPage(self, self->page, PAUSE_MENU_PAGE_NONE);
+        RunPauseMenuPageTransition(self, self->page, PAUSE_MENU_PAGE_NONE);
         self->vt->hide(self);
         ClearPadSelectFlags(PAD_SELECT_MENU);
     }
@@ -1083,7 +1083,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
 }
 
 // Quits to the title screen, for a new session.
-void StartPauseMenuExitFade(void)
+void QuitToTitleScreen(void)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -1114,7 +1114,7 @@ void StartPauseMenuExitFade(void)
 #endif
 
 // The menu's input, each frame it is on top of the element stack.
-void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
+void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
 {
     MenuPage* menu = &g_pauseMenuPages[self->page];
 
@@ -1210,10 +1210,10 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
     switch (self->page) {
     // The d-pad's pressure moves the picture, by an even number of rows.
     case PAUSE_MENU_PAGE_SCREEN_POSITION: {
-        f32 right = GetPadButtonAnalog(pad, PAD_PRESSURE_RIGHT);
-        f32 moveX = right - GetPadButtonAnalog(pad, PAD_PRESSURE_LEFT);
-        f32 down = GetPadButtonAnalog(pad, PAD_PRESSURE_DOWN);
-        f32 moveY = down - GetPadButtonAnalog(pad, PAD_PRESSURE_UP);
+        f32 right = GetPadButtonPressure(pad, PAD_PRESSURE_RIGHT);
+        f32 moveX = right - GetPadButtonPressure(pad, PAD_PRESSURE_LEFT);
+        f32 down = GetPadButtonPressure(pad, PAD_PRESSURE_DOWN);
+        f32 moveY = down - GetPadButtonPressure(pad, PAD_PRESSURE_UP);
         if (moveX == 0.0f && moveY == 0.0f) {
             return;
         }
@@ -1335,7 +1335,7 @@ void UpdatePauseMenu(PauseMenu* self, PadRecord* input)
             if (g_backgroundJob.result == MEMORY_CARD_OK) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);
                 if (self->savePage == PAUSE_MENU_PAGE_CONFIRM_QUIT) {
-                    StartPauseMenuExitFade();
+                    QuitToTitleScreen();
                 }
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
@@ -1369,7 +1369,7 @@ void SetPauseMenuLayerPage(PauseMenu* self, s32 layer, s32 page)
         }
     }
     s32 oldPage = self->queued ? self->queuedPage : self->page;
-    ChangePauseMenuPage(self, oldPage, newPage);
+    RunPauseMenuPageTransition(self, oldPage, newPage);
     if (oldPage != newPage) {
         switch (self->mode) {
         case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1648,7 +1648,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
                 GetStateWalkerCurrentKey(race, &raceKey);
                 if (raceKey < RACE_KEY_LOST) {
                     if (raceKey >= RACE_KEY_RACING) {
-                        RecordRaceProgress((Vehicle*)vehicle);
+                        RecordLostRace((Vehicle*)vehicle);
                         TeleportStateWalker(race, RACE_KEY_START);
                     }
                 }
@@ -1702,13 +1702,13 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_MUSIC:
-            g_saveData->optionFlags ^= GAME_OPTION_MUSIC_OFF;
-            ApplyMusicOption(g_saveData->optionFlags & GAME_OPTION_MUSIC_OFF);
+            g_saveData->flags ^= GAME_FLAG_MUSIC_OFF;
+            ApplyMusicOption(g_saveData->flags & GAME_FLAG_MUSIC_OFF);
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_SPEAKERS:
-            g_saveData->optionFlags ^= GAME_OPTION_SPEAKERS_MONO;
-            ApplySpeakersOption(g_saveData->optionFlags & GAME_OPTION_SPEAKERS_MONO);
+            g_saveData->flags ^= GAME_FLAG_SPEAKERS_MONO;
+            ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_CENTER_SCREEN:
@@ -1742,19 +1742,19 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
         return;
     }
-    // With a save slot in use, saves first and quits once saved (UpdatePauseMenu).
+    // With a save slot in use, saves first and quits once saved (HandlePauseMenuInput).
     case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         if (choice == PAUSE_MENU_CHOICE_YES) {
             if (g_memoryCard.saveSlot) {
                 self->savePage = PAUSE_MENU_PAGE_CONFIRM_QUIT;
-                if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+                if ((g_saveData->flags & GAME_FLAG_AUTOSAVE_NOTICE_SEEN) == 0) {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
                 } else {
                     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
                     StartBackgroundJob(&g_backgroundJob, SaveGameToMemoryCardSlot, &g_memoryCard);
                 }
             } else {
-                StartPauseMenuExitFade();
+                QuitToTitleScreen();
             }
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             return;
@@ -1764,15 +1764,15 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     case PAUSE_MENU_PAGE_CONTROLS:
         switch (choice) {
         case PAUSE_MENU_CHOICE_LOOK_CONTROL:
-            g_saveData->optionFlags ^= GAME_OPTION_INVERT_LOOK;
+            g_saveData->flags ^= GAME_FLAG_INVERT_LOOK;
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_TURRET_CONTROL:
-            g_saveData->optionFlags ^= GAME_OPTION_INVERT_TURRET;
+            g_saveData->flags ^= GAME_FLAG_INVERT_TURRET;
             RebuildPauseMenuPageInPlace(self);
             return;
         case PAUSE_MENU_CHOICE_JET_PACK_CONTROL:
-            g_saveData->optionFlags ^= GAME_OPTION_INVERT_JET_PACK;
+            g_saveData->flags ^= GAME_FLAG_INVERT_JET_PACK;
             RebuildPauseMenuPageInPlace(self);
             return;
         }
@@ -1866,7 +1866,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
         saveToPickedSlot:
             g_memoryCard.saveSlot = g_memoryCard.pickedSlot;
             self->savePage = PAUSE_MENU_PAGE_SAVE_GAME;
-            if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+            if ((g_saveData->flags & GAME_FLAG_AUTOSAVE_NOTICE_SEEN) == 0) {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
             } else {
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVING);
@@ -1891,7 +1891,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // Now that the notice is seen, the save that brought it up goes on. The autosave shows its icon
     // rather than the page.
     case PAUSE_MENU_PAGE_AUTOSAVE_NOTICE:
-        g_saveData->optionFlags |= GAME_OPTION_AUTOSAVE_NOTICE_SEEN;
+        g_saveData->flags |= GAME_FLAG_AUTOSAVE_NOTICE_SEEN;
         switch (self->savePage) {
         case PAUSE_MENU_PAGE_CONFIRM_QUIT:
         case PAUSE_MENU_PAGE_SAVE_GAME:

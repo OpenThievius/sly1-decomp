@@ -1094,7 +1094,7 @@ def assemble(source, filename="<source>", defines=None):
 # The entries the EE starts
 # --------------------------------------------------------------------------------------------
 
-ENTRIES_VU0 = {0x00: "startup", 0x10: "ParticleFilter (StepParticlesVu0)",
+ENTRIES_VU0 = {0x00: "startup", 0x10: "ParticleStep (StepParticlesVu0)",
                0x60: "point-light test (CollectLightsForSphere)",
                0x168: "volume-light test (CollectLightsForSphere)"}
 

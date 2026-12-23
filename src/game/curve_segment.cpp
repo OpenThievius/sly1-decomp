@@ -193,9 +193,9 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         spinRate = NormalizeAxis(axis, g_unitZVector);
         BuildAxisAngleMatrix(&axis, -uuv * duration * spinRate, &turn);
         toTurned = MulRotation(turn, *to);
-        MultiplyTransposedByMatrix3x3(&fromTurned, &toTurned, &turn);
+        ComputeTurnBetweenRotations(&fromTurned, &toTurned, &turn);
         f32 angle;
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         // Bug: the end's weight is 3 u^2 v + u^3; the duration has no place in it. The blend still starts at
         // `from` and ends at `to`.
         BuildAxisAngleMatrix(&axis, angle * (uuv * (3.0f - duration) + uuu), &turn);
@@ -205,8 +205,8 @@ void BlendRotationsWithSpin(f32 duration, f32 time, f32 rateScale, Mat3* from, c
         Mat3 between;
         Vec4 axis;
         f32 angle;
-        MultiplyTransposedByMatrix3x3(from, to, &between);
-        MatrixToAxisAngle(&between, &angle, &axis);
+        ComputeTurnBetweenRotations(from, to, &between);
+        ConvertMatrixToAxisAngle(&between, &angle, &axis);
         f32 betweenWeight = angle * u * (6.0f - u * 6.0f) / duration;
         f32 fromSpinWeight = 1.0f - u * (4.0f - u * 3.0f);
         f32 toSpinWeight = u * (-2.0f + u * 3.0f);

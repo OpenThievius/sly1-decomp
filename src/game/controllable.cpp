@@ -123,7 +123,7 @@ void HandleControllableNotification(Controllable* self, s32 kind, void* msg)
         EndPlayingSound(self->splashSound, 0);
         break;
     case OBJECT_NOTIFY_EFFECT_ENDED:
-        for (s32 i = 0; i < self->collector.effectCount; i++) {
+        for (s32 i = 0; i < self->collector.keyInFlightCount; i++) {
             if (self->collector.effects[i] == msg) {
                 self->collector.effects[i] = NULL;
                 break;
@@ -212,7 +212,7 @@ void StartControllableKeyScene(Controllable* self, s32 start, PlacedObject* othe
         }
         Effect* key = CreateEffect(EFFECT_KIND_KEY_FLIGHT, NULL);
         self->collector.effects[0] = key;
-        self->collector.effectCount = 1;
+        self->collector.keyInFlightCount = 1;
         if (key) {
             key->vt->init(key, &other->worldPos, 1.0f, NULL);
             AddEffectListener(key, self);
@@ -508,7 +508,7 @@ void EmitControllableKeyTrail(Controllable* self)
             to[0] = target->worldPos;
         } else {
             count = 0;
-            for (s32 k = 0; k < self->collector.effectCount; k++) {
+            for (s32 k = 0; k < self->collector.keyInFlightCount; k++) {
                 Effect* key = self->collector.effects[k];
                 if (key && g_gameClock.time >= key->start) {
                     from[count] = key->prevPos;

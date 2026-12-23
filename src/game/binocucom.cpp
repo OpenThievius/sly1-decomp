@@ -1314,7 +1314,7 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
 
 // While Sly looks, the sticks push the reticle, which eases back to its place, and turn the compass.
 // The turret's sight stays below the center.
-void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
+void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
 {
     switch (self->state) {
     case BINOCUCOM_STATE_LOOK: {
@@ -1325,7 +1325,7 @@ void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad)
         RampProfileHead idleRamp = g_binocucomAimIdleRamp;
         f32 sideways = ClampBetween(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
         f32 vertical = ClampBetween(pad->stickY, -1.0f, 1.0f);
-        if (g_saveData->optionFlags & GAME_OPTION_INVERT_LOOK) {
+        if (g_saveData->flags & GAME_FLAG_INVERT_LOOK) {
             vertical = -vertical;
         }
         aim.x = self->aimX;

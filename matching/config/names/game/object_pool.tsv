@@ -12,11 +12,11 @@ func_001A8778	EnableObjectPoolEntry	sets bit 2 of the flags of the entry found b
 func_001A87A8	DisableObjectPoolEntry	clears bit 2 of the flags of the entry found by key
 func_001A87E0	SetObjectPoolEntryCount	stores a value, limited to the entry's stored-copy count, in the count word of the entry found by key
 func_001A8820	IsObjectInPool	finds the pool entry whose first object has the query's id and returns 1 when the query is one of that entry's objects; the agents' and the turret's contact and target tests call it
-func_001A88A0	IsObjectPoolItemFree	returns 0 when another pool of the shared group holds the object as its chosenObject, or the object is attached, an Explosive with selectable clear, or a Breakable with broken set
+func_001A88A0	IsPoolObjectFree	returns 0 when another pool of the shared group holds the object as its chosenObject, or the object is attached, an Explosive with selectable clear, or a Breakable with broken set
 func_001A89E8	AdvanceObjectPoolEntry	starting after the current entryIndex, moves it to the next enabled entry with at least one free object
-func_001A8AF8	ChooseObjectPoolItem	in the current enabled entry picks the first free object, stores it in chosenObject and removes it from the entry unless OBJECT_POOL_ENTRY_FLAG_KEEP is set
-func_001A8C50	HasObjectPoolChoice	returns 1 if chosenObject is set, else runs ChooseObjectPoolItem and returns whether it chose one
-func_001A8C90	LaunchChosenPoolObject	takes the pool's chosen object (ChooseObjectPoolItem when none), places it at the placement record's transform aimed along the follower point (ObjectPoolTarget), sets its velocity from the mover or the heading and the fitted speed through descriptor slots, and starts it
+func_001A8AF8	ChoosePoolObject	in the current enabled entry picks the first free object, stores it in chosenObject and removes it from the entry unless OBJECT_POOL_ENTRY_FLAG_KEEP is set
+func_001A8C50	EnsureObjectPoolChoice	returns 1 if chosenObject is set, else runs ChoosePoolObject and returns whether it chose one
+func_001A8C90	LaunchChosenPoolObject	takes the pool's chosen object (ChoosePoolObject when none), places it at the placement record's transform aimed along the follower point (ObjectPoolTarget), sets its velocity from the mover or the heading and the fitted speed through descriptor slots, and starts it
 func_001A93C8	ClearObjectPoolChoice	zeroes chosenObject and, if the shared record is lent (share->shared), its chosenPose
 func_001A93E8	ResetObjectPoolLaunch	zeroes the 0x80-byte launch record of an object pool and sets its rot to the identity, as InitObjectPool does; the script function ResetScriptObjectPoolLaunch calls it
 func_001A9438	ResetObjectPoolTarget	zeroes the 0x70-byte target record of an object pool (the target objects, point, aim mode, lead time) and sets reachCurve to (0, 1, 0) and reachRange to 0..20000, as InitObjectPool does, but leaves the lead time limited to 0

@@ -77,7 +77,7 @@ void InitCharacter(Character* self)
     InitControllable(self);
     self->gravityScale = 1.0f;
     self->buoyancyFactor = g_characterBuoyancyFactor;
-    ScaleCharacterRamp(self, 1.0f);
+    SetCharacterTurnRampScale(self, 1.0f);
     self->headingWeightCurve = g_characterHeadingWeightCurve;
     self->restRamp = g_characterRestRamp;
     self->sinkRamp = g_characterSinkRamp;
@@ -394,12 +394,12 @@ void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 mode)
 void StepCharacter(Character* self, f32 dt)
 {
     StepCollider(self, dt);
-    ApplyCharacterDrive(self);
+    ApplyCharacterSteering(self);
 }
 
 // Turns the character toward its heading about the point it stands on: with r the arm from that point to
 // its center, the center accelerates by alpha x r and w x (w x r).
-void ApplyCharacterDrive(Character* self)
+void ApplyCharacterSteering(Character* self)
 {
     TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
     if (!self->targetShape) {
@@ -415,11 +415,11 @@ void ApplyCharacterDrive(Character* self)
     Vec4 force;
     Vec4 spinArm;
     Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
-    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularAcceleration), Vu0::Q(arm));
+    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->spinAcceleration), Vu0::Q(arm));
     ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
-    Vu0::Q(spinArm) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(arm));
-    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->angularVelocity), Vu0::Q(spinArm));
+    Vu0::Q(spinArm) = Vu0::Cross(Vu0::Q(self->spin), Vu0::Q(arm));
+    Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->spin), Vu0::Q(spinArm));
     ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
 }
@@ -693,16 +693,16 @@ void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree
 }
 
 // Sets the spin to turn toward the heading.
-void TurnColliderTowardHeading(Character* self)
+void TurnCharacterTowardHeading(Character* self)
 {
-    Vec4 spin = self->angularVelocity;
+    Vec4 spin = self->spin;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnRamp, &spin.z);
     self->descriptor()->setSpin(self, &spin);
 }
 
 // The rotation the character will have in dt seconds as it turns toward its heading, and its spin then.
-void GetCharacterPose(Character* self, Mat3* rot, Vec4* spin, f32 dt)
+void GetCharacterRotationAt(Character* self, Mat3* rot, Vec4* spin, f32 dt)
 {
     f32 turn;
     f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
@@ -714,7 +714,7 @@ void GetCharacterPose(Character* self, Mat3* rot, Vec4* spin, f32 dt)
 }
 
 // Sets the turn ramp to its defaults with the speeds scaled by scale, and the ramp time by 1 / sqrt(scale).
-void ScaleCharacterRamp(Character* self, f32 scale)
+void SetCharacterTurnRampScale(Character* self, f32 scale)
 {
     self->turnRamp = g_characterTurnRampDefaults;
     self->turnRamp.maxSpeed *= scale;

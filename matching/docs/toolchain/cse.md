@@ -1249,7 +1249,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
   class whose copy constructor calls CopyBytes and an inline function that scales into its own
   matrix and returns it: `M r; ScaleMatrix(&r, m, s); return r;`, the return copy-constructing the
   caller's `M c = ScaledMatrix(m, s)` (the helper over the asm routine that a matrix class would
-  have; func_001C75B0 and ComputeColliderInverseInertia copy their scaled 3x3 matrices with
+  have; func_001C75B0 and ScaleColliderInertia copy their scaled 3x3 matrices with
   CopyBytes the same way).
 - **A pseudo for the freed slot's address does the same.** Where the weight's slot (ScalarInGpr's
   temporary) was freed and the inline's matrix took the same offset (0x50 in the matrix case),
@@ -1259,14 +1259,14 @@ tails). The mechanism, from the .rtl and .cse dumps:
   pseudo holding the slot's address. Bound to a local reference instead (`const s128& slot =
   (s128)r; return *(const u128*)&slot;`), the address is a set-once frame address that
   integrate.c substitutes into the load, and no pseudo holds it: ScalarInGpr and the new
-  ScalarInGprAt end so (include/vu0.h). Every other ScalarInGpr caller is unchanged (full build).
+  LoadScalarInGpr end so (include/vu0.h). Every other ScalarInGpr caller is unchanged (full build).
 - **A callee's v0.** CopyBytes declared `void*` sets v0 at the call (unused), and the lq/sq copy
   after it then starts in v1 where retail's starts in v0; declared void, as the file does, v0 is
   free. Likewise StoreFloatAsQuadword (func_00118CF0, defined in the same file) returns its out
   pointer: declared so, sched1 orders `mov.s $f12` before `move s6, v0` as retail.
 - **A float in memory into a 128-bit GPR.** Retail loads the float operand's word with lw straight
   into the GPR it passes (`lw v0, 4(s2); por a2, zero, v0; sq v0, 0x50(sp)`); ScalarInGpr's
-  operand would be lwc1 then mfc1. Vu0::ScalarInGprAt is that lw, as LoadX is to FromFloat.
+  operand would be lwc1 then mfc1. Vu0::LoadScalarInGpr is that lw, as LoadX is to FromFloat.
   It has one site: a scan of every `lw` in retail whose register then reaches a `por` argument
   move, `qmtc2`, `sq` or a 128-bit MMI operand found only this function's 0x112F90 (the other
   hits are false, the register redefined by a call or across a branch), and of ScaleMatrix's

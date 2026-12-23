@@ -12,7 +12,7 @@ struct ClockwerkHead : Collider {
     f32 startTime;          // when the state began
     s32 hitsLeft;
     Animation* hitAnimation; // what it plays when hit: by a cane swing
-    Animation* otherSwingHitAnimation; // by the swing the other way
+    Animation* backhandHitAnimation; // by the swing the other way
     Animation* jumpAttackHitAnimation; // by the jump attack
     AnimationPlayer* hitPlayer;
 };

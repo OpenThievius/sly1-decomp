@@ -128,7 +128,7 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
     InitDiscAccessModule, ResetDiscSectorCheck, InitPadSystem, RegisterButtonCodes, InitRenderFrames,
     ClearDefaultFont, InitObjectProperties, InitCameraModule, InitSoundSystem, InstallScreenElements,
     InitGlobalElementStack, InitAimSpotList, InitLeapTargetPointList, InitClimbableList,
-    InitTargetLists, LoadVu0Microprograms, LoadVu1Microprograms, InitParticleStatePackets,
+    InitSneakTargetLists, LoadVu0Microprograms, LoadVu1Microprograms, InitParticleStatePackets,
     InitDrawGroupMarkers, ResetGameClockTick, InitMemoryCardSystem, InitGameSession, CreateMovieDisplayThread,
 };
 
@@ -221,7 +221,7 @@ void UploadLightVolumes(World* world)
     VifWriter writer;
     LightVector position;
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&writer, LIGHT_PACKET_QUADWORDS);
+    AllocateBackPacketBuffer(&writer, LIGHT_PACKET_QUADWORDS);
     BeginDmaTag(&writer);
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_32, slots, 0, &unpackSize, &out);
     for (i = 0; i < count; i++) {
@@ -311,7 +311,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
 }
 
 // Sets the pose source up with no target and an aim that follows one straight, without limits on the yaw.
-void InitAim(TargetAimPoseSource* self, PlacedObject* owner)
+void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
     self->targetId = OBJECT_ID_NONE;
@@ -386,7 +386,7 @@ void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
         return;
     }
     // The aimed point, in the owner's parent's frame.
-    ComputeObjectFrameAtTime(ResolveAimTarget(self), NULL, dt, &pos, &targetRot, NULL, NULL);
+    ComputeObjectFrameAhead(ResolveAimTarget(self), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
     TransformPointBetweenFrames(NULL, self->owner->parent, &pos, &pos);
     u128 delta = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
@@ -396,7 +396,7 @@ void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
         *rot = owner->initialRot;
         return;
     }
-    GetVectorAngles(&toTarget, &angles[0], &angles[1]);
+    ConvertVectorToWrappedAngles(&toTarget, &angles[0], &angles[1]);
     angles[0] = self->yaw.Apply(angles[0]);
     angles[1] = self->pitch.Apply(angles[1]);
     BuildYawPitchMatrix(angles[0], angles[1], rot);

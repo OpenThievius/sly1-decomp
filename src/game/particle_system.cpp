@@ -357,7 +357,7 @@ void AddParticleSystemListener(ParticleSystem* self, BaseObject* listener)
 
 // Moves count particles, packing the live ones to the front of the three arrays: the velocity is carried
 // through the step matrix (BuildVelocityStepMatrix) and moves the position, and a spinning sprite turns. VU0
-// moves one particle while the next is looked at (Vu0::ParticleFilter), and grows the two bounds over the
+// moves one particle while the next is looked at (Vu0::ParticleStep), and grows the two bounds over the
 // moved positions. Returns how many particles had ended.
 s32 StepParticlesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel, ParticleLook* looks, s32 count, s32 spriteKind,
                      void* lowBound, void* highBound)
@@ -365,24 +365,24 @@ s32 StepParticlesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel,
     s32 last = -1;
     s32 dropped = 0;
     f32 now = g_gameTime;
-    Vu0::ParticleFilter::Start(Vu0::Q(stepMatrix->m[0]), Vu0::Q(stepMatrix->m[1]), Vu0::Q(stepMatrix->m[2]),
+    Vu0::ParticleStep::Start(Vu0::Q(stepMatrix->m[0]), Vu0::Q(stepMatrix->m[1]), Vu0::Q(stepMatrix->m[2]),
                                Vu0::Q(stepMatrix->m[3]), dtBits, *(u128*)lowBound, *(u128*)highBound, Vu0::Q(*vel), Vu0::Q(*pos));
     for (s32 i = 0; i < count; i++) {
         if (vel[i].w <= now) {
             dropped++;
-            Vu0::ParticleFilter::Wait();
+            Vu0::ParticleStep::Wait();
         } else {
             last++;
             looks[last] = looks[i];
             if (spriteKind == PARTICLE_SPRITE_SPINNING) {
                 looks[last].angle = WrapAngle(looks[i].angle + looks[i].turnRate * Vu0::ToFpuFloat(dtBits));
             }
-            Vu0::ParticleFilter::Wait();
-            Vu0::ParticleFilter::Results(Vu0::Q(vel[last]), Vu0::Q(pos[last]));
+            Vu0::ParticleStep::Wait();
+            Vu0::ParticleStep::Results(Vu0::Q(vel[last]), Vu0::Q(pos[last]));
         }
-        Vu0::ParticleFilter::Next(Vu0::Q(vel[i + 1]), Vu0::Q(pos[i + 1]));
+        Vu0::ParticleStep::Next(Vu0::Q(vel[i + 1]), Vu0::Q(pos[i + 1]));
     }
-    Vu0::ParticleFilter::Bounds(*(u128*)lowBound, *(u128*)highBound);
+    Vu0::ParticleStep::Bounds(*(u128*)lowBound, *(u128*)highBound);
     return dropped;
 }
 

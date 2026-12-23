@@ -55,7 +55,7 @@
 #include "level_data_ids.h"
 #include "state_walker.h"
 
-#define NEAREST_HIT_SKIP_TOUCHING 1             // FindNearestHitObject: passes over a hit at the segment's very start
+#define NEAREST_HIT_SKIP_TOUCHING 1             // FindFirstColliderOnSweptSegment: passes over a hit at the segment's very start
 #define MUGGSHOT_STEP_SOUND 0x1CC               // his heavy footfall
 
 ObjectLink g_muggshotBossLoadLinks[] = {
@@ -125,12 +125,12 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     Material* texture = FindMaterial(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawAngleSortedRing(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
+    DrawRingAroundAnchors(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
                         self->ringAnchors, &params, request);
 }
 
 // The classes that never block his line of fire.
-s32 g_muggshotBossSeeThroughKinds[] = { CLASS_MODEL_PART_COLLIDER, CLASS_CONTROLLABLE, CLASS_EXPLOSIVE_SHOT,
+s32 g_muggshotBossSeeThroughClasses[] = { CLASS_MODEL_PART_COLLIDER, CLASS_CONTROLLABLE, CLASS_EXPLOSIVE_SHOT,
                                        CLASS_TRIGGER_VOLUME, CLASS_DECOY };
 f32 g_muggshotBossLineRadius = 150.0f;
 f32 g_muggshotBossAimLookaheadTime = 0.25f;
@@ -164,7 +164,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, FadedTransform* transf
 
 // The collider the segment from start to end meets first, or null, and that hit in hitOut. range is the
 // thickness of the segment.
-Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders,
+Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders,
                                ColliderSpan* hitOut, f32 range)
 {
     ColliderSpan hits[2];
@@ -196,12 +196,12 @@ Collider* FindNearestHitObject(s32 flags, Vec4* start, Vec4* end, s32 count, Col
 s32 IsMuggshotBossBlocker(void* boss, Collider* collider)
 {
     u32 i;
-    for (i = 0; i < ARRAY_COUNT(g_muggshotBossSeeThroughKinds); i++) {
-        if (IsObjectOfKind(collider->body(), g_muggshotBossSeeThroughKinds[i])) {
+    for (i = 0; i < ARRAY_COUNT(g_muggshotBossSeeThroughClasses); i++) {
+        if (IsObjectOfKind(collider->body(), g_muggshotBossSeeThroughClasses[i])) {
             break;
         }
     }
-    if (i < ARRAY_COUNT(g_muggshotBossSeeThroughKinds)) {
+    if (i < ARRAY_COUNT(g_muggshotBossSeeThroughClasses)) {
         return 0;
     }
     if (collider->body()->desc->head.id == CLASS_COLLIDER) {
@@ -226,7 +226,7 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end)
     Collider** colliders;
     PushBackMemoryMark();
     GatherCollidersInBox(self->world, NULL, start, end, IsMuggshotBossBlocker, self, &count, &colliders);
-    Collider* blocker = FindNearestHitObject(0, start, end, count, colliders, &hit, g_muggshotBossLineRadius);
+    Collider* blocker = FindFirstColliderOnSweptSegment(0, start, end, count, colliders, &hit, g_muggshotBossLineRadius);
     PopBackMemoryMark();
     return blocker != NULL;
 }
@@ -255,7 +255,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
             return 1;
         }
-        ComputeObjectFrameAtTime(target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
+        ComputeObjectFrameAhead(target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos)) {
             return 1;
         }
@@ -457,7 +457,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         PlacedObject* target = self->descriptor()->selectTarget(self);
         if (target) {
             f32 leadTime = g_unitRange.Clamp(leadCurve.Eval(HorizontalDistance(target->worldPos, self->worldPos)));
-            ComputeObjectFrameAtTime(target, NULL, MinF(leadTime, leadLimit), &self->aimPoint, NULL, NULL, NULL);
+            ComputeObjectFrameAhead(target, NULL, MinF(leadTime, leadLimit), &self->aimPoint, NULL, NULL, NULL);
             Vu0::Q(toAim) = Vu0::Sub(Vec::Of(self->aimPoint), Vec::Of(self->worldPos)).q;
             SetAgentFacingAngles(self, ArctangentOfRatio(toAim.y, toAim.x), 0.0f);
         }

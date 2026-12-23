@@ -39,7 +39,7 @@ void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* co
 void SetCharacterRotation(Character* self, const Mat3* rot);
 void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 mode);
 void StepCharacter(Character* self, f32 dt);
-void ApplyCharacterDrive(Character* self);
+void ApplyCharacterSteering(Character* self);
 s32 IsCharacterGroundContact(Character* self, BodyContact* contact, s32 side);
 void ComputeCharacterContactMaterial(Character* self, BodyContact* out, s32 end);
 void ClampCharacterContactLimit(Character* self, s32 flags, ActiveSetItem* item);
@@ -51,9 +51,9 @@ void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 si
 void CollectCharacterContacts(Character* self);
 void CollideCharacterWithObject(Character* self, Collider* obj, s32 nodeCount, FaceTreeNode* nodes, FaceTreeNode* tree, BodyContact** contacts);
 void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts);
-void TurnColliderTowardHeading(Character* self);
-void GetCharacterPose(Character* self, Mat3* rot, Vec4* spin, f32 dt);
-void ScaleCharacterRamp(Character* self, f32 scale);
+void TurnCharacterTowardHeading(Character* self);
+void GetCharacterRotationAt(Character* self, Mat3* rot, Vec4* spin, f32 dt);
+void SetCharacterTurnRampScale(Character* self, f32 scale);
 void SetCharacterGravityScale(Character* self, f32 scale);
 
 #include <object_link.h>

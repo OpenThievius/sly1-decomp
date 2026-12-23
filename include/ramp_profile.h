@@ -20,7 +20,7 @@ struct RampProfileHead {
     }
 };
 
-// A ramp whose speed takes time to change (ApproachValueClampingVelocity).
+// A ramp whose speed takes time to change (ApproachValueLimitingAcceleration).
 struct RampProfile {
     RampProfileHead ramp;
     f32 maxAccel;           // unused by the functions that take a ramp alone

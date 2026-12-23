@@ -274,7 +274,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 VifWriter packets[STRIP_PACKET_COUNT];
                 s32 firstCopy = g_packetCopyCount;
                 for (s32 n = 0; n < STRIP_PACKET_COUNT; n++) {
-                    AllocateTempPacketBuffer(&packets[n], MODEL_PACKET_SCRATCH_QWORDS);
+                    AllocateBackPacketBuffer(&packets[n], MODEL_PACKET_SCRATCH_QWORDS);
                 }
                 StripOutputs outputs;
                 MaterialAnimator* anim = part->animator;
@@ -362,7 +362,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 }
                 VifWriter packet;
                 s32 firstCopy = g_packetCopyCount;
-                AllocateTempPacketBuffer(&packet, self->morphWeightCount * 128 + MODEL_PACKET_SCRATCH_QWORDS);
+                AllocateBackPacketBuffer(&packet, self->morphWeightCount * 128 + MODEL_PACKET_SCRATCH_QWORDS);
                 BuildOutlinePacket(self, packetIndex++, outline, positionCount, positions, edgeCount, edges, morphTargets,
                                    morphPositions, weights, &packet);
                 u8* start;
@@ -430,7 +430,7 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* o
     FillMemory(outline->unpack, 0, sizeof(OutlineUnpackHeader));
     // The state packet: normal blending, then the color, whose quadword the copy leaves out.
     GifWriter gif;
-    AllocateTempPacketBuffer(&gif, 8);
+    AllocateBackPacketBuffer(&gif, 8);
     BeginGifTag(&gif, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gif, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRegisterWrite(&gif, GS_RGBAQ, PackRgbaq(g_defaultOutlineColor.a, g_defaultOutlineColor.r, g_defaultOutlineColor.g,
@@ -1257,7 +1257,7 @@ void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPar
     for (s32 pass = 0; pass < MODEL_PART_CHAIN_COUNT; pass++) {
         s32 bufferBase = VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE;
         PushBackMemoryMark();
-        AllocateTempPacketBuffer(&writer, 0x1000);
+        AllocateBackPacketBuffer(&writer, 0x1000);
         s32 batchCount = 0;
         if (pass == 0) {
             bufferBase = VU1_BUFFER_FIRST_BASE;
@@ -1692,11 +1692,11 @@ drawStrips:
                 projector = stripCache->projectors[j];
             } else {
                 projector = projectors[j];
-                if (TextureProjectorAffectsPart(projector, part->flags) == 0) {
+                if (DoesTextureProjectorAffectPart(projector, part->flags) == 0) {
                     continue;
                 }
             }
-            if (TextureProjectorReachesSphere(projector, &stripCenter, stripRadius) != 0) {
+            if (DoesTextureProjectorReachSphere(projector, &stripCenter, stripRadius) != 0) {
                 QueueTextureProjectorPacket(projector);
             }
         }

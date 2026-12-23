@@ -36,7 +36,7 @@ void GetMarkerTargetPosition(PlacedObject* target, Vec4* position, f32* radius);
 s32 GetMarkerEffectPoints(void* source, s32 maxPoints, void* points);
 void SetBinocucomMarkersOn(BinocucomScreen* self, s32 markersOn, s32 removeNow);
 void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad);
-void HandleBinocucomPad(BinocucomScreen* self, PadRecord* pad);
+void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad);
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open);
 void ResetBinocucomScreen(BinocucomScreen* self);
 void SetBinocucomText(BinocucomScreen* self, const ElementChar* text);

@@ -49,7 +49,7 @@ void ClearSoundLevels(void);
 SoundLevelEntry* PushSoundLevel(s32 level);
 void RecomputeSoundLevel(SoundLevelEntry* removed);
 void ReleaseSoundLevel(SoundLevelEntry* self);
-void RemoveSoundLevelAndRecompute(SoundLevelEntry* self);
+void ReleaseSoundLevelGradually(SoundLevelEntry* self);
 void InitSoundSystem(void);
 s32 IsSoundUpdateDisabled(void);
 void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange);

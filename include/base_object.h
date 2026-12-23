@@ -46,7 +46,7 @@ struct ObjectCallback {
 // (ObjectGroupMember, object_group.h). The object answers to the group's id as well as its own, and the finders treat
 // the group as one instance: they find its members by the group's id, and a search from outside
 // does not reach into it.
-struct ObjectAlias {
+struct ObjectGroupRecord {
     BaseObject* member;     // the member the record was made for; another object when this one is a copy
     s32 id;                 // the group's id
 };
@@ -120,7 +120,7 @@ struct BaseObject {
     BaseObject* nextOfClass; // the next object of its class (World::objectsByClass)
     ObjectCallback* callbacks; // told of the object's notifications
     ScriptScope* scriptScope; // the scope of the object's script, with its event handlers; or 0
-    ObjectAlias* alias;     // the object group it is a member of, or 0
+    ObjectGroupRecord* alias;     // the object group it is a member of, or 0
 };
 
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];

@@ -791,7 +791,7 @@ s32 EraseMemoryCardSlot(MemoryCard* self)
 void StartMemoryCardSave(MemoryCard* self)
 {
     if (self->saveSlot) {
-        if ((g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) == 0) {
+        if ((g_saveData->flags & GAME_FLAG_AUTOSAVE_NOTICE_SEEN) == 0) {
             g_pauseMenuElement.savePage = PAUSE_MENU_PAGE_NONE;
             SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
         } else {
@@ -921,7 +921,7 @@ s32 CopyDiscFileToMemoryCard(MemoryCard* self, const char* dir, const DiscFileKe
     FormatToString(path, g_pathJoinFormat, dir, name);
     s32 status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
-        if (!file.Set(key) || !OpenBufferedFileStream(&stream, &file)) {
+        if (!file.Set(key) || !OpenBufferedDiscFileStream(&stream, &file)) {
             status = MEMORY_CARD_KEY_NOT_OPENED;
         } else {
             s32 left = stream.totalSize;
@@ -986,7 +986,7 @@ s32 ReadMemoryCardSlotFile(MemoryCard* card, const char* path, GameProgress* out
     if (result == MEMORY_CARD_OK) {
         result = MEMORY_CARD_SHORT_READ;
         if (got == size) {
-            if (image.type != GAME_PROGRESS_FORMAT || image.size != got) {
+            if (image.type != GAME_PROGRESS_FORMAT_VERSION || image.size != got) {
                 result = MEMORY_CARD_BAD_SAVE;
             } else if (image.sum != ChecksumGameProgress(&image)) {
                 result = MEMORY_CARD_BAD_CHECKSUM;
@@ -1003,7 +1003,7 @@ s32 ReadMemoryCardSlotFile(MemoryCard* card, const char* path, GameProgress* out
 // Writes a saved game to a slot file.
 s32 WriteMemoryCardSlotFile(MemoryCard* card, const char* path, GameProgress* progress)
 {
-    progress->type = GAME_PROGRESS_FORMAT;
+    progress->type = GAME_PROGRESS_FORMAT_VERSION;
     progress->size = sizeof(GameProgress);
     progress->sum = ChecksumGameProgress(progress);
     return CreateMemoryCardFile(card, path, progress, sizeof(GameProgress));

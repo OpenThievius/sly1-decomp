@@ -10,7 +10,7 @@ func_00168F48	StartPaletteUpload	calls BeginImageTransfer for a palette record w
 func_00168FB0	BuildImageTexRegister	fills the TEX0 value in an image record's texWord: base address, bufferWidth, pixelFormat, CeilLog2 of the width and of the height, and the color-component bit tcc set
 func_00169088	StartImageUpload	calls BeginImageTransfer with an image record's psm, buffer width, width and height
 func_001690C0	PlaceMaskedImages	for each palette record and each image record whose flags contain the mask, takes its bumpSize from the bump allocator (aligned to TEXTURE_IMAGES_ALIGN before the images and to GS_PAGE_BLOCKS for GS_PSMCT32 images), sets its texWord, and when given a packet starts the upload; returns whether the packet's cur moved
-func_001692B0	SendMaskedImagesToGif	places the masked images, appends TEXFLUSH and FINISH register writes, ends the packet and sends it down the GIF channel
+func_001692B0	UploadMaskedImages	places the masked images, appends TEXFLUSH and FINISH register writes, ends the packet and sends it down the GIF channel
 func_001693A8	BuildMaskedImagesGifPacket	places the masked images into a bump-allocated temporary packet, appends TEXFLUSH and copies the finished packet out to the caller
 func_001694A0	MakePacketCopy	copies the copy's source block to its destination with CopyMemory and, when its vertex count is set, ORs the end-of-packet bit into the packet's two GIF tags and the count into the first
 func_001694F8	AddMaterialPassCopy	fills a PacketCopy (size, source, destination, vertex count) for the frame of a material's pass a cursor shows, in g_packetCopies or on the stack, makes the copy and, for a cursor that moves frames, adds a CursorLink of the pass and the copy to its list

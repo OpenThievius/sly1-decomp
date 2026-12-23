@@ -30,7 +30,7 @@ struct RenderFrame {
     LightCaptureRecord* lightCaptures;
     u8 reserved[4];
     u32 uploadedFonts;      // a bit for each font whose images gsPacket uploads already
-    s32 hasMaskedImages;    // g_skyImagesPacket is to be sent while vifPacket is drawn
+    s32 needsSkyImages;    // g_skyImagesPacket is to be sent while vifPacket is drawn
     // What the packets still use, given back to the world once the frame is drawn (RecycleFrameObjects)
     ObjectList releasedParticleSystems;
     ObjectList detachedParticleChunks;

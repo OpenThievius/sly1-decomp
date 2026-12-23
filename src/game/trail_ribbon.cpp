@@ -117,8 +117,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
         Mat3 turn;
         Vec4 axis;
         f32 angle;
-        MultiplyTransposedByMatrix3x3(&self->lastRot, rot, &turn);
-        MatrixToAxisAngle(&turn, &angle, &axis);
+        ComputeTurnBetweenRotations(&self->lastRot, rot, &turn);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
         if (fabsf(angle) > TRAIL_TURN_STEP && self->oldest != self->next) {
             s32 steps = (s32)(fabsf(angle) * TRAIL_TURN_STEPS_PER_RADIAN) + 1;
             Mat3 stepRot = self->lastRot;

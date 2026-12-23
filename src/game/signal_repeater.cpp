@@ -77,7 +77,7 @@ void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalId, s32 arrivalScopeId)
 }
 
 // Reloads the level after a lost life, from the last checkpoint if there was one.
-void StartScreenFadeFromFlagTable(FlagTable* table)
+void ReloadLevelFromCheckpoint(FlagTable* table)
 {
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
@@ -143,7 +143,7 @@ void ClearFlagTableBit(FlagTable* self, s32 bit)
     }
 }
 
-void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
+void LoadMeshObject(MeshObject* self, BufferedStream* stream)
 {
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
@@ -152,7 +152,7 @@ void ReadObjectTransformAndTables(MeshObject* self, BufferedStream* stream)
 }
 
 // Whether a point of the world lies inside the object's shape.
-s32 TestPointAgainstObjectShape(PlacedObject* self, void* point)
+s32 IsPointInsideObjectShape(PlacedObject* self, void* point)
 {
     Vec4 localPoint;
     ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
@@ -188,7 +188,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
 }
 
 // Adds the animations and the trigger shapes the level names by id.
-void ResolveSignalRepeaterIds(SignalRepeater* self)
+void PostLoadSignalRepeater(SignalRepeater* self)
 {
     PostLoadPlacedObject(self);
     s32 i;
@@ -222,7 +222,7 @@ void StartSignalRepeater(SignalRepeater* self)
         BeginListWalk(&it, &self->children);
         while ((obj = NextInList<BaseObject>(&it))) {
             if (IsObjectOfKind(obj, CLASS_ARRIVAL_POINT)) {
-                self->arrivalId = GetAliasId(obj);
+                self->arrivalId = GetGroupIdOrNone(obj);
                 if (self->arrivalId == OBJECT_ID_NONE) {
                     self->arrivalId = obj->id;
                 }
@@ -282,7 +282,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     }
     for (s32 i = 0; i < self->triggerCount; i++) {
         BaseObject* shape = self->triggers[i];
-        if (TestPointAgainstObjectShape((PlacedObject*)shape, &player->worldPos)) {
+        if (IsPointInsideObjectShape((PlacedObject*)shape, &player->worldPos)) {
             GetObjectWorldPosition(shape, &g_flagTable.point);
             ActivateSignalRepeater(self);
             break;
@@ -318,7 +318,7 @@ void ActivateSignalRepeater(SignalRepeater* self)
     SetFlagTableBit(&g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf(self->arrivalPoint, self)) {
         for (BaseObject* node = self; node; node = node->parent) {
-            ObjectAlias* alias = node->alias;
+            ObjectGroupRecord* alias = node->alias;
             if (alias) {
                 arrivalScopeId = alias->id;
             }

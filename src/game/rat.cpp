@@ -57,7 +57,7 @@ f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };
 #define RAT_HOLE_APPROACH_DISTANCE 500.0f
 
 // The next squeak: about three seconds from now.
-static inline f32 NextRatSoundTime()
+static inline f32 PickNextRatSoundTime()
 {
     return RandomGaussian(g_gameClock.time + 3.0f, 1.0f, 2.5f);
 }
@@ -67,7 +67,7 @@ void InitRat(Rat* self)
     InitCollider(self);
     self->idleTimeMax = 1.0f;
     self->idleTimeMin = 0.5f;
-    self->nextSoundTime = NextRatSoundTime();
+    self->nextSoundTime = PickNextRatSoundTime();
     self->coinDropCount = COIN_DROP_ASSISTED;
 }
 
@@ -155,7 +155,7 @@ void StepRat(Rat* self, f32 dt)
 }
 
 // The squared distance between two points.
-static inline f32 RatDistanceSquared(Vec4& a, Vec4& b)
+static inline f32 GetRatDistanceSquared(Vec4& a, Vec4& b)
 {
     return Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(a), Vu0::Q(b)), Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
 }
@@ -179,18 +179,18 @@ void UpdateRat(Rat* self, f32 dt)
     case RAT_STATE_FLEE:
         if (self->nextSoundTime < g_gameClock.time) {
             StartSoundEffect(RAT_SOUND_SQUEAK, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-            self->nextSoundTime = NextRatSoundTime();
+            self->nextSoundTime = PickNextRatSoundTime();
         }
         break;
     }
     if (threat && (state == RAT_STATE_IDLE || state == RAT_STATE_WANDER)
-        && RatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+        && GetRatDistanceSquared(threatPos, self->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
         ListFrame frame;
         BeginListWalk(&frame, &self->world->rats);
         Rat* other;
         while ((other = NextInList<Rat>(&frame))) {
             if (self != other) {
-                s32 near = RatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
+                s32 near = GetRatDistanceSquared(other->worldPos, self->worldPos) < self->neighborRadius * self->neighborRadius;
                 if (near) {
                     SetRatState(other, RAT_STATE_FLEE);
                 }
@@ -250,7 +250,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_WANDER;
                 break;
             }
-            if (self->hole && TestPointAgainstObjectShape((PlacedObject*)self->hole, &self->worldPos)) {
+            if (self->hole && IsPointInsideObjectShape((PlacedObject*)self->hole, &self->worldPos)) {
                 state = RAT_STATE_HIDDEN;
             }
             break;
@@ -260,14 +260,14 @@ void UpdateRat(Rat* self, f32 dt)
         // Comes out after its time, once Sly is far enough away.
         case RAT_STATE_HIDDEN:
             if (self->stateEnd < g_gameClock.time && threat
-                && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < RatDistanceSquared(self->worldPos, threat->worldPos)) {
+                && RAT_SAFE_RADIUS * RAT_SAFE_RADIUS < GetRatDistanceSquared(self->worldPos, threat->worldPos)) {
                 // Waits longer while any rat out is scared.
                 // Bug: tests this rat's own distance for each, which was just found safe.
                 ListFrame frame;
                 s32 anyScared = 0;
                 BeginListWalk(&frame, &self->world->rats);
                 while (NextInList<Rat>(&frame)) {
-                    if (RatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
+                    if (GetRatDistanceSquared(self->worldPos, threat->worldPos) < RAT_SCARE_RADIUS * RAT_SCARE_RADIUS) {
                         anyScared = 1;
                         break;
                     }
@@ -359,7 +359,7 @@ static inline s32 HasRatMovedFrame(Rat* self, f32 distance)
 }
 
 // Shows the frame of the rat's state, the cycles turning as it covers ground.
-void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf)
+void DrawRatTree(Rat* self, Camera* cam, FadedTransform* xf)
 {
     FadedTransform transform;
     PlacedObject* shown;
@@ -373,7 +373,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf)
     switch (self->state) {
     case RAT_STATE_IDLE:
         shown = self->idleObject;
-        shown->descriptor()->applyTransform(shown, cam, &transform);
+        shown->descriptor()->drawTree(shown, cam, &transform);
         break;
     case RAT_STATE_WANDER:
         if (HasRatMovedFrame(self, self->wanderFrameDistance)) {
@@ -381,7 +381,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf)
             self->frameAdvancePos = self->worldPos;
         }
         shown = self->wanderFrames[self->frame];
-        shown->descriptor()->applyTransform(shown, cam, &transform);
+        shown->descriptor()->drawTree(shown, cam, &transform);
         break;
     case RAT_STATE_FLEE:
         if (HasRatMovedFrame(self, self->fleeFrameDistance)) {
@@ -389,7 +389,7 @@ void ApplyRatTransform(Rat* self, Camera* cam, FadedTransform* xf)
             self->frameAdvancePos = self->worldPos;
         }
         shown = self->fleeFrames[self->frame];
-        shown->descriptor()->applyTransform(shown, cam, &transform);
+        shown->descriptor()->drawTree(shown, cam, &transform);
         break;
     }
 }

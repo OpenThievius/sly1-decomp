@@ -39,7 +39,7 @@ void LoadVisibilityAreaTree(VisibilityAreaTree* self, BufferedStream* stream)
 }
 
 // The areas of a leaf, and with them the areas that every one of them sees.
-s32 ExpandMaskThroughTable(VisibilityAreaTree* self, s32 bits)
+s32 AddSeenVisibilityAreas(VisibilityAreaTree* self, s32 bits)
 {
     bits &= VISIBILITY_LEAF_AREAS;
     if (bits == 0) {
@@ -55,10 +55,10 @@ s32 ExpandMaskThroughTable(VisibilityAreaTree* self, s32 bits)
 }
 
 // Adds to *out the areas, widened by what they see, of each leaf below node that a sphere reaches.
-void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f32 radius, s32* out)
+void CollectVisibilityAreasBelowNode(VisibilityAreaTree* self, sptr node, u128 point, f32 radius, s32* out)
 {
     if (node < 0) {
-        *out = ExpandMaskThroughTable(self, node);
+        *out = AddSeenVisibilityAreas(self, node);
     } else {
         // Go down the side of each plane the sphere is on; when it is on both, take the leaves above the
         // plane first and go on below.
@@ -74,32 +74,32 @@ void QueryVisibilityTreeMask(VisibilityAreaTree* self, sptr node, u128 point, f3
             } else {
                 next = plane->above;
                 if ((u32)next & VISIBILITY_LEAF) {
-                    *out |= ExpandMaskThroughTable(self, next);
+                    *out |= AddSeenVisibilityAreas(self, next);
                 } else {
-                    QueryVisibilityTreeMask(self, next, point, radius, out);
+                    CollectVisibilityAreasBelowNode(self, next, point, radius, out);
                 }
                 next = plane->below;
             }
             node = next;
         } while (!((u32)next & VISIBILITY_LEAF));
-        *out |= ExpandMaskThroughTable(self, next);
+        *out |= AddSeenVisibilityAreas(self, next);
     }
 }
 
 // The areas a sphere reaches and what they see; every area when the level has no tree.
-void QueryVisibilityAreaMask(VisibilityAreaTree* self, f32 radius, Vec4* point, s32* out)
+void FindVisibilityAreasOfSphere(VisibilityAreaTree* self, f32 radius, Vec4* point, s32* out)
 {
     if (self && self->root) {
         u128 quad = Vu0::Q(*point);
         *out = 0;
-        QueryVisibilityTreeMask(self, (sptr)self->root, quad, radius, out);
+        CollectVisibilityAreasBelowNode(self, (sptr)self->root, quad, radius, out);
     } else {
         *out = VISIBILITY_ALL_AREAS;
     }
 }
 
 // The areas a point is in, without what they see; every area when the level has no tree.
-void LookupVisibilityTreeLeaf(VisibilityAreaTree* self, Vec4* point, s32* out)
+void FindVisibilityAreasAtPoint(VisibilityAreaTree* self, Vec4* point, s32* out)
 {
     s32 mask;
     sptr node;

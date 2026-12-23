@@ -47,7 +47,7 @@ src/game/iop_commands.cpp	}	25	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0
 src/game/iop_commands.cpp	}	30	s32 LoadSoundBankAtLocation(s32 location, s32 word1)	\nLINKER_REMNANT(func_0011D138);\n\n	\n
 src/game/iop_commands.cpp	}	40	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
 src/game/iop_commands.cpp	}	44	void SetIopMonoOutput(s32 mono)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
-src/game/iop_commands.cpp	}	45	void QueueIopCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
+src/game/iop_commands.cpp	}	45	void QueueIopStartupCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
 src/game/iop_commands.cpp	}	48	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n
 src/game/iop_commands.cpp	}	49	void PauseIopVoice(s32 voice)	\nLINKER_REMNANT(func_0011D630);\n\n	\n
 src/game/iop_commands.cpp	}	51	void SuspendIopVoices(u32 voiceMask)	\nLINKER_REMNANT(func_0011D6A0);\n\n	\n
@@ -68,7 +68,7 @@ src/game/math_helpers.cpp	}	69		\nLINKER_REMNANT(func_001EB458);\n
 src/game/matrix.cpp	}	6	void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out)	\nLINKER_REMNANT(func_001886F8);\n\n	\n
 src/game/matrix.cpp	}	12	void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)	\nLINKER_REMNANT(func_00188848);\n\n	\n
 src/game/matrix.cpp	}	23	f32 GetMatrixRotationCosine(const Mat3* m)	\nLINKER_REMNANT(func_00188CC8);\n\n	\n
-src/game/matrix.cpp	}	30	void MatrixToEulerAngles(const Mat3* self, Vec4* out)	\nLINKER_REMNANT(func_00188FD0);\n\n	\n
+src/game/matrix.cpp	}	30	void ConvertMatrixToEulerAngles(const Mat3* self, Vec4* out)	\nLINKER_REMNANT(func_00188FD0);\n\n	\n
 src/game/matrix.cpp	}	42	s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse)	\nLINKER_REMNANT(func_00189430);\n\n	\n
 src/game/memory_card.cpp	}	101	extern const IconSysMagic g_iconSysMagic = { 0x44325350, 0 };	\nLINKER_REMNANT(func_0018C9F8);\n\n	\n
 src/game/memory_card.cpp	}	134	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
@@ -101,7 +101,7 @@ src/game/sound_system.cpp	}	98	s32 IsSoundUpdateDisabled(void) { return g_soundU
 src/game/state_walker.cpp	extern const char g_unusedKanjiTag[] = ".Kanji.";	1	u16 MapAsciiToShiftJis(u8 ch)	\nLINKER_REMNANT(func_001B5B48);\n\n	\n
 src/game/state_walker.cpp	}	30	void* PopFreeSlot(FreeListPool* pool)	\nLINKER_REMNANT(func_001B5E98);\n\n	\n
 src/game/state_walker.cpp	}	36	void LoadStateGraph(StateGraph* self, BufferedStream* stream)	\nLINKER_REMNANT(func_001B5F48);\n\n	\n
-src/game/switch.cpp	}	133	FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n
+src/game/switch.cpp	}	133	FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)	\nLINKER_REMNANT(func_0013E650);\n\n	\n
 src/game/controllable.cpp	}	43	void SetControllableEnabled(Controllable* self, s32 enabled)	\nLINKER_REMNANT(func_00192988);\n\n	\n
 src/game/text_format.cpp	}	111	s32 FormatToStringBounded(char* dst, s32 cap, const char* fmt, ...)	\nLINKER_REMNANT(func_001E20B0);\n\n	\n
 src/game/text_format.cpp	}	112	extern "C" s32 GetStringLength(const char* s)	\nLINKER_REMNANT(func_001E20F8);\n\n	\n

@@ -75,7 +75,7 @@ void LoadCrab(Crab* self, BufferedStream* stream);
 void CopyCrab(Crab* self, Crab* src);
 void StartCrab(Crab* self);
 void UpdateCrab(Crab* self, f32 dt);
-void SteerCrabWithinArea(Crab* self, Vec4* goal, s32 backwards);
+void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards);
 s32 ChooseCrabState(Crab* self);
 void SetCrabState(Crab* self, s32 state);
 s32 HandleCrabHit(Crab* self, ObjectEvent* ev);

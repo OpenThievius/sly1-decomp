@@ -839,7 +839,7 @@ Read from haifa-sched.c, flow.c, reload1.c and toplev.c of GCC 2.95.3 and the `-
 
 func_0013BE18 (src/game/explosive.cpp) has func_0014F168's tail (2026-11-09): d
 normalized through NormalizeOr into `*p`, then `r = d * w1 + Z * w2` (MulXSum of two LoadScalar
-weights) passed to ConstrainVectorByParentAnchor and the method at 0x90. With Vu0::LoadScalar for
+weights) passed to ConstrainColliderWorldVector and the method at 0x90. With Vu0::LoadScalar for
 the weights every register is retail's; what is left is the section above's: `addiu s0,sp,16`
 (&r) and the argument moves issue early in ours, after the reload of d in retail. Here the
 moves that hold back include `addiu a1,s1,1088` and `move t0,zero`, which name nothing any
@@ -1006,7 +1006,7 @@ The player's reach test against a point carried to time t (2026-11-10) went from
   `Scalar(t)` (one qmtc2) also serves both tails' weights: the frame grows to 208 with retail's
   spill at 0x60, and the tails keep their own slot stores. A named `u128 tv = Scalar(t)`
   instead copies the slot through a GPR.
-- **The callee's parameter order.** TransformStateAtTime's `$f12` copy ranked last among the
+- **The callee's parameter order.** TransformStateAhead's `$f12` copy ranked last among the
   argument moves (INSN_LUID) and sched2 then issued `move a3,zero` before the sum; declared
   `(self, top, t, pos, rot, vel, spin)`, as player.cpp's matched caller has it, the float's copy
   ties ahead of a3's and the head is retail's. func_001259D8 stays EXACT defined that way.
@@ -1792,7 +1792,7 @@ code is the sign: where two retail sequences differ only in their registers and 
 result copy survives, try one shared inline before writing each by hand.
 
 The rest of the function was two smaller things: `Vu0::Q(d) = ...` left the inline's `&d` in a
-pseudo that the later `GetVectorAngles(&d, ...)` reused (a0 set before the range test, retail
+pseudo that the later `ConvertVectorToWrappedAngles(&d, ...)` reused (a0 set before the range test, retail
 sets it in the branch's delay slot), fixed by storing through `*(u128*)&d` as vu0.h's Set note
 says; and BuildYawPitchMatrix's parameter order (alias-classes.md, "A prototype's parameter
 order").

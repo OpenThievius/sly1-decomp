@@ -155,7 +155,7 @@ void InstallScreenElements(void)
 }
 
 // Sets up every screen element for the level, last to first.
-void InitScreenElements(void)
+void SetUpScreenElements(void)
 {
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         g_screenElements[i]->vt->setUp(g_screenElements[i]);

@@ -14,21 +14,21 @@ enum LevelFlag {
     LEVEL_FLAG_SPRINT = 0x8,    // the Master Thief Sprint
 };
 
-// The settings of the options page, and the scenes that play only once (GameProgress::optionFlags).
-enum GameOptionFlag {
-    GAME_OPTION_FIRST_BOTTLE_SCENE_PLAYED = 0x1,    // the scene of the first clue bottle
-    GAME_OPTION_CHOICE_LINE_PLAYED = 0x2,           // the hideout's line for an episode chosen again
-    GAME_OPTION_LAST_BOTTLE_SCENE_PLAYED = 0x4,     // the scene of a level's last clue bottle
-    GAME_OPTION_VAULT_FIRST_SCENE_PLAYED = 0x8,     // the scenes of the first two vaults
-    GAME_OPTION_VAULT_SECOND_SCENE_PLAYED = 0x10,
-    GAME_OPTION_VIBRATION_OFF = 0x20,
-    GAME_OPTION_SPEAKERS_MONO = 0x40,
-    GAME_OPTION_MUSIC_OFF = 0x80,
-    GAME_OPTION_AUTOSAVE_NOTICE_SEEN = 0x100,
+// The settings of the options page, and the scenes that play only once (GameProgress::flags).
+enum GameFlag {
+    GAME_FLAG_FIRST_BOTTLE_SCENE_PLAYED = 0x1,    // the scene of the first clue bottle
+    GAME_FLAG_CHOICE_LINE_PLAYED = 0x2,           // the hideout's line for an episode chosen again
+    GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED = 0x4,     // the scene of a level's last clue bottle
+    GAME_FLAG_VAULT_FIRST_SCENE_PLAYED = 0x8,     // the scenes of the first two vaults
+    GAME_FLAG_VAULT_SECOND_SCENE_PLAYED = 0x10,
+    GAME_FLAG_VIBRATION_OFF = 0x20,
+    GAME_FLAG_SPEAKERS_MONO = 0x40,
+    GAME_FLAG_MUSIC_OFF = 0x80,
+    GAME_FLAG_AUTOSAVE_NOTICE_SEEN = 0x100,
     // Up looks, aims or flies down unless its control is inverted.
-    GAME_OPTION_INVERT_LOOK = 0x200,                // the Binocucom
-    GAME_OPTION_INVERT_TURRET = 0x400,
-    GAME_OPTION_INVERT_JET_PACK = 0x800,
+    GAME_FLAG_INVERT_LOOK = 0x200,                // the Binocucom
+    GAME_FLAG_INVERT_TURRET = 0x400,
+    GAME_FLAG_INVERT_JET_PACK = 0x800,
 };
 
 // The pages of the Thievius Raccoonus and the blueprints Sly has (GameProgress::vaultRewards). A vault
@@ -180,10 +180,10 @@ struct EpisodeProgress {
 };
 
 // The version of the saved data (GameProgress::type).
-#define GAME_PROGRESS_FORMAT 0x12
+#define GAME_PROGRESS_FORMAT_VERSION 0x12
 
 struct GameProgress {
-    s32 type;               // GAME_PROGRESS_FORMAT
+    s32 type;               // GAME_PROGRESS_FORMAT_VERSION
     s32 size;               // of this structure
     s32 sum;                // the sum of the bytes that follow (ChecksumGameProgress)
     f32 totalTime;          // the seconds played; 0 in an empty save slot
@@ -193,7 +193,7 @@ struct GameProgress {
     s32 lives;
     s32 luckyCharms;        // the charms Sly wears
     s32 coins;              // up to 99: the next one buys a lucky charm or a life
-    u32 optionFlags;        // GameOptionFlag bits
+    u32 flags;        // GameFlag bits
     s32 vaultRewards;       // VaultReward bits
     u32 unlockedMovies;     // MOVIE_BIT of each movie the hideout's movie selector offers
     s32 watchedMovies;      // MOVIE_BIT of each movie played to its end, which may be skipped

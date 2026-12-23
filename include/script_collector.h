@@ -13,7 +13,7 @@ struct ScriptClosure;       // script_value.h
 struct ScriptScope;         // script_builtin.h
 
 #define SCRIPT_ROOT_SCOPE_CAPACITY 320
-#define SCRIPT_ROOT_LIST_CAPACITY 128
+#define SCRIPT_ROOT_BINDING_LIST_CAPACITY 128
 #define SCRIPT_MARKED_SCOPE_CAPACITY 512
 #define SCRIPT_MARKED_LIST_CAPACITY 256
 #define SCRIPT_MARKED_CLOSURE_CAPACITY 1024
@@ -22,8 +22,8 @@ struct ScriptCollector {
     // The roots, kept from one collection to the next
     s32 rootScopeCount;
     ScriptScope* rootScopes[SCRIPT_ROOT_SCOPE_CAPACITY];
-    s32 rootListCount;
-    ScriptBindingList* rootLists[SCRIPT_ROOT_LIST_CAPACITY];
+    s32 rootBindingListCount;
+    ScriptBindingList* rootBindingLists[SCRIPT_ROOT_BINDING_LIST_CAPACITY];
     // The stacks of a collection: marked values whose contents are still to be marked
     s32 scopeCount;
     ScriptScope* scopes[SCRIPT_MARKED_SCOPE_CAPACITY];

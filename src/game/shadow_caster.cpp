@@ -50,8 +50,8 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     Vec4U projectionOffset;
     Quad4 gifTag;
     PushBackMemoryMark();
-    AllocateTempPacketBuffer(&gifWriter, 0x40);
-    AllocateTempPacketBuffer(&vifWriter, 0x40);
+    AllocateBackPacketBuffer(&gifWriter, 0x40);
+    AllocateBackPacketBuffer(&vifWriter, 0x40);
     WriteVifFlushE(&vifWriter);
     SetupTextureRenderTarget(image, &gifWriter);
     BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 3,
@@ -84,8 +84,8 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     PushBackMemoryMark();
     ClearPacketBuffer(&gifWriter);
     ClearPacketBuffer(&vifWriter);
-    AllocateTempPacketBuffer(&gifWriter, 0x80);
-    AllocateTempPacketBuffer(&vifWriter, 0x80);
+    AllocateBackPacketBuffer(&gifWriter, 0x80);
+    AllocateBackPacketBuffer(&vifWriter, 0x80);
     u64 tex0 = (image->texWord & ~GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_FIELD_MASK)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);

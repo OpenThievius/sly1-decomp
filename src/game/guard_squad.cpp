@@ -320,7 +320,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     }
     switch (self->state) {
     case GUARD_SQUAD_STATE_ALERTED:
-        RemoveSoundLevelAndRecompute(self->alertSoundLevel);
+        ReleaseSoundLevelGradually(self->alertSoundLevel);
         self->alertSoundLevel = NULL;
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];

@@ -107,8 +107,8 @@ typedef void (*PlacedObjectStepFn)(PlacedObject* self, f32 dt);
 typedef void (*PlacedObjectVectorFn)(PlacedObject* self, const Vec4* v);
 typedef void (*PlacedObjectRotationFn)(PlacedObject* self, const Mat3* rot);
 typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
-typedef void (*PlacedObjectPositionAtFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
-typedef void (*PlacedObjectRotationAtFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
+typedef void (*PlacedObjectPositionAheadFn)(PlacedObject* self, f32 t, Vec4* pos, Vec4* vel);
+typedef void (*PlacedObjectRotationAheadFn)(PlacedObject* self, f32 t, Mat3* rot, Vec4* spin);
 typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, FadedTransform* transform);
 typedef void (*PlacedObjectBoneMatricesFn)(PlacedObject* self, ParentFrame* frame);
 typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
@@ -127,9 +127,9 @@ typedef void (*PlacedObjectStateFn)(PlacedObject* self, s32 state);
     PlacedObjectPairFn copyFrameFrom; /* move to other's place, with its motion (CopyPlacedObjectFrame) */ \
     PlacedObjectVectorFn setVelocity; /* (SetPlacedObjectVelocity) */ \
     PlacedObjectVectorFn setSpin;   /* (SetPlacedObjectSpin) */ \
-    PlacedObjectPositionAtFn getPositionAt; /* the position and velocity at a time (GetPlacedObjectPositionAt) */ \
-    PlacedObjectRotationAtFn getRotationAt; /* the rotation and spin at a time (GetPlacedObjectRotationAt) */ \
-    PlacedObjectDrawFn applyTransform; /* cull, fade and draw the object and its children, as draw (ApplyPlacedObjectTransform) */ \
+    PlacedObjectPositionAheadFn getPositionAhead; /* the position and velocity at a time (GetPlacedObjectPositionAhead) */ \
+    PlacedObjectRotationAheadFn getRotationAhead; /* the rotation and spin at a time (GetPlacedObjectRotationAhead) */ \
+    PlacedObjectDrawFn drawTree; /* cull, fade and draw the object and its children, as draw (DrawPlacedObjectTree) */ \
     PlacedObjectDrawFn draw;        /* draw the object itself with a transform, null for its own frame (DrawPlacedObject) */ \
     PlacedObjectDrawFn queueModelParts; /* queue the model's parts, for draw (QueuePlacedObjectModelParts) */ \
     PlacedObjectBoneMatricesFn updateBoneMatrices; /* the bones' matrices, in the frame it is drawn in (UpdateModelBoneMatrices) */ \
@@ -217,27 +217,27 @@ struct PlacedObject : BaseObject {
                             // activation group runs while the camera is within it
     f32 innerFadeDistance;  // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
-    FaceTreeNode* faceTree; // its shape, as TestPointAgainstObjectShape tests a point against it
+    FaceTreeNode* faceTree; // its shape, as IsPointInsideObjectShape tests a point against it
     s32 savedLinearAnchorMode; // Collider::linearAnchor's and angularAnchor's kinds, kept while the
     s32 savedAngularAnchorMode; // collider is in a forced state (SetColliderHeldStill)
-    Vec4 frozenVelocity;    // velocity and angularVelocity, kept while it is frozen
-    Vec4 frozenAngularVelocity; // (SetPlacedObjectFrozen)
+    Vec4 frozenVelocity;    // velocity and spin, kept while it is frozen
+    Vec4 frozenSpin; // (SetPlacedObjectFrozen)
     u64 savedAnchorFlags;   // bits 0, 1: Collider::colliderFlags bits 54, 55, kept as the anchors' kinds
     Mat3 rot;               // in the parent's frame
     Vec4 pos;               // in the parent's frame
     Mat3 worldRot;          // the same in the world (ComputePlacedObjectWorldFrame)
     Vec4 worldPos;
     Vec4 velocity;
-    Vec4 angularVelocity;   // the spin: along the axis, in radians a second
+    Vec4 spin;   // the spin: along the axis, in radians a second
     Vec4 acceleration;      // of this frame's forces (MovePlacedObject)
-    Vec4 angularAcceleration;
+    Vec4 spinAcceleration;
     Vec4 initialPos;        // pos after loading or reparenting; the owner's pose sources start from it
                             // (InitStoredPoseSource, InitLinkedPoseSource)
     Mat3 initialRot;        // rot then, without the link record's fixed rotations
     Vec4 initialAngles;     // its Euler angles
     ObjectList poseSources; // linked at PoseSource::link, highest key first
     PoseSource* positionSource; // the source that gives the position
-    PoseSource* orientationSource; // the one that gives the rotation and spin
+    PoseSource* rotationSource; // the one that gives the rotation and spin
     PoseSource* scaleSource;
     PoseSource** morphSources; // the source of each morph channel's weight, or null (ChooseActivePoseSources);
                             // QueuePlacedObjectModelParts applies them
@@ -279,7 +279,7 @@ struct PlacedObject : BaseObject {
             u8 surfaceKind; // the kind of surface a contact with it reports (SetColliderSurfaceKind)
             s8 defaultPositionMode; // the PoseSourceMode a new position source is given;
                             // POSE_SOURCE_MODE_UNSET leaves it its own
-            s8 defaultOrientationMode; // the same for an orientation source's rotationMode
+            s8 defaultRotationMode; // the same for an orientation source's rotationMode
             u32 visibilityMaskMode : 2; // a PlacedVisibilityMaskMode
             u64 areaCullMode : 2; // a PlacedAreaCullMode
             u64 fadeCullMode : 2; // a PlacedFadeCullMode

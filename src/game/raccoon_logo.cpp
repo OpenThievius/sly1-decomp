@@ -35,7 +35,7 @@
 #define LOGO_BLACK 0x80000000
 
 // The primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
-static inline s32 TrianglePrim(s32 prim, u8 gsAlpha)
+static inline s32 GetTrianglePrim(s32 prim, u8 gsAlpha)
 {
     return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
@@ -149,7 +149,7 @@ void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32
             color = *(part == LOGO_PART_EYES || part == LOGO_PART_MUZZLE ? &g_logoGray : &g_logoBlue);
             color.a = (u8)(s32)((f32)color.a * alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, color.word);
-            BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, color.a), 1, GIF_REG_XYZF2);
+            BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE, color.a), 1, GIF_REG_XYZF2);
             for (i = 0; i < list->count; i++) {
                 s32* corner = list->triangles[i].corners;
                 s32 j;
@@ -211,7 +211,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
             AddGifRgbaEntry(&g_gsPacketWriter, col.word);
-            BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE, col.a), 1, GIF_REG_XYZF2);
+            BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE, col.a), 1, GIF_REG_XYZF2);
             for (i = 0; i < list->count; i++) {
                 s32* corner = list->triangles[i].corners;
                 s32 j;
@@ -231,7 +231,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
         LogoPoint boundsMin, boundsMax;
         boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
         boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
-        BeginGifTag(&g_gsPacketWriter, TrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), FRAME_STRIP_REGISTER_COUNT,
+        BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), FRAME_STRIP_REGISTER_COUNT,
                     FRAME_STRIP_REGISTERS);
         AddGifRgbaEntry(&g_gsPacketWriter, base.word);
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);

@@ -50,7 +50,7 @@
 #include "functions/sound_system.h"
 #include "functions/warp_menu.h"
 
-// The field of view the warp page is built at (ApplyWarpPageTransform).
+// The field of view the warp page is built at (DrawWarpPageTree).
 #ifdef VERSION_EU
 #define WARP_PAGE_FIELD_OF_VIEW 0.975f
 #else
@@ -385,7 +385,7 @@ void SelectWarpPageEntry(WarpPage* self, s32 entry)
         SetElementTextToLevel(caption, self->episode, level);
 #endif
     }
-    SetWarpPageSelectedEntry(self, entry);
+    MoveWarpMarkerToEntry(self, entry);
 }
 
 // Keeps the entry whose animation a warp plays, and whether it plays in reverse, for the page of the
@@ -533,7 +533,7 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
 
 // The warp page's transform method: the page is built and drawn at WARP_PAGE_FIELD_OF_VIEW whatever the
 // camera's zoom, which is then put back.
-void ApplyWarpPageTransform(WarpPage* self, Camera* view, FadedTransform* parent)
+void DrawWarpPageTree(WarpPage* self, Camera* view, FadedTransform* parent)
 {
     FadedTransform transform;
     Camera* camera = g_camera;
@@ -542,7 +542,7 @@ void ApplyWarpPageTransform(WarpPage* self, Camera* view, FadedTransform* parent
     SnapCameraFieldOfView(camera, WARP_PAGE_FIELD_OF_VIEW);
     BuildPlacedObjectTransform(self, parent, &transform);
     BuildMatrixFromRotationAndTranslation(&view->position, &view->rotationMatrix, &transform.matrix);
-    ApplyPlacedObjectTransform(self, view, &transform);
+    DrawPlacedObjectTree(self, view, &transform);
     SnapCameraFieldOfView(g_camera, savedFieldOfView);
     g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
 }
@@ -648,7 +648,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             if (animation) {
                 ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, 0.0f, 0.0f);
             }
-            SetWarpPageSelectedEntry(self, self->cursor);
+            MoveWarpMarkerToEntry(self, self->cursor);
             self->markerPoint = self->markerTarget;
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_locationCaption, 0.0f);
@@ -801,7 +801,7 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, f32*
 
 // Makes the entry the selected one: the marker goes to it, its rings shrink away under the marker
 // and the previous selection's grow back.
-void SetWarpPageSelectedEntry(WarpPage* self, s32 entry)
+void MoveWarpMarkerToEntry(WarpPage* self, s32 entry)
 {
     if (self->selected == entry) {
         return;

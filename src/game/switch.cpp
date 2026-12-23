@@ -63,8 +63,8 @@
 #define BREAKABLE_HIT_PAD_SECONDS 0.3f
 #define DEFAULT_BREAK_SOUND 0x2A
 #define TRIGGER_ON_SOUND 2
-#define SOUND_DEFAULT_OUTER_RANGE 3000.0f
-#define SOUND_DEFAULT_INNER_RANGE 300.0f
+#define SOUND_DEFAULT_FAR_RANGE 3000.0f
+#define SOUND_DEFAULT_NEAR_RANGE 300.0f
 
 #define SWITCH_POINT_NEAR 2.0f              // how near a point counts as reached
 #define SWITCH_ANGLE_NEAR 0.1f              // how near a rotation counts as reached (radians)
@@ -72,12 +72,12 @@
 #define SWITCH_AXIS_PICK 0.9f               // a hinge axis this close to X or Y is taken as that axis
 #define SWITCH_TIP_LENGTH 100.0f            // how far out the limit test points are
 
-// The stand-in nodes QueryPlaneTreePoint gives an empty side of a cut: their faces have no normal, so
+// The stand-in nodes ClassifySphereInFaceTree gives an empty side of a cut: their faces have no normal, so
 // that every point lies far in front of the one and far behind the other.
-MeshFace g_planeTreeBelowBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
-MeshFace g_planeTreeAboveBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
-FaceTreeNode g_planeTreeEmptyBelow = { &g_planeTreeBelowBounds, NULL, NULL };
-FaceTreeNode g_planeTreeEmptyAbove = { &g_planeTreeAboveBounds, NULL, NULL };
+MeshFace g_faceTreeBelowBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, -100000000.0f };
+MeshFace g_faceTreeAboveBounds = { { 0.0f, 0.0f, 0.0f, 0.0f }, 100000000.0f };
+FaceTreeNode g_faceTreeEmptyBelow = { &g_faceTreeBelowBounds, NULL, NULL };
+FaceTreeNode g_faceTreeEmptyAbove = { &g_faceTreeAboveBounds, NULL, NULL };
 
 // The state of the disc's sector check (disc_access.cpp).
 s32 g_discSectorCheckState = 0;
@@ -375,8 +375,8 @@ void BreakOpen(Breakable* self)
                 StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange,
                                  sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
             } else {
-                StartSoundEffect(DEFAULT_BREAK_SOUND, NULL, NULL, &self->worldPos, SOUND_DEFAULT_OUTER_RANGE,
-                                 SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(DEFAULT_BREAK_SOUND, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
         if (self->staysWhenBroken == 0) {
@@ -667,7 +667,7 @@ static inline u128 PointAlongSegment(Vec4* segStart, Vec4* segEnd, f32 t)
 // that lies inside the solid, with the points, the fractions of the segment and the faces where it
 // enters and leaves. With groups (one per node) a run is also split where the solid node's group
 // changes. Gives the number of runs.
-s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
+s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
 {
     TreeWalkEntry cur;
     TreeWalkEntry stack[32];
@@ -769,11 +769,11 @@ s32 CollectTreeNodeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     }
 }
 
-// Classifies a sphere (point, radius eps) against a face tree (PlaneTreeSide). A node the sphere
+// Classifies a sphere (point, radius eps) against a face tree (FaceTreeSide). A node the sphere
 // cuts, with sides that answer differently, is copied to *output with its children replaced by the
 // cut parts of the two sides, so that the nodes written form the part of the tree the sphere touches
 // and the last one is its root.
-s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output)
+s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode** output)
 {
     f32 distance;
     s32 answer;
@@ -794,44 +794,44 @@ s32 QueryPlaneTreePoint(FaceTreeNode* node, Vec4* point, f32 eps, FaceTreeNode**
         FaceTreeNode* belowCut;
         FaceTreeNode* aboveCut;
         if (node->back) {
-            belowAnswer = QueryPlaneTreePoint(node->back, point, eps, output);
+            belowAnswer = ClassifySphereInFaceTree(node->back, point, eps, output);
             belowCut = *output - 1;
         } else {
-            belowAnswer = PLANE_TREE_INSIDE;
+            belowAnswer = FACE_TREE_INSIDE;
         }
         if (node->front) {
-            aboveAnswer = QueryPlaneTreePoint(node->front, point, eps, output);
+            aboveAnswer = ClassifySphereInFaceTree(node->front, point, eps, output);
             aboveCut = *output - 1;
         } else {
-            aboveAnswer = PLANE_TREE_OUTSIDE;
+            aboveAnswer = FACE_TREE_OUTSIDE;
         }
-        if (belowAnswer == aboveAnswer && aboveAnswer != PLANE_TREE_CUT) {
+        if (belowAnswer == aboveAnswer && aboveAnswer != FACE_TREE_CUT) {
             answer = aboveAnswer;
         } else {
             (*output)->face = node->face;
             switch (belowAnswer) {
-            case PLANE_TREE_INSIDE:
+            case FACE_TREE_INSIDE:
                 (*output)->back = NULL;
                 break;
-            case PLANE_TREE_OUTSIDE:
-                (*output)->back = &g_planeTreeEmptyBelow;
+            case FACE_TREE_OUTSIDE:
+                (*output)->back = &g_faceTreeEmptyBelow;
                 break;
-            case PLANE_TREE_CUT:
+            case FACE_TREE_CUT:
                 (*output)->back = belowCut;
                 break;
             }
             switch (aboveAnswer) {
-            case PLANE_TREE_INSIDE:
-                (*output)->front = &g_planeTreeEmptyAbove;
+            case FACE_TREE_INSIDE:
+                (*output)->front = &g_faceTreeEmptyAbove;
                 break;
-            case PLANE_TREE_OUTSIDE:
+            case FACE_TREE_OUTSIDE:
                 (*output)->front = NULL;
                 break;
-            case PLANE_TREE_CUT:
+            case FACE_TREE_CUT:
                 (*output)->front = aboveCut;
                 break;
             }
-            answer = PLANE_TREE_CUT;
+            answer = FACE_TREE_CUT;
             (*output)++;
         }
         goto done;
@@ -844,7 +844,7 @@ done:
 
 // The node behind whose plane a point's region of the tree lies, or null when the point is in front
 // of the solid.
-FaceTreeNode* FindPlaneTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
+FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 {
     u128 p = Vu0::Q(*pos);
     for (;;) {
@@ -870,7 +870,7 @@ template <class T> static inline T* RelocatePointer(T* pointer, void* oldBase, v
 
 // Copies the BSP tree of mesh for copy, a copy of the mesh: the new nodes, in front memory, point at
 // the copy's faces.
-void CloneTreeNodes(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, MeshTree* dst)
+void CloneFaceTree(CollisionMesh* mesh, MeshTree* src, CollisionMesh* copy, MeshTree* dst)
 {
     dst->count = src->count;
     dst->cutNodeCapacity = src->cutNodeCapacity;
@@ -1113,8 +1113,8 @@ void TurnTriggerOn(Trigger* self, s32 seekToEnd, s32 restored)
         TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     if (self->silent == 0 && restored == 0) {
-        StartSoundEffect(TRIGGER_ON_SOUND, NULL, self->owner, NULL, SOUND_DEFAULT_OUTER_RANGE,
-                         SOUND_DEFAULT_INNER_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(TRIGGER_ON_SOUND, NULL, self->owner, NULL, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     RunTriggerSide(self, TRIGGER_SIDE_ON, seekToEnd, restored);
     if (self->staysOn == 0) {
@@ -1391,7 +1391,7 @@ s32 FindNearestSwitchLeverRotation(Switch* self, f32* angle)
         return 0;
     }
     for (s32 i = self->leverRotationCount - 1; i >= 0; i--) {
-        MultiplyTransposedByMatrix3x3(&self->rot, &self->leverRotations[i], &product);
+        ComputeTurnBetweenRotations(&self->rot, &self->leverRotations[i], &product);
         f32 cosine = GetMatrixRotationCosine(&product);
         if (bestCosine < cosine) {
             bestCosine = cosine;
@@ -1716,7 +1716,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
         }
         s32 inside = 0;
         if (((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
-            || (self->tree.nodes && FindPlaneTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
+            || (self->tree.nodes && FindFaceTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
             inside = 1;
         }
         if (inside) {
@@ -1754,7 +1754,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
 s32 ListTriggerVolumeInside(TriggerVolume* self, ScriptListBuilder* builder)
 {
     for (s32 i = 0; i < self->insideCount; i++) {
-        if (AppendPropertyToScriptList(builder, &self->inside[i]) == 0) {
+        if (AppendValueToScriptList(builder, &self->inside[i]) == 0) {
             return 0;
         }
     }

@@ -496,7 +496,7 @@ static inline Vu0::Vec NormalizeWithLength(Vec4* v, const u128& fallback)
 }
 
 // How fast the camera drifts along with a lead: in proportion to its length on the ground, up to 1.
-static inline f32 DriftSpeedForLead(const Vec4* lead, f32 scale)
+static inline f32 ComputeDriftSpeed(const Vec4* lead, f32 scale)
 {
     f32 fullSpeed = 1.0f;
     return MinF(fullSpeed, Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(*lead), Vu0::Q(*lead)))) * scale);
@@ -536,7 +536,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
     Vec4 blended;
     Vec4 lookPoint;
     BlendFollowCameraLookPoint(settings, targetPose, &blended, zone);
-    if (target == g_player && target->cameraSpringMode == CAMERA_SPRING_POSITION_ONLY) {
+    if (target == g_player && target->cameraSpringMode == CAMERA_SPRING_LOOK_POINT) {
         Vec4 goal;
         Vu0::Q(goal) = Vu0::Sub(Vu0::Q(target->cameraLookPoint), Vu0::Q(blended));
         SpringCameraVector(g_camera, &g_camera->lookOffset, &g_camera->lookVelocity, &goal, 8.0f, -6.0f, dt);
@@ -636,7 +636,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
             self->recentering = 0;
         }
         if (self->recentering != 0) {
-            angle = ApproachAngleClampingVelocity(self->angle, self->angleVelocity, self->recenterAngle, step,
+            angle = ApproachAngleLimitingAcceleration(self->angle, self->angleVelocity, self->recenterAngle, step,
                                                   &g_followCameraRecenterRamp, &self->angleVelocity);
             if (angle == self->recenterAngle) {
                 self->recentering = 0;
@@ -723,9 +723,9 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
             f32 speed;
             if (g_player) {
                 if (g_player->state == PLAYER_STATE_CONTEXT && g_player->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-                    speed = DriftSpeedForLead(&lead, 1.0f / 200.0f);
+                    speed = ComputeDriftSpeed(&lead, 1.0f / 200.0f);
                 } else {
-                    speed = DriftSpeedForLead(&lead, 1.0f / 600.0f);
+                    speed = ComputeDriftSpeed(&lead, 1.0f / 600.0f);
                 }
             } else {
                 speed = 0.0f;
@@ -1122,7 +1122,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         if (stream.progress) {
             BeginLoadProgress(stream.progress);
         }
-        if (OpenBufferedFileStream(&stream, &file) == 0) {
+        if (OpenBufferedDiscFileStream(&stream, &file) == 0) {
             goto end;
         }
         ResetWorldSubsystems(g_currentWorld);
@@ -1140,7 +1140,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
             EndLoadProgress(stream.progress);
         }
         // Autosave a change of level, once the player has been told of autosaving
-        if (g_saveData->optionFlags & GAME_OPTION_AUTOSAVE_NOTICE_SEEN) {
+        if (g_saveData->flags & GAME_FLAG_AUTOSAVE_NOTICE_SEEN) {
             CardSlot* saved = g_memoryCard.saveSlot;
             if (saved && (saved->data.episodeIndex != g_saveData->episodeIndex
                           || saved->data.levelIndex != g_saveData->levelIndex)) {
@@ -1151,7 +1151,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
     ResetCamera(g_camera, 1);
     UpdateSoundSystem();
     SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 1.0f);
-    PlacePlayerAtArrival(g_currentWorld, self->arrivalPointId, self->arrivalScopeId);
+    PlacePlayerAtArrivalId(g_currentWorld, self->arrivalPointId, self->arrivalScopeId);
     NotifyAssistControllerLoaded(&g_assistController);
     ResetCounter(&g_sprintSpeedUpCounter);
     RestoreHideoutCamera(&g_hideoutCaptionText);
@@ -1178,7 +1178,7 @@ void ReloadLevel(s32 mode)
         loadFlags = 0;
         break;
     case RELOAD_LEVEL_FROM_CHECKPOINT:
-        StartScreenFadeFromFlagTable(&g_flagTable);
+        ReloadLevelFromCheckpoint(&g_flagTable);
         return;
     case RELOAD_LEVEL_RESET_LIVES:
         loadFlags = WORLD_LOAD_FLAG_RESET_LIVES;

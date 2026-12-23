@@ -906,7 +906,7 @@ rather than moving the helper.
 
 ### A stack array read through `(rows + r)->`: the frame constant stays out of PRE's reach (func_001D5678, near miss)
 
-DrawAngleSortedRing copies three rows of its parameter block into a stack array, scales them, and
+DrawRingAroundAnchors copies three rows of its parameter block into a stack array, scales them, and
 reads them again in the draw loop. Retail forms `sp + 14512` once at the entry (spilled, read by the
 copy loop) and again in the draw's i-loop preheader (spilled to a slot of its own); ours had one
 pseudo for both (2026-11-10, w15):
@@ -996,7 +996,7 @@ as retail. matching/tools/globalalloc.py's `--set 123:length=238` (or `646:refs=
 
 ### One reaching register for every occurrence: a count written again gives the first its register (func_001D5678)
 
-DrawAngleSortedRing was two words from retail (w37, 2026-11-12): `n - 1`, the first sort's count,
+DrawRingAroundAnchors was two words from retail (w37, 2026-11-12): `n - 1`, the first sort's count,
 hoisted by PRE to the end of the swap's block, sat in s2 where retail has s3, with both free over
 its life. Read from the `-dG`, `-dl` and `-dg` dumps and matching/tools/globalalloc.py:
 

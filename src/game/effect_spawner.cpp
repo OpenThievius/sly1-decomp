@@ -1117,7 +1117,7 @@ void InitSpawnRing(s32 ringSize, ParticleRange* span, s32 spawnCount, SpawnRing*
 
 // The velocity of spawn number index of a ring: its slot's direction around the axis, strayed by the
 // jitter, at a random speed.
-void ComputeSpawnRingDirection(SpawnRing* ring, ParticleRange* speed, Vec4* axis, s32 index, Vec4* out, f32 jitter, f32 flatten)
+void ComputeSpawnRingVelocity(SpawnRing* ring, ParticleRange* speed, Vec4* axis, s32 index, Vec4* out, f32 jitter, f32 flatten)
 {
     Vec4 dir;
     s32 ringIndex = index / ring->count;
@@ -1143,7 +1143,7 @@ void ComputeSpawnRingDirection(SpawnRing* ring, ParticleRange* speed, Vec4* axis
 void ChooseSpawnVelocityAndLifetime(SpawnMotion* self, SpawnRing* ring, SpawnShape* shape, s32 index, Vec4* pos, Vec4* axis,
                                     Vec4* dir, f32* start, f32* end)
 {
-    ComputeSpawnRingDirection(ring, &self->speed, axis, index, dir, self->ringJitter, self->flatten);
+    ComputeSpawnRingVelocity(ring, &self->speed, axis, index, dir, self->ringJitter, self->flatten);
     *start = g_gameClock.time - RandomFloatInRange(self->age.lo, self->age.hi);
     *end = *start + self->life;
     f32 along = RandomFloatInRange(self->travelTime.lo, self->travelTime.hi);
@@ -1363,7 +1363,7 @@ void GenerateSpawnEndPoints(s32 count, SpawnSettings* settings, SpawnPoints* fir
         sourceSettings->shape.target = source->parent;
     }
     if (source->settings->shape.target == source->parent) {
-        ComputeTriggeredEffectWorldFrame(source, &frame.pos, &frame.rot);
+        ComputeTriggeredEffectFrame(source, &frame.pos, &frame.rot);
         source->settings->shape.frame = &frame;
     }
     second->inWorld = 0;
@@ -1377,7 +1377,7 @@ void GenerateSpawnEndPoints(s32 count, SpawnSettings* settings, SpawnPoints* fir
             f32 timeLeft = first->ends[i] - g_gameClock.time;
             if (!AreFloatsNearlyEqual(timeLeft, last, 0.0001f)) {
                 last = timeLeft;
-                ComputeObjectFrameAtTime(source->settings->shape.target, NULL, last, &position, &rotation, &velocity, &spinRate);
+                ComputeObjectFrameAhead(source->settings->shape.target, NULL, last, &position, &rotation, &velocity, &spinRate);
             }
             Vu0::Set(rotated, Vu0::Rotate(rotation, Vu0::Q(second->positions[i])));
             Vu0::Q(second->positions[i]) = Vu0::Add(Vu0::Q(position), Vu0::Vec::Of(rotated).q);
@@ -1594,7 +1594,7 @@ void StartTriggeredEffect(TriggeredEffect* self)
 }
 
 // The frame of a triggered effect in its parent, through the groups it is in.
-void ComputeTriggeredEffectWorldFrame(TriggeredEffect* self, Vec4* pos, Mat3* rot)
+void ComputeTriggeredEffectFrame(TriggeredEffect* self, Vec4* pos, Mat3* rot)
 {
     *pos = g_zeroVector;
     *rot = self->rot;
@@ -1890,7 +1890,7 @@ void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
         settings.shape.target = self->parent;
     } else {
         frame.Clear();
-        ComputeTriggeredEffectWorldFrame(self, &frame.pos, &frame.rot);
+        ComputeTriggeredEffectFrame(self, &frame.pos, &frame.rot);
         settings.shape.frame = &frame;
         if (!(message->flags & SPAWN_MESSAGE_TARGET)) {
             settings.shape.target = self->parent;
@@ -2300,7 +2300,7 @@ void StartScreenFlash(ScreenFlash* self)
 }
 
 // The list of the world's objects whose ids hash with id.
-ObjectList* GetHashedSlot(World* world, s32 id)
+ObjectList* GetObjectHashList(World* world, s32 id)
 {
     return &world->hashLists[(id * 611957) & (ARRAY_COUNT(world->hashLists) - 1)];
 }
@@ -2424,7 +2424,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 mode, s32 takeUnattached
 s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
 {
     ScopeMarker marker;
-    GetHashedSlot(host, id);
+    GetObjectHashList(host, id);
     if (id == OBJECT_ID_NONE) {
         return 0;
     }
@@ -2461,7 +2461,7 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
         break;
     }
     s32 count = 0;
-    for (BaseObject* obj = (BaseObject*)GetHashedSlot(host, id)->head; obj; obj = obj->nextHashed) {
+    for (BaseObject* obj = (BaseObject*)GetObjectHashList(host, id)->head; obj; obj = obj->nextHashed) {
         if (obj->id != id) {
             continue;
         }

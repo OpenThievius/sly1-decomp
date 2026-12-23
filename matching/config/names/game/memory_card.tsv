@@ -4,7 +4,7 @@ func_0018B5C0	InitBackgroundJob	creates a semaphore into the job's semaphore, se
 func_0018B600	RunBackgroundJob	the thread's entry: calls the job with the argument, keeps the return value in the result word, sets the thread word to -1 and clears the job and argument
 func_0018B670	StartBackgroundJob	after WaitForBackgroundJob, stores the job function and its argument in the job's run and card, sets result to MEMORY_CARD_SYNC_RUNNING, creates a thread whose entry is RunBackgroundJob and starts it with the job as argument
 func_0018B720	WaitForBackgroundJob	when a job is running calls SetThreadPriority on its thread, then takes and releases the job's lock (AwaitSemaphore, PostSemaphore), as RunBackgroundJob holds it while the job runs; StartBackgroundJob calls it first
-func_0018B770	IsBackgroundJobRunning	returns whether the record's thread word is not -1 (UpdateMemoryCard and UpdatePauseMenu wait for it to be 0 before starting or reading a job)
+func_0018B770	IsBackgroundJobRunning	returns whether the record's thread word is not -1 (UpdateMemoryCard and HandlePauseMenuInput wait for it to be 0 before starting or reading a job)
 func_0018B780	ConvertMemoryCardDirEntry	clears a 0x5C-byte CardFileInfo, copies the CardDirEntry's 32-byte name and its size and maps the attribute bits of the source to flags, plus created/modified time bytes
 func_0018B910	ClassifyMemoryCardCallResult	maps a card call's return value to 29 (zero), 30 (positive) or 31 (negative)
 func_0018B930	ClassifyMemoryCardSyncResult	maps a card sync return value 0, 1, -1 to 32, 33, 34 and anything else to 31
@@ -29,8 +29,8 @@ func_0018C9C0	FindMemoryCardFile	lists the directory entries matching a name wit
 func_0018CA10	WriteMemoryCardSaveHeader	builds a 0x3C4-byte IconSysHeader of colors and floats, with the icon name (g_iconFileName), and writes it as "dir/icon.sys" with CreateMemoryCardFile
 func_0018CBF8	WriteMemoryCardIcon	copies the disc file g_memoryCardIconKey names to "sly.ico" in the given directory with CopyDiscFileToMemoryCard
 func_0018CC20	CopyDiscFileToMemoryCard	opens "dir/name" on the card for creation, opens the disc file its DiscFileKey names as a buffered stream and copies it in 0x1000-byte pieces; result MEMORY_CARD_KEY_NOT_OPENED when the disc file does not open
-func_0018CDD8	ReadMemoryCardSlotFile	reads a save file, requires the directory entry attributes, size 0x1A00, type GAME_PROGRESS_FORMAT, matching size and checksum (ChecksumGameProgress), and copies the GameProgress out; MEMORY_CARD_NOT_A_SAVE, MEMORY_CARD_BAD_SAVE, MEMORY_CARD_SHORT_READ and MEMORY_CARD_BAD_CHECKSUM for the failures
-func_0018CFC0	WriteMemoryCardSlotFile	sets the saved game's type to GAME_PROGRESS_FORMAT and size to 0x1A00, stores the checksum of ChecksumGameProgress in sum and writes 0x1A00 bytes to the file with CreateMemoryCardFile
+func_0018CDD8	ReadMemoryCardSlotFile	reads a save file, requires the directory entry attributes, size 0x1A00, type GAME_PROGRESS_FORMAT_VERSION, matching size and checksum (ChecksumGameProgress), and copies the GameProgress out; MEMORY_CARD_NOT_A_SAVE, MEMORY_CARD_BAD_SAVE, MEMORY_CARD_SHORT_READ and MEMORY_CARD_BAD_CHECKSUM for the failures
+func_0018CFC0	WriteMemoryCardSlotFile	sets the saved game's type to GAME_PROGRESS_FORMAT_VERSION and size to 0x1A00, stores the checksum of ChecksumGameProgress in sum and writes 0x1A00 bytes to the file with CreateMemoryCardFile
 func_0018D028	WriteEmptyMemoryCardSlot	initializes the slot record with ResetGameProgress, writes it with WriteMemoryCardSlotFile and then checks the file with FindMemoryCardFile
 func_0018D0A0	PollMemoryCard	queries the card at port and slot with GetCardInfo into the card words and free blocks, sets targetState from the result and nextPollTime to the clock plus 0.3
 func_0018D168	GetMemoryCardFreeBytes	calls the card info function (operation 1), maps result codes 9 and 10 to 0 and 12 and stores the free block count << 10

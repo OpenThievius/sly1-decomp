@@ -108,7 +108,7 @@ done:
 
 // ApproachValueWithRamp for a value moving at velocity, which changes by maxAccel a second at most (0 for no
 // limit).
-f32 ApproachValueClampingVelocity(f32 value, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
+f32 ApproachValueLimitingAcceleration(f32 value, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
 {
     f32 newVelocity;
     f32 result = ApproachValueWithRamp(value, target, dt, &ramp->ramp, &newVelocity);
@@ -139,11 +139,11 @@ f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, 
     return WrapAngle(angle + step);
 }
 
-// ApproachValueClampingVelocity for an angle, the shorter way round; the result is in -pi..pi.
-f32 ApproachAngleClampingVelocity(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
+// ApproachValueLimitingAcceleration for an angle, the shorter way round; the result is in -pi..pi.
+f32 ApproachAngleLimitingAcceleration(f32 angle, f32 velocity, f32 target, f32 dt, RampProfile* ramp, f32* outVelocity)
 {
     f32 offset = WrapAngle(target - angle);
-    f32 step = ApproachValueClampingVelocity(0.0f, velocity, offset, dt, ramp, outVelocity);
+    f32 step = ApproachValueLimitingAcceleration(0.0f, velocity, offset, dt, ramp, outVelocity);
     return WrapAngle(angle + step);
 }
 
@@ -180,8 +180,8 @@ void ApproachRotationWithRamp(Mat3* rotation, const Mat3* target, RampProfileHea
     Vec4 axis;
     f32 angle;
     f32 speed;
-    MultiplyTransposedByMatrix3x3(rotation, target, &difference);
-    MatrixToAxisAngle(&difference, &angle, &axis);
+    ComputeTurnBetweenRotations(rotation, target, &difference);
+    ConvertMatrixToAxisAngle(&difference, &angle, &axis);
     f32 travel = ApproachValueWithRamp(0.0f, angle, dt, ramp, &speed);
     if (outRotation) {
         if (travel == angle) {

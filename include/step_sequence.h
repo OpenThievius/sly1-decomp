@@ -80,7 +80,7 @@ enum StepWaitFlag {
     STEP_WAIT_LEFT_PORTRAIT = 0x002,    // the left portrait to open
     STEP_WAIT_RIGHT_PORTRAIT = 0x004,
     STEP_WAIT_VOICE = 0x008,            // the voice line to end
-    STEP_WAIT_CLIP = 0x010,             // the line's animation to end
+    STEP_WAIT_ANIMATION = 0x010,             // the line's animation to end
     STEP_WAIT_TEXT = 0x020,             // the caption to be typed
     STEP_WAIT_ZOOM = 0x040,             // the camera to zoom in
     STEP_WAIT_DEADLINE = 0x080,         // its duration

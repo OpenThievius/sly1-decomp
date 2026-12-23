@@ -134,7 +134,7 @@ struct World : BaseObject {
     ObjectList updatedObjects; // the awake colliders: the contact passes, updateBody and the post-update
     ObjectList stepClockRoots; // the root placed objects that run on the frame step clock, while paused too
                             // (PlacedObject::frameStepClock)
-    ObjectList hashLists[WORLD_HASH_LIST_COUNT]; // the objects by the hash of their id (GetHashedSlot)
+    ObjectList hashLists[WORLD_HASH_LIST_COUNT]; // the objects by the hash of their id (GetObjectHashList)
     BaseObject* objectsByClass[CLASS_DESCRIPTOR_COUNT]; // the objects of each class, newest first
 
     // Contacts (world_contacts.cpp).

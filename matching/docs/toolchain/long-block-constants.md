@@ -443,7 +443,7 @@ Measured 2026-11-10 (w15) from the -dS and -dl dumps, with local-alloc.c and glo
 
 ### A loop's counter as the outer loop's variable, and a counter of its own for an earlier loop (func_001D5678, near miss)
 
-DrawAngleSortedRing fills the gaps between its points with an inner loop inside a loop that
+DrawRingAroundAnchors fills the gaps between its points with an inner loop inside a loop that
 counts i down and keeps `s32 down = i - 1;` for its next step. Its inner counter as a `k` of its
 own was a pseudo that global-alloc ranked after the inner loop's entry pointer (k: 14 refs, a
 life of 29 insns, 1.448; the pointer 1.826 over 23), so the pointer took s0 and k s1, where retail

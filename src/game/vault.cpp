@@ -228,10 +228,10 @@ void HandleVaultActivation(Vault* self, s32 active)
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
         }
         ResetPadStepRepeat(&g_padRecord);
-        flags = g_saveData->optionFlags;
-        if ((flags & GAME_OPTION_VAULT_FIRST_SCENE_PLAYED) == 0) {
+        flags = g_saveData->flags;
+        if ((flags & GAME_FLAG_VAULT_FIRST_SCENE_PLAYED) == 0) {
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_FIRST, self));
-        } else if ((flags & GAME_OPTION_VAULT_SECOND_SCENE_PLAYED) == 0) {
+        } else if ((flags & GAME_FLAG_VAULT_SECOND_SCENE_PLAYED) == 0) {
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_SECOND, self));
         }
         QueueVaultLine(self, self->combinationLine);
@@ -484,11 +484,11 @@ void OpenVault(Vault* self)
         self->world->vault = NULL;
         g_currentLevel->flags |= LEVEL_FLAG_VAULT;
 
-        s32 options = progress->optionFlags;
-        if ((options & GAME_OPTION_VAULT_FIRST_SCENE_PLAYED) == 0) {
-            progress->optionFlags = options | GAME_OPTION_VAULT_FIRST_SCENE_PLAYED;
-        } else if ((options & GAME_OPTION_VAULT_SECOND_SCENE_PLAYED) == 0) {
-            progress->optionFlags = options | GAME_OPTION_VAULT_SECOND_SCENE_PLAYED;
+        s32 options = progress->flags;
+        if ((options & GAME_FLAG_VAULT_FIRST_SCENE_PLAYED) == 0) {
+            progress->flags = options | GAME_FLAG_VAULT_FIRST_SCENE_PLAYED;
+        } else if ((options & GAME_FLAG_VAULT_SECOND_SCENE_PLAYED) == 0) {
+            progress->flags = options | GAME_FLAG_VAULT_SECOND_SCENE_PLAYED;
         }
 
         if (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) {

@@ -163,7 +163,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             ReleasePadSelectFlag(g_currentWorld);
         }
         PopTargetCameraMode(&g_camera->targetController);
-        if ((self->waitFlags & STEP_WAIT_CLIP) != 0 && self->animationPlayer) {
+        if ((self->waitFlags & STEP_WAIT_ANIMATION) != 0 && self->animationPlayer) {
             StopAnimationPlayer(self->animationPlayer);
         }
         if (self->mode == SEQUENCE_MODE_CUTSCENE && self->dimsVolume != 0) {
@@ -336,7 +336,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 #define CAPTION_TYPING_SLACK 10
 
 // The object under which a step's speakers and subjects are looked for first.
-static inline PlacedObject* StepSearchScope(StepSequence* self)
+static inline PlacedObject* GetStepSearchScope(StepSequence* self)
 {
     return self->root ? self->root : self;
 }
@@ -359,13 +359,13 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
     case STEP_RIGHT_SPEAKER:
         if (step->portraitId != OBJECT_ID_NONE) {
             speaker = (CaptionSpeaker*)FindFirstObjectById(
-                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->portraitId, StepSearchScope(self));
+                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->portraitId, GetStepSearchScope(self));
         } else {
             speaker = NULL;
         }
         if (step->bodyId != OBJECT_ID_NONE) {
             body = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                      step->bodyId, StepSearchScope(self));
+                                                      step->bodyId, GetStepSearchScope(self));
         } else {
             body = NULL;
         }
@@ -407,7 +407,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
         animation = NULL;
         if (animationId != OBJECT_ID_NONE) {
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, animationId, self);
-            self->waitFlags |= STEP_WAIT_CLIP;
+            self->waitFlags |= STEP_WAIT_ANIMATION;
         } else if (speaker) {
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
         }
@@ -461,7 +461,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
         }
         if (step->subjectId != OBJECT_ID_NONE) {
             PlacedObject* subject = (PlacedObject*)FindFirstObjectById(
-                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->subjectId, StepSearchScope(self));
+                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->subjectId, GetStepSearchScope(self));
             SetBinocucomSubject(&g_binocucomScreen, subject);
         }
         if (step->anchorId != OBJECT_ID_NONE) {
@@ -503,18 +503,18 @@ void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* msg)
 }
 
 // The step after the current one, or null at the last.
-static inline SequenceStep* NextStep(StepSequence* self)
+static inline SequenceStep* GetNextSequenceStep(StepSequence* self)
 {
     return self->stepIndex < self->stepCount - 1 ? &self->steps[self->stepIndex + 1] : NULL;
 }
 
 // Drops the waits that are over and returns whether any is left. Two portraits in a row open together.
 // The player's turn comes only after the rest, when the screen shows the button.
-s32 TestStepWaitConditions(StepSequence* self)
+s32 UpdateStepWaits(StepSequence* self)
 {
     s32 flags = self->waitFlags;
     if (flags & STEP_WAIT_LEFT_PORTRAIT) {
-        SequenceStep* nextStep = NextStep(self);
+        SequenceStep* nextStep = GetNextSequenceStep(self);
         if (nextStep && nextStep->type == STEP_RIGHT_SPEAKER) {
             if (flags == STEP_WAIT_LEFT_PORTRAIT) {
                 return 0;
@@ -525,7 +525,7 @@ s32 TestStepWaitConditions(StepSequence* self)
         }
     }
     if (flags & STEP_WAIT_RIGHT_PORTRAIT) {
-        SequenceStep* nextStep = NextStep(self);
+        SequenceStep* nextStep = GetNextSequenceStep(self);
         if (nextStep && nextStep->type == STEP_LEFT_SPEAKER && flags == STEP_WAIT_RIGHT_PORTRAIT) {
             return 0;
         }
@@ -543,9 +543,9 @@ s32 TestStepWaitConditions(StepSequence* self)
             flags &= ~(u32)STEP_WAIT_VOICE;
         }
     }
-    if (flags & STEP_WAIT_CLIP) {
+    if (flags & STEP_WAIT_ANIMATION) {
         if (!self->animationPlayer) {
-            flags &= ~(u32)STEP_WAIT_CLIP;
+            flags &= ~(u32)STEP_WAIT_ANIMATION;
         }
     }
     if (flags & STEP_WAIT_TEXT) {
@@ -653,7 +653,7 @@ void RunStepSequence(StepSequence* self)
 {
     if (self->stepIndex < self->stepCount) {
         for (;;) {
-            if (TestStepWaitConditions(self)) {
+            if (UpdateStepWaits(self)) {
                 return;
             }
             if (self->animationPlayer) {

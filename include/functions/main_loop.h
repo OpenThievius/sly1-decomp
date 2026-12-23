@@ -23,7 +23,7 @@ struct World;
 s32 CompareLightsForGrouping(void* a, void* b);
 void UploadLightVolumes(World* world);
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights, s32* staticCount, s32* outCount, Light** out);
-void InitAim(TargetAimPoseSource* self, PlacedObject* owner);
+void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner);
 void AssignAimTarget(TargetAimPoseSource* self, void* object, const Vec4* point);
 PlacedObject* ResolveAimTarget(TargetAimPoseSource* self);
 void SwitchAimByTargetDistance(TargetAimPoseSource* self, f32 dt);

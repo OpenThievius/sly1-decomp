@@ -178,7 +178,7 @@ void KnockBackFromMissedNote(PlacedObject* dodgeCollider, Player* player)
                                 Vu0::Q(dodgeCollider->worldRot.r[2]), Vu0::LoadScalar(g_mzRubyKnockbackLift));
     player->descriptor()->setVelocity(player, &push);
     player->heading = WrapAngle(ArctangentOfRatio(push.y, push.x) + PI);
-    TurnColliderTowardHeading(player);
+    TurnCharacterTowardHeading(player);
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
@@ -334,31 +334,31 @@ s32 ApplyHitToMzRubyDodgeCollider(MzRubyDodgeCollider* self, HitRequest* hit)
 }
 
 // Where the collider will be t seconds from now: on its frame anchor, carried by the anchor's parent.
-void GetMzRubyDodgeColliderPositionAt(MzRubyDodgeCollider* self, f32 t, Vec4* pos, Vec4* vel)
+void GetMzRubyDodgeColliderPositionAhead(MzRubyDodgeCollider* self, f32 t, Vec4* pos, Vec4* vel)
 {
     if (!self->frameAnchor) {
-        GetPlacedObjectPositionAt(self, t, pos, vel);
+        GetPlacedObjectPositionAhead(self, t, pos, vel);
         return;
     }
     Vec4 parentPos;
     Mat3 parentRot;
     Vec4 parentVel;
     Vec4 parentSpin;
-    ComputeObjectFrameAtTime(self->frameAnchor->parent, NULL, t, &parentPos, &parentRot, &parentVel, &parentSpin);
+    ComputeObjectFrameAhead(self->frameAnchor->parent, NULL, t, &parentPos, &parentRot, &parentVel, &parentSpin);
     Vu0::Q(*pos) = Vu0::Add(Vu0::Q(parentPos), Vu0::Rotate(parentRot, Vu0::Q(self->frameAnchor->pos)));
     // Bug: the anchor's position is left in the parent's frame, where the spin is in the world's.
     Vu0::Q(*vel) = Vu0::Add(Vu0::Q(parentVel), Vu0::Cross(Vu0::Q(parentSpin), Vu0::Q(self->frameAnchor->pos)));
 }
 
-void GetMzRubyDodgeColliderRotationAt(MzRubyDodgeCollider* self, f32 t, Mat3* rot, Vec4* spin)
+void GetMzRubyDodgeColliderRotationAhead(MzRubyDodgeCollider* self, f32 t, Mat3* rot, Vec4* spin)
 {
     if (!self->frameAnchor) {
-        GetPlacedObjectRotationAt(self, t, rot, spin);
+        GetPlacedObjectRotationAhead(self, t, rot, spin);
         return;
     }
     Mat3 parentRot;
     Vec4 parentSpin;
-    ComputeObjectFrameAtTime(self->frameAnchor->parent, NULL, t, NULL, &parentRot, NULL, &parentSpin);
+    ComputeObjectFrameAhead(self->frameAnchor->parent, NULL, t, NULL, &parentRot, NULL, &parentSpin);
     MulRotationInto(rot, parentRot, self->frameAnchor->rot);
     *spin = parentSpin;
 }
@@ -492,7 +492,7 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
         f32 level = self->objectFade->level;
         StoreScaledQuadword(&params.rows[1].shape, level * level, &params.rows[1].shape);
         StoreScaledQuadword(&params.rows[2].shape, self->objectFade->level, &params.rows[2].shape);
-        DrawAngleSortedRing(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
+        DrawRingAroundAnchors(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
                             self->ringAnchors, &params, request);
     }
 }
@@ -511,7 +511,7 @@ void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* camera, FadedTransform* 
         own.innerFade = 0.0f;
         applied = &own;
     }
-    ApplyPlacedObjectTransform(self, camera, applied);
+    DrawPlacedObjectTree(self, camera, applied);
 }
 
 void DrawMzRubyBoss(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
@@ -676,7 +676,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
     case OBJECT_NOTIFY_ANIMATION_MARKER:
         if (notice->player == self->statePlayer && notice->code == ANIMATION_MARKER_FIRE_PROJECTILE) {
             ObjectPool* pool = self->notePools[self->castNote];
-            ChooseObjectPoolItem(pool);
+            ChoosePoolObject(pool);
             ObjectPoolLaunch* launch = &pool->launch;
             f32 halfBeat = self->beatLength * 0.5f;
             f32 flightTime = self->responseDelaySeconds + self->castTime - g_gameClock.time
@@ -684,7 +684,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
             SteeredShot* note = (SteeredShot*)pool->chosenObject;
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];
             GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
-            ComputeObjectFrameAtTime(target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
+            ComputeObjectFrameAhead(target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
             Vu0::Q(pool->target.point) = Vu0::Add(Vu0::Q(targetPos), Vu0::Rotate(targetRot, Vu0::Q(target->pos)));
             f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(pool->target.point)))) / flightTime;
             note->initialSpeed = speed;

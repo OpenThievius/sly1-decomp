@@ -240,7 +240,7 @@ void SetTextureProjectorUp(TextureProjector* self, const Vec4* up)
 }
 
 // Whether the image is loaded and the part receives its kind.
-s32 TextureProjectorAffectsPart(TextureProjector* self, u32 partFlags)
+s32 DoesTextureProjectorAffectPart(TextureProjector* self, u32 partFlags)
 {
     return self->image && IsMaterialInAreas(self->image, g_camera->areaMask)
         && (((partFlags & MODEL_PART_RECEIVES_SHADOWS) != 0 && self->image->kind == MATERIAL_KIND_PROJECTED_SHADOW)
@@ -272,13 +272,13 @@ static inline void AddProjectorToStrips(TextureProjector* self)
     ColliderSpan hit;
     for (s32 i = 0; i < colliderCount; i++) {
         Collider* collider = colliders[i];
-        if (CollectTreeNodeSpans(collider->tree.nodes, &nearPoint, &farPoint, NULL, 1, &hit) != 0 && hit.entryFace) {
+        if (CollectFaceTreeSpans(collider->tree.nodes, &nearPoint, &farPoint, NULL, 1, &hit) != 0 && hit.entryFace) {
             s32 face = hit.entryFace - collider->meshCopy.faces;
             s32 end = collider->faceStarts[face + 1];
             for (s32 j = collider->faceStarts[face]; j < end; j++) {
                 FaceStripRef* ref = &collider->faceStrips[j];
                 ModelPart* part = &collider->model.parts[ref->part];
-                if (TextureProjectorAffectsPart(self, part->flags) != 0) {
+                if (DoesTextureProjectorAffectPart(self, part->flags) != 0) {
                     ModelPartState* state = &collider->model.partStates[ref->part];
                     StripDrawCache* strip = &state->strips[ref->strip];
                     if (strip->projectorTime != g_gameClock.time) {
@@ -394,7 +394,7 @@ static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32
 }
 
 // Whether the image is loaded and the projector's bounds touch the sphere.
-s32 TextureProjectorReachesSphere(TextureProjector* self, void* center, f32 radius)
+s32 DoesTextureProjectorReachSphere(TextureProjector* self, void* center, f32 radius)
 {
     if (!self->image || !IsMaterialInAreas(self->image, g_camera->areaMask)) {
         return 0;
@@ -412,7 +412,7 @@ void CollectTextureProjectorsInReach(World* self, void* center, s32 max, s32* ou
     ListFrame frame;
     s32 count = 0;
     for (TextureProjector* projector = (TextureProjector*)self->projectors.head; projector; projector = projector->next) {
-        if (TextureProjectorReachesSphere(projector, center, radius) != 0) {
+        if (DoesTextureProjectorReachSphere(projector, center, radius) != 0) {
             if (count < max) {
                 *out++ = projector;
                 count++;

@@ -155,14 +155,14 @@ void StepPlayerClimbing(Player* self)
         AnimationPlayer* clipPlayer = self->stateAnimPlayer;
         f32 dt = g_gameClock.dt;
         f32 clipLeft = clipPlayer->anim->length - clipPlayer->time;
-        BlendRotationsWithSpin(MaxF(dt, clipLeft), dt, 1.0f, &self->rot, &self->angularVelocity, &placed,
+        BlendRotationsWithSpin(MaxF(dt, clipLeft), dt, 1.0f, &self->rot, &self->spin, &placed,
                                &g_zeroVector, &goal, NULL, NULL);
     } else {
         goal = placed;
     }
-    MultiplyTransposedByMatrix3x3(&self->rot, &goal, &delta);
-    MatrixToAxisAngle(&delta, &angle, &axis);
-    Vu0::Q(self->angularVelocity) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(angle / g_gameClock.dt));
+    ComputeTurnBetweenRotations(&self->rot, &goal, &delta);
+    ConvertMatrixToAxisAngle(&delta, &angle, &axis);
+    Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(angle / g_gameClock.dt));
 }
 
 // The player's control while he climbs.

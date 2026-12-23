@@ -109,7 +109,7 @@ enum ModelPartReadFlag {
     MODEL_PART_HAS_RADIUS_SCALE = 0x200,
 };
 
-// ModelPart::flags: the kinds of projectors that reach the part (TextureProjectorAffectsPart), and whether
+// ModelPart::flags: the kinds of projectors that reach the part (DoesTextureProjectorAffectPart), and whether
 // it ignores the world's brightness.
 enum ModelPartFlag {
     MODEL_PART_RECEIVES_SHADOWS = 0x1,  // projectors of a shadow image

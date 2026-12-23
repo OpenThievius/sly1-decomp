@@ -284,22 +284,22 @@ void SetAimBlendGridOriginCoord(AimBlendGrid* self, f32 x, f32 y, f32 z)
 }
 
 // Finds where a transform object will be at time t.
-void PlaceFramePointAtTime(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
+void PredictTransformObjectPosition(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
 {
     Vec4 pos;
     Mat3 rot;
-    ComputeObjectFrameAtTime(target->parent, NULL, t, &pos, &rot, NULL, NULL);
+    ComputeObjectFrameAhead(target->parent, NULL, t, &pos, &rot, NULL, NULL);
     Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(target->pos)), Vu0::Q(pos));
 }
 
 // Finds where a transform object will be at time t in the frame of the grid's root object.
-void PlaceFramePointInRootFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
+void PredictTransformObjectInGridFrame(AimBlendGrid* self, TransformObject* target, Vec4* out, f32 t)
 {
     Vec4 rootPos;
     Vec4 point;
     Mat3 rootRot;
-    PlaceFramePointAtTime(self, target, &point, t);
-    ComputeObjectFrameAtTime(self->rootObject, NULL, t, &rootPos, &rootRot, NULL, NULL);
+    PredictTransformObjectPosition(self, target, &point, t);
+    ComputeObjectFrameAhead(self->rootObject, NULL, t, &rootPos, &rootRot, NULL, NULL);
     Vu0::Q(point) = Vu0::Sub(Vu0::Q(point), Vu0::Q(rootPos));
     Vu0::Q(*out) = Vu0::RotateTransposed(rootRot, Vu0::Q(point));
 }
@@ -408,7 +408,7 @@ void PoseAimGridAtSpot(Player* self, AimBlendGrid* grid, AimSpot* target)
         if (timeLeft < g_gameClock.dt) {
             timeLeft = g_gameClock.dt;
         }
-        PlaceFramePointInRootFrame(grid, target, &targetPoint, timeLeft);
+        PredictTransformObjectInGridFrame(grid, target, &targetPoint, timeLeft);
         LimitPointToAimGrid(grid, &targetPoint, &aimPoint, &cell, &dist);
         BlendAimGridCell(grid, cell, &aimPoint);
     }

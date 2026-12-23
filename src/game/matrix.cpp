@@ -31,15 +31,15 @@ struct __attribute__((aligned(16))) Matrix3x4 {
 };
 
 // The fourth row of a transform without a position.
-extern const Vec4 g_unitWQuad = { 0.0f, 0.0f, 0.0f, 1.0f };
+extern const Vec4 g_unitWVector = { 0.0f, 0.0f, 0.0f, 1.0f };
 
 // Makes a matrix whose first three rows hold a rotation a transform with no position.
-void ResetMatrixHomogeneous(Mat4A* self)
+void ClearMatrixTranslation(Mat4A* self)
 {
     self->m[0][3] = 0.0f;
     self->m[1][3] = 0.0f;
     self->m[2][3] = 0.0f;
-    *(Vec4*)self->m[3] = g_unitWQuad;
+    *(Vec4*)self->m[3] = g_unitWVector;
 }
 
 // Copies the rotation of a transform, without its position; gives destination.
@@ -48,12 +48,12 @@ void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source)
     Vu0::Q(destination->m[0]) = Vu0::Q(source->m[0]);
     Vu0::Q(destination->m[1]) = Vu0::Q(source->m[1]);
     Vu0::Q(destination->m[2]) = Vu0::Q(source->m[2]);
-    ResetMatrixHomogeneous(destination);
+    ClearMatrixTranslation(destination);
     return destination;
 }
 
 // b a^T: the rotation b in the axes of a.
-Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b) return out
+Mat3 ComputeRotationInFrame(const Mat3& a, const Mat3& b) return out
 {
     Vu0::Q(out.r[0]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[0]));
     Vu0::Q(out.r[1]) = Vu0::RotateTransposed(a, Vu0::Q(b.r[1]));
@@ -137,7 +137,7 @@ void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out)
     }
 }
 
-// Builds the rotation by an angle about a unit axis, by Rodrigues' formula (MatrixToAxisAngle goes back). The
+// Builds the rotation by an angle about a unit axis, by Rodrigues' formula (ConvertMatrixToAxisAngle goes back). The
 // rows' w stay as they are.
 void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)
 {
@@ -188,7 +188,7 @@ void BuildRotationFromVector(Vec4* v, Mat3* out)
 }
 
 // Builds the rotation about x by angles->x, then about y, then about z, all three the parent's axes
-// (MatrixToEulerAngles goes back). The rows' w stay as they are.
+// (ConvertMatrixToEulerAngles goes back). The rows' w stay as they are.
 void BuildEulerRotationMatrix(const Vec4* angles, Mat3* out)
 {
     f32 sinCos[6];
@@ -266,7 +266,7 @@ f32 GetMatrixRotationCosine(const Mat3* m)
 }
 
 // The angle, 0 to pi, and the unit axis of a rotation (BuildAxisAngleMatrix goes back); no turn is about x.
-void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
+void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 {
     f32 (*e)[4] = (f32 (*)[4])m;
     f32* v = &axis->x;
@@ -345,7 +345,7 @@ void MatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 // The Euler angles of a rotation (BuildEulerRotationMatrix goes back). Close to a quarter turn about y only
 // the sum or the difference of the other two is known: x is then 0.
 // Bug: at a quarter turn down, z is half a turn off.
-void MatrixToEulerAngles(const Mat3* self, Vec4* out)
+void ConvertMatrixToEulerAngles(const Mat3* self, Vec4* out)
 {
     f32 nearQuarterTurn = 1.5706964f; // 1e-4 less than pi/2
     f32 pitch = Arcsine(-self->r[0].z);
@@ -375,7 +375,7 @@ void OrthonormalizeMatrix(Mat3* m)
 }
 
 // a^T b: the turn, in the parent's axes, that takes the rotation a to b.
-void MultiplyTransposedByMatrix3x3(Mat3* a, const Mat3* b, Mat3* out)
+void ComputeTurnBetweenRotations(Mat3* a, const Mat3* b, Mat3* out)
 {
     Mat3 product;
     Vu0::MulTransposed(product, *a, *b);
@@ -392,7 +392,7 @@ void MultiplyInverseFrameByMatrix(const Mat4A* frame, const Mat4A* matrix, Mat4A
 }
 
 // The heading of a vector and its elevation above the xy plane (ComputeDirectionFromAngles goes back).
-void VectorToAngles(const Vec4* v, f32* heading, f32* elevation)
+void ConvertVectorToAngles(const Vec4* v, f32* heading, f32* elevation)
 {
     *heading = ArctangentOfRatio(v->y, v->x);
     *elevation = ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y));

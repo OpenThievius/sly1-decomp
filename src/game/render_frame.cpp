@@ -147,7 +147,7 @@ void BeginRenderFrame(void)
     s32 areaMask = g_camera->areaMask;
     frame->uploadedFonts = 0;
     frame->imageMask = areaMask;
-    frame->hasMaskedImages = 0;
+    frame->needsSkyImages = 0;
     UsePacketBufferMemory(&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
     UsePacketBufferMemory(&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
     g_buildLightCaptures = g_buildFrame->lightCaptures;
@@ -213,7 +213,7 @@ void ActivateRenderFrame(RenderFrame* self)
 {
     g_drawLightCaptures = self->lightCaptures;
     SwitchActiveImageMask(self->imageMask);
-    if (self->hasMaskedImages != 0 && g_skyImagesPacket) {
+    if (self->needsSkyImages != 0 && g_skyImagesPacket) {
         // Let the images through in between the VIF1's packets
         *(volatile s32*)GIF_MODE = GIF_MODE_IMT;
         StartDmaChain(g_gifChannel, g_skyImagesPacket);
@@ -345,13 +345,13 @@ void DrainRenderFrames(s32 redraws)
 }
 
 // A ZBUF value's base page and format, without its write mask.
-static inline u64 ZbufBaseAndFormat(const u64& zbuf)
+static inline u64 GetZbufBaseAndFormat(const u64& zbuf)
 {
     return (zbuf & 0x1FF) | (((zbuf >> 24) & 0xF) << 24);
 }
 
 // The TEX0 value to read the frame buffer of a FRAME value as a texture. A page is 32 of TEX0's blocks.
-static inline u64 TextureFromFrame(const u64& frame)
+static inline u64 BuildTex0FromFrame(const u64& frame)
 {
     return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20)
          | GS_TEX0(0, 0, 0, 10, 10, 0, 0);
@@ -383,10 +383,10 @@ void BlendPreviousFrame(void)
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     u64 zbuf = *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1.zbuf : &g_displayDoubleBuffer.draw0.writes.zbuf);
     AddGifRegisterWrite(&writer, GS_TEXFLUSH, 0);
-    AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
+    AddGifRegisterWrite(&writer, GS_ZBUF_1, GetZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
     u64 sourceFrame =
         *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes.frame : &g_displayDoubleBuffer.draw1.frame);
-    AddGifRegisterWrite(&writer, GS_TEX0_1, TextureFromFrame(sourceFrame));
+    AddGifRegisterWrite(&writer, GS_TEX0_1, BuildTex0FromFrame(sourceFrame));
     AddGifRegisterWrite(&writer, GS_TEX1_1, BLIT_TEX1);
     AddGifRegisterWrite(&writer, GS_CLAMP_1, BLIT_CLAMP);
     AddGifRegisterWrite(&writer, GS_TEST_1, BLIT_TEST);
@@ -403,7 +403,7 @@ void BlendPreviousFrame(void)
                         (GS_XY_CENTER + BLIT_HEIGHT / 2) << 4, 0, 0);
     }
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&writer, GS_ZBUF_1, ZbufBaseAndFormat(zbuf));
+    AddGifRegisterWrite(&writer, GS_ZBUF_1, GetZbufBaseAndFormat(zbuf));
     AddGifRegisterWrite(&writer, GS_SCISSOR_1, GS_SCISSOR(0, BLIT_WIDTH - 1, 0, BLIT_HEIGHT - 1));
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_FINISH, 0);

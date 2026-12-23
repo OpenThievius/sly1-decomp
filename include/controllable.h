@@ -118,8 +118,8 @@ struct PickupCollector {
     PlacedObject* pickupReachObject; // where pickups fly to: itself, or the character a turret or a vehicle carries
     PlacedObject* trailSources[KEY_TRAIL_SOURCE_CAPACITY]; // the objects that hold the key; the key trail
                                                            // follows the first attached one
-    Effect* effects[KEY_EFFECT_CAPACITY]; // the keys in flight, effectCount of them (cleared as each ends)
-    s32 effectCount;
+    Effect* effects[KEY_EFFECT_CAPACITY]; // the keys in flight, keyInFlightCount of them (cleared as each ends)
+    s32 keyInFlightCount;
     Quad16 keyTrailPoint;       // the point where the key trail ended last frame; zero when a new trail starts
     Animation* keyAnimation;    // the clip of collecting a key; its ANIMATION_MARKER_KEYS_RETURN_END times the key's flight
 };
@@ -381,7 +381,7 @@ struct Character : Controllable {
     f32 heading;            // the angle about z it turns toward
     f32 headingWeight;      // how much of headingVelocity its ground contact takes, 0 to 1: less the further it has to turn
     Vec4 headingVelocity;   // the walk, in the heading's frame and backward (the ground's motion under it)
-    f32 cameraHeight;       // the height of the point the camera looks at (CapturePlayerPose)
+    f32 cameraGroundHeight;       // the height of the point the camera looks at (CapturePlayerPose)
     Mat3 headingMatrix;     // the rotation it turns toward
 
     s32 groundContact;      // it stands on the ground
@@ -615,8 +615,8 @@ struct Player : Character {
     s32 trailEnabled;       // the swoosh is drawn
     AimBlendGrid* aimGrid;  // the aim grid PoseAimGridAtSpot and PoseAimGridAtClimbable blend
     f32 squarePressTime;    // when Square was last pressed; -1 once an attack starts
-    s32 boundsPointCount;   // how many of boundsPoints count
-    Vec4 boundsPoints[3];   // the cane's reach this frame, which his bounds are grown over (MovePlayer)
+    s32 caneReachPointCount;   // how many of caneReachPoints count
+    Vec4 caneReachPoints[3];   // the cane's reach this frame, which his bounds are grown over (MovePlayer)
     AimSpot* aimTarget;     // the aim spot aimed at (a hook too)
     HookSpot* swingHook;    // the hook he reaches for or swings on
     Climbable* climbable;   // the climbable he reaches for or climbs
@@ -696,7 +696,7 @@ struct Player : Character {
     f32 climbSpeedEased;    // eased, and signed by the way he faces: he turns round once it is far enough
                             //  against him
     s32 pathStickSide;      // a PathStickSide
-    f32 boundsRadius;       // the cane's reach around each of boundsPoints
+    f32 boundsRadius;       // the cane's reach around each of caneReachPoints
     f32 caneModeEndTime;    // when the cane's reach or strike ends (a pulled pickup arrives by then)
     TriggeredEffect* unusedEffect; // the triggered effects under him (FindOrGroupTriggeredEffects); unused
     f32 spinTargetRate;     // the cane's spin, in radians a second: the rate asked for, 0 to stop
@@ -711,7 +711,7 @@ struct Player : Character {
     f32 airEntryMark;       // unused, set to F32_MAX on entering PLAYER_STATE_AIR
     Collider* ledgeCollider; // the collider whose ledge he holds
     Vec4 ledgeLocalPoint;   // the point he holds, in its frame
-    Vec4 ledgeOffset;       // from the ledge out to him (ComputeLedgeOffsetForContact)
+    Vec4 ledgeFacing;       // from the ledge out to him (ComputeLedgeFacing)
     Vec4 ledgeSlack;        // his distance from the hang point on grabbing, eased to zero
     Vec4 ledgeHandOffset;   // from him to his hands as he hangs
     s32 ledgeKind;          // the BodyContact kind of the ledge contact, which says what ledgeFeature holds
@@ -759,7 +759,7 @@ struct Player : Character {
     s32 sneakPhase;         // a SneakPhase
     f32 sneakPhaseTime;     // unused, when the phase was set
     s32 cameraSpringMode;   // a CameraSpringMode
-    Vec4 cameraLookPoint;   // what the camera looks at in CAMERA_SPRING_POSITION_ONLY (FillPlayerSneakPose)
+    Vec4 cameraLookPoint;   // what the camera looks at in CAMERA_SPRING_LOOK_POINT (FillPlayerSneakPose)
     f32 sneakPeakWeight;    // the most that sneakClips' clip of this SneakPhase's side has weighed in it
     SoundLevelEntry* soundLevelEntry; // the lowered sound level of a sneak, a barrel or the vault
     s32 ringCount;
@@ -777,7 +777,7 @@ struct Player : Character {
     s32 climbDrive;         // a ClimbDrive (SetPlayerClimbDrive)
     TriggeredEffect* landingEffect; // link 0x185: the dust of a landing on the ground
     TriggeredEffect* perchLandingEffect; // link 0x186: of a landing on a rail or a spire
-    f32 outerFadeScale;     // the scales of his two fades, under 1 while invisible (BlendPlayerPose)
+    f32 outerFadeScale;     // the scales of his two fades, under 1 while invisible (ApplyPlayerTransform)
     f32 innerFadeScale;
     BaseObject* invisibilityObject; // link 0x18B: the effect of the Invisibility move, in the world while it
                             //  lasts
@@ -801,12 +801,12 @@ struct Player : Character {
     u8 reserved13[32];
     Vec4 savedVelocity;     // his motion before a shock or a burn held him still
     Vec4 savedSpin;
-    StepSequence* pendingCaption; // the conversation to show once the Binocucom is up
+    StepSequence* pendingConversation; // the conversation to show once the Binocucom is up
     s32 binocucomBlocked;   // a script property: the Binocucom cannot be raised; L1 replays only a framed
                             //  caption
     s32 probeContactsDisabled; // a script property: he makes no probe contacts
     BaseObject* penalizedTarget; // what he last left for the air, a poorer target until he lands
-                            //  (AddRepeatTargetPenalty)
+                            //  (BiasLeapTargetCost)
     // What he is to do once he stands on the ground with the controls (RunPlayerPendingInteractions).
     KeyLock* pendingKeyLock; // a lock to try
     Pickup* pendingTreasureKey; // a treasure key to collect
@@ -1024,7 +1024,7 @@ struct MuggshotBoss : Agent {
 struct PandaKingBoss : Agent {
     s32 hitCount;           // the blows he has taken, read and reset by the level's script
     Animation* hitAnimation; // what he plays when hit: by a cane swing
-    Animation* otherSwingHitAnimation; // by the swing the other way
+    Animation* backhandHitAnimation; // by the swing the other way
     Animation* jumpAttackHitAnimation; // by the jump attack
     AnimationPlayer* hitPlayer;
     s32 seesTarget;         // set by the level's script to send him at Sly
