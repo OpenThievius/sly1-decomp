@@ -2,6 +2,7 @@
 // The Circle moves (PLAYER_STATE_CONTEXT): choosing what the player sneaks along, hides in, leaps to or grabs,
 // and the moves on a sneak curve or point, in a barrel, invisible, on a spire and on a rail.
 #include "common.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "attack_kind.h"
@@ -950,8 +951,8 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         subState = PLAYER_SUBSTATE_LEAP_TO_CLIMB;
         break;
     default:
-        StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
-                         g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_COUNTDOWN_TICK, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
         subState = self->subState;
         break;
     }

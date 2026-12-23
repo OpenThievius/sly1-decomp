@@ -62,8 +62,6 @@
 
 // The alpha test's reference value in the textured packets' TEST registers.
 #define MATERIAL_ALPHA_REF 0x7E
-// A FIX blend factor of 1.0 (the GS reads alpha 0x80 as one).
-#define BLEND_FIX_ONE 0x80
 
 // AnimatorParams::phase of an angle-frame animator that starts at a random phase (the largest float).
 #define ANGLE_PHASE_RANDOM F32_MAX
@@ -601,7 +599,7 @@ void BuildMaterialPackets(s32 mask)
                 // Added: Cs * 1.0 + Cd when opaque, else Cs * As + Cd.
                 if (material->flags & MATERIAL_FLAG_OPAQUE) {
                     AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, BLEND_FIX_ONE));
+                                        GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, GS_ALPHA_ONE));
                 } else {
                     AddGifRegisterWrite(&packet, GS_ALPHA_1,
                                         GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
@@ -617,7 +615,7 @@ void BuildMaterialPackets(s32 mask)
                                     GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
                 if (material->flags & MATERIAL_FLAG_OPAQUE) {
                     AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, BLEND_FIX_ONE));
+                                        GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, GS_ALPHA_ONE));
                 } else {
                     AddGifRegisterWrite(&packet, GS_ALPHA_1,
                                         GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));

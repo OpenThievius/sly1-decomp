@@ -6,6 +6,8 @@
 
 #include "common.h"
 
+#define MPEG_MACROBLOCK_BYTES 384       // a macroblock in a picture: 16x16 luma and two 8x8 chroma bytes
+
 typedef struct MpegBlockPart {
     u8* dst;                // the prediction's first row: halfword pixels
     s32 offset;             // the block's horizontal offset in src0's row, in pixels

@@ -35,12 +35,10 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "libm.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
-// The loops heard through the Binocucom.
-#define CAMERA_SOUND_ZOOM 0x71
-#define CAMERA_SOUND_AMBIENT 0x70
-#define CAMERA_SOUND_FAR_RANGE 3000.0f
-#define CAMERA_SOUND_NEAR_RANGE 300.0f
+// The milliseconds the Binocucom's ambient loop fades out over.
 #define CAMERA_SOUND_AMBIENT_FADE 500
 
 // The camera's near distance while the target camera runs: it stands closer than the others.
@@ -118,13 +116,13 @@ Vec4 GetTargetCameraEyePoint(TargetCameraController* self)
 // Starts the loops heard through the Binocucom; the zoom's stays paused until the zoom moves.
 void StartTargetCameraSounds(TargetCameraController* self)
 {
-    StartSoundEffect(CAMERA_SOUND_ZOOM, &self->zoomSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE, 1.0f,
-                     0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_BINOCUCOM_ZOOM, &self->zoomSound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                     SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     if (self->zoomSound) {
         PauseIopVoice(self->zoomSound->voice);
     }
-    StartSoundEffect(CAMERA_SOUND_AMBIENT, &self->ambientSound, NULL, NULL, CAMERA_SOUND_FAR_RANGE, CAMERA_SOUND_NEAR_RANGE,
-                     1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_BINOCUCOM_AMBIENT, &self->ambientSound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                     SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     self->zoomSoundPaused = 1;
 }
 

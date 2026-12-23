@@ -15,6 +15,7 @@
 #include "fpu.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
@@ -812,7 +813,8 @@ void RunCompletedButtonCode(void)
         code = *link;
     }
     if (longest) {
-        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
+                         0.0f, 0.0f, NULL, NULL);
         longest->fn(longest->arg);
     }
     ResetButtonCodes();

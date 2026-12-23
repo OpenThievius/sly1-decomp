@@ -31,9 +31,6 @@ typedef char check_ThrownException[sizeof(ThrownException) == 0x30 ? 1 : -1];
 // Given to a record's match instead of a handler's type, asks for the object of the last match.
 #define MATCH_PREVIOUS ((void*)-1)
 
-// A destructor's argument: destroy the object but do not free it.
-#define DESTROY_ONLY 2
-
 // The head of the chain.
 static inline ThrownException*& ActiveException() { return *(ThrownException**)GetActiveExceptionSlot(); }
 

@@ -100,7 +100,7 @@ struct Breakable : Collider {
     s32 coinDropCount;      // the coins it drops, or COIN_DROP_ASSISTED
     Vec4 coinDropPoint;     // where they come from, in its own frame
     s32 coinDropSkipsAssist; // set, its drop does not advance the assist controller's countdowns
-    SoundParams* breakSound; // null: DEFAULT_BREAK_SOUND
+    SoundParams* breakSound; // null: SOUND_EFFECT_BREAK
     u8 reservedTail[8];
 
     const BreakableDescriptor* descriptor() const { return (const BreakableDescriptor*)desc; }

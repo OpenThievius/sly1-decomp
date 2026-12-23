@@ -115,6 +115,8 @@
 #include "level_data_ids.h"
 #include "particle_chunk.h"
 #include "screen_flash.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 struct RaccoonLogo;
 
@@ -137,10 +139,6 @@ struct ClassCopyCount {
     s32 classId;
     s32 count;
 };
-
-// The vehicle's sounds.
-#define SOUND_NITRO_BOOST 0x5A              // a nitro is spent
-#define SOUND_NITRO_REFUSED 0x73            // Square with no nitro, or too soon after the last
 
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 247
@@ -311,10 +309,10 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
                 // A nitro, or a refusal sound with none left or too soon after the last.
                 if (self->nitros > 0 && g_nitroCooldown < g_gameTime - self->nitroTime) {
                     UseNitro(self);
-                    StartSoundEffect(SOUND_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
                 } else {
-                    StartSoundEffect(SOUND_NITRO_REFUSED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f,
-                                     NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_TOCK, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                                     1.0f, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
             case VEHICLE_KIND_TALLY:
@@ -528,7 +526,7 @@ void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 end)
         contact->friction = 0.15f;
         contact->bounce = 0.5f;
     } else {
-        if (contact->normal.z * g_contactSideSigns[end] > 0.7f) {
+        if (contact->normal.z * g_contactSideSigns[end] > FLOOR_MIN_NORMAL_Z) {
             s32 fast = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) > g_vehicleGripMinSpeed;
             if (fast) {
                 contact->friction = 1.0f;

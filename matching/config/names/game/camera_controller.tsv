@@ -5,7 +5,7 @@ func_001493B8	SetIdleCameraControllerValue	stores its argument in the idle contr
 func_001493C0	UpdateIdleCameraController	the update method in the idle controller's table g_idleCameraControllerMethods: does nothing, so the camera stays where it is
 func_001493C8	GetTargetCameraAnchorPoint	returns a 16-byte point: the position of anchorObject (ConvertPositionToWorld), else the active controllable's worldPos with g_targetCameraAnchorHeight added to z, else g_camera's position
 func_00149458	GetTargetCameraEyePoint	the point GetTargetCameraAnchorPoint gives plus g_targetCameraEyeOffset (g_binocucomEyeOffset through the Binocucom) turned by the controller's yaw and pitch: 150 or 25 behind it along the view; UpdateTargetCameraController and DeactivateTargetCameraController put the camera there
-func_00149508	StartTargetCameraSounds	starts CAMERA_SOUND_ZOOM into the target controller's zoomSound, paused until UpdateTargetCameraController sees the zoom move, and CAMERA_SOUND_AMBIENT into ambientSound (SetPlayerState calls it as Sly raises the Binocucom)
+func_00149508	StartTargetCameraSounds	starts SOUND_EFFECT_BINOCUCOM_ZOOM into the target controller's zoomSound, paused until UpdateTargetCameraController sees the zoom move, and SOUND_EFFECT_BINOCUCOM_AMBIENT into ambientSound (SetPlayerState calls it as Sly raises the Binocucom)
 func_001495E8	PushTargetCameraMode	appends a TargetCameraMode to the counted array modes (up to 4); UpdateTargetCameraController switches on the last one
 func_00149610	PopTargetCameraMode	removes and returns the last mode of the counted array, -1 when empty
 func_00149638	GetTargetCameraMode	returns the last mode of the counted array without removing it, -1 when empty

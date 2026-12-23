@@ -39,21 +39,15 @@
 #include "functions/power.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element_set.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 #define LEVEL_BONUS_COUNT 33
-#define CAPTION_FRAME_FONT FONT_ID_COUNTER
-#define SOUND_SPRINT_START 0x6D
 // How long the caption offers the commentary, and shows the credits as it plays, in seconds.
 #define COMMENTARY_PROMPT_DURATION 5.0f
 #define COMMENTARY_CREDITS_DURATION 15.0f
 // How long it says that the sprint begins.
 #define SPRINT_BEGINNING_DURATION 5.0f
-// How far the caption moves up to clear the letterbox bar.
-#ifdef VERSION_EU
-#define LETTERBOX_CAPTION_LIFT 54.305084f
-#else
-#define LETTERBOX_CAPTION_LIFT 66.40001f
-#endif
 
 // Returns the id of the level being played.
 static inline s32 GetCurrentLevelId()
@@ -145,9 +139,9 @@ void InitSprintCaption(SprintCaption* self)
             g_currentWorld->creditsText = entry->credits;
         }
     }
-    if (IsFontLoaded(CAPTION_FRAME_FONT)) {
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         self->frame = &g_sprintCaptionStyle;
-        self->frame->font = GetFontById(CAPTION_FRAME_FONT);
+        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
     }
     SetScreenElementScale(self, 0.6f);
     u32& color = self->color.word;
@@ -254,7 +248,8 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
     }
     switch (newState) {
     case SPRINT_CAPTION_STATE_RUNNING: {
-        StartSoundEffect(SOUND_SPRINT_START, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_SPRINT_START, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                         1.0f, 0.0f, 0.0f, NULL, NULL);
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         ShowTimer(&g_timerElement, g_currentWorld->sprintDuration + 0.99f);
@@ -373,7 +368,7 @@ void DrawSprintCaption(SprintCaption* self)
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.word;
-        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_CAPTION_LIFT);
+        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT);
         layout.Size(width, height);
         savedColor.word = fadedColor;
         layout.Color(&savedColor);
@@ -407,7 +402,7 @@ void DrawSprintCaption(SprintCaption* self)
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.word;
-        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_CAPTION_LIFT);
+        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT);
         layout.Size(width, height);
         savedColor.word = fadedColor;
         layout.Color(&savedColor);

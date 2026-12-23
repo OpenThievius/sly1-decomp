@@ -3,6 +3,7 @@
 // each hit ends in, and the rings drawn around him while he is shocked, burned or rolling with the
 // Electric Roll (DrawRingAroundAnchors, which the bosses' burn rings use too).
 #include "common.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "hit_kind.h"
@@ -270,14 +271,16 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
     SetPlayerHurtCallback(self, NULL);
     switch (hit->kind) {
     case HIT_KIND_KNOCKBACK:
-        StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
+                         0.0f, 0.0f, NULL, NULL);
         KnockPlayerBack(self);
         SetPlayerHurtCallback(self, ContinueAfterPlayerKnockback);
         break;
     case HIT_KIND_KNOCKDOWN:
         KnockPlayerBack(self);
         if (self->velocity.z > 400.0f) {
-            StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                             1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         SetPlayerHurtCallback(self, ContinueAfterPlayerKnockdown);
         break;
@@ -375,7 +378,8 @@ void ContinueAfterPlayerKnockback(Player* self)
 // Sly lands from a knockdown: he stays down a moment first.
 void ContinueAfterPlayerKnockdown(Player* self)
 {
-    StartSoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                     1.0f, 0.0f, 0.0f, NULL, NULL);
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_DOWN);
     SetPlayerHurtCallback(self, RecoverPlayerOrDie);
 }

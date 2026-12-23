@@ -364,9 +364,6 @@ struct Controllable : Collider {
     const ControllableDescriptor* descriptor() const { return (const ControllableDescriptor*)desc; }
 };
 
-// The smallest z of a surface's normal that still counts as floor: a slope of about 45 degrees.
-#define FLOOR_MIN_NORMAL_Z 0.7f
-
 // A body on legs: Sly and every agent (and the hover blaster, which carries Sly's rig). It turns
 // about the vertical toward its heading, stands on the ground on a probe vertex below its collision
 // mesh, and takes that mesh's shape from another collider's, one per state (targetShape).

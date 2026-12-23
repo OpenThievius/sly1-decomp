@@ -47,14 +47,11 @@
 #include "scalar_math.h"
 #include "libm.h"
 #include "level_data_ids.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 // How often a laser traces its beams, in seconds.
 #define LASER_TRACE_INTERVAL (1.0f / 30.0f)
-
-#define LASER_HUM_SOUND 0x1A
-#define SEARCHLIGHT_ZAP_SOUND 0x1B
-#define FLOOR_SENSOR_ARMED_SOUND 0x0F
-#define FLOOR_SENSOR_ALARM_ARMED_SOUND 0x1B
 
 // A shutdown within this time of the alarm being disabled keeps the device off.
 #define ALARM_DISABLED_JUST_NOW 0.2f
@@ -678,7 +675,7 @@ void EnterLaserState(Laser* self, s32 state)
         return;
     }
     if (oldState == SECURITY_DEVICE_STATE_NONE || oldState == SECURITY_DEVICE_STATE_OFF) {
-        StartSoundEffect(LASER_HUM_SOUND, &self->sound, self, NULL, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_LASER_HUM, &self->sound, self, NULL, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, NULL, NULL);
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ENDING:
@@ -1132,7 +1129,8 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         }
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:
-        StartSoundEffect(SEARCHLIGHT_ZAP_SOUND, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_SECURITY_SHOCK, &self->sound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
         if (self->targetAimSource) {
@@ -1331,7 +1329,8 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ARMED:
-        StartSoundEffect(FLOOR_SENSOR_ARMED_SOUND, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_FLOOR_SENSOR_ARMED, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL,
+                         NULL);
         break;
     case SECURITY_DEVICE_STATE_TRIPPED:
     case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
@@ -1342,7 +1341,8 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        StartSoundEffect(FLOOR_SENSOR_ALARM_ARMED_SOUND, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_SECURITY_SHOCK, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL,
+                         NULL);
         break;
     }
     EnterSecurityDeviceState(self, state);

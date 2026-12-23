@@ -69,6 +69,7 @@
 #include "pad_pattern.h"
 #include "pickup.h"
 #include "scalar_math.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "libm.h"
 #include "level_data_ids.h"
@@ -92,16 +93,6 @@ enum SubmarineAimState {
 // How far the left stick must be pushed to turn the submarine, and the right one to fire.
 #define SUBMARINE_MOVE_STICK_THRESHOLD 0.3f
 #define SUBMARINE_AIM_STICK_THRESHOLD 0.8f
-
-#define SOUND_TREASURE_CHEST_BROKEN 0x23
-#define SOUND_CRAB_HIT 0x37
-#define SOUND_CRAB_DELIVERED 0x51
-#define SOUND_SUBMARINE_MOVE_LOOP 0x14D
-#define SOUND_CRAB_LEAVES_TUBE 0x14E
-#define SOUND_TREASURE_CHEST_HIT 0x14F
-#define SOUND_SUBMARINE_GUN_LOOP 0x150
-#define SOUND_CRAB_GRABBED 0x151
-#define SOUND_SUBMARINE_FIRE 0x152
 
 // The random spots DropTreasureChest tries before it gives up until the next frame.
 #define CHEST_DROP_TRIES 8
@@ -382,7 +373,7 @@ void SetSubmarineState(Submarine* self, s32 state)
     self->state = state;
     s32 walkerKey = STATE_WALKER_KEY_NONE;
     s32 stopWake = 0;
-    s32 loopSound = SOUND_SUBMARINE_MOVE_LOOP;
+    s32 loopSound = SOUND_EFFECT_SUBMARINE_ENGINE;
     switch (state) {
     case SUBMARINE_STATE_IDLE:
         walkerKey = SUBMARINE_KEY_IDLE;
@@ -467,7 +458,7 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         break;
     case SUBMARINE_AIM_AIMING:
         walkerKey = SUBMARINE_AIM_KEY_AIMING;
-        loopSound = SOUND_SUBMARINE_GUN_LOOP;
+        loopSound = SOUND_EFFECT_SUBMARINE_GUN_AIM;
         break;
     }
     if (self->aimStateWalker) {
@@ -492,7 +483,8 @@ void SetSubmarineAimState(Submarine* self, s32 state)
 // Fires a barrel of the gun: its spawner launches a shot.
 static inline void FireSubmarineGun(Submarine* self, EffectSpawner** barrel)
 {
-    StartSoundEffect(SOUND_SUBMARINE_FIRE, NULL, NULL, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_SUBMARINE_FIRE, NULL, NULL, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, NULL,
+                     NULL);
     ResumeEffectSpawner(*barrel);
 }
 
@@ -547,7 +539,7 @@ void ComputeSubmarineContactMaterial(Submarine* self, BodyContact* contact)
     if (HasSelfDrivenPoseSource(self)) {
         return;
     }
-    if (contact->normal.z > 0.7f) {
+    if (contact->normal.z > FLOOR_MIN_NORMAL_Z) {
         contact->friction = 20.0f;
     }
 }
@@ -1010,8 +1002,9 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
         crab->maxSpeed = self->crabSpeed;
         crab->maxTurn = self->crabTurn;
         self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
-        StartSoundEffect(SOUND_EFFECT_NONE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        StartSoundEffect(SOUND_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_NONE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
+                         0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
@@ -1102,7 +1095,7 @@ void GrabChestWithCrab(ChestHuntManager* self, Crab* crab)
     crab->chest->descriptor()->setVelocity(crab->chest, &g_zeroVector);
     crab->chest->descriptor()->setSpin(crab->chest, &g_zeroVector);
     SetColliderAnchors(crab->chest, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-    PlayChestHuntSound(SOUND_CRAB_GRABBED, NULL, 3000.0f, 300.0f);
+    PlayChestHuntSound(SOUND_EFFECT_CRAB_GRAB, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE);
 }
 
 // Has the crab let go of the chest it carries, which sinks to the ground.
@@ -1147,7 +1140,7 @@ void DeliverChestWithCrab(ChestHuntManager* self, Crab* crab)
         self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
     }
     self->crabsOut--;
-    PlayChestHuntSound(SOUND_CRAB_DELIVERED, NULL, 3000.0f, 300.0f);
+    PlayChestHuntSound(SOUND_EFFECT_FAILURE, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE);
 }
 
 // Takes a shot crab back; the chest it carried or was after goes to the nearest free crab.
@@ -1616,7 +1609,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         if (self->state == CRAB_HIT) {
             SpawnHitEffects(self->hitEffect, ev, 3000.0f);
-            PlayChestHuntSound(SOUND_CRAB_HIT, &ev->pos, 12000.0f, 8000.0f);
+            PlayChestHuntSound(SOUND_EFFECT_CRAB_HIT, &ev->pos, 12000.0f, 8000.0f);
         }
     }
     return ev->eventFlags != 0;
@@ -1726,10 +1719,10 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
                 SpawnHitEffects(self->breakEffect, ev, 1000.0f);
-                PlayChestHuntSound(SOUND_TREASURE_CHEST_BROKEN, &ev->pos, 12000.0f, 8000.0f);
+                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_BROKEN, &ev->pos, 12000.0f, 8000.0f);
             } else {
                 SetTreasureChestState(self, hits);
-                PlayChestHuntSound(SOUND_TREASURE_CHEST_HIT, &ev->pos, 12000.0f, 8000.0f);
+                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_HIT, &ev->pos, 12000.0f, 8000.0f);
             }
         }
     }

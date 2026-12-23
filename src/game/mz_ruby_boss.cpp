@@ -3,6 +3,7 @@
 // collider that stands in for Sly while he answers her notes (MzRubyDodgeCollider) and the timelines
 // that lay the notes out on her beat (MzRubyTimeline).
 #include "common.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -86,19 +87,13 @@ ObjectLink g_mzRubyDodgeColliderStartLinks[] = {
 f32 g_mzRubyKnockbackSpeed = 700.0f;
 f32 g_mzRubyKnockbackLift = 650.0f;
 
-#define MZ_RUBY_SOUND_DODGE_RIGHT 0x23E
-#define MZ_RUBY_SOUND_DODGE_LEFT 0x23F
-#define MZ_RUBY_SOUND_DODGE_DUCK 0x240
-#define MZ_RUBY_SOUND_DODGE_JUMP 0x241
-#define MZ_RUBY_SOUND_NOTE_HIT 0x51     // a note hits Sly
-#define MZ_RUBY_SOUND_PHRASE_CUE 0      // her call or Sly's answer begins
-
 // The dodge that answers each note, by MzRubyNote, and its sound.
 s32 g_mzRubyDodgeStates[MZ_RUBY_NOTE_COUNT] = {
     MZ_RUBY_DODGE_STATE_RIGHT, MZ_RUBY_DODGE_STATE_DUCK, MZ_RUBY_DODGE_STATE_LEFT, MZ_RUBY_DODGE_STATE_JUMP
 };
 s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT] = {
-    MZ_RUBY_SOUND_DODGE_RIGHT, MZ_RUBY_SOUND_DODGE_DUCK, MZ_RUBY_SOUND_DODGE_LEFT, MZ_RUBY_SOUND_DODGE_JUMP
+    SOUND_EFFECT_MZ_RUBY_DODGE_RIGHT, SOUND_EFFECT_MZ_RUBY_DODGE_DUCK,
+    SOUND_EFFECT_MZ_RUBY_DODGE_LEFT, SOUND_EFFECT_MZ_RUBY_DODGE_JUMP
 };
 s32 g_mzRubyBossNoteClipIds[MZ_RUBY_NOTE_COUNT] = {
     MZ_RUBY_CAST_SQUARE_CLIP, MZ_RUBY_CAST_TRIANGLE_CLIP, MZ_RUBY_CAST_CIRCLE_CLIP, MZ_RUBY_CAST_CROSS_CLIP
@@ -238,7 +233,8 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
                 self->pressedNote = note;
                 self->pressBeat = beatNow;
             } else {
-                StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
     }
@@ -255,7 +251,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
             if (!(beatNow - expected->beat > window * 0.5f)) {
                 return;
             }
-            StartSoundEffect(MZ_RUBY_SOUND_NOTE_HIT, NULL, NULL, NULL, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_FAILURE, NULL, NULL, NULL, 30000.0f, 20000.0f, 1.5f, 0.3f, 0.0f, NULL, NULL);
             if (!HasLuckyCharm() && self->descriptor()->isImmuneToHit(self, HIT_KIND_KNOCKBACK) == 0) {
                 // Sly is thrown off, and Mz. Ruby ends the song to taunt him.
                 HitRequest hit;
@@ -1048,7 +1044,8 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, MzRubyTimelineEntry* entry)
         self->boss->dodgeCollider->judging = 1;
         g_mzRubyResponseGlyphElement.vt->setMode(&g_mzRubyResponseGlyphElement, SCREEN_ELEMENT_MODE_SHOWN);
         ResetPadStepRepeat(&g_padRecord);
-        StartSoundEffect(MZ_RUBY_SOUND_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_MZ_RUBY_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, 0.5f, 0.0f, NULL,
+                         NULL);
         break;
     case MZ_RUBY_TIMELINE_RESPONSE_END:
         self->boss->dodgeCollider->judging = 0;
@@ -1058,7 +1055,8 @@ void RunMzRubyTimelineEntry(MzRubyTimeline* self, MzRubyTimelineEntry* entry)
     case MZ_RUBY_TIMELINE_CALL_START:
         self->boss->callShown = 1;
         g_mzRubyCallGlyphElement.vt->setMode(&g_mzRubyCallGlyphElement, SCREEN_ELEMENT_MODE_SHOWN);
-        StartSoundEffect(MZ_RUBY_SOUND_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_MZ_RUBY_PHRASE_CUE, NULL, NULL, NULL, 80000.0f, 70000.0f, 1.5f, -0.25f, 0.0f, NULL,
+                         NULL);
         break;
     case MZ_RUBY_TIMELINE_CALL_END:
         self->boss->callShown = 0;

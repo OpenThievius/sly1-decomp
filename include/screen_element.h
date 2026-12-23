@@ -330,6 +330,16 @@ struct TitlePromptElement : ScreenElement {
 #endif
 };
 
+// The font the boxes around the captions and the menus are cut from.
+#define SCREEN_ELEMENT_FRAME_FONT FONT_ID_COUNTER
+
+// The height of each of the letterbox's bars, which the elements at the screen's edges move by to clear them.
+#ifdef VERSION_EU
+#define LETTERBOX_HEIGHT 54.305084f
+#else
+#define LETTERBOX_HEIGHT 66.40001f
+#endif
+
 // The cutscenes' black bars (g_letterboxElement).
 struct LetterboxElement : ScreenElement {
 };

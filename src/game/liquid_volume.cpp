@@ -25,10 +25,6 @@
 // The most colliders in a volume's group, the volume itself among them.
 #define LIQUID_VOLUME_GROUP_CAPACITY 32
 
-// Waves shorter than this do not move what is in the liquid.
-#define MIN_WAVELENGTH_FELT 50.0f
-// How far below his center Sly's feet are.
-#define PLAYER_FEET_DEPTH 75.0f
 // How fast a collider must fall into the liquid to splash.
 #define MIN_SPLASH_FALL_SPEED 100.0f
 // The fall speed from which the splash has its full strength; whatever splashes falls faster.
@@ -183,7 +179,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(c->worldPos), Vu0::Vec::Of(waveOffset)).q;
         f32 lowest;
         if (c == g_player) {
-            lowest = -PLAYER_FEET_DEPTH;
+            lowest = -PLAYER_FOOT_DEPTH;
         } else {
             lowest = c->boundsMin.z - c->worldPos.z;
         }
@@ -302,7 +298,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Character* collider, Vec4* outPoi
         from = to = collider->worldPos;
     }
     if (collider == g_player) {
-        from.z += -PLAYER_FEET_DEPTH;
+        from.z += -PLAYER_FOOT_DEPTH;
         if (collider->groundContact != 0) {
             from.z = MaxF(collider->groundContactPoint.z, from.z);
         }

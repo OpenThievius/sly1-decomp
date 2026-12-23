@@ -115,17 +115,10 @@
 #include "libm.h"
 #include "level_data_ids.h"
 #include "sound_level.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
+#include "gs_registers.h"
 #include "unaligned_word.h"
-
-#define ALARM_SIREN_SOUND 0x15              // played while an alarm sounds, unless it is silent
-#define ALARM_SOUND_LEVEL SOUND_LEVEL_MAX   // pushed while an alarm sounds, as by an alerted guard squad
-
-// The fade distances: how the level data leaves one unset, and what it is then.
-#define FADE_DISTANCE_UNSET F32_MAX
-#define DEFAULT_OUTER_FADE_DISTANCE 1.0e10f
-#define DEFAULT_INNER_FADE_DISTANCE 2000.0f
-
-#define OUTLINE_ALPHA_FULL 0x80             // a pulsing outline's alpha: 1.0 to the GS
 
 TextureProjector g_defaultProjector;
 
@@ -328,9 +321,10 @@ void SetAlarmState(Alarm* self, s32 state)
             SetStateWalkerTarget(self->walker, ALARM_GRAPH_SOUNDING);
         }
         if (!self->silent) {
-            StartSoundEffect(ALARM_SIREN_SOUND, &self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_ALARM_SIREN, &self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL,
+                             NULL);
         }
-        self->alertSoundLevel = PushSoundLevel(ALARM_SOUND_LEVEL);
+        self->alertSoundLevel = PushSoundLevel(SOUND_LEVEL_MAX);
         SwitchAlarmDevicesToAlarm(self);
         SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
@@ -494,7 +488,7 @@ void InitPlacedObject(PlacedObject* self)
     self->spinSpring = &g_defaultSpinSpring;
     self->positionRamp = &g_defaultPositionRamp;
     self->rotationRamp = &g_defaultRotationRamp;
-    self->surfaceKind = 0;
+    self->surfaceKind = SURFACE_KIND_DEFAULT;
     CopyMat3(&self->rot, &g_identityMatrix);
     CopyMat3(&self->worldRot, &g_identityMatrix);
     CopyMat3(&self->initialRot, &g_identityMatrix);
@@ -787,9 +781,9 @@ void StartPlacedObject(PlacedObject* self)
         }
         PrepareTextureProjector(self->projector);
     }
-    // Its sound, unless it has none (id -1)
+    // Its sound, unless it has none
     if (self->soundParams) {
-        if (self->soundParams->soundId == -1) {
+        if (self->soundParams->soundId == SOUND_EFFECT_NONE) {
             self->soundParams = NULL;
         }
         if (self->soundParams) {
@@ -1581,7 +1575,7 @@ void UpdateOutlinePulse(PlacedObject* self, f32 dt)
     color.r = (s32)rgb.x;
     color.g = (s32)rgb.y;
     color.b = (s32)rgb.z;
-    color.a = OUTLINE_ALPHA_FULL;
+    color.a = GS_ALPHA_ONE;
     SetObjectTreeOutlineColor(self, color.word);
 }
 
@@ -3370,10 +3364,10 @@ void ChangeObjectSound(PlacedObject* self, s32 soundId)
     StartOwnSound(self);
 }
 
-// The object's sound, or -1.
+// The object's sound, or SOUND_EFFECT_NONE.
 void GetObjectSoundId(PlacedObject* self, s32* out)
 {
-    *out = self->soundParams ? self->soundParams->soundId : -1;
+    *out = self->soundParams ? self->soundParams->soundId : SOUND_EFFECT_NONE;
 }
 
 // Sets how far the object's sound is heard.
@@ -3386,7 +3380,7 @@ void SetObjectSoundFarRange(PlacedObject* self, f32 range)
 // How far the object's sound is heard.
 void GetObjectSoundFarRange(PlacedObject* self, f32* out)
 {
-    *out = self->soundParams ? self->soundParams->farRange : 3000.0f;
+    *out = self->soundParams ? self->soundParams->farRange : SOUND_DEFAULT_FAR_RANGE;
 }
 
 // Sets the distance within which the object's sound is at full volume.
@@ -3406,7 +3400,7 @@ void SetObjectSoundInterval(PlacedObject* self, ValueRange* interval)
 // The distance within which the object's sound is at full volume.
 void GetObjectSoundNearRange(PlacedObject* self, f32* out)
 {
-    *out = self->soundParams ? self->soundParams->nearRange : 300.0f;
+    *out = self->soundParams ? self->soundParams->nearRange : SOUND_DEFAULT_NEAR_RANGE;
 }
 
 // Sets the volume the object's sound starts at.
@@ -4731,7 +4725,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
             event->firstArg.sound->lastIndex = choice;
         }
         s32 soundId = event->firstArg.sound->ids[choice];
-        if (soundId == -1) {
+        if (soundId == SOUND_EFFECT_NONE) {
             return;
         }
         s32 looping = IsSoundEntryLooping(soundId);
@@ -4755,7 +4749,8 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
                 target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
             }
         } else {
-            StartSoundEffect(soundId, looping ? &self->sound : NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(soundId, looping ? &self->sound : NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         break;
     }
@@ -5892,7 +5887,6 @@ void AddTeleportVolumeClassId(TeleportVolume* self, s32 classId)
 
 #define STREAM_CHUNK_SIZE 0x4000        // one half of the reader's double buffer
 #define STREAM_BUFFER_ALIGNMENT 64      // the buffer's: the end of the reads' DMA
-#define DISC_SECTOR_SIZE 2048
 
 // Sets up a reader over memory of two chunks, and STREAM_BUFFER_ALIGNMENT - 1 bytes to align them.
 StreamReader::StreamReader(u8* memory)

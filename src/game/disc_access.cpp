@@ -21,9 +21,6 @@
 #include "functions/screen_element_set.h"
 #include "functions/switch.h"
 
-// The size of a data sector.
-#define DISC_SECTOR_SIZE 2048
-
 // The sector the disc check reads.
 u8 g_discCheckSectorBuffer[DISC_SECTOR_SIZE] __attribute__((aligned(64)));
 

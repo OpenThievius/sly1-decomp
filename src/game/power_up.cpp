@@ -43,6 +43,7 @@
 #include "functions/power_up.h"
 #include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
+#include "sound_effect_id.h"
 
 // The vault rewards that make each power-up usable, by PowerUp.
 s32 g_powerUpRewards[] = {
@@ -80,7 +81,6 @@ ObjectLink g_decoyLinks[] = {
 
 #define STUN_AGENT_LIMIT 256
 
-#define DECOY_SOUND_SPENT 0x67
 // The decoy goes away when Sly is farther from it than this.
 #define DECOY_RELEASE_DISTANCE 2000.0f
 
@@ -351,7 +351,7 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
         }
     }
     TriggerEffect(self->spentEffect);
-    StartSoundEffect(DECOY_SOUND_SPENT, NULL, NULL, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_DECOY_SPENT, NULL, NULL, &self->worldPos, 4000.0f, 750.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     self->desc->removeFromParent(self);
 }

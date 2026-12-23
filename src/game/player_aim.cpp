@@ -37,6 +37,8 @@
 #include "functions/global_tables.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 // Each cane mode's counterpart in the other stance, moving or standing.
 struct CaneModeCounterparts {
@@ -46,9 +48,6 @@ struct CaneModeCounterparts {
 
 // Whether a pose source in this mode has a pose to add.
 #define POSE_MODE_GIVES_POSE(mode) ((mode) != POSE_SOURCE_MODE_UNSET && (mode) != POSE_SOURCE_MODE_END_OF_CHAIN)
-
-#define SOUND_CANE_SWING 11
-#define SOUND_CANE_REACH 13     // reaching for a hook or climbable
 
 #define CANE_REACH_DURATION 0.1f
 #define SQUARE_PRESS_WINDOW 0.35f   // how long ago a Square press still starts an attack
@@ -169,7 +168,8 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_CLIMB:
         releaseSound = self->climbable->releaseSound;
     playReleaseSound:
-        StartSoundEffect(releaseSound, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(releaseSound, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f,
+                         NULL, NULL);
         // fall through
     case PLAYER_CANE_MODE_REACH:
         self->stateBits = 0;
@@ -190,7 +190,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     Animation* anim = NULL;
     f32 speed = 1.0f;
     f32 delay = 0.0f;
-    s32 sound = -1;
+    s32 sound = SOUND_EFFECT_NONE;
     switch (mode) {
     case PLAYER_CANE_MODE_NONE:
         self->aimTarget = NULL;
@@ -214,7 +214,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_REACH: {
         BlendAnimation* reach = self->aimGrid->blendAnimation;
         anim = reach;
-        sound = SOUND_CANE_REACH;
+        sound = SOUND_EFFECT_CANE_REACH;
         speed = 0.0f;
         start = reach->sequences->ranges[1].start;
         self->stateBits = 0;
@@ -249,7 +249,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_FOREHAND:
         self->attackedObjectCount = 0;
         AimPlayerCaneAttackAhead(self, self->forehandClips, self->forehandBlend);
-        sound = SOUND_CANE_SWING;
+        sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
         anim = self->forehandBlend;
         self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
@@ -258,7 +258,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     backhand:
         self->attackedObjectCount = 0;
         AimPlayerCaneAttackAhead(self, self->backhandClips, self->backhandBlend);
-        sound = SOUND_CANE_SWING;
+        sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
         anim = self->backhandBlend;
         self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
@@ -267,7 +267,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     forehandStanding:
         self->attackedObjectCount = 0;
         AimPlayerCaneAttackAhead(self, self->standingForehandClips, self->standingForehandBlend);
-        sound = SOUND_CANE_SWING;
+        sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
         anim = self->standingForehandBlend;
         if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
@@ -279,7 +279,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     backhandStanding:
         self->attackedObjectCount = 0;
         AimPlayerCaneAttackAhead(self, self->standingBackhandClips, self->standingBackhandBlend);
-        sound = SOUND_CANE_SWING;
+        sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
         anim = self->standingBackhandBlend;
         if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
@@ -307,7 +307,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         } else {
             speed = playing;
         }
-        sound = -1;
+        sound = SOUND_EFFECT_NONE;
         speed /= self->caneAnimPlayer->speedScale;
     } else {
         self->nextAttackAllowed = 0;
@@ -351,8 +351,9 @@ void SetPlayerCaneMode(Player* self, s32 mode)
             follower = follower->playerLink.next;
         }
     }
-    if (sound != -1) {
-        StartSoundEffect(sound, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    if (sound != SOUND_EFFECT_NONE) {
+        StartSoundEffect(sound, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
+                         0.0f, NULL, NULL);
     }
 }
 

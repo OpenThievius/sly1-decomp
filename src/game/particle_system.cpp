@@ -52,9 +52,6 @@
 #include "libm.h"
 #include "scalar_math.h"
 
-// The far fade distance a particle system starts with: never faded.
-#define PARTICLE_FADE_DISTANCE_NONE 1e10f
-
 // The view settings at PARTICLE_VU_VIEW.
 struct ParticleViewParams {
     f32 scaleX;             // the projection's scales
@@ -171,7 +168,7 @@ ParticleSystem* AcquireParticleSystem(World* world)
         system->areaCullMode = PLACED_AREA_CULL_WHOLE;
         system->fadeCullMode = PLACED_FADE_CULL_WHOLE;
         system->spawner = NULL;
-        system->outerFadeDistance = PARTICLE_FADE_DISTANCE_NONE;
+        system->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
         system->particleCount = 0;
         system->desc->addToParent(system);
     }
@@ -189,7 +186,7 @@ void InitParticleSystem(ParticleSystem* self)
     flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
     flags |= PLACED_FLAG_FADE_CULL_WHOLE;
     flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
-    self->outerFadeDistance = PARTICLE_FADE_DISTANCE_NONE;
+    self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
     flags |= PLACED_FLAG_GROUP_FORCE_ON;
     self->flags = flags;
 }

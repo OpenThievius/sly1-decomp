@@ -120,11 +120,14 @@ struct FaceStripRef {
     s32 strip;
 };
 
+// The smallest z of a surface's normal that still counts as floor: a slope of about 45 degrees.
+#define FLOOR_MIN_NORMAL_Z 0.7f
+
 // One end of a contact.
 struct ContactEnd {
     Collider* body;
     Collider* part;             // the part of the body that touches
-    s32 surface;                // unused; the part's surface kind
+    s32 surface;                // unused; the part's SurfaceKind
     Vec4 point;                 // the touching point in the world, end 1's depth back along the normal from
                                 // end 0's
     Vec4 localPoint;            // and in the part's frame

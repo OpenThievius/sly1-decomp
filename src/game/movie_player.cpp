@@ -62,6 +62,7 @@
 #include "functions/switch.h"
 #include "screen_to_gs.h"
 #include "sound_volume_channel.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "shared_buffers.h"
 #include "kernel_calls.h"
@@ -148,7 +149,7 @@ enum MovieAudioState {
 #define MOVIE_IPU_ALIGN 32          // the zeros first fill the data up to a boundary of this many bytes
 
 // GS primitive coordinates: 12.4 fixed point around the drawing offset (2048, 2048).
-#define MOVIE_GS_COORD(pixel) ((2048 + (pixel)) << 4)
+#define MOVIE_GS_COORD(pixel) ((GS_DRAW_CENTER + (pixel)) << 4)
 // The decoded picture's place in GS memory and the texture it is drawn from (640 pixels wide).
 #define MOVIE_PICTURE_GS_BLOCK 0x1E00
 #define MOVIE_PICTURE_GS_WIDTH 10   // in 64-pixel units
@@ -1292,7 +1293,8 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
         FinishMovie(self);
         CloseStreamReader(&reader);
     } else {
-        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
+                         0.0f, 0.0f, NULL, NULL);
     }
     ClearScreenOwner(SCREEN_OWNER_MOVIE);
 }

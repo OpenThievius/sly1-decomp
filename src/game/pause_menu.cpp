@@ -147,7 +147,6 @@ enum PauseMenuChoice {
     PAUSE_MENU_CHOICE_COUNT
 };
 
-#define PAUSE_MENU_FONT_ID FONT_ID_COUNTER
 #define PAUSE_MENU_TITLE_WIDTH 500.0f       // the width the title wraps at
 #define PAUSE_MENU_BOX_MARGIN 10.0f         // added to the width of the widest line
 
@@ -175,21 +174,19 @@ static inline void LerpColor(Rgba* out, Rgba a, Rgba b, f32 t)
     *out = r;
 }
 
-// The loading bar: from pixel 10, six rows tall at the screen's row scale.
+// The loading bar: from pixel 10, six screen lines tall.
 #define LOAD_BAR_LEFT_PIXEL 10
 #define LOAD_BAR_LEFT 10.0f
 #define LOAD_BAR_FULL_WIDTH 620.0f
 #ifdef VERSION_EU
-#define LOAD_BAR_ROW 471.03705f            // before the row scale
-#define LOAD_BAR_ROW_SCALE 0.91525424f     // 54/59
+#define LOAD_BAR_ROW 471.03705f            // in screen lines
 #define LOAD_BAR_HEIGHT 5.4915257f
 #else
-#define LOAD_BAR_ROW 412.9091f             // before the row scale
-#define LOAD_BAR_ROW_SCALE 1.1f
+#define LOAD_BAR_ROW 412.9091f             // in screen lines
 #define LOAD_BAR_HEIGHT 6.6000004f
 #endif
 
-#define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * LOAD_BAR_ROW_SCALE)
+#define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * SCREEN_LINE_HEIGHT)
 
 // The choices of the main page. BuildPauseMenuPage keeps those the game allows, and turns Exit Level
 // into Exit to Hideout where leaving goes there.
@@ -950,9 +947,9 @@ void BuildPauseMenuPage(PauseMenu* self)
 void InitPauseMenu(PauseMenu* self)
 {
     SetupScreenElementText(self);
-    if (IsFontLoaded(PAUSE_MENU_FONT_ID)) {
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         self->frame = &g_pauseMenuStyle;
-        self->frame->font = GetFontById(PAUSE_MENU_FONT_ID);
+        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
     }
     self->page = PAUSE_MENU_PAGE_NONE;
     self->savePage = PAUSE_MENU_PAGE_NONE;

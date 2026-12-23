@@ -32,6 +32,7 @@
 #include "normalize.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "sound_effect_id.h"
 
 s32 g_lastFootstepSoundId;
 
@@ -43,10 +44,7 @@ s32 g_lastFootstepSoundId;
 // flattened to horizontal (CollectCharacterContacts).
 #define CONTACT_KIND_CHARACTER_SIDE 10
 #define CHARACTER_MIN_GRAVITY_SCALE 0.1f
-// The step sounds.
-#define STEP_SOUND_FIRST 0x47
-#define STEP_SOUND_LAST 0x4A
-#define STEP_SOUND_COUNT (STEP_SOUND_LAST - STEP_SOUND_FIRST + 1)
+#define FOOTSTEP_SOUND_COUNT (SOUND_EFFECT_FOOTSTEP_LAST - SOUND_EFFECT_FOOTSTEP_FIRST + 1)
 
 // The sign that turns a contact's normal away from each of its two ends.
 f32 g_contactSideSigns[] = { 1.0f, -1.0f };
@@ -257,9 +255,9 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
         return;
     }
     // Never the same sound twice in a row
-    s32 sound = RandomIntInRange(STEP_SOUND_FIRST, STEP_SOUND_LAST);
+    s32 sound = RandomIntInRange(SOUND_EFFECT_FOOTSTEP_FIRST, SOUND_EFFECT_FOOTSTEP_LAST);
     if (sound == g_lastFootstepSoundId) {
-        sound = (sound - STEP_SOUND_FIRST + 1) % STEP_SOUND_COUNT + STEP_SOUND_FIRST;
+        sound = (sound - SOUND_EFFECT_FOOTSTEP_FIRST + 1) % FOOTSTEP_SOUND_COUNT + SOUND_EFFECT_FOOTSTEP_FIRST;
     }
     g_lastFootstepSoundId = sound;
     StartSoundEffect(sound, NULL, NULL, &self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);

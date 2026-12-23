@@ -2,6 +2,7 @@
 // The conveyor belt (conveyor_belt.h) and the pickups (pickup.h).
 #include "common.h"
 #include "unaligned_word.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "shapes.h"
@@ -443,7 +444,7 @@ void BouncePickupOffSurfaces(Pickup* self)
         Vec4 along;
         Vec4 across;
         Vec4 motion;
-        if (bestNormal.z > 0.7f && self->state == PICKUP_STATE_FALLING) {
+        if (bestNormal.z > FLOOR_MIN_NORMAL_Z && self->state == PICKUP_STATE_FALLING) {
             SplitVectorAlongAxis(&self->motionVel, &g_unitZVector, &along, &across);
             Vu0::Q(motion) = Vu0::MulXSum(Vec::Of(along), Vec::Scalar(-self->bounceRetention), Vec::Of(across),
                                           Vec::LoadScalar(self->slideRetention)).q;
@@ -916,7 +917,8 @@ void SetCoinPickupState(CoinPickup* self, s32 state)
                 CollectCoin(self);
             }
             g_coinCountCaption.vt->show(&g_coinCountCaption);
-            StartSoundEffect(SOUND_EFFECT_COIN_PICKUP, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_COIN_PICKUP, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                             1.0f, 0.0f, 0.0f, NULL, NULL);
             if (self->collectedEffect) {
                 ObjectMessage msg;
                 msg.flags = SPAWN_MESSAGE_TARGET;
@@ -1233,7 +1235,8 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 state)
         }
         g_livesCaption.vt->show(&g_livesCaption);
         SetFlagTableBit(&g_flagTable, self->collectedFlagIndex);
-        StartSoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                         1.0f, 0.0f, 0.0f, NULL, NULL);
         if (self->collectedEffect) {
             ObjectMessage msg;
             msg.flags = SPAWN_MESSAGE_TARGET;

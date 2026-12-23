@@ -18,6 +18,9 @@
 /* A medium the drive is set up to read (SetDiscMediaMode): a DVD. */
 #define DISC_MEDIA_DVD 2
 
+/* The bytes of a data sector. */
+#define DISC_SECTOR_SIZE 2048
+
 /* The states of the disc check (StepDiscSectorCheck, g_discSectorCheckState). */
 enum DiscSectorCheckState {
     DISC_CHECK_STATE_READ_SECTOR = 1,   /* a new disc is in: start reading the check sector */

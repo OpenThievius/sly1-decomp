@@ -57,6 +57,14 @@ enum CameraControllerPriority {
     CAMERA_PRIORITY_SHOT = 7        // the shot controller: a camera shot's fixed view
 };
 
+// The field of view of what is drawn the same whatever the camera's zoom: the draw group on top of the scene
+// (PrepareUnzoomedGroup) and the warp page. PAL's picture is a little taller.
+#ifdef VERSION_EU
+#define UNZOOMED_FIELD_OF_VIEW 0.975f
+#else
+#define UNZOOMED_FIELD_OF_VIEW 1.0f
+#endif
+
 #define CAMERA_TRACKED_OBJECT_CAPACITY 8
 #define CAMERA_CONTROLLER_CAPACITY 8
 

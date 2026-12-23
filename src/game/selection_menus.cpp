@@ -706,7 +706,8 @@ void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
     row = (row + rowStep) % MOVIE_GRID_SIDE;
     column = (column + columnStep) % MOVIE_GRID_SIDE;
     self->cursor = row * MOVIE_GRID_SIDE + column;
-    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
+                     0.0f, NULL, NULL);
 }
 
 // Opens or closes the movie selector as it becomes the top of the element stack or stops being so.

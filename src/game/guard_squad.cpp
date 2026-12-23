@@ -32,6 +32,8 @@
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "sound_level.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 ValueRange g_guardSearchTimeRange = { 0.0f, 4.0f };         // how long a guard searches on after its squad has calmed down
 ValueRange g_guardAlertReactDelayRange = { 0.0f, 1.5f };    // how long a guard that sees nothing takes to react to an alert
@@ -39,11 +41,6 @@ ValueRange g_guardLoseTargetDelayRange = { 0.0f, 0.3f };    // how long a guard 
 f32 g_guardSquadSearchSpacing[] = { 700.0f, 0.0f };         // between the guards on the ring they search; the second is unused
 ValueRange g_guardSquadSearchAngleJitter = { -0.2f, 0.2f }; // a share of the angle between two of them
 ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } }; // the second is unused
-
-// The whistle of a guard that has spotted Sly.
-#define GUARD_SQUAD_SOUND_SPOTTED 0x3F
-// The level of the music that plays during an alert.
-#define GUARD_SQUAD_ALERT_SOUND_LEVEL SOUND_LEVEL_MAX
 
 // Creates a squad for a guard that the level puts in none.
 GuardSquad* CreateGuardSquad(void* world)
@@ -231,7 +228,8 @@ s32 ChooseGuardSquadState(GuardSquad* self)
                 }
             }
             if (i >= self->members.count) {
-                StartSoundEffect(GUARD_SQUAD_SOUND_SPOTTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_GUARD_WHISTLE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
             state = GUARD_SQUAD_STATE_ALERTED;
         }
@@ -337,7 +335,7 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     }
     switch (newState) {
     case GUARD_SQUAD_STATE_ALERTED:
-        self->alertSoundLevel = PushSoundLevel(GUARD_SQUAD_ALERT_SOUND_LEVEL);
+        self->alertSoundLevel = PushSoundLevel(SOUND_LEVEL_MAX);
         SetGuardSquadAlarmStates(self, ALARM_MESSAGE_SOUND);
         for (s32 i = 0; i < self->members.count; i++) {
             Agent* member = self->members.found[i];

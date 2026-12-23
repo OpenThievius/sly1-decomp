@@ -40,14 +40,11 @@
 #include "math_constants.h"
 #include "level_data_ids.h"
 #include "scalar_math.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
-// Its buzz, and the sound it makes when struck, which a caught rat makes too (RAT_SOUND_CAUGHT).
-#define BEE_SOUND_LOOP 0x41
-#define BEE_SOUND_STRUCK 0x3A
 // The attacks its aim spot attracts: all that Sly makes up close.
 #define BEE_ATTACK_MASK (ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE)
-// The surface kind it reports while flying.
-#define BEE_SURFACE_KIND_FLYING 11
 // Flight: the most acceleration it steers with, the tick its flight time is a whole number of, the most
 // acceleration along each axis at an arc's ends, its speed at a landing point and its upward speed
 // leaving a perch.
@@ -70,7 +67,7 @@
 
 static inline void StartBeeLoopSound(Bee* self)
 {
-    StartSoundEffect(BEE_SOUND_LOOP, &self->loopSound, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_BEE_BUZZ, &self->loopSound, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 void InitBee(Bee* self)
@@ -361,7 +358,7 @@ void SetBeeState(Bee* self, s32 state)
     case BEE_STATE_FLY:
     case BEE_STATE_APPEAR:
     case BEE_STATE_LAND:
-        self->surfaceKind = 0;
+        self->surfaceKind = SURFACE_KIND_DEFAULT;
         break;
     case BEE_STATE_GONE:
         self->desc->addToParent(self);
@@ -379,7 +376,7 @@ void SetBeeState(Bee* self, s32 state)
     case BEE_STATE_FLY:
     case BEE_STATE_APPEAR:
     case BEE_STATE_LAND: {
-        self->surfaceKind = BEE_SURFACE_KIND_FLYING;
+        self->surfaceKind = SURFACE_KIND_FLYING_BEE;
         if (state != BEE_STATE_LAND) {
             f32 angle = RandomFloatInRange(-PI, PI);
             f32 radius = self->targetRadiusRange.Random();
@@ -417,7 +414,8 @@ void SetBeeState(Bee* self, s32 state)
         break;
     }
     case BEE_STATE_STRUCK:
-        StartSoundEffect(BEE_SOUND_STRUCK, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_CRITTER_HIT, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->stateEnd += BEE_STRUCK_TIME;
         break;

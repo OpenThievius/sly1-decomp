@@ -254,13 +254,6 @@ void PrepareParticleOutlineGroup(DeferredRequest* marker)
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_particleOutlineMicroprogram, g_particleOutlineMicroprogramEnd);
 }
 
-// PAL's picture is a little taller.
-#ifdef VERSION_EU
-#define UNZOOMED_GROUP_FIELD_OF_VIEW 0.975f
-#else
-#define UNZOOMED_GROUP_FIELD_OF_VIEW 1.0f
-#endif
-
 // The group drawn at a fixed field of view, whatever the camera's. When a level has a map it also uploads
 // the map's mask image.
 void PrepareUnzoomedGroup(DeferredRequest* marker)
@@ -281,7 +274,7 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     // Send the camera's matrices at the fixed field of view, then put its own back.
     f32 savedFieldOfView = g_camera->fieldOfView;
     f32 savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
-    SnapCameraFieldOfView(g_camera, UNZOOMED_GROUP_FIELD_OF_VIEW);
+    SnapCameraFieldOfView(g_camera, UNZOOMED_FIELD_OF_VIEW);
     WriteCameraMatricesPacket(g_camera);
     SnapCameraFieldOfView(g_camera, savedFieldOfView);
     g_camera->fieldOfViewGoal = savedFieldOfViewGoal;

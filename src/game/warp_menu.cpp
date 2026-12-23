@@ -50,13 +50,6 @@
 #include "functions/sound_system.h"
 #include "functions/warp_menu.h"
 
-// The field of view the warp page is drawn at (DrawWarpPageTree).
-#ifdef VERSION_EU
-#define WARP_PAGE_FIELD_OF_VIEW 0.975f
-#else
-#define WARP_PAGE_FIELD_OF_VIEW 1.0f
-#endif
-
 // What WarpMenu::cursorScale eases to over an entry that cannot be warped to (1 over one that can).
 f32 g_warpMenuUnavailableScale = 0.5f;
 // By episode, the flag (EpisodeProgress::flags) that the key lock on the hub's gate sets once it is
@@ -529,14 +522,14 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     }
 }
 
-// Draws the warp page at WARP_PAGE_FIELD_OF_VIEW whatever the camera's zoom, which is then put back.
+// Draws the warp page at UNZOOMED_FIELD_OF_VIEW whatever the camera's zoom, which is then put back.
 void DrawWarpPageTree(WarpPage* self, Camera* view, FadedTransform* parent)
 {
     FadedTransform transform;
     Camera* camera = g_camera;
     f32 savedFieldOfView = camera->fieldOfView;
     f32 savedFieldOfViewGoal = camera->fieldOfViewGoal;
-    SnapCameraFieldOfView(camera, WARP_PAGE_FIELD_OF_VIEW);
+    SnapCameraFieldOfView(camera, UNZOOMED_FIELD_OF_VIEW);
     BuildPlacedObjectTransform(self, parent, &transform);
     BuildMatrixFromRotationAndTranslation(&view->position, &view->rotationMatrix, &transform.matrix);
     DrawPlacedObjectTree(self, view, &transform);
@@ -649,8 +642,8 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_locationCaption, 0.0f);
             g_locationCaption.vt->show(&g_locationCaption);
-            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f,
-                             0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
                 WarpEntry* entry = &self->entries[i];
                 s32 reachable = IsWarpEntryReachable(self, i);
@@ -674,8 +667,8 @@ void SetWarpPageMode(WarpPage* self, s32 next)
         if (self->warpChosen == 0) {
             g_locationCaption.vt->hide(&g_locationCaption);
             if (self->openKind == WARP_OPEN_FROM_MENU) {
-                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, 3000.0f, 300.0f, 1.0f,
-                                 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
         AnnouncePendingWarpEntry(self);
@@ -1006,7 +999,7 @@ void DrawWarpMenu(WarpMenu* self)
     if (!self->current) {
         return;
     }
-    // Drawn at a field of view of 1, about as the page itself is (WARP_PAGE_FIELD_OF_VIEW).
+    // Drawn at a field of view of 1, about as the page itself is (UNZOOMED_FIELD_OF_VIEW).
     Camera* camera = g_camera;
     f32 savedFieldOfView = camera->fieldOfView;
     f32 savedFieldOfViewGoal = camera->fieldOfViewGoal;

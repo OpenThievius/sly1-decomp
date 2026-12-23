@@ -28,6 +28,7 @@
 #include "value_range.h"
 #include "shared_buffers.h"
 #include "sound_effect.h"
+#include "sound_effect_id.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/signal_repeater.h"
@@ -66,9 +67,6 @@
 #include "libm.h"
 #include "scalar_math.h"
 #include "object_finder.h"
-
-// The sound of the player turning the follow camera.
-#define FOLLOW_CAMERA_SOUND_TURN 3
 
 // The seconds a zone's return drift waits: after the player last turned the camera, and after a start, a snap
 // or the target's own stamp.
@@ -623,7 +621,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
     f32 angle = self->angle;
     if ((pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE)) {
         ClearPadPressedBits(pad, PAD_BUTTON_R3);
-        PlaySoundEffect(FOLLOW_CAMERA_SOUND_TURN);
+        PlaySoundEffect(SOUND_EFFECT_CAMERA_TURN);
         self->recentering = 1;
         self->recenterAngle = WrapAngle(targetPose->pose.heading);
         self->lastTurnTime = g_gameClock.time;
@@ -631,7 +629,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
     } else if (!(pad->pressed & PAD_BUTTON_R3) && (allowedModes & FOLLOW_CAMERA_MODE_FREE)
                && (pad->secondStickMagnitude > 0.0f || self->angleVelocity != 0.0f || self->recentering != 0)) {
         if (self->mode != FOLLOW_CAMERA_MODE_FREE) {
-            PlaySoundEffect(FOLLOW_CAMERA_SOUND_TURN);
+            PlaySoundEffect(SOUND_EFFECT_CAMERA_TURN);
         }
         if (pad->secondStickMagnitude > 0.0f) {
             self->recentering = 0;

@@ -53,7 +53,7 @@
 #define SAFE_PLACE_RADIUS 50.0f
 
 // Where Sly's position is as he lands, from the target: standing on it, or hanging from a hook.
-Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, 75.0f, 0.0f };
+Vec4 g_targetArcEndOffset = { 0.0f, 0.0f, PLAYER_FOOT_DEPTH, 0.0f };
 Vec4 g_hookArcEndOffset = { 0.0f, 0.0f, -225.0f, 0.0f };
 f32 g_climbableArcBackOffset = -75.0f;
 f32 g_targetArcDurations[] = { 0.7f, 0.8f, 0.9f, 1.0f, 1.2f, 1.4f, 1.6f, 1.8f, 2.0f, 0.0f };
@@ -363,7 +363,7 @@ static inline void SearchTargetCandidates(Player* self, s32 itemCount, BaseObjec
         FillMemory(out, 0, sizeof(TargetHit));
         out->obj = NULL;
         out->point = self->worldPos;
-        out->point.z -= 75.0f;
+        out->point.z -= PLAYER_FOOT_DEPTH;
         *outTime = 0.75f;
     }
 }

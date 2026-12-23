@@ -54,8 +54,8 @@
 #include "libm.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
-
-#define MUGGSHOT_STEP_SOUND 0x1CC               // his heavy footfall
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 ObjectLink g_muggshotBossLoadLinks[] = {
     { 0, RUN_LEVEL_SLOW_CLIP, offsetof(MuggshotBoss, gaitClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].anim) },
@@ -385,7 +385,8 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 onEntry)
 static inline void PlayMuggshotFootfall()
 {
     StartCameraShake(g_camera);
-    StartSoundEffect(MUGGSHOT_STEP_SOUND, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_MUGGSHOT_FOOTFALL, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                     1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // The distance between two points along the ground, their heights aside.

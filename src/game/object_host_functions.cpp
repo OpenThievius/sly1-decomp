@@ -132,7 +132,7 @@ enum ScriptEnumKind {
     ENUM_FOLLOW_CAMERA_MODE = 0x0C,         // FollowCameraMode bits
     ENUM_CAMERA_ZONE_STATE = 0x0D,          // CameraZoneState
     ENUM_POSE_SOURCE_MODE = 0x0E,           // the position, orientation and aim source modes
-    ENUM_SURFACE_KIND = 0x0F,               // a collider's surface kind
+    ENUM_SURFACE_KIND = 0x0F,               // SurfaceKind
     ENUM_SWING_FACING = 0x11,               // SwingFacing
     ENUM_EFFECT_KIND = 0x13,                // EffectKind
     ENUM_EFFECT_SYSTEM = 0x14,              // SpawnSettings::exclusiveSystem

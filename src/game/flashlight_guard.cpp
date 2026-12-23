@@ -27,8 +27,6 @@
 #include "libm.h"
 #include "sound_level.h"
 
-// The level of the music that plays while Sly sneaks near a guard.
-#define FLASHLIGHT_GUARD_SNEAK_SOUND_LEVEL SOUND_LEVEL_MIN
 #define FLASHLIGHT_SIGHT_POINT_COUNT 4
 #define FLASHLIGHT_SEE_THROUGH_ID_LIMIT 4   // the most a level may add, one less than the guard holds
 
@@ -191,7 +189,7 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         }
         if (near != 0) {
             if (!self->sneakSoundLevel) {
-                self->sneakSoundLevel = PushSoundLevel(FLASHLIGHT_GUARD_SNEAK_SOUND_LEVEL);
+                self->sneakSoundLevel = PushSoundLevel(SOUND_LEVEL_MIN);
             }
         } else {
             ReleaseSoundLevelGradually(self->sneakSoundLevel);

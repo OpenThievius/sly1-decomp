@@ -22,4 +22,7 @@ typedef struct ExceptionRecordHeader {
 // The language of a record and of a handler span table: a C++ handler takes only C++ exceptions.
 #define EXCEPTION_LANGUAGE_CXX 4
 
+// The argument of the destructors run for a throw: destroy the object but do not free it.
+#define DESTROY_ONLY 2
+
 #endif

@@ -95,6 +95,9 @@ enum GsPrimFlag {
     GS_PRIM_CONTEXT2 = 0x200,   // drawn with the context 2 registers (TEX0_2, SCISSOR_2...)
 };
 
+// An alpha, or a fixed blend factor, of 1.0.
+#define GS_ALPHA_ONE 0x80
+
 // SCISSOR_1: the pixels drawn, x0 to x1 and y0 to y1 inclusive.
 #define GS_SCISSOR(x0, x1, y0, y1) ((u64)(x0) | (u64)(x1) << 16 | (u64)(y0) << 32 | (u64)(y1) << 48)
 

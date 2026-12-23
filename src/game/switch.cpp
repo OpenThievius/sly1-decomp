@@ -58,13 +58,11 @@
 #include "object_finder.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 #define BREAKABLE_HIT_PAD_PATTERN 9         // the pad rumble a strike by Sly starts
 #define BREAKABLE_HIT_PAD_SECONDS 0.3f
-#define DEFAULT_BREAK_SOUND 0x2A
-#define TRIGGER_ON_SOUND 2
-#define SOUND_DEFAULT_FAR_RANGE 3000.0f
-#define SOUND_DEFAULT_NEAR_RANGE 300.0f
 
 #define SWITCH_POINT_NEAR 2.0f              // how near a point counts as reached
 #define SWITCH_ANGLE_NEAR 0.1f              // how near a rotation counts as reached (radians)
@@ -376,7 +374,7 @@ void BreakOpen(Breakable* self)
                 StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange,
                                  sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
             } else {
-                StartSoundEffect(DEFAULT_BREAK_SOUND, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                StartSoundEffect(SOUND_EFFECT_BREAK, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
                                  SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
             }
         }
@@ -1117,8 +1115,8 @@ void TurnTriggerOn(Trigger* self, s32 seekToEnd, s32 restored)
         TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     if (self->silent == 0 && restored == 0) {
-        StartSoundEffect(TRIGGER_ON_SOUND, NULL, self->owner, NULL, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_TRIGGER_ON, NULL, self->owner, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                         1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     RunTriggerSide(self, TRIGGER_SIDE_ON, seekToEnd, restored);
     if (self->staysOn == 0) {

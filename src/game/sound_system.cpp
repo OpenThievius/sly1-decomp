@@ -28,6 +28,7 @@
 //   Sly's footsteps play the sneaking notes (PlaySneakNote).
 #include "common.h"
 #include "iop_callback.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "game_clock.h"
 #include "sound_params.h"
@@ -265,14 +266,14 @@ s32 EnsureSoundEntryBankLoaded(s32 entry)
     return EnsureSoundBankLoaded(g_soundEntries[entry].bank);
 }
 
-// Makes an object's sound parameters, stored in *out, with their defaults: no sound, heard up to 3000 units
-// away and at full volume up to 300, played once.
+// Makes an object's sound parameters, stored in *out, with their defaults: no sound, the default range,
+// played once.
 void InitSoundParams(SoundParams** out)
 {
     *out = (SoundParams*)AllocateZeroedFrontMemory(sizeof(SoundParams));
     (*out)->soundId = SOUND_EFFECT_NONE;
-    (*out)->farRange = 3000.0f;
-    (*out)->nearRange = 300.0f;
+    (*out)->farRange = SOUND_DEFAULT_FAR_RANGE;
+    (*out)->nearRange = SOUND_DEFAULT_NEAR_RANGE;
     (*out)->baseVolume = 1.0f;
     (*out)->pitch = 0;
     (*out)->sound = NULL;

@@ -40,7 +40,6 @@
 #include "math_constants.h"
 #include "libm.h"
 
-#define PLAYER_FEET_DROP 75.0f          // the player's feet are this far below his position
 #define NODE_LOOK_HEIGHT 125.0f         // the player looks at this height above a node's anchor
 
 f32 g_commandHookGoalDrop = -200.0f;            // a jump to a hook aims this far from its anchor, to be caught with the cane
@@ -96,7 +95,7 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
         heading = ArctangentOfRatio(((PlacedObject*)node)->worldRot.r[0].y, ((PlacedObject*)node)->worldRot.r[0].x);
     } else {
         anchor = player->pos;
-        anchor.z -= PLAYER_FEET_DROP;
+        anchor.z -= PLAYER_FOOT_DEPTH;
         heading = player->heading;
     }
     if (outAnchor) {
@@ -176,7 +175,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         }
         GetNodeAnchorAndHeading(self, node, &pos, &heading);
         player->groundContactPoint = pos;
-        pos.z += PLAYER_FEET_DROP;
+        pos.z += PLAYER_FOOT_DEPTH;
         player->focusPoint = pos;
         player->descriptor()->setPosition(player, &pos);
         player->heading = heading;

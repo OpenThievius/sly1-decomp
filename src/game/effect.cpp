@@ -149,7 +149,7 @@ void InitEffectSystem(EffectSystem* self)
     u64 flags = self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK | PLACED_FLAG_FADE_CULL_WHOLE;
     self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
     self->colliderFlags |= COLLIDER_FLAG_GRAVITY_OFF;
-    self->outerFadeDistance = 1e10f;
+    self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
     self->flags = flags & ~PLACED_FLAG_GROUP_MODE_MASK | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
@@ -693,8 +693,8 @@ void DrawEffect(Effect* self, Camera* camera)
     Mat3* drawRot;
     if (self->oscillator) {
         OscillatedPose shaken;
-        ComputeOscillatorDisplacement(self->oscillator, 50.0f, &self->pos, self->rotation.r, &shaken.pos, shaken.rotation.r,
-                                      NULL);
+        ComputeOscillatorDisplacement(self->oscillator, MIN_WAVELENGTH_FELT, &self->pos, self->rotation.r, &shaken.pos,
+                                      shaken.rotation.r, NULL);
         drawPos = &shaken.pos;
         drawRot = &shaken.rotation;
     } else {

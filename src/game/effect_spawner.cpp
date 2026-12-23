@@ -75,6 +75,7 @@
 #include "scalar_math.h"
 #include "normalize.h"
 #include "scaled_quadword.h"
+#include "sound_effect_id.h"
 
 // The points of one spawn (GenerateSpawnPoints), one entry a spawn in each array.
 struct SpawnPoints {
@@ -2713,7 +2714,7 @@ SpawnOutput g_defaultSpawnOutput = {
     },
 };
 LiquidSplashSounds g_liquidSplashSounds = {
-    { 82, 83, 84, 85 },
+    { SOUND_EFFECT_SPLASH_1, SOUND_EFFECT_SPLASH_2, SOUND_EFFECT_SPLASH_3, SOUND_EFFECT_SPLASH_4 },
     { 0, 46, { 0 }, { 30.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
       1, 0.0f, 0, 0, NULL, 0, -1, NULL, 0, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 } },
     { 0 },

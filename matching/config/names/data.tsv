@@ -955,7 +955,7 @@ D_00262E14	g_airSteerSpeed	455.0: airSteerSpeed = it * sqrt(gravityScale) where 
 D_00262E18	g_highJumpAirSteerScale	0.7: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_HIGH
 D_00262E1C	g_ledgeJumpAirSteerScale	0.6: SetPlayerState multiplies airSteerSpeed by it for PLAYER_JUMP_KIND_FROM_LEDGE (a jump from a ledge hang)
 D_00262E20	g_circleMoveSoundVolume	the volume (0.7) of SOUND_EFFECT_CIRCLE_MOVE (0x94) in SetPlayerState and ControlPlayer: a Circle move (sneak, invisibility) starting unseen
-D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of sound 0x7E, SOUND_EFFECT_CIRCLE_REFUSED: a Circle press with nothing to do (ControlPlayer, ChoosePlayerLeapTarget with no target) or invisibility under alert
+D_00262E24	g_circleRefusedSoundVolume	the volume (0.6) of SOUND_EFFECT_COUNTDOWN_TICK: a Circle press with nothing to do (ControlPlayer, ChoosePlayerLeapTarget with no target) or invisibility under alert
 D_00262E28	g_rollSpeed	[inference] 1000: StepPlayer in PLAYER_SUBSTATE_ROLL and its airborne counterpart aims the angular velocity at stickLevel * it / sphereRadius about the axis a quarter turn from the heading (ComputePolarOffset(&spin, heading + HALF_PI, ...)), the spin of a ball of that radius rolling at this speed
 D_00262E2C	g_rollMinStartSpeed	850: SetPlayerState entering PLAYER_SUBSTATE_ROLL raises the velocity to at least this length (or sets it along the heading at this length when slower than g_rollHeadingStartSpeed) before handing it to setVelocity
 D_00262E30	g_rollRadius	50: SetPlayerState entering PLAYER_STATE_ROLL stores it in sphereRadius, which divides the roll's speed into its spin (StepPlayer, the roll start)

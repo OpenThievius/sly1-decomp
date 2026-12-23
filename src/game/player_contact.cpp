@@ -51,9 +51,6 @@ f32 g_waterChestHeight = 50.0f;
 f32 g_swimDrag = -10.0f;
 RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
-// The least wavelength of a liquid's waves that moves its surface under him.
-#define WATER_WAVE_MIN_LENGTH 50.0f
-
 // Queues the ring of a shocked, burned or electrically rolling Sly, drawn with the translucent
 // objects, and pulses his outline red while a Lucky Charm protects him.
 void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* transform)
@@ -156,7 +153,7 @@ void UpdatePlayerWaterContact(Player* self)
         // The volume's faces do not move with its waves: take the wave back out of the point.
         if (self->liquidVolume->model.oscillatedParts) {
             ComputeOscillatorDisplacement(self->liquidVolume->model.oscillatedParts->oscillator,
-                                          WATER_WAVE_MIN_LENGTH, &chest, NULL, &moved, NULL, NULL);
+                                          MIN_WAVELENGTH_FELT, &chest, NULL, &moved, NULL, NULL);
             Vu0::Q(chest) = Vu0::MulXSum(Vu0::Q(chest), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
         inWater = FindFaceTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != 0;
@@ -239,7 +236,7 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface
     Vec4 top;
     ColliderSpan span;
     if (collider->model.oscillatedParts) {
-        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, WATER_WAVE_MIN_LENGTH,
+        ComputeOscillatorDisplacement(collider->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT,
                                       &self->worldPos, NULL, &moved, NULL, NULL);
         Vu0::Q(wave) = Vu0::Sub(Vu0::Q(moved), Vu0::Q(self->worldPos));
     } else {

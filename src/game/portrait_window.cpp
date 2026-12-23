@@ -42,6 +42,7 @@
 #include "deferred_request.h"
 #include "faded_transform.h"
 #include "sound_effect.h"
+#include "sound_effect_id.h"
 #include "libm.h"
 #include "level_data_ids.h"
 
@@ -63,8 +64,6 @@
 #define PORTRAIT_SWEEP_LINES (PORTRAIT_SCAN_LINE_COUNT - 0.001f)
 // How fast it opens, closes and dims its rim: in 0.2 seconds.
 #define PORTRAIT_OPEN_RATE 5.0f
-#define PORTRAIT_SOUND_OPEN 0x8C
-#define PORTRAIT_SOUND_CLOSE 0x8D
 
 // The scan lines' colors, both nearly transparent, and black at full alpha: the static dots' color, and the
 // alpha the mask's end writes back.
@@ -385,7 +384,8 @@ void SetPortraitPhase(PortraitWindow* self, s32 phase)
     }
     switch (phase) {
     case PORTRAIT_PHASE_OPENING: {
-        StartSoundEffect(PORTRAIT_SOUND_OPEN, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_PORTRAIT_OPEN, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                         1.0f, 0.0f, 0.0f, NULL, NULL);
         for (s32 i = 0; i < PORTRAIT_SCAN_LINE_COUNT; i++) {
             PortraitScanLine* line = &self->lines[i];
             line->brightness = 1.0f;
@@ -397,7 +397,7 @@ void SetPortraitPhase(PortraitWindow* self, s32 phase)
         break;
     }
     case PORTRAIT_PHASE_CLOSING:
-        PlaySoundEffect(PORTRAIT_SOUND_CLOSE);
+        PlaySoundEffect(SOUND_EFFECT_PORTRAIT_CLOSE);
         break;
     case PORTRAIT_PHASE_OPEN:
         self->openness = 1.0f;

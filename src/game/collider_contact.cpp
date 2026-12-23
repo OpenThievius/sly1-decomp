@@ -35,11 +35,10 @@ struct SurfaceWeight {
     f32 value;
 };
 
-// Both tables by surface kind (SetColliderSurfaceKind). Most colliders are kind 0; the Decoys and the
-// explosives are 1, a flying bee is 11 and the explosive shots are 12.
+// Both tables by SurfaceKind.
 SurfaceWeight g_surfaceFriction[] = {
-    { 1.0f, 0.5f },
-    { 3.0f, 2.4f },
+    { 1.0f, 0.5f },     // SURFACE_KIND_DEFAULT
+    { 3.0f, 2.4f },     // SURFACE_KIND_EXPLOSIVE
     { 1.0f, 0.4f },
     { 1.0f, 0.5f },
     { 1.0f, 0.4f },
@@ -49,12 +48,12 @@ SurfaceWeight g_surfaceFriction[] = {
     { 3.0f, 1.5f },
     { 3.0f, 2.4f },
     { 1.0f, 0.5f },
-    { 1.0f, -10.0f },
-    { 1.0f, -10.0f }
+    { 1.0f, -10.0f },   // SURFACE_KIND_FLYING_BEE
+    { 1.0f, -10.0f }    // SURFACE_KIND_EXPLOSIVE_SHOT
 };
 SurfaceWeight g_surfaceBounce[] = {
-    { 1.0f, 0.5f },
-    { 5.0f, 1.0f },
+    { 1.0f, 0.5f },     // SURFACE_KIND_DEFAULT
+    { 5.0f, 1.0f },     // SURFACE_KIND_EXPLOSIVE
     { 1.0f, 0.8f },
     { 1.0f, 0.4f },
     { 1.0f, 0.6f },
@@ -64,8 +63,8 @@ SurfaceWeight g_surfaceBounce[] = {
     { 1.0f, -1.0f },
     { 1.0f, -1.0f },
     { 1.0f, -1.0f },
-    { 1.0f, 0.5f },
-    { 1.0f, 1.0f }
+    { 1.0f, 0.5f },     // SURFACE_KIND_FLYING_BEE
+    { 1.0f, 1.0f }      // SURFACE_KIND_EXPLOSIVE_SHOT
 };
 
 // The friction of two surface kinds together, at least 0, and a fifth of that while the Slippery
@@ -128,8 +127,8 @@ BodyContact* CreatePooledContact(Collider* partA, Collider* partB, const Vec4* p
         part = end->part;
         if (!part) {
             end->localPoint = end->point;
-            surfaces[side] = 0;
-            end->surface = 0;
+            surfaces[side] = SURFACE_KIND_DEFAULT;
+            end->surface = SURFACE_KIND_DEFAULT;
         } else {
             TransformPointBetweenFrames(NULL, part, &end->point, &end->localPoint);
             s32 surface = (s8)part->surfaceKind;

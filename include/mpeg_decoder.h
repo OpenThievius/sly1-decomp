@@ -244,7 +244,6 @@ enum MpegOverridePhase {
 #define MPEG_PICTURE_SLOT_COUNT 12      // four of each kind of view (MpegPictureSlot)
 #define MPEG_MACROBLOCK_COUNT 2
 #define MPEG_STREAM_CAPACITY 64         // the streams that can have a handler
-#define MPEG_MACROBLOCK_BYTES 384       // a macroblock in a picture: 16x16 luma and two 8x8 chroma bytes
 
 // The state of a decoder.
 struct MpegDecoder {

@@ -13,9 +13,6 @@
 #define UNWIND_FIRST_WORD_REGISTER 0x1F
 #define UNWIND_LAST_WORD_REGISTER 0x3F
 
-/* A destructor's argument: destroy the object but do not free it. */
-#define DESTROY_ONLY 2
-
 /* What a handler frame runs when a throw passes it: a destructor and its object. */
 typedef struct Cleanup {
     void* next;

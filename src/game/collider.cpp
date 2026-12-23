@@ -1228,7 +1228,8 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* liquid, f32 dt)
         Vec4 axes[3];       // two directions along the surface and the normal
         axes[2] = normal;
         BuildPerpendicularPair(&axes[2], &axes[0], &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, 50.0f, &point, &axes[0], NULL, &axes[0], NULL);
+        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &point, &axes[0], NULL,
+                                      &axes[0], NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(axes[0]), Vu0::Q(axes[1])), Vu0::Q(g_unitZVector)));
     }
     f32 buoyancy;
@@ -1464,9 +1465,6 @@ void SendColliderNotification(Collider* self, s32 kind, void* arg)
     }
 }
 
-// How far up a contact's normal must point, from the collider's side, for the contact to be a floor.
-#define FLOOR_NORMAL_MIN_Z 0.7f
-
 // The body's contact with a floor, the lowest when there are several; null if none. With part, only
 // that part's contacts count. *outEnd (optional) gets which end of the contact is the body's.
 BodyContact* FindColliderFloorContact(Collider* self, Collider* part, s32* outEnd)
@@ -1481,7 +1479,7 @@ BodyContact* FindColliderFloorContact(Collider* self, Collider* part, s32* outEn
                 continue;
             }
             f32 normalZ = contact->normal.z;
-            if (!(ownEnd == 0 ? FLOOR_NORMAL_MIN_Z < normalZ : normalZ < -FLOOR_NORMAL_MIN_Z)) {
+            if (!(ownEnd == 0 ? FLOOR_MIN_NORMAL_Z < normalZ : normalZ < -FLOOR_MIN_NORMAL_Z)) {
                 continue;
             }
             f32 z = contact->end[ownEnd].point.z;

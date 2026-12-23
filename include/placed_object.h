@@ -276,7 +276,7 @@ struct PlacedObject : BaseObject {
     union {
         u64 flags;
         struct {
-            u8 surfaceKind; // the kind of surface a contact with it reports (SetColliderSurfaceKind)
+            u8 surfaceKind; // a SurfaceKind (SetColliderSurfaceKind)
             s8 defaultPositionMode; // the PoseSourceMode a new position source is given;
                             // POSE_SOURCE_MODE_UNSET leaves it its own
             s8 defaultRotationMode; // the same for a new rotation source's
@@ -338,6 +338,22 @@ enum PlacedGroupMode {
     PLACED_GROUP_MODE_NEAR_CAMERA = 0,    // while the camera is near
     PLACED_GROUP_MODE_FORCE_ON = 1,       // keeps its group active
     PLACED_GROUP_MODE_FORCE_OFF = 2,      // keeps its group inactive
+};
+
+// The fade distances of an object and of a model's part: how the level data leaves one unset, and what it is
+// then (the outer one as good as none).
+#define FADE_DISTANCE_UNSET F32_MAX
+#define DEFAULT_OUTER_FADE_DISTANCE 1.0e10f
+#define DEFAULT_INNER_FADE_DISTANCE 2000.0f
+
+// PlacedObject::surfaceKind: what a collider's surface is made of, the row of g_surfaceFriction and
+// g_surfaceBounce its contacts take their friction and bounce from. The level data may give a collider any
+// kind, also those without a name here.
+enum SurfaceKind {
+    SURFACE_KIND_DEFAULT = 0,             // most colliders
+    SURFACE_KIND_EXPLOSIVE = 1,           // the explosives and the Decoys
+    SURFACE_KIND_FLYING_BEE = 11,         // a bee in flight: no friction
+    SURFACE_KIND_EXPLOSIVE_SHOT = 12,     // an explosive shot: no friction either
 };
 
 // PlacedObject::visibilityMaskMode: where visibilityMask comes from.

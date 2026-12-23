@@ -67,14 +67,6 @@
 #include "movie.h"
 #endif
 
-// The height of a screen line in layout units: 448 lines down US's 492.8, 512 down PAL's 468.6.
-#ifdef VERSION_EU
-#define SCREEN_LINE_HEIGHT 0.91525424f
-#define SCREEN_LINES_PER_UNIT 1.0925926f    // 1 / SCREEN_LINE_HEIGHT
-#else
-#define SCREEN_LINE_HEIGHT 1.1f
-#define SCREEN_LINES_PER_UNIT 0.9090909f    // 1 / SCREEN_LINE_HEIGHT
-#endif
 // The icons of the counters: Sly's head, the clue bottle, the vault that bursts open once every bottle
 // is found, the treasure key and the episode's coin.
 #define COUNTER_GLYPH_LIFE 'L'
@@ -984,13 +976,13 @@ void StepTimer(TimerElement* self, f32 dt)
             if (rate < 0.0f && self->time >= 0.0f && self->time < 10.0f) {
                 if (tenthOfSecond != self->lastTenth) {
                     if (tenthOfSecond == 9) {
-                        PlaySoundEffect(SOUND_EFFECT_TIMER_COUNTDOWN_TICK);
+                        PlaySoundEffect(SOUND_EFFECT_COUNTDOWN_TICK);
                     } else if (tenthOfSecond == 4) {
-                        PlaySoundEffect(SOUND_EFFECT_TIMER_COUNTDOWN_TOCK);
+                        PlaySoundEffect(SOUND_EFFECT_COUNTDOWN_TOCK);
                     }
                 }
             } else if (oldSecond != self->lastSecond) {
-                PlaySoundEffect((oldSecond & 1) ? SOUND_EFFECT_TIMER_TICK_ODD : SOUND_EFFECT_TIMER_TICK_EVEN);
+                PlaySoundEffect((oldSecond & 1) ? SOUND_EFFECT_TICK : SOUND_EFFECT_TOCK);
             }
         }
     }
@@ -1271,9 +1263,6 @@ void DrawBossGauge(BossGauge* self)
     DrawFontString(self->font, face, &layout, NULL, &g_gsPacketWriter);
     PopFontScale(self->font);
 }
-
-// The font the captions' frames are cut from.
-#define SCREEN_ELEMENT_FRAME_FONT FONT_ID_COUNTER
 
 FrameStyle g_framedCaptionStyle = {NULL};
 
@@ -1692,12 +1681,6 @@ void HideLocationCaption(LocationCaption* self)
     }
 }
 
-// The height of each of the letterbox's bars.
-#ifdef VERSION_EU
-#define LETTERBOX_HEIGHT 54.305084f
-#else
-#define LETTERBOX_HEIGHT 66.40001f
-#endif
 // The tests of a flat sprite over the screen: every pixel passes.
 #define SCREEN_TEST_DEPTH_ONLY GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 // A flat translucent sprite: two A+D writes (the tests, the blend), its color and two corners.

@@ -3,6 +3,7 @@
 // his attacks strike (struct Player in include/controllable.h).
 #include "common.h"
 #include "world_load_request.h"
+#include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
@@ -126,9 +127,6 @@
 #define KEY_EFFECT_MIN_DISTANCE 300.0f
 #define KEY_EFFECT_OUT_SPEED 1800.0f
 #define KEY_EFFECT_BACK_SPEED 600.0f
-
-// How loud the world is while Sly hides, sneaks or cracks a vault.
-#define PLAYER_SNEAK_SOUND_LEVEL SOUND_LEVEL_MIN
 
 Player* g_player = NULL;
 f32 g_airSteerSpeed = 455.0f;
@@ -2162,8 +2160,8 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 // Sounds that there is nothing near for Circle to work on.
 static inline void PlayCircleRefusedSound(Player* self)
 {
-    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
-                     g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_COUNTDOWN_TICK, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                     SOUND_DEFAULT_NEAR_RANGE, g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Sly's answer to the pad for a frame: what the buttons ask for, the state that follows from it,
@@ -3080,7 +3078,7 @@ static inline void TakeOwnSneakCameraZone(Player* self, T*& target)
 void SetPlayerState(Player* self, s32 state, s32 subState)
 {
     StateGraph* walkerGraph = NULL;
-    s32 entrySound = -1;
+    s32 entrySound = SOUND_EFFECT_NONE;
     f32 animStart = 0.0f;
     Animation* stateAnim = NULL;
     f32 animSpeed = 1.0f;
@@ -3198,7 +3196,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
-                StartSoundEffect(SOUND_EFFECT_BARREL_EXIT, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_BARREL_EXIT, NULL, self, NULL, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
                 SetBarrelOccupied(self->barrel, 0);
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
@@ -3495,7 +3494,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             switch (self->contextMode) {
             case PLAYER_CONTEXT_MODE_BARREL:
                 StopPlayerAnimation(self);
-                StartSoundEffect(SOUND_EFFECT_BARREL_ENTER, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_BARREL_ENTER, NULL, self, NULL, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
                 hushed = 1;
                 SetBarrelOccupied(self->barrel, 1);
                 break;
@@ -3535,11 +3535,11 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                     hushed = 1;
                 }
                 if (AreGuardSquadsCalm(self)) {
-                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
-                                     g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                                     SOUND_DEFAULT_NEAR_RANGE, g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 } else {
-                    StartSoundEffect(SOUND_EFFECT_CIRCLE_REFUSED, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
-                                     g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_COUNTDOWN_TICK, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                                     SOUND_DEFAULT_NEAR_RANGE, g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
             case PLAYER_CONTEXT_MODE_SNEAK:
@@ -3547,14 +3547,14 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 hushed = 1;
                 if (self->state != PLAYER_STATE_AIR || (self->subState != PLAYER_SUBSTATE_LEAP_TO_CURVE
                                                         && self->subState != PLAYER_SUBSTATE_LEAP_TO_POINT)) {
-                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
-                                     g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                    StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                                     SOUND_DEFAULT_NEAR_RANGE, g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
                 }
                 break;
             }
             self->sneakPhase = SNEAK_PHASE_NONE;
             if (hushed) {
-                self->soundLevelEntry = PushSoundLevel(PLAYER_SNEAK_SOUND_LEVEL);
+                self->soundLevelEntry = PushSoundLevel(SOUND_LEVEL_MIN);
             }
             break;
         }
@@ -3715,7 +3715,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             self->jumpStartTime = self->stickFullTime = self->stickReleaseTime = g_gameClock.time;
             self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
             self->groundContact = 0;
-            StartSoundEffect(SOUND_EFFECT_JUMP, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_JUMP, NULL, self, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
+                             0.0f, 0.0f, NULL, NULL);
             ComputePlayerJumpVelocity(self, &velocity);
             switch (self->jumpKind) {
             case PLAYER_JUMP_KIND_FROM_HOLD:
@@ -3803,8 +3804,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             stateAnim = self->leapAnim;
             self->canDoubleJump = 0;
             Vu0::V(self->headingVelocity) = Vu0::Vec::Zero();
-            StartSoundEffect(SOUND_EFFECT_LEAP, NULL, NULL, NULL, 3000.0f, 300.0f, g_leapSoundVolume,
-                             g_leapSoundPitch, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_LEAP, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                             g_leapSoundVolume, g_leapSoundPitch, 0.0f, NULL, NULL);
             break;
         }
         case PLAYER_SUBSTATE_LEAP_TO_CURVE:
@@ -3816,8 +3817,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->canDoubleJump = 0;
             if (subState == PLAYER_SUBSTATE_LEAP_TO_CURVE || subState == PLAYER_SUBSTATE_LEAP_TO_POINT) {
-                StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, 3000.0f, 300.0f,
-                                 g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
+                StartSoundEffect(SOUND_EFFECT_CIRCLE_MOVE, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                                 SOUND_DEFAULT_NEAR_RANGE, g_circleMoveSoundVolume, 0.0f, 0.0f, NULL, NULL);
             }
             break;
         case PLAYER_SUBSTATE_BARREL_EXIT: {
@@ -4183,8 +4184,9 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
     }
     SelectPlayerStateShape(self);
     SetPlayerPartLayers(self, partLayers);
-    if (entrySound != -1) {
-        StartSoundEffect(entrySound, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    if (entrySound != SOUND_EFFECT_NONE) {
+        StartSoundEffect(entrySound, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
+                         0.0f, 0.0f, NULL, NULL);
     }
     if (!keepPlaying) {
         StopPlayerAnimation(self);

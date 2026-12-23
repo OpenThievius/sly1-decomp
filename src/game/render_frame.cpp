@@ -361,7 +361,6 @@ static inline u64 BuildTex0FromFrame(const u64& frame)
 #define BLIT_WIDTH GS_FIELD_WIDTH
 #define BLIT_HEIGHT GS_FIELD_HEIGHT
 #define BLIT_COLUMN_WIDTH 32
-#define GS_XY_CENTER 2048
 #define GS_ZBUF_ZMSK ((u64)1 << 32)
 // Its drawing settings: filtered, not depth tested, and 0x30 / 0x80 opaque.
 #define BLIT_TEX1 (GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR))
@@ -397,10 +396,10 @@ void BlendPreviousFrame(void)
     s32 fieldV = (g_displayFieldParity & 1) ? 0 : BLIT_FIELD_HALF_LINE;
     for (s32 column = 0; column < BLIT_WIDTH; column += BLIT_COLUMN_WIDTH) {
         AddGifUvEntry(&writer, column << 4, fieldV);
-        AddGifXyzfEntry(&writer, (column + GS_XY_CENTER - BLIT_WIDTH / 2) << 4, (GS_XY_CENTER - BLIT_HEIGHT / 2) << 4, 0, 0);
+        AddGifXyzfEntry(&writer, (column + GS_DRAW_CENTER - BLIT_WIDTH / 2) << 4, (GS_DRAW_CENTER - BLIT_HEIGHT / 2) << 4, 0, 0);
         AddGifUvEntry(&writer, (column + BLIT_COLUMN_WIDTH) << 4, fieldV + (BLIT_HEIGHT << 4));
-        AddGifXyzfEntry(&writer, (column + BLIT_COLUMN_WIDTH + GS_XY_CENTER - BLIT_WIDTH / 2) << 4,
-                        (GS_XY_CENTER + BLIT_HEIGHT / 2) << 4, 0, 0);
+        AddGifXyzfEntry(&writer, (column + BLIT_COLUMN_WIDTH + GS_DRAW_CENTER - BLIT_WIDTH / 2) << 4,
+                        (GS_DRAW_CENTER + BLIT_HEIGHT / 2) << 4, 0, 0);
     }
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, GetZbufBaseAndFormat(zbuf));

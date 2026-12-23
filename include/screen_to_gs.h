@@ -22,6 +22,15 @@
 #define SCREEN_CENTER_Y 246.40001f
 #endif
 
+// The height of a screen line in layout units: 448 lines down US's 492.8, 512 down PAL's 468.6.
+#ifdef VERSION_EU
+#define SCREEN_LINE_HEIGHT 0.91525424f
+#define SCREEN_LINES_PER_UNIT 1.0925926f    // 1 / SCREEN_LINE_HEIGHT
+#else
+#define SCREEN_LINE_HEIGHT 1.1f
+#define SCREEN_LINES_PER_UNIT 0.9090909f    // 1 / SCREEN_LINE_HEIGHT
+#endif
+
 // From layout units to the -1..1 of the projection: 640 units across, 492.8 down (PAL's 468.6).
 #define SCREEN_TO_PROJECTION_X 0.003125f        // 2 / 640
 #ifdef VERSION_EU
@@ -37,6 +46,9 @@
 #else
 #define GS_FIELD_HEIGHT 224
 #endif
+
+// The scissor rectangle of the whole screen (GS_SCISSOR, gs_registers.h).
+#define GS_SCISSOR_FULL_SCREEN GS_SCISSOR(0, GS_FIELD_WIDTH - 1, 0, GS_FIELD_HEIGHT - 1)
 
 // The depth drawn in front of everything (the screen's sprites and lines, the Binocucom's lens
 // mask, the portrait windows).

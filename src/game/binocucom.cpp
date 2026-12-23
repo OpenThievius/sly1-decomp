@@ -112,7 +112,6 @@ static inline f32 ColorWaveAt(f32 x, f32 wavelength, f32 phase)
 // Writes the color and never the depth: the alpha test always fails, and a failing pixel still
 // writes the frame.
 #define BINOCUCOM_TEST_COLOR_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
-#define BINOCUCOM_SCISSOR_FULL_SCREEN GS_SCISSOR(0, 639, 0, GS_FIELD_HEIGHT - 1)
 // The edges of the lens view at the screen's sides, where the bands above and below it end.
 #define LENS_TOP_Y 80.0f
 #define LENS_BOTTOM_Y (SCREEN_HEIGHT - 212.0f)
@@ -469,7 +468,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 #endif
 
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_FULL_SCREEN);
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR_FULL_SCREEN);
 }
 
 // The glyphs of the button icons' font for the two sticks.
@@ -756,7 +755,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     }
 
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_FULL_SCREEN);
+    AddGifRegisterWrite(gs, GS_SCISSOR_1, GS_SCISSOR_FULL_SCREEN);
 }
 
 // Draws the rim: two strips along each edge of the lens view, shaded between three blues that turn

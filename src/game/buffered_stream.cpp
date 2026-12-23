@@ -26,7 +26,6 @@
 #define BUFFERED_STREAM_CHUNK_UNIT 0x100000 // a sector stream has a chunk for each MiB of its buffer
 #define BUFFERED_STREAM_MIN_CHUNKS 2
 #define BUFFERED_STREAM_REFILL_MAX 0x8000   // the most bytes a refill hands over
-#define DISC_SECTOR_BYTES 2048
 
 // A packed stream is unpacked into this window on the scratchpad, one window full at a time.
 #define UNPACK_WINDOW ((u8*)0x70000000)
@@ -47,7 +46,7 @@
 // Returns how many sectors hold a number of bytes.
 static inline s32 SectorsFor(s32 bytes)
 {
-    return ((bytes + DISC_SECTOR_BYTES - 1) & -DISC_SECTOR_BYTES) / DISC_SECTOR_BYTES;
+    return ((bytes + DISC_SECTOR_SIZE - 1) & -DISC_SECTOR_SIZE) / DISC_SECTOR_SIZE;
 }
 
 // Makes a closed stream that will use the aligned part of a buffer.
@@ -156,7 +155,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
 {
     self->next += self->nextCount;
     self->nextCount = 0;
-    s32 chunkBytes = (self->bufferSize / self->chunkCount) & -DISC_SECTOR_BYTES;
+    s32 chunkBytes = (self->bufferSize / self->chunkCount) & -DISC_SECTOR_SIZE;
     if (self->filledChunks > 0) {
         s32 chunk = self->readChunk + 1;
         if (self->next == self->buffer + chunk * chunkBytes) {
@@ -196,7 +195,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
                     if (error == 0) {
                         s32 readSize = self->readSize;
                         self->readDone = readSize;
-                        self->sector += readSize / DISC_SECTOR_BYTES;
+                        self->sector += readSize / DISC_SECTOR_SIZE;
                         self->bytesLeft -= readSize;
                         self->readSize = 0;
                         self->readStart = 0;
@@ -205,7 +204,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
                         u8* dst = self->buffer + self->writeChunk * chunkBytes + readDone;
                         s32 sectorCount = SectorsFor(self->readSize - readDone);
                         self->readStart = readDone;
-                        IssueSectorRead(self, self->sector + readDone / DISC_SECTOR_BYTES, sectorCount, dst);
+                        IssueSectorRead(self, self->sector + readDone / DISC_SECTOR_SIZE, sectorCount, dst);
                     }
                 }
             }

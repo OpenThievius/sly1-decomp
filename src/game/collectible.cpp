@@ -57,12 +57,11 @@
 #include "math_constants.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 // The end of the ids of a clue bottle's bob keyframes, 32 from CLUE_BOTTLE_KEYFRAME_FIRST on.
 #define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
-
-#define SOUND_LAST_BOTTLE_COLLECTED 0x21    // as the last bottle starts to fly
-#define SOUND_LAST_BOTTLE_RECORDED 0x6A     // as it reaches the counter
 
 f32 g_collectiblePushSpeed = 100.0f;
 f32 g_collectibleLiftSpeed = 0.0f;
@@ -477,7 +476,8 @@ void RecordClueBottleFound(ClueBottle* self)
         onceFlag = GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED;
     }
     if (found >= g_currentWorld->clueBottleCount) {
-        StartSoundEffect(SOUND_LAST_BOTTLE_RECORDED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_LAST_BOTTLE_RECORDED, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     }
     g_saveData->flags |= onceFlag;
     StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, NULL);
@@ -495,7 +495,8 @@ void CollectClueBottle(ClueBottle* self)
     Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
     if (effect) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
-            StartSoundEffect(SOUND_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         effect->source = self;
         effect->params = &g_clueBottleEffectParams;

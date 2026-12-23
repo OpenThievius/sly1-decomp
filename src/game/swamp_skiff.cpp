@@ -192,7 +192,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     s32 overrideCount = ReadStreamU8(stream);
     for (s32 j = 0; j < overrideCount; j++) {
         target = NULL;
-        f32 noFadeLimit = 1.0e10f;
+        f32 noFadeLimit = DEFAULT_OUTER_FADE_DISTANCE;
         id = ReadStreamS16(stream);
         for (i = 0; i < memberCount; i++) {
             object = members[i];
@@ -222,7 +222,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
         if (fadeMode == PLACED_FADE_CULL_WHOLE) {
             target->fadeCullMode = fadeMode;
             target->outerFadeDistance = ReadStreamFloat(stream);
-            if (target->outerFadeDistance == F32_MAX) {
+            if (target->outerFadeDistance == FADE_DISTANCE_UNSET) {
                 target->outerFadeDistance = noFadeLimit;
             }
         }
@@ -451,13 +451,13 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
                 Vec4 offsets[3];    // two offsets along the surface, then the normal
                 offsets[2] = normal;
                 BuildPerpendicularPair(&offsets[2], offsets, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(hit->model.oscillatedParts->oscillator, 50.0f, &span.point[0],
+                ComputeOscillatorDisplacement(hit->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &span.point[0],
                                               offsets, NULL, offsets, NULL);
                 Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])),
                                                   Vu0::Q(g_unitZVector)));
             }
             // Too steep to lie on: a wall it runs into.
-            if (normal.z < 0.7f) {
+            if (normal.z < FLOOR_MIN_NORMAL_Z) {
                 normal = self->groundNormal;
             }
         } else {
@@ -712,7 +712,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         Vec4 offsets[3];    // two offsets along the surface, then the normal
         offsets[2] = normal;
         BuildPerpendicularPair(&offsets[2], offsets, &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, 50.0f, &point, offsets, NULL,
+        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &point, offsets, NULL,
                                       offsets, NULL);
         Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])), Vu0::Q(g_unitZVector)));
     }

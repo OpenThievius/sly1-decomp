@@ -34,15 +34,14 @@
 #include "scalar_math.h"
 #include "faded_transform.h"
 #include "level_data_ids.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 ObjectLink g_ratLoadLinks[] = { { 0, RAT_IDLE_MODEL_ID, offsetof(Rat, idleObject) } };
 ObjectLink g_ratStartLinks[] = { { OBJECT_LINK_NO_START, RAT_AIM_SPOT_ID, offsetof(Rat, aimSpot) } };
 RampProfile g_ratTurnRamp = { { 12.0f, 0.0f, 0.12f }, 0.0f };
 // The rat's speed by its distance from the rat hole, within RAT_HOLE_APPROACH_DISTANCE of it.
 f32 g_ratApproachCurve[] = { 500.0f, 1.0f, 0.0f, 0.0f };
-
-#define RAT_SOUND_SQUEAK 0x3B
-#define RAT_SOUND_CAUGHT 0x3A
 
 // The attacks its aim spot answers to: all that Sly makes up close.
 #define RAT_ATTACK_MASK (ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE)
@@ -179,7 +178,8 @@ void UpdateRat(Rat* self, f32 dt)
     case RAT_STATE_WANDER:
     case RAT_STATE_FLEE:
         if (self->nextSoundTime < g_gameClock.time) {
-            StartSoundEffect(RAT_SOUND_SQUEAK, NULL, self, NULL, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_RAT_SQUEAK, NULL, self, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                             1.0f, 0.0f, 0.0f, NULL, NULL);
             self->nextSoundTime = PickNextRatSoundTime();
         }
         break;
@@ -325,7 +325,7 @@ void UpdateRat(Rat* self, f32 dt)
 // Sets the rat's grip on the ground, which is firmer when it is not wandering.
 void ComputeRatContactMaterial(Rat* self, BodyContact* contact)
 {
-    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > 0.7f) {
+    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_unitZVector), Vu0::Q(contact->normal))) > FLOOR_MIN_NORMAL_Z) {
         if (self->state == RAT_STATE_WANDER) {
             contact->friction = 3.0f;
         } else {
@@ -339,7 +339,7 @@ void ComputeRatContactMaterial(Rat* self, BodyContact* contact)
 void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 {
     ContactEnd* end = &contact->end[index];
-    if (contact->normal.z * g_contactSideSigns[index] < 0.7f) {
+    if (contact->normal.z * g_contactSideSigns[index] < FLOOR_MIN_NORMAL_Z) {
         return;
     }
     if (self->currentSpeed > 0.0001f) {
@@ -506,7 +506,8 @@ void SetRatState(Rat* self, s32 state)
         self->frame = 0;
         break;
     case RAT_STATE_CAUGHT:
-        StartSoundEffect(RAT_SOUND_CAUGHT, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_CRITTER_HIT, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->desc->removeFromParent(self);
         break;

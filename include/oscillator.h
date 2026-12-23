@@ -19,6 +19,10 @@
 #define OSCILLATOR_FRAME_CAPACITY 4
 #define NOISE_OCTAVE_CAPACITY 4
 
+// Waves shorter than this do not move what floats, stands or is drawn on the surface
+// (ComputeOscillatorDisplacement).
+#define MIN_WAVELENGTH_FELT 50.0f
+
 // What the strength of the motion at a vertex depends on (OscillatedPart::weightMode): its distance from the
 // part's pivot, in space or in a plane, or its coordinate along an axis.
 enum OscillatorWeightMode {

@@ -50,6 +50,8 @@
 #include "mesh_hit_entry.h"
 #include "scalar_math.h"
 #include "shapes.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
 #define EXPLOSIVE_MAX_AIM_HITS 4
 // How much later another explosive caught in the blast goes off, in seconds.
@@ -61,11 +63,6 @@
 #define EXPLOSIVE_MIN_SPIN_IMPULSE 0.0001f
 // The debris flies faster forward than to the sides.
 #define EXPLOSIVE_DEBRIS_FORWARD_SCALE 2.5f
-// The blast's sound when the explosive has none of its own.
-#define EXPLOSIVE_DEFAULT_SOUND 0x35
-#define EXPLOSIVE_DEFAULT_SOUND_FAR_RANGE 3000.0f
-#define EXPLOSIVE_DEFAULT_SOUND_NEAR_RANGE 300.0f
-#define EXPLOSIVE_DEFAULT_SOUND_VOLUME 1.0f
 
 ValueRange g_explosiveMassRange = { 50.0f, 5000.0f };
 PaddedQuadratic g_explosiveDebrisSpeedCurve = { { 500.0f, 1.8f, 0.0f } };
@@ -476,11 +473,11 @@ void DetonateExplosive(Explosive* self)
         }
         SoundParams* sound = self->blastSound;
         if (sound) {
-            StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange, sound->baseVolume,
-                             0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange,
+                             sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
         } else {
-            StartSoundEffect(EXPLOSIVE_DEFAULT_SOUND, NULL, NULL, &self->worldPos, EXPLOSIVE_DEFAULT_SOUND_FAR_RANGE,
-                             EXPLOSIVE_DEFAULT_SOUND_NEAR_RANGE, EXPLOSIVE_DEFAULT_SOUND_VOLUME, 0.0f, 0.0f, NULL, NULL);
+            StartSoundEffect(SOUND_EFFECT_EXPLOSION, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
+                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
     }
     if (self->debrisCount > 0) {

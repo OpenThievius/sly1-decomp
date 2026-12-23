@@ -74,10 +74,6 @@ s32 g_litStripWeightStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
 s32 g_litStripWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
 s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
 
-// A part's fade distances when the stream gives none, or F32_MAX.
-#define MODEL_PART_DEFAULT_OUTER_FADE 1.0e10f
-#define MODEL_PART_DEFAULT_INNER_FADE 2000.0f
-
 // The room a packet is built in before it is copied, in quadwords.
 #define MODEL_PACKET_SCRATCH_QWORDS 1024
 #define BONE_MATRIX_QWORDS 4
@@ -93,7 +89,6 @@ s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
 #define OUTLINE_VU_VERTICES_ADDR 0x2B
 #define OUTLINE_LINE_QWORDS 4
 #define MODEL_ALPHA_HALF 0x40
-#define MODEL_ALPHA_FULL 0x80
 
 // Reads an object's model from the level stream and builds its packets. A part starts with
 // ModelPartReadFlag bits, which say what else is there; a part may be a copy of an earlier one at
@@ -129,8 +124,8 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
             part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4A));
             ReadStreamMatrix4(stream, part->matrix);
         } else {
-            part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
-            part->innerFadeDistance = MODEL_PART_DEFAULT_INNER_FADE;
+            part->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
+            part->innerFadeDistance = DEFAULT_INNER_FADE_DISTANCE;
             part->sortDepth = MODEL_PART_SORT_BY_DISTANCE;
             part->fogStrength = 1.0f;
             part->radiusScale = 1.0f;
@@ -156,14 +151,14 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
         }
         if (flags & MODEL_PART_HAS_OUTER_FADE) {
             part->outerFadeDistance = ReadStreamFloat(stream);
-            if (part->outerFadeDistance == F32_MAX) {
-                part->outerFadeDistance = MODEL_PART_DEFAULT_OUTER_FADE;
+            if (part->outerFadeDistance == FADE_DISTANCE_UNSET) {
+                part->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
             }
         }
         if (flags & MODEL_PART_HAS_INNER_FADE) {
             part->innerFadeDistance = ReadStreamFloat(stream);
-            if (part->innerFadeDistance == F32_MAX) {
-                part->innerFadeDistance = MODEL_PART_DEFAULT_INNER_FADE;
+            if (part->innerFadeDistance == FADE_DISTANCE_UNSET) {
+                part->innerFadeDistance = DEFAULT_INNER_FADE_DISTANCE;
             }
         }
         part->innerFadeDistance = MinF(part->outerFadeDistance, part->innerFadeDistance);
@@ -1426,7 +1421,7 @@ static inline u8 LimitModelAlpha(u8 a)
     if ((s8)a >= 0) {
         return MODEL_ALPHA_HALF;
     }
-    return MODEL_ALPHA_FULL;
+    return GS_ALPHA_ONE;
 }
 
 // Goes on to the other VU1 buffer and opens a batch's packet; the part's header leads the first one.

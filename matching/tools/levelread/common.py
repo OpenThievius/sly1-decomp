@@ -33,7 +33,7 @@ from .registry import loader
 F32_MAX = struct.unpack("<f", struct.pack("<I", 0x7F7FFFFF))[0]  # FADE_DISTANCE_UNSET, F32_MAX
 
 # LoadPlacedObject's defaults (DEFAULT_OUTER_FADE_DISTANCE and _NEAR, placed_object.cpp), which
-# ReadPlacedObjectModel's part defaults repeat (MODEL_PART_DEFAULT_OUTER_FADE and _INNER_FADE).
+# ReadPlacedObjectModel's part defaults repeat (DEFAULT_OUTER_FADE_DISTANCE and _INNER_FADE).
 DEFAULT_FADE_FAR = struct.unpack("<f", struct.pack("<f", 1.0e10))[0]
 DEFAULT_FADE_NEAR = 2000.0
 

@@ -54,13 +54,12 @@
 typedef unsigned int u128 __attribute__((mode(TI)));
 
 // The reference macroblocks' layout in the work area.
-#define MACROBLOCK_BYTES 384
 #define LUMA_BYTES 256
 #define CHROMA_BLOCK_BYTES 64
 // What a luma source skips after the rows of one macroblock: its chroma, up to the luma of the
 // macroblock below. A chroma source skips the rest of that macroblock after its Cb or Cr rows.
-#define LUMA_TO_NEXT_MACROBLOCK (MACROBLOCK_BYTES - LUMA_BYTES)
-#define CHROMA_TO_NEXT_MACROBLOCK (MACROBLOCK_BYTES - CHROMA_BLOCK_BYTES)
+#define LUMA_TO_NEXT_MACROBLOCK (MPEG_MACROBLOCK_BYTES - LUMA_BYTES)
+#define CHROMA_TO_NEXT_MACROBLOCK (MPEG_MACROBLOCK_BYTES - CHROMA_BLOCK_BYTES)
 // The Cr block's place in the prediction, after the Cb block's 8 rows of 8 halfwords.
 #define CR_PREDICTION_OFFSET 0x80
 // A macroblock in the scratchpad buffers: 16x16 luma and two 8x8 chroma halfwords, in rows of 16.

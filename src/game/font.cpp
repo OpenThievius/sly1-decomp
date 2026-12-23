@@ -23,6 +23,7 @@
 #include "gs_registers.h"
 #include "bump_allocator.h"
 #include "screen_to_gs.h"
+#include "texture_upload_packet.h"
 #include "scalar_math.h"
 #ifdef VERSION_EU
 #include "pal_text_reader.h"
@@ -44,9 +45,6 @@ struct FontHeader {
 };
 
 #define FONT_NO_PALETTE 0xFFFF
-
-// The scissor rectangle of the whole screen.
-#define FONT_FULL_SCISSOR GS_SCISSOR(0, 639, 0, GS_FIELD_HEIGHT - 1)
 
 // The GS state a glyph is drawn with: over everything, leaving the depth as it was, its texture
 // filtered and clamped.
@@ -175,7 +173,7 @@ void FontBase::End(Vec4U* clip, GifWriter* writer)
 {
     if (clip) {
         BeginGifTag(writer, 0, 1, GIF_REG_AD);
-        AddGifRegisterWrite(writer, GS_SCISSOR_1, FONT_FULL_SCISSOR);
+        AddGifRegisterWrite(writer, GS_SCISSOR_1, GS_SCISSOR_FULL_SCREEN);
     }
 }
 
@@ -1379,15 +1377,11 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
 }
 #endif
 
-// The part of video memory the fonts' images have, in blocks of 256 bytes.
-#define FONT_VRAM_START 0x1400
-#define FONT_VRAM_LIMIT 0x1E00
-
-// Places the images of every loaded font in video memory, one after another.
+// Places the images of every loaded font in the video memory of a frame's uploads, one after another.
 void UploadAllFontImages(void)
 {
     BumpAllocator allocator;
-    InitBumpAllocator(&allocator, FONT_VRAM_START, FONT_VRAM_LIMIT);
+    InitBumpAllocator(&allocator, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     for (s32 i = 0; i < g_fontCount; i++) {
         UploadFontImages(&g_fontRecords[i], &allocator);
     }

@@ -165,9 +165,12 @@ static inline void StartVehicleSounds(Vehicle* self)
     const f32& volume = 1.0f;
     const f32& pitch = 0.0f;
     const f32& dopplerScale = 0.5f;
-    StartSoundEffect(revSound, &self->engineRevSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
-    StartSoundEffect(idleSound, &self->engineIdleSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
-    StartSoundEffect(slideSound, &self->slideSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
+    StartSoundEffect(revSound, &self->engineRevSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
+                     NULL);
+    StartSoundEffect(idleSound, &self->engineIdleSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
+                     NULL);
+    StartSoundEffect(slideSound, &self->slideSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
+                     NULL);
     f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
     self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset =
         self->unusedPitchOffset = pitchOffset;

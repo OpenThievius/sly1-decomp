@@ -43,6 +43,7 @@
 #include "functions/tangent.h"
 #include "functions/script_value.h"
 #include "scalar_math.h"
+#include "sound_effect.h"
 
 // Indexes into g_scriptBuiltins: ScheduleScriptCall looks up its own entry, and the built-ins that
 // share a body tell it by these which of them was called.
@@ -2419,8 +2420,8 @@ ScriptValue StartScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     PlayingSound* sound = NULL;
-    StartSoundEffect(args[0].i, args[1].placed ? &sound : NULL, args[1].placed, NULL,
-                     3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(args[0].i, args[1].placed ? &sound : NULL, args[1].placed, NULL, SOUND_DEFAULT_FAR_RANGE,
+                     SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
     SetScriptValueInt(&result, (s32)sound);
     if (sound) {
         DetachPlayingSoundHandle(&sound);

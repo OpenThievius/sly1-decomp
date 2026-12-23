@@ -24,7 +24,7 @@ struct GsTex0 {
 };
 
 // GS memory in 256-byte blocks: the level's images from GS_IMAGE_BLOCK_START to the end, and below them the
-// uploads made during a frame, over the z buffer's pages, which are free then.
+// uploads made during a frame, the fonts' images among them, over the z buffer's pages, which are free then.
 #define GS_IMAGE_BLOCK_START 0x1E00
 #define GS_MEMORY_BLOCKS 0x4000
 #define TEXTURE_UPLOAD_BLOCK_START 0x1400

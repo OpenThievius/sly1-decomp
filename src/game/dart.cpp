@@ -36,13 +36,12 @@
 #include "object_message.h"
 #include "rat.h"
 #include "sound_effect.h"
+#include "sound_effect_id.h"
 #include "scalar_math.h"
 #include "object_finder.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
 
-#define DART_SOUND_LAND 0x33            // a dart strikes something
-#define DART_SOUND_STICK 0x34           // a dart sticks in a barrel
 #define DART_RUMBLE_STICK 4             // the pad pattern as one sticks in Sly's barrel
 #define DART_MAX_LEAD_TIME 0.25f        // how far ahead in time a dart aims at most
 #define DART_RAT_AIM_HEIGHT 15.0f       // how far above a rat it aims
@@ -173,7 +172,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
             request.onHit = (HitReactionFn)KnockBackFromDart;
             g_player->descriptor()->applyHit(g_player, &request);
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
-            PlaySoundEffect(DART_SOUND_STICK);
+            PlaySoundEffect(SOUND_EFFECT_DART_STICK);
             if (g_player && g_player->barrel == touched) {
                 StartPadRecordPattern(&g_padRecord, DART_RUMBLE_STICK, 0.25f);
             }
@@ -220,7 +219,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
             DeliverObjectEvent(&event, 0, NULL);
         }
         if (lands) {
-            PlaySoundEffect(DART_SOUND_LAND);
+            PlaySoundEffect(SOUND_EFFECT_DART_LAND);
             BaseObject* effect = self->landEffect;
             if (effect) {
                 ObjectMessage message;
