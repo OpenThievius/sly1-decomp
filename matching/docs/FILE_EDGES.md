@@ -355,10 +355,10 @@ It is cut by role, and every cut inside it is a choice:
   FLT_MAX at 0x24CBC8 in one file). No signal shows a boundary inside: the object pool's end and
   both ends of the Panda King could be any function start from 0x1A80E0 (after InitObjectPool)
   to 0x1A9C68 (InstallScreenElements); the cuts are at 0x1A98F8 and 0x1A9C68. The screen objects
-  have no initializer and so end screen_element_set.cpp's .data, before screen_element.cpp's at
-  0x2743A0. In the code that cut lies at 0x1AA268 or 0x1AA298: InitScreenElement reads
-  g_elementPlaces, UpdateScreenElementSlide screen_element.cpp's first global, and
-  SetupScreenElementText between them neither. Before StepTimer no signal shows a cut in
+  and g_elementPlaces before them (0x26C3E0) are screen_element.cpp's: its static initializer
+  (0x1AEA70) constructs g_leftPortrait, g_rightPortrait and g_openingCredits, whose arrays of
+  objects with colors give its three loops without a body, before its five frame styles. So
+  screen_element_set.cpp has no .data. In the code that cut lies at 0x1AA268 or 0x1AA298, by role. Before StepTimer no signal shows a cut in
   screen_element.cpp.
 - **src/game/player_air.cpp, src/game/leap_target_point.cpp, src/game/raccoon_logo.cpp.** Cut by
   role. g_leapTargetPointList (0x264088) lies between the player's data and the logo's, and

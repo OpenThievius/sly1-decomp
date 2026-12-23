@@ -238,8 +238,7 @@ D_0026C960	0026C960	584	.data	src/game/effect.cpp
 D_0026CBA8	0026CBA8	112	.data	src/game/submarine.cpp
 D_0026CC18	0026CC18	196	.data	src/game/chest_hunt.cpp
 D_0026CCE0	0026CCE0	2864	.data	src/game/pad_pattern.cpp
-D_0026D810	0026D810	66272	.data	src/game/screen_element_set.cpp
-D_0027DAF0	0027DAF0	276	.data	src/game/screen_element.cpp
+D_0026D810	0026D810	66548	.data	src/game/screen_element.cpp
 D_0027DC08	0027DC08	56	.data	src/game/security_device.cpp
 D_0027DC40	0027DC40	4	.data	src/game/texture_projector.cpp
 D_0027DC48	0027DC48	80	.data	src/game/material.cpp

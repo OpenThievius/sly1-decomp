@@ -362,6 +362,21 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
     return &matrix->r[i];
 }
 
+// Holds a slider's points to its slide axis, and takes its limit normals along the line between the two ends.
+static inline void SetSliderLimits(Switch* self)
+{
+    Vec4 offset;
+    for (s32 i = 0; i < self->slidePointCount; i++) {
+        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos));
+        ConstrainColliderVector(self, &self->linearAnchor, &offset, &offset, NULL);
+        Vu0::Q(self->slidePoints[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(offset));
+    }
+    Vu0::Q(self->limitNormals[0]) = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]),
+                                             Vu0::Q(self->slidePoints[0]));
+    Vu0::Q(self->limitNormals[0]) = Vu0::Normalize(Vu0::Q(self->limitNormals[0]));
+    Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
+}
+
 // Starts a switch, off. A slider takes its points from its point markers, held to its slide axis,
 // and its limit normals along the line between the two ends. A lever takes its rotations from its
 // rotation markers, and its limit normals from the rows of its two end rotations across the hinge
@@ -369,15 +384,15 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
 void StartSwitch(Switch* self)
 {
     ListWalk walk(&self->children);
-    Vec4 work;
     StartPlacedObject(self);
     StartTrigger(&self->trigger);
     SetSwitchMode(self, TRIGGER_MODE_OFF);
     s32 kind = self->kind;
     while (PlacedObject* child = NextInList<PlacedObject>(&walk)) {
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
-            TransformPointBetweenFrames(self, self->parent, &((TransformObject*)child)->pos, &work);
-            AddSwitchSlidePoint(self, child, &work);
+            Vec4 point;
+            TransformPointBetweenFrames(self, self->parent, &((TransformObject*)child)->pos, &point);
+            AddSwitchSlidePoint(self, child, &point);
         } else if (kind == SWITCH_KIND_LEVER && IsObjectOfKind(child, CLASS_TRANSFORM_OBJECT)
                    && !IsObjectOfKind(child, CLASS_AIM_SPOT)) {
             Mat3 rotation;
@@ -390,19 +405,11 @@ void StartSwitch(Switch* self)
         }
     }
     switch (kind) {
-    case SWITCH_KIND_SLIDER: {
-        for (s32 i = 0; i < self->slidePointCount; i++) {
-            Vu0::Q(work) = Vu0::Sub(Vu0::Q(self->slidePoints[i]), Vu0::Q(self->pos));
-            ConstrainColliderVector(self, &self->linearAnchor, &work, &work, NULL);
-            Vu0::Q(self->slidePoints[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(work));
-        }
-        Vu0::Q(self->limitNormals[0]) = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]),
-                                                 Vu0::Q(self->slidePoints[0]));
-        Vu0::Q(self->limitNormals[0]) = Vu0::Normalize(Vu0::Q(self->limitNormals[0]));
-        Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
+    case SWITCH_KIND_SLIDER:
+        SetSliderLimits(self);
         break;
-    }
     case SWITCH_KIND_LEVER: {
+        Vec4 between;
         Vec4 normals[2];
         Vec4 pivot;
         Vec4 firstTip;
@@ -445,8 +452,8 @@ void StartSwitch(Switch* self)
         Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(pivot), Vu0::Q(*lastDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
 
         // Turn the limit that faces toward the other one around.
-        Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(firstTip));
-        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->limitNormals[1]), Vu0::Q(work))) > 0.0f) {
+        Vu0::Q(between) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(firstTip));
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->limitNormals[1]), Vu0::Q(between))) > 0.0f) {
             Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[1]), Vu0::Scalar(-1.0f));
         } else {
             Vu0::Q(self->limitNormals[0]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
@@ -660,6 +667,111 @@ void RebuildSwitchLimitContacts(Switch* self)
     }
 }
 
+// Resets a done switch after its duration, counted from when Sly lets go of its hook.
+static inline void ResetDoneSwitch(Switch* self)
+{
+    Player* player = g_player;
+    if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
+        self->trigger.modeStartTime = g_gameClock.time;
+    }
+    f32 duration = self->trigger.duration;
+    if (duration >= 0.0f && duration < g_gameClock.time - self->trigger.modeStartTime) {
+        SetSwitchMode(self, TRIGGER_MODE_RESETTING);
+    }
+}
+
+// Ends the reset of a switch. A slider or lever that has reached the off end, a plate and a hook go back to on, without
+// turning on again, and ChooseSwitchMode takes them from there to off; a struck one goes straight to off.
+static inline void FinishSwitchReset(Switch* self)
+{
+    s32 nextMode = TRIGGER_MODE_UNSET;
+    switch (self->kind) {
+    case SWITCH_KIND_SLIDER:
+        if (!FindNearestSwitchSlidePoint(self, NULL)) {
+            nextMode = TRIGGER_MODE_ON;
+        }
+        break;
+    case SWITCH_KIND_LEVER:
+        if (!FindNearestSwitchLeverRotation(self, NULL)) {
+            nextMode = TRIGGER_MODE_ON;
+        }
+        break;
+    case SWITCH_KIND_PRESSURE_PLATE:
+    case SWITCH_KIND_HOOK:
+        nextMode = TRIGGER_MODE_ON;
+        break;
+    case SWITCH_KIND_STRUCK:
+        nextMode = TRIGGER_MODE_OFF;
+        break;
+    }
+    if (nextMode != TRIGGER_MODE_UNSET) {
+        SetSwitchMode(self, nextMode);
+    }
+}
+
+// Turns a switch on or off by its kind and where it stands. A struck one stays as it is.
+static inline void ChooseSwitchMode(Switch* self)
+{
+    s32 nextMode = self->trigger.mode;
+    s32 kind = self->kind;
+    switch (kind) {
+    case SWITCH_KIND_STRUCK:
+        break;
+    case SWITCH_KIND_HOOK: {
+        Player* player = g_player;
+        nextMode = TRIGGER_MODE_OFF;
+        if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
+            nextMode = TRIGGER_MODE_ON;
+        }
+        break;
+    }
+    case SWITCH_KIND_PRESSURE_PLATE: {
+        Collider* root = self->body();
+        nextMode = TRIGGER_MODE_OFF;
+        for (ContactRow* row = root->contacts->head; row; row = row->next) {
+            for (BodyContact* contact = row->head; contact; contact = contact->next) {
+                s32 side = GetContactEndOf(contact, root);
+                if (contact->end[side].part == self && PassesSwitchFilters(self, contact->end[1 - side].body)) {
+                    nextMode = TRIGGER_MODE_ON;
+                    goto setMode;
+                }
+            }
+        }
+        break;
+    }
+    default: {
+        // A slider or lever switches when it reaches the other end.
+        s32 index;
+        s32 close;
+        s32 mode = self->trigger.mode;
+        nextMode = mode;
+        if (kind == SWITCH_KIND_SLIDER) {
+            f32 distance;
+            index = FindNearestSwitchSlidePoint(self, &distance);
+            close = distance < SWITCH_POINT_NEAR;
+        } else {
+            f32 angle;
+            index = FindNearestSwitchLeverRotation(self, &angle);
+            close = angle < SWITCH_ANGLE_NEAR;
+        }
+        if (close) {
+            if (index == 0 && mode == TRIGGER_MODE_ON) {
+                nextMode = TRIGGER_MODE_OFF;
+            } else if (index == 1 && mode == TRIGGER_MODE_OFF) {
+                nextMode = TRIGGER_MODE_ON;
+            }
+        }
+        if (self->targetIndex != index) {
+            ResetRootRestFrames(self);
+            self->targetIndex = index;
+        }
+        break;
+    }
+    }
+setMode:
+    SetSwitchMode(self, nextMode);
+}
+
 // Updates a switch: chooses its mode by its kind and where it stands. A done one resets after its
 // duration, counted from when Sly lets go of its hook. A resetting one goes back to on, a slider or
 // lever once it reaches the off end, without turning on again, and from there to off; a struck one
@@ -668,107 +780,18 @@ void UpdateSwitch(Switch* self, f32 dt)
 {
     UpdateCollider(self, dt);
     switch (self->trigger.mode) {
-    case TRIGGER_MODE_DONE: {
-        Player* player = g_player;
-        if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
-            self->trigger.modeStartTime = g_gameClock.time;
-        }
-        f32 duration = self->trigger.duration;
-        if (duration >= 0.0f && duration < g_gameClock.time - self->trigger.modeStartTime) {
-            SetSwitchMode(self, TRIGGER_MODE_RESETTING);
-        }
+    case TRIGGER_MODE_DONE:
+        ResetDoneSwitch(self);
         break;
-    }
     case TRIGGER_MODE_FROZEN:
         break;
-    case TRIGGER_MODE_RESETTING: {
-        s32 nextMode = TRIGGER_MODE_UNSET;
-        switch (self->kind) {
-        case SWITCH_KIND_SLIDER:
-            if (!FindNearestSwitchSlidePoint(self, NULL)) {
-                nextMode = TRIGGER_MODE_ON;
-            }
-            break;
-        case SWITCH_KIND_LEVER:
-            if (!FindNearestSwitchLeverRotation(self, NULL)) {
-                nextMode = TRIGGER_MODE_ON;
-            }
-            break;
-        case SWITCH_KIND_PRESSURE_PLATE:
-        case SWITCH_KIND_HOOK:
-            nextMode = TRIGGER_MODE_ON;
-            break;
-        case SWITCH_KIND_STRUCK:
-            nextMode = TRIGGER_MODE_OFF;
-            break;
-        }
-        if (nextMode != TRIGGER_MODE_UNSET) {
-            SetSwitchMode(self, nextMode);
-        }
+    case TRIGGER_MODE_RESETTING:
+        FinishSwitchReset(self);
         break;
-    }
     case TRIGGER_MODE_OFF:
-    case TRIGGER_MODE_ON: {
-        s32 nextMode = self->trigger.mode;
-        s32 kind = self->kind;
-        switch (kind) {
-        case SWITCH_KIND_STRUCK:
-            break;
-        case SWITCH_KIND_HOOK: {
-            Player* player = g_player;
-            nextMode = TRIGGER_MODE_OFF;
-            if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
-                nextMode = TRIGGER_MODE_ON;
-            }
-            break;
-        }
-        case SWITCH_KIND_PRESSURE_PLATE: {
-            Collider* root = self->body();
-            nextMode = TRIGGER_MODE_OFF;
-            for (ContactRow* row = root->contacts->head; row; row = row->next) {
-                for (BodyContact* contact = row->head; contact; contact = contact->next) {
-                    s32 side = GetContactEndOf(contact, root);
-                    if (contact->end[side].part == self && PassesSwitchFilters(self, contact->end[1 - side].body)) {
-                        nextMode = TRIGGER_MODE_ON;
-                        goto setMode;
-                    }
-                }
-            }
-            break;
-        }
-        default: {
-            // A slider or lever switches when it reaches the other end.
-            s32 index;
-            s32 close;
-            s32 mode = self->trigger.mode;
-            nextMode = mode;
-            if (kind == SWITCH_KIND_SLIDER) {
-                f32 distance;
-                index = FindNearestSwitchSlidePoint(self, &distance);
-                close = distance < SWITCH_POINT_NEAR;
-            } else {
-                f32 angle;
-                index = FindNearestSwitchLeverRotation(self, &angle);
-                close = angle < SWITCH_ANGLE_NEAR;
-            }
-            if (close) {
-                if (index == 0 && mode == TRIGGER_MODE_ON) {
-                    nextMode = TRIGGER_MODE_OFF;
-                } else if (index == 1 && mode == TRIGGER_MODE_OFF) {
-                    nextMode = TRIGGER_MODE_ON;
-                }
-            }
-            if (self->targetIndex != index) {
-                ResetRootRestFrames(self);
-                self->targetIndex = index;
-            }
-            break;
-        }
-        }
-    setMode:
-        SetSwitchMode(self, nextMode);
+    case TRIGGER_MODE_ON:
+        ChooseSwitchMode(self);
         break;
-    }
     }
 }
 
@@ -834,6 +857,27 @@ void SetTriggerVolumeMode(TriggerVolume* self, s32 mode)
     SetTriggerMode(&self->trigger, mode);
 }
 
+// Finds where an object is in the world. Leaves pos as it is for an object of any other class.
+static inline void LocateWatchedObject(PlacedObject* object, Vec4* pos)
+{
+    if (object->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+        *pos = object->worldPos;
+    } else if (IsObjectOfKind(object, CLASS_CAMERA)) {
+        *pos = ((TransformObject*)object)->pos;
+    } else if (IsObjectOfKind(object, CLASS_POINT_OBJECT)) {
+        ConvertPositionToWorld(object, pos);
+    } else if (IsObjectOfKind(object, CLASS_TRANSFORM_OBJECT)) {
+        GetObjectWorldPosition(object, pos);
+    }
+}
+
+// Whether a point is inside the volume's sphere or its face tree.
+static inline bool IsInsideTriggerVolume(TriggerVolume* self, Vec4* pos)
+{
+    return (self->isSphere && Vu0::Distance(*pos, self->worldPos) < self->sphereRadius)
+        || (self->tree.nodes && FindFaceTreeNodeForPoint(pos, self->tree.nodes) != 0);
+}
+
 // Updates a trigger volume: it is on while an object it watches is inside its sphere or its face
 // tree. A done one goes back to on or off after its duration. One that reports what is inside keeps
 // the objects and raises a script event when they change.
@@ -873,18 +917,8 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     for (s32 i = 0; i < self->watchedObjectCount; i++) {
         candidate = self->watchedObjects[i];
         Vec4 pos;
-        if (candidate->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            pos = candidate->worldPos;
-        } else if (IsObjectOfKind(candidate, CLASS_CAMERA)) {
-            pos = ((TransformObject*)candidate)->pos;
-        } else if (IsObjectOfKind(candidate, CLASS_POINT_OBJECT)) {
-            ConvertPositionToWorld(candidate, &pos);
-        } else if (IsObjectOfKind(candidate, CLASS_TRANSFORM_OBJECT)) {
-            GetObjectWorldPosition(candidate, &pos);
-        }
-        bool inside = (self->isSphere && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
-            || (self->tree.nodes && FindFaceTreeNodeForPoint(&pos, self->tree.nodes) != 0);
-        if (inside) {
+        LocateWatchedObject(candidate, &pos);
+        if (IsInsideTriggerVolume(self, &pos)) {
             anyInside = 1;
             if (self->reportsInside == 0) {
                 break;
@@ -926,7 +960,7 @@ s32 ListTriggerVolumeInside(TriggerVolume* self, ScriptListBuilder* builder)
     return 1;
 }
 
-// The property setters that add the id of a clip to what a trigger plays on turning on or off.
+// The property setters that add the id of a clip to what a trigger plays on turning on or off. The owner is not used.
 void AddTriggerOnClipId(Trigger* trigger, Collider* owner, s32 id)
 {
     AddTriggerClipId(&trigger->sides[TRIGGER_SIDE_ON].ids, id);

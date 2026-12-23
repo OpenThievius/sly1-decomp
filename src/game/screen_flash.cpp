@@ -18,7 +18,7 @@
 #include "functions/element_stack.h"
 #include "functions/game_clock.h"
 #include "functions/render_frame.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "gs_display.h"
 #include "scalar_math.h"
 

@@ -143,7 +143,7 @@ ScriptValue StartScriptPadVibration(s32 count, ScriptValue* args, ScriptScope* s
 ScriptValue SpawnScriptSmokePuff(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* scope);
 u128* StoreFloatAsQuadword(u128* dst, f32 value);
-u128* CopyQuadword(u128* dst, void* src);
+u128* CopyQuadword(u128* dst, const void* src);
 u128* StoreQuadword(u128* dst, u128 value);
 u128 ScaleQuadword(u128 scale, u128 vector);
 

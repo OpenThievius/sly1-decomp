@@ -28,8 +28,9 @@ src/game/binocucom.cpp	_GLOBAL_$I$*	func_001374E8
 src/game/binocucom.cpp	Pos__13TextBoxLayoutff	func_00137498
 src/game/binocucom.cpp	Size__13TextBoxLayoutff	func_001374A8
 src/game/binocucom.cpp	Color__13TextBoxLayoutPC4Rgba	func_001374B8
-src/game/binocucom.cpp	SetWordAfterColor__13TextBoxLayouti	func_001374D0
-src/game/binocucom.cpp	SetSecondWordAfterColor__13TextBoxLayouti	func_001374D8
+src/game/binocucom.cpp	SetHorizontalAlign__13TextBoxLayouti	func_001374D8
+src/game/binocucom.cpp	SetVerticalAlign__13TextBoxLayouti	func_001374E0
+src/game/binocucom.cpp	SetLines__13TextBoxLayoutP12PalTextLines	func_001374D0
 src/game/movie_player.cpp	__static_initialization_and_destruction_0	func_001904C8
 src/game/movie_player.cpp	_GLOBAL_$I$*	func_001904F0
 src/game/pause_menu.cpp	__static_initialization_and_destruction_0	func_00197078
@@ -133,3 +134,5 @@ src/game/vertex_batch.cpp	_$_11VertexBatch	func_001620E8
 src/game/output_buffer.cpp	__12OutputBufferi	func_001D7DE8
 src/game/output_buffer.cpp	__12OutputBufferPUci	func_001D7E08
 src/game/output_buffer.cpp	_$_12OutputBuffer	func_001D7E30
+src/game/screen_element.cpp	__static_initialization_and_destruction_0	func_001AF760
+src/game/screen_element.cpp	_GLOBAL_$I$*	func_001AF980

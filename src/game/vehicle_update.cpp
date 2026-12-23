@@ -48,7 +48,7 @@
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "functions/movie_player.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/character.h"
 #include "functions/vehicle_update.h"
 #include "functions/world_builtins.h"
@@ -142,6 +142,95 @@ void UpdateVehicle(Vehicle* self, f32 dt)
     }
 }
 
+// Returns the state graph of the level's race or tally contest, or null.
+static inline StateGraph* FindRaceGraph(Vehicle* self)
+{
+    return (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
+}
+
+// What Square does, by the kind of vehicle.
+static inline void DoVehicleSquareAction(Vehicle* self)
+{
+    switch (self->kind) {
+    case VEHICLE_KIND_RACE:
+        // A nitro, or a refusal sound with none left or too soon after the last.
+        if (self->nitros > 0 && g_nitroCooldown < g_gameClock.time - self->nitroTime) {
+            UseNitro(self);
+            StartSoundEffect(SOUND_EFFECT_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
+        } else {
+            StartSoundEffect(SOUND_EFFECT_TOCK, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
+                             1.0f, 0.0f, 0.0f, NULL, NULL);
+        }
+        break;
+    case VEHICLE_KIND_TALLY:
+        // Its attack; it may push every body again.
+        if (self->walkerGraph) {
+            SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
+            self->pushedCount = 0;
+        }
+        break;
+    case VEHICLE_KIND_PLAIN:
+        break;
+    }
+}
+
+// Counts the player's place in the race from the vehicles ahead.
+static inline void UpdateRacePlace(Vehicle* self)
+{
+    Vehicle* vehicles[16];
+    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE,
+                                            NULL, ARRAY_COUNT(vehicles), vehicles);
+    s32 place = 1;
+    for (s32 i = 0; i < vehicleCount; i++) {
+        if (self != vehicles[i] && IsVehicleAhead(vehicles[i], self)) {
+            place++;
+        }
+    }
+    if (place != self->place || vehicleCount != self->placeCount) {
+        self->place = place;
+        self->placeCount = vehicleCount;
+        self->placeChangeTime = g_gameClock.time;
+    }
+}
+
+// While the race is on, keeps the player's place, which changes at most twice a second.
+static inline void UpdatePlaceInRace(Vehicle* self)
+{
+    StateGraph* graph = FindRaceGraph(self);
+    if (graph) {
+        s32 key;
+        GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
+        switch (key) {
+        case RACE_KEY_RACING:
+        case RACE_KEY_RIVAL_FINISHED:
+            if (g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
+                UpdateRacePlace(self);
+            }
+            break;
+        }
+    }
+}
+
+// Decides a tally contest: won when the player's tally reaches the goal, lost when the others' does, which raises the
+// assist level.
+static inline void UpdateTallyContest(Vehicle* self)
+{
+    StateGraph* graph = FindRaceGraph(self);
+    if (graph) {
+        StateWalker* walker = (StateWalker*)graph->walkers.head;
+        s32 key;
+        GetStateWalkerDestinationKey(walker, &key);
+        if (key == RACE_KEY_RACING) {
+            if (g_vanTallyCaption.ownCount >= g_vehicleTallyGoal) {
+                SetStateWalkerTarget(walker, RACE_KEY_WON);
+            } else if (g_fireSlugTallyCaption.ownCount >= g_vehicleTallyGoal) {
+                SetStateWalkerTarget(walker, RACE_KEY_LOST);
+                RaiseAssistForFailure(&g_assistController, 1.0f);
+            }
+        }
+    }
+}
+
 // Controls the vehicle the player is in: its heading, and in VEHICLE_MODE_PAD its speed and
 // what Square does; then the state of its contest, a race or a tally contest.
 void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
@@ -163,27 +252,7 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
         }
         if ((pad->pressed & PAD_BUTTON_SQUARE) != 0) {
             ClearPadPressedBits(pad, PAD_BUTTON_SQUARE);
-            switch (self->kind) {
-            case VEHICLE_KIND_RACE:
-                // A nitro, or a refusal sound with none left or too soon after the last.
-                if (self->nitros > 0 && g_nitroCooldown < g_gameClock.time - self->nitroTime) {
-                    UseNitro(self);
-                    StartSoundEffect(SOUND_EFFECT_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
-                } else {
-                    StartSoundEffect(SOUND_EFFECT_TOCK, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                                     1.0f, 0.0f, 0.0f, NULL, NULL);
-                }
-                break;
-            case VEHICLE_KIND_TALLY:
-                // Its attack; it may push every body again.
-                if (self->walkerGraph) {
-                    SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
-                    self->pushedCount = 0;
-                }
-                break;
-            case VEHICLE_KIND_PLAIN:
-                break;
-            }
+            DoVehicleSquareAction(self);
         }
     }
     HandleStepSequenceSkipButtons(self, pad);
@@ -192,55 +261,12 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
         self->targetSpeed = MinF(self->activeZone->maxSpeed, self->targetSpeed);
     }
     switch (self->kind) {
-    // A race: while it is on, the place from the vehicles ahead, changed at most twice a second.
-    case VEHICLE_KIND_RACE: {
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
-        if (graph) {
-            s32 key;
-            GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
-            switch (key) {
-            case RACE_KEY_RACING:
-            case RACE_KEY_RIVAL_FINISHED:
-                if (g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
-                    Vehicle* vehicles[16];
-                    s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE,
-                                                            NULL, ARRAY_COUNT(vehicles), vehicles);
-                    s32 place = 1;
-                    for (s32 i = 0; i < vehicleCount; i++) {
-                        if (self != vehicles[i] && IsVehicleAhead(vehicles[i], self)) {
-                            place++;
-                        }
-                    }
-                    if (place != self->place || vehicleCount != self->placeCount) {
-                        self->place = place;
-                        self->placeCount = vehicleCount;
-                        self->placeChangeTime = g_gameClock.time;
-                    }
-                }
-                break;
-            }
-        }
+    case VEHICLE_KIND_RACE:
+        UpdatePlaceInRace(self);
         break;
-    }
-    // A tally contest: won when the player's tally reaches the goal, lost when the others' does,
-    // which raises the assist level.
-    case VEHICLE_KIND_TALLY: {
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
-        if (graph) {
-            StateWalker* walker = (StateWalker*)graph->walkers.head;
-            s32 key;
-            GetStateWalkerDestinationKey(walker, &key);
-            if (key == RACE_KEY_RACING) {
-                if (g_vanTallyCaption.ownCount >= g_vehicleTallyGoal) {
-                    SetStateWalkerTarget(walker, RACE_KEY_WON);
-                } else if (g_fireSlugTallyCaption.ownCount >= g_vehicleTallyGoal) {
-                    SetStateWalkerTarget(walker, RACE_KEY_LOST);
-                    RaiseAssistForFailure(&g_assistController, 1.0f);
-                }
-            }
-        }
+    case VEHICLE_KIND_TALLY:
+        UpdateTallyContest(self);
         break;
-    }
     case VEHICLE_KIND_PLAIN:
         break;
     }
@@ -254,7 +280,7 @@ void UpdateVehicleScreenElements(Vehicle* self)
     s32 showTally = 0;
     switch (self->kind) {
     case VEHICLE_KIND_RACE: {
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_WORLD, RACE_GRAPH_ID, NULL);
+        StateGraph* graph = FindRaceGraph(self);
         if (graph) {
             s32 key;
             GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
@@ -301,16 +327,32 @@ static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(a), Vu0::Q(axis))) < Vu0::ToFloat(Vu0::Dot(Vu0::Q(b), Vu0::Q(axis)));
 }
 
-// Wheels 0 and 1 are the front pair, 2 and 3 the rear.
-static inline s32 IsFrontWheel(s32 wheel)
+// Keeps a wheel's contact with the ground, the highest of the frame, and the ground's motion there.
+static inline void KeepWheelContact(Vehicle* self, VehicleWheel* wheel, Collider* other, const ColliderSpan& hit)
 {
-    return wheel < 2;
+    if (wheel->contactStamp != self->contactStamp + 1
+        || IsLowerAlong(wheel->contactPoint, hit.point[0], self->rot.r[2])) {
+        wheel->contactStamp = self->contactStamp + 1;
+        wheel->contactPoint = hit.point[0];
+        wheel->contactNormal = hit.normal[0];
+        ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->groundVelocity, NULL,
+                                   NULL, NULL);
+    }
 }
 
-// A wheel's radius: the front and the rear pair have their own.
-static inline f32 WheelRadius(Vehicle* self, s32 frontPair)
+// What driving over an object does: an explosive is set off, and a contact breakable that accepts the vehicle breaks.
+static inline void DriveOverObject(Vehicle* self, Collider* other)
 {
-    return frontPair ? self->frontWheelRadius : self->rearWheelRadius;
+    if (other->id != OBJECT_ID_LEVEL) {
+        if ((other->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0) {
+            if (((Explosive*)other)->contactMode == EXPLOSIVE_CONTACT_ANY) {
+                StartExplosiveCountdown((Explosive*)other, 0.0f);
+            }
+        } else if (IsObjectOfKind(other, CLASS_CONTACT_BREAKABLE)
+            && ((ContactBreakable*)other)->breakPending == 0 && CanObjectBreak((Breakable*)other, self)) {
+            TouchContactBreakable((ContactBreakable*)other, self);
+        }
+    }
 }
 
 // Collides the vehicle with another collider. On ground, each wheel sweeps a segment down its
@@ -329,49 +371,21 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
             Vec4 radiusSplat;
             ColliderSpan hit;
             from = wheel->strutTop->pos;
-            from.z -= (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
+            from.z -= frontPair ? self->frontWheelRadius : self->rearWheelRadius;
             TransformPointBetweenFrames(self, NULL, &from, &from);
             to = wheel->part->initialPos;
-            to.z -= (frontPair ? self->frontWheelRadius : self->rearWheelRadius);
+            to.z -= frontPair ? self->frontWheelRadius : self->rearWheelRadius;
             TransformPointBetweenFrames(self, NULL, &to, &to);
             // Draw the start back, away from the end, by the radius.
             u128* fromQuad = &Vu0::Q(from);
             u128 start = *fromQuad;
-            f32 radius = WheelRadius(self, frontPair);
+            f32 radius = frontPair ? self->frontWheelRadius : self->rearWheelRadius;
             u128 back = Vu0::Sub(Vu0::Q(from), Vu0::Q(to));
             Vu0::Q(radiusSplat) = Vu0::FromFloat(radius);
             *fromQuad = Vu0::MulAddX(start, Vu0::Normalize(back), Vu0::Q(radiusSplat));
             if (CollectColliderSpansInCut(other, cursor, &from, &to, 1, &hit) > 0 && hit.time[0] > 0.0f) {
-                // Keep the wheel's highest contact of this frame, with the ground's motion there.
-                if (wheel->contactStamp != self->contactStamp + 1
-                    || IsLowerAlong(wheel->contactPoint, hit.point[0], self->rot.r[2])) {
-                    wheel->contactStamp = self->contactStamp + 1;
-                    wheel->contactPoint = hit.point[0];
-                    wheel->contactNormal = hit.normal[0];
-                    ComputeObjectMotionInFrame(other, NULL, &wheel->contactPoint, &wheel->groundVelocity, NULL,
-                                               NULL, NULL);
-                }
-                // Driving over an explosive sets it off; a contact breakable that accepts the
-                // vehicle takes its weight and breaks.
-                if (other->id != OBJECT_ID_LEVEL) {
-                    if ((other->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0) {
-                        if (((Explosive*)other)->contactMode == EXPLOSIVE_CONTACT_ANY) {
-                            StartExplosiveCountdown((Explosive*)other, 0.0f);
-                        }
-                    } else if (IsObjectOfKind(other, CLASS_CONTACT_BREAKABLE)
-                        && ((ContactBreakable*)other)->breakPending == 0 && CanObjectBreak((Breakable*)other, self)) {
-                        ContactBreakable* breakable = (ContactBreakable*)other;
-                        if (breakable->linearAnchorPreset != -1) {
-                            SetColliderLinearAnchorPreset(other, breakable->linearAnchorPreset);
-                        }
-                        if (breakable->angularAnchorPreset != -1) {
-                            SetColliderAngularAnchorPreset(other, breakable->angularAnchorPreset);
-                        }
-                        breakable->breakPending = 1;
-                        breakable->toucher = self;
-                        breakable->mass *= breakable->touchedMassScale;
-                    }
-                }
+                KeepWheelContact(self, wheel, other, hit);
+                DriveOverObject(self, other);
             }
         }
     // Anything else meets the vehicle's contact mesh: a sphere against it, or mesh against mesh.
@@ -415,7 +429,7 @@ void UpdateVehicleBoneMatrices(Vehicle* self, FadedTransform* transform)
         wheel->turnAngle += wheel->turnRate * g_gameClock.dt;
         if (wheel->contactStamp == self->contactStamp) {
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &wheel->placedPos);
-            wheel->placedPos.z += (IsFrontWheel(i) ? self->frontWheelRadius : self->rearWheelRadius);
+            wheel->placedPos.z += IsFrontWheel(i) ? self->frontWheelRadius : self->rearWheelRadius;
         } else {
             Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos),
                                                              Vu0::Q(wheel->part->initialPos), g_gameClock.dt,
@@ -487,7 +501,7 @@ void UpdateVehicleBounds(Vehicle* self)
         if (wheel->part) {
             Vec4 center = wheel->part->initialPos;
             TransformPointBetweenFrames(self, NULL, &center, &center);
-            ExpandColliderBoundsBySphere(self, &center, WheelRadius(self, IsFrontWheel(i)));
+            ExpandColliderBoundsBySphere(self, &center, IsFrontWheel(i) ? self->frontWheelRadius : self->rearWheelRadius);
         }
     }
 }
@@ -568,6 +582,17 @@ void HandleVehicleNotification(Vehicle* self, s32 kind, void* arg)
     }
 }
 
+// Finds the distance along the vehicle's path of a lap marker, whose shape is item.
+static inline void LocateLapMarker(Vehicle* self, PathMarker* marker, ZoneShape* item)
+{
+    Vec4 markerPos;
+    GetObjectWorldPosition(item, &markerPos);
+    PathCurve* curve = self->path->curve;
+    if (curve->vt->findNearestPoint) {
+        curve->vt->findNearestPoint(curve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
+    }
+}
+
 // Gives the vehicle a path, and finds its own place and that of every lap marker on it.
 void SetVehiclePath(Vehicle* self, PathCurveObject* path)
 {
@@ -582,12 +607,7 @@ void SetVehiclePath(Vehicle* self, PathCurveObject* path)
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* marker = &self->markers[i];
         if (marker->kind == PATH_MARKER_KIND_LAP) {
-            Vec4 markerPos;
-            GetObjectWorldPosition(marker->item, &markerPos);
-            PathCurve* pathCurve = self->path->curve;
-            if (pathCurve->vt->findNearestPoint) {
-                pathCurve->vt->findNearestPoint(pathCurve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
-            }
+            LocateLapMarker(self, marker, marker->item);
         }
     }
 }
@@ -609,8 +629,7 @@ void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
     if (!item || (u32)self->markerCount >= VEHICLE_MARKER_CAPACITY) {
         return;
     }
-    PathMarker* marker = &self->markers[self->markerCount];
-    self->markerCount++;
+    PathMarker* marker = &self->markers[self->markerCount++];
     marker->item = item;
     marker->kind = PATH_MARKER_KIND_LAP;
     // Link it into the ring after the first marker.
@@ -625,12 +644,7 @@ void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
     }
     // Its distance along the path.
     if (self->path) {
-        Vec4 markerPos;
-        GetObjectWorldPosition(item, &markerPos);
-        PathCurve* curve = self->path->curve;
-        if (curve->vt->findNearestPoint) {
-            curve->vt->findNearestPoint(curve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
-        }
+        LocateLapMarker(self, marker, item);
     }
 }
 
@@ -639,8 +653,7 @@ void AddVehicleZoneMarker(Vehicle* self, ZoneShape* item, f32 grip, f32 maxSpeed
                           BaseObject* skidEmitter)
 {
     if (item && (u32)self->markerCount < VEHICLE_MARKER_CAPACITY) {
-        PathMarker* marker = &self->markers[self->markerCount];
-        self->markerCount++;
+        PathMarker* marker = &self->markers[self->markerCount++];
         marker->item = item;
         marker->kind = PATH_MARKER_KIND_ZONE;
         marker->grip = grip;
@@ -662,27 +675,28 @@ void SetVehicleMode(Vehicle* self, s32 mode)
     }
 }
 
-// A float in x of a quadword, by value.
-static inline Quadword MakeFloatQuadword(f32 value)
+// A weight as a vector, for AddWeightedVectors.
+static inline Quadword MakeWeight(f32 weight)
 {
     Quadword result;
-    StoreFloatAsQuadword((u128*)&result, value);
+    StoreFloatAsQuadword((u128*)&result, weight);
     return result;
 }
 
-// The quadword at source, by value.
-static inline Quadword LoadQuadword(void* source)
+// The coefficients of a quadratic as a vector.
+static inline Quadword LoadQuadratic(const PaddedQuadratic& curve)
 {
     Quadword result;
-    CopyQuadword((u128*)&result, source);
+    CopyQuadword((u128*)&result, &curve);
     return result;
 }
 
-// Stores the sum of two vectors, each times its weight, in dst.
-static inline void StoreWeightedSum(void* dst, f32 firstWeight, void* first, f32 secondWeight, void* second)
+// Sets a quadratic to the weighted sum of two others.
+static inline void BlendQuadratics(PaddedQuadratic& out, f32 firstWeight, const PaddedQuadratic& first, f32 secondWeight,
+                                   const PaddedQuadratic& second)
 {
-    StoreQuadword((u128*)dst, AddWeightedVectors(MakeFloatQuadword(firstWeight), LoadQuadword(first),
-                                                 MakeFloatQuadword(secondWeight), LoadQuadword(second)));
+    StoreQuadword((u128*)&out, AddWeightedVectors(MakeWeight(firstWeight), LoadQuadratic(first),
+                                                  MakeWeight(secondWeight), LoadQuadratic(second)));
 }
 
 // Puts the vehicle back at the start of the race, with its pace for the level's assist level.
@@ -698,8 +712,8 @@ void ResetVehicle(Vehicle* self)
     // The race's pace: the hard and the easy one blended by the level's assist level.
     f32 easyWeight = g_unitRange.Limit(self->assistCurve.Eval(g_currentLevel->assistLevel));
     f32 hardWeight = 1.0f - easyWeight;
-    StoreWeightedSum(&self->racePace.curve, hardWeight, &self->hardPace.curve, easyWeight, &self->easyPace.curve);
-    self->racePace.range.Blend(hardWeight, self->hardPace.range, easyWeight, self->easyPace.range);
+    BlendQuadratics(self->racePace.curve, hardWeight, self->basePaces.hard.curve, easyWeight, self->basePaces.easy.curve);
+    self->racePace.range.Blend(hardWeight, self->basePaces.hard.range, easyWeight, self->basePaces.easy.range);
     f32 pace = self->racePace.range.Limit(self->racePace.curve.c[0]);
     self->paceTarget = pace;
     self->pace = pace;

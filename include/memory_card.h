@@ -113,7 +113,4 @@ struct MemoryCard {
 
 typedef char check_MemoryCard[sizeof(MemoryCard) == 0x4F50 ? 1 : -1];
 
-// g_memoryCard.newestSlot as a variable of its own (link/aliases.ld).
-extern CardSlot* g_memoryCardNewestSlot;
-
 #endif

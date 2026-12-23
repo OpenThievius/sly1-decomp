@@ -313,7 +313,7 @@ FIXES = paths.table("eu", "map_fixes.tsv")
 def apply_fixes(pairs, us, fixes=None):
     """`pairs` with the pairings matching/config/eu/map_fixes.tsv corrects: where PAL moved a function,
     position pairs the wrong ones, and retail's callers and strings show the right ones (`fixed`).
-    A US function may end up paired once only."""
+    `-` for the US name leaves the PAL function unpaired. A US function may end up paired once only."""
     if fixes is None:
         fixes = {}
         if FIXES.exists():
@@ -322,7 +322,14 @@ def apply_fixes(pairs, us, fixes=None):
                     eu_name, us_name = line.split("\t")[:2]
                     fixes[eu_name] = us_name
     by_name = {r[0]: r for r in us}
-    out = [(e, by_name[fixes[e[0]]], "fixed") if e[0] in fixes else (e, u, how) for e, u, how in pairs]
+    out = []
+    for e, u, how in pairs:
+        name = fixes.get(e[0])
+        if name == "-":
+            u, how = None, "none"
+        elif name:
+            u, how = by_name[name], "fixed"
+        out.append((e, u, how))
     seen = [u[0] for _, u, _ in out if u]
     twice = sorted({n for n in seen if seen.count(n) > 1})
     if twice:

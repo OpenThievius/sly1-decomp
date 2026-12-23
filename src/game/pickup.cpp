@@ -66,7 +66,7 @@
 #include "functions/global_tables.h"
 #include "functions/pickup.h"
 #include "functions/player.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/world_update.h"
 #include "libm.h"
 #include "scalar_math.h"

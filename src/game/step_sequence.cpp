@@ -41,7 +41,7 @@
 #include "functions/memory_set.h"
 #include "functions/pad_input.h"
 #include "functions/player.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/screen_fade.h"
 #include "functions/step_sequence.h"
 #include "libm.h"

@@ -49,7 +49,7 @@
 #include "functions/global_tables.h"
 #include "functions/hacking_avatar.h"
 #include "functions/pad_input.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "scalar_math.h"
 #include "level_data_ids.h"
 #include "unaligned_word.h"

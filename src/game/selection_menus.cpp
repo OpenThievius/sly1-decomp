@@ -50,7 +50,6 @@
 #include "functions/animation.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"
-#include "functions/screen_element_set.h"
 #include "functions/screen_fade.h"
 #include "functions/selection_menus.h"
 #include "functions/sine.h"

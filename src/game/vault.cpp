@@ -30,7 +30,7 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/object_finder.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/world.h"
 #include "power_up.h"
 #include "player_state.h"

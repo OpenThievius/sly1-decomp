@@ -54,7 +54,7 @@
 #include "functions/element_stack.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/world.h"
 #include "functions/world_update.h"
 #include "math_constants.h"

@@ -12,6 +12,7 @@
 #include "functions/disc_access.h"
 #include "functions/game_clock.h"
 #include "functions/memory_card.h"
+#include "functions/screen_element.h"
 #include "functions/screen_element_set.h"
 #include "functions/pad_input.h"
 #include "functions/pad_pattern.h"

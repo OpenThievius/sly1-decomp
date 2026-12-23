@@ -35,13 +35,17 @@
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "scaled_quadword.h"
 #include "libm.h"
 #include "state_walker.h"
 #include "unaligned_word.h"
+
+// How far the sounds of the engine and the tires are heard, and up to where at full volume.
+#define VEHICLE_SOUND_FAR_RANGE 6000.0f
+#define VEHICLE_SOUND_NEAR_RANGE 1000.0f
 
 f32 g_pathLookAhead = 850.0f;
 s32 g_vehicleTallyGoal = 60;
@@ -54,8 +58,8 @@ ValueRange g_nitroGripRange = { 1.0f, 1.5f };
 PaddedQuadratic g_nitroAccelCurve = { { 9000.0f, 0.0f, -9000.0f } };
 ValueRange g_nitroAccelRange = { 0.0f, 9000.0f };
 PaddedQuadratic g_nitroEffectFadeCurve = { { 1.0f, -1.0f, 0.0f } };
-// The hardPace and the easyPace of a vehicle until the level sets them: top speed all the way.
-VehiclePace g_vehicleDefaultPaces[] = {
+// The base paces of a vehicle until the level sets them: top speed all the way.
+VehicleBasePaces g_vehicleDefaultPaces = {
     { { { 1.0f, 0.0f, 0.0f } }, { 1.0f, 1.0f } },
     { { { 1.0f, 0.0f, 0.0f } }, { 1.0f, 1.0f } }
 };
@@ -131,8 +135,19 @@ void InitVehicle(Vehicle* self)
     self->grip = 2.0f;
     self->lapCount = 3;
     self->assistCurve = g_vehicleDefaultAssistCurve;
-    CopyMemory(&self->hardPace, g_vehicleDefaultPaces, sizeof(g_vehicleDefaultPaces));
+    CopyMemory(&self->basePaces, &g_vehicleDefaultPaces, sizeof(self->basePaces));
     ResetVehicle(self);
+}
+
+// Starts a sound that moves with the vehicle.
+static inline void StartVehicleSound(Vehicle* self, s32 id, PlayingSound** sound)
+{
+    const f32& farRange = VEHICLE_SOUND_FAR_RANGE;
+    const f32& nearRange = VEHICLE_SOUND_NEAR_RANGE;
+    const f32& volume = 1.0f;
+    const f32& pitch = 0.0f;
+    const f32& dopplerScale = 0.5f;
+    StartSoundEffect(id, sound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL, NULL);
 }
 
 // Starts the sounds of the engine and of sliding, in the levels whose sound bank has them.
@@ -161,19 +176,18 @@ static inline void StartVehicleSounds(Vehicle* self)
     default:
         return;
     }
-    const f32& farRange = 6000.0f;
-    const f32& nearRange = 1000.0f;
-    const f32& volume = 1.0f;
-    const f32& pitch = 0.0f;
-    const f32& dopplerScale = 0.5f;
-    StartSoundEffect(revSound, &self->engineRevSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
-                     NULL);
-    StartSoundEffect(idleSound, &self->engineIdleSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
-                     NULL);
-    StartSoundEffect(slideSound, &self->slideSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
-                     NULL);
+    StartVehicleSound(self, revSound, &self->engineRevSound);
+    StartVehicleSound(self, idleSound, &self->engineIdleSound);
+    StartVehicleSound(self, slideSound, &self->slideSound);
     self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset = self->unusedPitchOffset =
         RandomFloatInRange(-0.1f, 0.1f);
+}
+
+// Has a caption show its own count, from 0.
+static inline void CountFromZero(CounterCaption* caption)
+{
+    STORE_WORD(&caption->ownCount, 0);
+    caption->target = &caption->ownCount;
 }
 
 // Finds its parts and its driver, starts its engine and tires sounding and, for the tally contest, listens
@@ -202,12 +216,8 @@ void StartVehicle(Vehicle* self)
         for (s32 i = 0; i < count; i++) {
             tallyColliders[i]->desc->addListener(tallyColliders[i], self);
         }
-        CounterCaption* vanCaption = &g_vanTallyCaption;
-        CounterCaption* fireSlugCaption = &g_fireSlugTallyCaption;
-        STORE_WORD(&vanCaption->ownCount, 0);
-        STORE_WORD(&fireSlugCaption->ownCount, 0);
-        vanCaption->target = &vanCaption->ownCount;
-        fireSlugCaption->target = &fireSlugCaption->ownCount;
+        CountFromZero(&g_vanTallyCaption);
+        CountFromZero(&g_fireSlugTallyCaption);
     }
     for (s32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];
@@ -224,17 +234,63 @@ static inline f32 NormalizeInto(Vec4& out, Vec4 v)
     return Vu0::ToFloat(len);
 }
 
-// Runs the vehicle's physics for one step. Each wheel on the ground holds the body up like a sprung strut. The
-// weight on the wheels sets the grip, which is spent first on turning and then on the speed. A body that has
-// not stood upright for a while is turned upright, but not soon after a push.
-void StepVehicle(Vehicle* self, f32 dt)
+// Turns a body that has not stood upright for a while upright, but not soon after a push.
+static inline void TurnVehicleUpright(Vehicle* self, f32 dt)
 {
-    StepCollider(self, dt);
     if (g_gameClock.time - self->uprightTime > g_uprightSteerDelay && g_gameClock.time - self->pushedTime > g_pushRecoveryTime) {
         Mat3 upright;
         RotateMatrixUpright(&self->rot, NULL, &upright);
         SteerColliderTowardRotation(self, &upright, g_uprightGains.c, NULL, NULL, dt);
     }
+}
+
+// Lets the spin of a vehicle in the air die out, the faster the longer ago it was pushed.
+static inline void DampVehicleSpin(Vehicle* self, f32 dt)
+{
+    f32 pushRecovery = (g_gameClock.time - self->pushedTime) / g_pushRecoveryTime;
+    f32 damping = g_unitRange.Clamp(g_airSpinDampingCurve.Eval(pushRecovery));
+    PaddedQuadratic spinGains;
+    StoreScaledQuadword(&spinGains, damping, &g_airSpinDampingGains);
+    SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, spinGains.c, dt);
+}
+
+// The push of a strut's damper and of its spring, per unit of the vehicle's mass, each stronger the further the strut
+// is pressed in (0 to 1).
+static inline f32 GetSuspensionDamping(f32 closingSpeed, f32 compression)
+{
+    return closingSpeed
+        * (g_suspensionDampingCurve.c[0]
+           + compression * (g_suspensionDampingCurve.c[1] + compression * g_suspensionDampingCurve.c[2]))
+        * g_suspensionDampingGain;
+}
+
+static inline f32 GetSuspensionSpring(f32 depth, f32 compression)
+{
+    return depth
+        * (g_suspensionSpringCurve.c[0]
+           + compression * (g_suspensionSpringCurve.c[1] + compression * g_suspensionSpringCurve.c[2]))
+        * g_suspensionSpringGain;
+}
+
+// Ramps a racing vehicle's acceleration toward the target speed. A nitro may add more than the ramp.
+static inline void LimitRaceAcceleration(Vehicle* self, f32 speed, f32 nitroAccel, f32 dt, f32* accel)
+{
+    f32 rampAccel;
+    if (speed < self->targetSpeed) {
+        ApproachValueWithRamp(speed, self->targetSpeed, dt, &g_speedRampBelow.ramp, &rampAccel);
+        *accel = MinF(MaxF(rampAccel, nitroAccel), *accel);
+    } else {
+        ApproachValueWithRamp(speed, self->targetSpeed, dt, &g_speedRampAbove.ramp, &rampAccel);
+        *accel = MaxF(rampAccel, *accel);
+    }
+}
+
+// Runs the vehicle's physics for one step. Each wheel on the ground holds the body up like a sprung strut. The
+// weight on the wheels sets the grip, which is spent first on turning and then on the speed.
+void StepVehicle(Vehicle* self, f32 dt)
+{
+    StepCollider(self, dt);
+    TurnVehicleUpright(self, dt);
     // The struts: each has a spring and a damper that grow stronger the further it is pressed in
     f32 supportForce = 0.0f;
     u32 i;
@@ -253,7 +309,7 @@ void StepVehicle(Vehicle* self, f32 dt)
         Vec4 accel;
         Vec4 spin;
         // The strut, from the bottom of the wheel at rest to the bottom of one pressed all the way in
-        s32 front = (s32)i < VEHICLE_WHEEL_REAR_RIGHT;
+        s32 front = IsFrontWheel(i);
         wheelTop = wheel->strutTop->pos;
         wheelTop.z -= front ? self->frontWheelRadius : self->rearWheelRadius;
         TransformPointBetweenFrames(self, NULL, &wheelTop, &wheelTop);
@@ -272,14 +328,9 @@ void StepVehicle(Vehicle* self, f32 dt)
         f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)),
                                                    Vu0::Q(dir))) / strutLength;
         f32 compression = ClampBetween(compressionRaw, 0.0f, 1.0f);
-        f32 push = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->groundVelocity), Vu0::Q(motion)), Vu0::Q(dir)))
-                       * (g_suspensionDampingCurve.c[0]
-                          + compression * (g_suspensionDampingCurve.c[1] + compression * g_suspensionDampingCurve.c[2]))
-                       * g_suspensionDampingGain
-                 + Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)))
-                       * (g_suspensionSpringCurve.c[0]
-                          + compression * (g_suspensionSpringCurve.c[1] + compression * g_suspensionSpringCurve.c[2]))
-                       * g_suspensionSpringGain;
+        f32 closingSpeed = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->groundVelocity), Vu0::Q(motion)), Vu0::Q(dir)));
+        f32 depth = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)), Vu0::Q(dir)));
+        f32 push = GetSuspensionDamping(closingSpeed, compression) + GetSuspensionSpring(depth, compression);
         if (push < 0.0f) {
             continue;
         }
@@ -292,13 +343,8 @@ void StepVehicle(Vehicle* self, f32 dt)
         AddColliderTorque(self, &spin);
         supportForce += Vu0::ToFloat(Vu0::Dot(Vu0::Q(force), Vu0::Q(self->rot.r[2])));
     }
-    // In the air the spin dies out, the faster the longer ago the vehicle was pushed
     if (supportForce == 0.0f) {
-        f32 pushRecovery = (g_gameClock.time - self->pushedTime) / g_pushRecoveryTime;
-        f32 damping = g_unitRange.Clamp(g_airSpinDampingCurve.Eval(pushRecovery));
-        PaddedQuadratic spinGains;
-        StoreScaledQuadword(&spinGains, damping, &g_airSpinDampingGains);
-        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, spinGains.c, dt);
+        DampVehicleSpin(self, dt);
     }
     self->wheelLoad = ClampBetween(supportForce / (self->mass * g_fullWheelLoad), 0.0f, 1.0f);
     f32 grip = self->activeZone ? self->activeZone->grip : self->grip;
@@ -366,14 +412,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     delta.z = 0.0f;
     ClampVectorLength(&delta, &localAccel, MaxF(gripLimit, nitroAccel));
     if (self->targetSpeed != 0.0f && self->kind == VEHICLE_KIND_RACE) {
-        f32 rampAccel;
-        if (localVelocity.x < self->targetSpeed) {
-            ApproachValueWithRamp(localVelocity.x, self->targetSpeed, dt, &g_speedRampBelow.ramp, &rampAccel);
-            localAccel.x = MinF(MaxF(rampAccel, nitroAccel), localAccel.x);
-        } else {
-            ApproachValueWithRamp(localVelocity.x, self->targetSpeed, dt, &g_speedRampAbove.ramp, &rampAccel);
-            localAccel.x = MaxF(rampAccel, localAccel.x);
-        }
+        LimitRaceAcceleration(self, localVelocity.x, nitroAccel, dt, &localAccel.x);
     }
     Vu0::Q(worldAccel) = Vu0::Rotate(self->rot, Vu0::Q(localAccel));
     AddColliderForce(self, &worldAccel);
@@ -464,6 +503,27 @@ s32 IsVehicleAhead(Vehicle* self, Vehicle* other)
     return GetWrappedDifference(self->pathLength, self->pathDistance, other->pathDistance) > 0.0f;
 }
 
+// Returns the side offset nearest the wanted one that is clear of the spans, as far toward it as the vehicle gets
+// without crossing one. Returns the wanted one when the nearest clear one is off the track.
+static inline f32 FindClearSideOffset(Vehicle* self, f32 wanted, s32 spanCount, ValueRange* spans)
+{
+    f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);
+    // It stays on this side of a span between where it is and where it wants to be
+    if (!IsInsideRange(&g_sideOffsetRange, best)) {
+        best = wanted;
+    } else {
+        for (s32 i = 0; i < spanCount; i++) {
+            ValueRange* blocker = &spans[i];
+            if (self->sideOffset < best && self->sideOffset < blocker->lo && blocker->lo < best) {
+                best = blocker->lo;
+            } else if (best < self->sideOffset && blocker->hi < self->sideOffset && best < blocker->lo) {
+                best = blocker->hi;
+            }
+        }
+    }
+    return best;
+}
+
 // Chooses how far to the side of the path the vehicle drives: on the racing line, or as near to it as it gets
 // clear of the vehicles ahead of it, which it counts, without leaving the track.
 void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
@@ -518,21 +578,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
                                      &self->racingLineTime, NULL, self->racingLineTime);
     f32 lineOffset = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(linePoint), Vu0::Q(pathPoint)), Vu0::Q(sideDir)));
     f32 wanted = ApproachValueWithRamp(self->sideTarget, lineOffset, g_gameClock.dt, &g_sideOffsetRamp, NULL);
-    f32 best = FindNearestValueOutsideSpans(spanCount, spans, wanted);
-    // It stays on this side of a span between where it is and where it wants to be
-    if (!IsInsideRange(&g_sideOffsetRange, best)) {
-        best = wanted;
-    } else {
-        for (s32 i = 0; i < spanCount; i++) {
-            ValueRange* blocker = &spans[i];
-            if (self->sideOffset < best && self->sideOffset < blocker->lo && blocker->lo < best) {
-                best = blocker->lo;
-            } else if (best < self->sideOffset && blocker->hi < self->sideOffset && best < blocker->lo) {
-                best = blocker->hi;
-            }
-        }
-    }
-    self->sideTarget = best;
+    self->sideTarget = FindClearSideOffset(self, wanted, spanCount, spans);
 }
 
 // Drives along the path: heads for a point a little ahead at the chosen side offset, as fast as its pace,
@@ -583,7 +629,7 @@ void SteerVehicle(Vehicle* self)
     self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_gameClock.dt, &g_steerAngleRamp, NULL);
     for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];
-        if ((s32)i < VEHICLE_WHEEL_REAR_RIGHT) {
+        if (IsFrontWheel(i)) {
             wheel->turnRate = self->targetSpeed / self->frontWheelRadius;
         } else {
             wheel->turnRate = self->targetSpeed / self->rearWheelRadius;

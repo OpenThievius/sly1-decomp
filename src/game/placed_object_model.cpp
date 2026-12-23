@@ -17,7 +17,6 @@
 #include "ee_registers.h"
 #include "portrait_window.h"
 #include "shapes.h"
-#include "word_copy.h"
 #include "object_finder.h"
 #include "functions/camera.h"
 #include "functions/gif_writer.h"
@@ -30,6 +29,7 @@
 #include "functions/texture_upload.h"
 #include "functions/vif_writer.h"
 #include "vif_unpack.h"
+#include "vif_packet_writer.h"
 #include "functions/heap.h"
 #include "functions/material.h"
 #include "functions/material_animator.h"
@@ -62,18 +62,44 @@ static inline void FixMovedPointer(T** p, u32 size, u8* start, u8* to)
     }
 }
 
+// Where a strip's packets were built, before they were copied to their own memory.
+struct StripPacketStarts {
+    u8* packets[STRIP_PACKET_COUNT];
+};
+
+// Moves a pointer into one of a strip's packets with the packet to its new place.
+template <class T>
+static inline void FixMovedStripPointer(T** p, ModelStrip* strip, s32 packet, const StripPacketStarts& starts)
+{
+    FixMovedPointer(p, strip->qwc[packet] * 16, starts.packets[packet], strip->packets[packet]);
+}
+
+// Moves the pointers an oscillated strip keeps into one of its packets with the packet.
+static inline void FixMovedOscillation(ModelPart* part, ModelStrip* strip, s32 packet, const StripPacketStarts& starts)
+{
+    StripOscillation* oscillation = strip->oscillation;
+    FixMovedStripPointer(&oscillation->positions, strip, packet, starts);
+    for (s32 i = 0; i < part->oscillated->frameCount; i++) {
+        FixMovedStripPointer(&oscillation->positionFrameTags[i], strip, packet, starts);
+        FixMovedStripPointer(&oscillation->texCoordFrameTags[i], strip, packet, starts);
+        FixMovedStripPointer(&oscillation->vertexTerms[i], strip, packet, starts);
+    }
+}
+
+// The same for a copied strip's packet, which was at start. It takes every frame there is room for.
+static inline void FixCopiedOscillation(ModelStrip* strip, s32 packet, u8* start)
+{
+    FixMovedPointer(&strip->oscillation->positions, strip->qwc[packet] * 16, start, strip->packets[packet]);
+    for (s32 i = 0; i < STRIP_OSCILLATION_FRAME_CAPACITY; i++) {
+        FixMovedPointer(&strip->oscillation->positionFrameTags[i], strip->qwc[packet] * 16, start, strip->packets[packet]);
+        FixMovedPointer(&strip->oscillation->texCoordFrameTags[i], strip->qwc[packet] * 16, start, strip->packets[packet]);
+        FixMovedPointer(&strip->oscillation->vertexTerms[i], strip->qwc[packet] * 16, start, strip->packets[packet]);
+    }
+}
+
 // A near-black.
 ConstructedRgba g_defaultOutlineColor(0x80101010);
 s32 g_unusedOutlineWord = 1; // unused
-// By the number of bones a vertex is weighted to: the VIF UNPACK format of its weights, and the STMASK that fills
-// the fields past them from the row register, which holds zeros.
-s32 g_outlineWeightStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
-s32 g_outlineWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32, 0 };
-s32 g_stripWeightStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
-s32 g_stripWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32, 0 };
-s32 g_litStripWeightStmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0, 0 };
-s32 g_litStripWeightFormats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
-s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
 
 // The room a packet is built in before it is copied, in quadwords.
 #define MODEL_PACKET_SCRATCH_QWORDS 1024
@@ -91,6 +117,11 @@ s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
 #define OUTLINE_LINE_QWORDS 4
 #define MODEL_ALPHA_HALF 0x40
 
+// StripUnpackHeader::litScale for a strip's greatest, 255.
+#define STRIP_LIT_SCALE_MAX 0x7FA6
+// The room an outline's packet is given for each morph weight, in quadwords.
+#define OUTLINE_MORPH_SCRATCH_QWORDS 128
+
 // Lists the animators of a model's parts.
 void CollectModelAnimators(PlacedObjectModel* model)
 {
@@ -104,6 +135,146 @@ void CollectModelAnimators(PlacedObjectModel* model)
     }
 }
 
+// Reads the record of an oscillated part and puts it on the model's list.
+static inline void ReadOscillatedPart(BufferedStream* stream, PlacedObjectModel* self, ModelPart* part, PlacedObject* owner)
+{
+    OscillatedPart* oscillated = (OscillatedPart*)AllocateZeroedFrontMemory(sizeof(OscillatedPart));
+    oscillated->object = owner;
+    oscillated->part = part;
+    oscillated->oscillatorId = ReadStreamS16(stream);
+    oscillated->weightMode = ReadStreamS8(stream);
+    if (oscillated->weightMode != OSC_WEIGHT_MODE_NONE) {
+        oscillated->endDistance = ReadStreamFloat(stream);
+        oscillated->endWeight = ReadStreamFloat(stream);
+        oscillated->startDistance = ReadStreamFloat(stream);
+        oscillated->startWeight = ReadStreamFloat(stream);
+        ReadStreamMatrix4(stream, &oscillated->frame);
+    }
+    oscillated->frameCount = ReadStreamU8(stream);
+    oscillated->movesPositions = ReadStreamU8(stream);
+    oscillated->movesTexCoords = ReadStreamU8(stream);
+    part->oscillated = oscillated;
+    oscillated->next = self->oscillatedParts;
+    self->oscillatedParts = oscillated;
+}
+
+// Reads a part's fade by how squarely the camera sees it.
+static inline void ReadAngleFade(BufferedStream* stream, ModelPart* part)
+{
+    part->angleFade = (ModelPartAngleFade*)AllocateFrontMemory(sizeof(ModelPartAngleFade));
+    ReadStreamVector3(stream, &part->angleFade->axis);
+    ReadStreamVector4(stream, &part->angleFade->cubic);
+}
+
+// Reads the optional fields of a part that its flags (ModelPartReadFlag bits) say follow.
+static inline void ReadPartOptions(BufferedStream* stream, s32 flags, PlacedObjectModel* self, ModelPart* part,
+                                   ModelPartState* state, PlacedObject* owner)
+{
+    if (flags & MODEL_PART_HAS_AREA_MASK) {
+        state->areaMask = ReadStreamU32(stream);
+    }
+    if (flags & MODEL_PART_HAS_RADIUS_SCALE) {
+        part->radiusScale = ReadStreamFloat(stream);
+    }
+    if (flags & MODEL_PART_HAS_SORT_DEPTH) {
+        f32 depth = ReadStreamFloat(stream);
+        if (depth == F32_MAX) {
+            part->sortDepth = MODEL_PART_SORT_BY_DISTANCE;
+        } else {
+            part->sortDepth = depth * fabsf(depth);
+        }
+    }
+    if (flags & MODEL_PART_HAS_FOG_STRENGTH) {
+        part->fogStrength = ReadStreamFloat(stream);
+    }
+    if (flags & MODEL_PART_HAS_OUTER_FADE) {
+        part->outerFadeDistance = ReadStreamFloat(stream);
+        if (part->outerFadeDistance == FADE_DISTANCE_UNSET) {
+            part->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
+        }
+    }
+    if (flags & MODEL_PART_HAS_INNER_FADE) {
+        part->innerFadeDistance = ReadStreamFloat(stream);
+        if (part->innerFadeDistance == FADE_DISTANCE_UNSET) {
+            part->innerFadeDistance = DEFAULT_INNER_FADE_DISTANCE;
+        }
+    }
+    part->innerFadeDistance = MinF(part->outerFadeDistance, part->innerFadeDistance);
+    if (flags & MODEL_PART_HAS_ANIMATOR) {
+        part->animator = ReadAnimator(stream);
+        self->animatorCount++;
+    }
+    if (flags & MODEL_PART_HAS_ANGLE_FADE) {
+        ReadAngleFade(stream, part);
+    } else {
+        part->angleFade = NULL;
+    }
+    if (flags & MODEL_PART_IS_OSCILLATED) {
+        ReadOscillatedPart(stream, self, part, owner);
+    } else {
+        part->oscillated = NULL;
+    }
+}
+
+// Reads an array of a strip's morph targets into back memory.
+template <class T>
+static inline void ReadMorphArray(BufferedStream* stream, s32 count, T** items)
+{
+    *items = (T*)AllocateBackMemory(count * sizeof(T));
+    ReadStreamBytes(stream, count * sizeof(T), *items);
+}
+
+// Reads the ids of the objects a model's bones follow, and makes room for the bones.
+static inline void ReadModelBones(PlacedObjectModel* self, BufferedStream* stream)
+{
+    self->boneCount = ReadStreamU8(stream);
+    self->bones = (ModelBone*)AllocateZeroedFrontMemory(self->boneCount * sizeof(ModelBone));
+    self->boneIds = (s32*)AllocateZeroedFrontMemory(self->boneCount * sizeof(s32));
+    for (s32 n = 0; n < self->boneCount; n++) {
+        self->boneIds[n] = ReadStreamS16(stream);
+    }
+}
+
+// Reads a model's morph weights, and keeps them as its defaults too.
+static inline void ReadModelMorphWeights(PlacedObjectModel* self, BufferedStream* stream)
+{
+    self->morphWeightCount = ReadStreamU8(stream);
+    self->morphWeights = (f32*)AllocateZeroedFrontMemory(self->morphWeightCount * sizeof(f32));
+    ReadStreamBytes(stream, self->morphWeightCount * sizeof(f32), self->morphWeights);
+    self->defaultMorphWeights = (f32*)CopyToFrontMemory(self->morphWeightCount * sizeof(f32), self->morphWeights);
+}
+
+// Gives a part that is not a copy its defaults.
+static inline void InitModelPart(ModelPart* part, ModelPartState* state, s32 skinned)
+{
+    part->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
+    part->innerFadeDistance = DEFAULT_INNER_FADE_DISTANCE;
+    part->sortDepth = MODEL_PART_SORT_BY_DISTANCE;
+    part->fogStrength = 1.0f;
+    part->radiusScale = 1.0f;
+    part->skinned = skinned;
+    state->fade = 1.0f;
+}
+
+// Makes a part a copy of an earlier one, at another place.
+static inline void ReadCopiedPart(PlacedObjectModel* self, BufferedStream* stream, ModelPart* part, ModelPartState* state)
+{
+    s32 sourceIndex = ReadStreamS16(stream);
+    *part = self->parts[sourceIndex];
+    *state = self->partStates[sourceIndex];
+    part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4A));
+    ReadStreamMatrix4(stream, part->matrix);
+}
+
+// Copies an outline's packet to its own memory, with the packet copies added for it since there were firstCopy.
+static inline void KeepOutlinePacket(ModelOutline* outline, VifWriter* packet, s32 firstCopy)
+{
+    u8* start;
+    DetachPacketBufferCopy(packet, &outline->qwc, &start, &outline->packet, PACKET_MEMORY_MODEL);
+    RebasePacketCopies(firstCopy, outline->qwc * 16, start, outline->packet);
+    outline->unpack = (OutlineUnpackHeader*)((u8*)outline->unpack + (outline->packet - start));
+}
+
 // Reads an object's model from the level stream and builds its packets. A part starts with
 // ModelPartReadFlag bits, which say what else is there; a part may be a copy of an earlier one at
 // another place.
@@ -112,16 +283,8 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
     self->animatorCount = 0;
     s32 defaultSkinned = ReadStreamU8(stream);
     s32 unusedByte = ReadStreamU8(stream);
-    self->boneCount = ReadStreamU8(stream);
-    self->bones = (ModelBone*)AllocateZeroedFrontMemory(self->boneCount * sizeof(ModelBone));
-    self->boneIds = (s32*)AllocateZeroedFrontMemory(self->boneCount * sizeof(s32));
-    for (s32 n = 0; n < self->boneCount; n++) {
-        self->boneIds[n] = ReadStreamS16(stream);
-    }
-    self->morphWeightCount = ReadStreamU8(stream);
-    self->morphWeights = (f32*)AllocateZeroedFrontMemory(self->morphWeightCount * sizeof(f32));
-    ReadStreamBytes(stream, self->morphWeightCount * sizeof(f32), self->morphWeights);
-    self->defaultMorphWeights = (f32*)CopyToFrontMemory(self->morphWeightCount * sizeof(f32), self->morphWeights);
+    ReadModelBones(self, stream);
+    ReadModelMorphWeights(self, stream);
     self->partCount = ReadStreamU16(stream);
     self->parts = (ModelPart*)AllocateZeroedFrontMemory(self->partCount * sizeof(ModelPart));
     self->partStates = (ModelPartState*)AllocateZeroedFrontMemory(self->partCount * sizeof(ModelPartState));
@@ -132,83 +295,11 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
         s32 packetIndex;
         s32 flags = ReadStreamU16(stream);
         if (flags & MODEL_PART_COPIES_PART) {
-            s32 sourceIndex = ReadStreamS16(stream);
-            *part = self->parts[sourceIndex];
-            *state = self->partStates[sourceIndex];
-            part->matrix = (Mat4A*)AllocateFrontMemory(sizeof(Mat4A));
-            ReadStreamMatrix4(stream, part->matrix);
+            ReadCopiedPart(self, stream, part, state);
         } else {
-            part->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
-            part->innerFadeDistance = DEFAULT_INNER_FADE_DISTANCE;
-            part->sortDepth = MODEL_PART_SORT_BY_DISTANCE;
-            part->fogStrength = 1.0f;
-            part->radiusScale = 1.0f;
-            part->skinned = defaultSkinned;
-            state->fade = 1.0f;
+            InitModelPart(part, state, defaultSkinned);
         }
-        if (flags & MODEL_PART_HAS_AREA_MASK) {
-            state->areaMask = ReadStreamU32(stream);
-        }
-        if (flags & MODEL_PART_HAS_RADIUS_SCALE) {
-            part->radiusScale = ReadStreamFloat(stream);
-        }
-        if (flags & MODEL_PART_HAS_SORT_DEPTH) {
-            f32 depth = ReadStreamFloat(stream);
-            if (depth == F32_MAX) {
-                part->sortDepth = MODEL_PART_SORT_BY_DISTANCE;
-            } else {
-                part->sortDepth = depth * fabsf(depth);
-            }
-        }
-        if (flags & MODEL_PART_HAS_FOG_STRENGTH) {
-            part->fogStrength = ReadStreamFloat(stream);
-        }
-        if (flags & MODEL_PART_HAS_OUTER_FADE) {
-            part->outerFadeDistance = ReadStreamFloat(stream);
-            if (part->outerFadeDistance == FADE_DISTANCE_UNSET) {
-                part->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
-            }
-        }
-        if (flags & MODEL_PART_HAS_INNER_FADE) {
-            part->innerFadeDistance = ReadStreamFloat(stream);
-            if (part->innerFadeDistance == FADE_DISTANCE_UNSET) {
-                part->innerFadeDistance = DEFAULT_INNER_FADE_DISTANCE;
-            }
-        }
-        part->innerFadeDistance = MinF(part->outerFadeDistance, part->innerFadeDistance);
-        if (flags & MODEL_PART_HAS_ANIMATOR) {
-            part->animator = ReadAnimator(stream);
-            self->animatorCount++;
-        }
-        if (flags & MODEL_PART_HAS_ANGLE_FADE) {
-            part->angleFade = (ModelPartAngleFade*)AllocateFrontMemory(sizeof(ModelPartAngleFade));
-            ReadStreamVector3(stream, &part->angleFade->axis);
-            ReadStreamVector4(stream, &part->angleFade->cubic);
-        } else {
-            part->angleFade = NULL;
-        }
-        if (flags & MODEL_PART_IS_OSCILLATED) {
-            OscillatedPart* oscillated = (OscillatedPart*)AllocateZeroedFrontMemory(sizeof(OscillatedPart));
-            oscillated->object = owner;
-            oscillated->part = part;
-            oscillated->oscillatorId = ReadStreamS16(stream);
-            oscillated->weightMode = ReadStreamS8(stream);
-            if (oscillated->weightMode != OSC_WEIGHT_MODE_NONE) {
-                oscillated->endDistance = ReadStreamFloat(stream);
-                oscillated->endWeight = ReadStreamFloat(stream);
-                oscillated->startDistance = ReadStreamFloat(stream);
-                oscillated->startWeight = ReadStreamFloat(stream);
-                ReadStreamMatrix4(stream, &oscillated->frame);
-            }
-            oscillated->frameCount = ReadStreamU8(stream);
-            oscillated->movesPositions = ReadStreamU8(stream);
-            oscillated->movesTexCoords = ReadStreamU8(stream);
-            part->oscillated = oscillated;
-            oscillated->next = self->oscillatedParts;
-            self->oscillatedParts = oscillated;
-        } else {
-            part->oscillated = NULL;
-        }
+        ReadPartOptions(stream, flags, self, part, state, owner);
         ReadStreamVector3(stream, &part->pos);
         part->radius = ReadStreamFloat(stream);
         ReadStreamS16(stream); // unused
@@ -266,17 +357,13 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 Vec3* morphNormals;
                 if (self->morphWeightCount) {
                     s32 morphPositionCount = ReadStreamU16(stream);
-                    morphPositions = (Vec3*)AllocateBackMemory(morphPositionCount * sizeof(Vec3));
-                    ReadStreamBytes(stream, morphPositionCount * sizeof(Vec3), morphPositions);
+                    ReadMorphArray(stream, morphPositionCount, &morphPositions);
                     s32 morphNormalCount = ReadStreamU16(stream);
-                    morphNormals = (Vec3*)AllocateBackMemory(morphNormalCount * sizeof(Vec3));
-                    ReadStreamBytes(stream, morphNormalCount * sizeof(Vec3), morphNormals);
+                    ReadMorphArray(stream, morphNormalCount, &morphNormals);
                     morphTargets = (MorphTargetIndices*)AllocateBackMemory(self->morphWeightCount * sizeof(MorphTargetIndices));
                     for (s32 weight = 0; weight < self->morphWeightCount; weight++) {
-                        morphTargets[weight].pos = (u16*)AllocateBackMemory(vertexCount * sizeof(u16));
-                        ReadStreamBytes(stream, vertexCount * sizeof(u16), morphTargets[weight].pos);
-                        morphTargets[weight].nrm = (u16*)AllocateBackMemory(vertexCount * sizeof(u16));
-                        ReadStreamBytes(stream, vertexCount * sizeof(u16), morphTargets[weight].nrm);
+                        ReadMorphArray(stream, vertexCount, &morphTargets[weight].pos);
+                        ReadMorphArray(stream, vertexCount, &morphTargets[weight].nrm);
                     }
                 }
                 VifWriter packets[STRIP_PACKET_COUNT];
@@ -308,29 +395,21 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                                             weights, packets, &outputs);
                     break;
                 }
-                u8* starts[STRIP_PACKET_COUNT];
+                StripPacketStarts starts;
                 for (s32 n = 0; n < STRIP_PACKET_COUNT; n++) {
                     if (packets[n].cur != packets[n].begin) {
-                        DetachPacketBufferCopy(&packets[n], &strip->qwc[n], &starts[n], &strip->packets[n], PACKET_MEMORY_MODEL);
-                        RebasePacketCopies(firstCopy, strip->qwc[n] * 16, starts[n], strip->packets[n]);
-                        FixMovedPointer(outputs.points, strip->qwc[n] * 16, starts[n], strip->packets[n]);
-                        FixMovedPointer(outputs.coords, strip->qwc[n] * 16, starts[n], strip->packets[n]);
+                        DetachPacketBufferCopy(&packets[n], &strip->qwc[n], &starts.packets[n], &strip->packets[n],
+                                               PACKET_MEMORY_MODEL);
+                        RebasePacketCopies(firstCopy, strip->qwc[n] * 16, starts.packets[n], strip->packets[n]);
+                        FixMovedStripPointer(outputs.points, strip, n, starts);
+                        FixMovedStripPointer(outputs.coords, strip, n, starts);
                         if (strip->oscillation) {
-                            StripOscillation* oscillation = strip->oscillation;
-                            FixMovedPointer(&oscillation->positions, strip->qwc[n] * 16, starts[n], strip->packets[n]);
-                            for (s32 slot = 0; slot < part->oscillated->frameCount; slot++) {
-                                FixMovedPointer(&oscillation->positionFrameTags[slot], strip->qwc[n] * 16, starts[n],
-                                                strip->packets[n]);
-                                FixMovedPointer(&oscillation->texCoordFrameTags[slot], strip->qwc[n] * 16, starts[n],
-                                                strip->packets[n]);
-                                FixMovedPointer(&oscillation->vertexTerms[slot], strip->qwc[n] * 16, starts[n],
-                                                strip->packets[n]);
-                            }
+                            FixMovedOscillation(part, strip, n, starts);
                         }
                     }
                 }
-                strip->unpack = (StripUnpackHeader*)((u8*)strip->unpack +
-                                                    (strip->packets[STRIP_PACKET_POSITIONS] - starts[STRIP_PACKET_POSITIONS]));
+                strip->unpack = (StripUnpackHeader*)((u8*)strip->unpack + (strip->packets[STRIP_PACKET_POSITIONS]
+                                                                           - starts.packets[STRIP_PACKET_POSITIONS]));
                 BuildStripLightingPackets(part, strip, stripCache);
                 PopBackMemoryMark();
             }
@@ -368,13 +447,11 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 }
                 VifWriter packet;
                 s32 firstCopy = g_packetCopyCount;
-                AllocateBackPacketBuffer(&packet, self->morphWeightCount * 128 + MODEL_PACKET_SCRATCH_QWORDS);
+                AllocateBackPacketBuffer(&packet, self->morphWeightCount * OUTLINE_MORPH_SCRATCH_QWORDS
+                                                      + MODEL_PACKET_SCRATCH_QWORDS);
                 BuildOutlinePacket(self, packetIndex++, outline, positionCount, positions, edgeCount, edges, morphTargets,
                                    morphPositions, weights, &packet);
-                u8* start;
-                DetachPacketBufferCopy(&packet, &outline->qwc, &start, &outline->packet, PACKET_MEMORY_MODEL);
-                RebasePacketCopies(firstCopy, outline->qwc * 16, start, outline->packet);
-                outline->unpack = (OutlineUnpackHeader*)((u8*)outline->unpack + (outline->packet - start));
+                KeepOutlinePacket(outline, &packet, firstCopy);
                 PopBackMemoryMark();
             }
         }
@@ -424,6 +501,22 @@ static inline void WriteZeroStrow(VifWriter* writer)
     WriteVifStrow(writer, zeros);
 }
 
+// Adds one line of an outline edge, drawn under the depth and alpha test given. The edge program fills in its ends.
+static inline void AddOutlineLine(GifWriter* gif, s32 prim, u64 test)
+{
+    BeginGifTag(gif, prim, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
+    AddGifRegisterWrite(gif, GS_TEST_1, test);
+    AddGifXyzfEntry(gif, 0, 0, 0, 0);
+    AddGifXyzfEntry(gif, 0, 0, 0, 0);
+}
+
+// Writes the tag and TEST_1 write of an edge's two lines to one of the edge program's buffers.
+static inline void WriteOutlineLines(VifWriter* writer, GifWriter* gif, s32 address)
+{
+    WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, gif->begin, address);
+    WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, gif->begin + OUTLINE_LINE_QWORDS * 16, address + OUTLINE_LINE_QWORDS);
+}
+
 // Builds the packet of an outline, the ink line drawn along the part's silhouette
 // (src/vu/particle_outline.vsm). The microprogram draws each edge between a face toward the camera and one away
 // twice: blended and antialiased where it is in front, then depth only.
@@ -431,7 +524,11 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* o
                         s32 edgeCount, OutlineEdge* edges, MorphTargetIndices* morphTargets, Vec3* morphPositions,
                         f32* weights, VifWriter* writer)
 {
-    s32 offset = OUTLINE_VU_VERTICES_ADDR;
+    // By the number of bones a vertex is weighted to: the STMASK that fills the fields past its weights from the row
+    // register, which holds zeros, and the VIF UNPACK format of the weights.
+    static s32 stmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0 };
+    static s32 formats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
+
     ReserveVifUnpack(writer, VIF_UNPACK_V4_16, 2, OUTLINE_VU_HEADER_ADDR, NULL, &outline->unpack);
     FillMemory(outline->unpack, 0, sizeof(OutlineUnpackHeader));
     // The state packet: normal blending, then the color, whose quadword the copy leaves out.
@@ -444,26 +541,16 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* o
     gif.Close(1);
     WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, gif.begin, OUTLINE_VU_STATE_ADDR);
     RewindPacketBuffer(&gif);
-    // An edge's two lines: antialiased and blended, then depth only; the edge program fills in
-    // their vertices.
-    BeginGifTag(&gif, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(&gif, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
-    AddGifXyzfEntry(&gif, 0, 0, 0, 0);
-    AddGifXyzfEntry(&gif, 0, 0, 0, 0);
+    // An edge's two lines: antialiased and blended, then depth only.
+    AddOutlineLine(&gif, GS_PRIM_LINE | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS,
+                   GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
     gif.Close(0);
-    BeginGifTag(&gif, GS_PRIM_LINE, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(&gif, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
-    AddGifXyzfEntry(&gif, 0, 0, 0, 0);
-    AddGifXyzfEntry(&gif, 0, 0, 0, 0);
+    AddOutlineLine(&gif, GS_PRIM_LINE, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
     gif.Close(1);
-    // The tag and TEST_1 write of each line, once for each of the two buffers.
-    WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, gif.begin, OUTLINE_VU_FIRST_LINES_ADDR);
-    WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, (gif.begin + OUTLINE_LINE_QWORDS * 16),
-                   OUTLINE_VU_FIRST_LINES_ADDR + OUTLINE_LINE_QWORDS);
-    WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, gif.begin, OUTLINE_VU_SECOND_LINES_ADDR);
-    WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, (gif.begin + OUTLINE_LINE_QWORDS * 16),
-                   OUTLINE_VU_SECOND_LINES_ADDR + OUTLINE_LINE_QWORDS);
+    WriteOutlineLines(writer, &gif, OUTLINE_VU_FIRST_LINES_ADDR);
+    WriteOutlineLines(writer, &gif, OUTLINE_VU_SECOND_LINES_ADDR);
 
+    s32 offset = OUTLINE_VU_VERTICES_ADDR;
     outline->unpack->vertices = offset;
     offset += vertexCount;
     outline->unpack->verticesEnd = offset;
@@ -474,8 +561,8 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* o
         outline->unpack->weights = offset;
         offset += vertexCount;
         WriteZeroStrow(writer);
-        WriteVifStmask(writer, g_outlineWeightStmasks[outline->boneCount]);
-        WriteVifUnpack(writer, g_outlineWeightFormats[outline->boneCount], vertexCount, weights, outline->unpack->weights);
+        WriteVifStmask(writer, stmasks[outline->boneCount]);
+        WriteVifUnpack(writer, formats[outline->boneCount], vertexCount, weights, outline->unpack->weights);
         WriteVifStmask(writer, 0);
     }
     s32 edgesEnd = offset + edgeCount;
@@ -511,13 +598,90 @@ static inline u8 TintHalved(s32 color, s32 tint)
     return (color * tint + 256) / (2 * 255);
 }
 
+// A material's color channel (0 to 255) halved, for a vertex without a tint.
+static inline s32 HalveColor(s32 color)
+{
+    return (color + 1) >> 1;
+}
+
+// The vertices rounded up to whole groups of four (NormalGroup).
+static inline s32 AlignToNormalGroup(s32 vertexCount)
+{
+    return (vertexCount + 3) & ~3;
+}
+
+// Finds the cursor that animates a material: that of the part's animator, or else of the material's own. Null for none.
+static inline MaterialCursor* FindMaterialCursor(ModelPart* part, Material* material)
+{
+    MaterialCursor* cursor = NULL;
+    if (part->animator) {
+        cursor = part->animator->methods->findCursor(part->animator, material);
+    }
+    if (cursor) {
+        return cursor;
+    }
+    if (material->animator) {
+        cursor = material->animator->methods->findCursor(material->animator, material);
+    }
+    return cursor;
+}
+
+// Writes the texture coordinate offsets a material's cursor scrolls, if it does, and starts the program that adds them.
+static inline void WriteTexCoordOffsets(VifWriter* writer, MaterialCursor* cursor)
+{
+    if (cursor && (cursor->flags & MATERIAL_CURSOR_COORDS)) {
+        s32 size;
+        u8* coords;
+        ReserveVifUnpack(writer, VIF_UNPACK_V2_32, 1, VERTEX_PACKET_PASS_PARAMS_ADDR, &size, &coords);
+        AddTexCoordOffsetCopy(coords, size, cursor);
+        WriteVifMscal(writer, g_texCoordOffsetProgram);
+    }
+}
+
+// Writes the frames of an oscillated strip, each with room for the terms of its vertices (at offset) and the programs
+// that take it. The oscillator fills in the frames' addresses and the terms as it runs.
+static inline void WriteOscillatorFrames(VifWriter* writer, ModelPart* part, ModelStrip* strip, s32 vertexCount, s32 offset,
+                                         s32 lit)
+{
+    StripOscillation* oscillation = strip->oscillation;
+    for (s32 frame = 0; frame < part->oscillated->frameCount; frame++) {
+        ReserveVifUnpack(writer, VIF_UNPACK_V4_32, vertexCount, offset, NULL, &oscillation->vertexTerms[frame]);
+        if (part->oscillated->movesTexCoords) {
+            WriteVifUnpackRef(writer, VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_PARAMS_ADDR,
+                              &oscillation->texCoordFrameTags[frame]);
+            WriteVifMscal(writer, g_texCoordOscillationProgram);
+            WriteVifFlushE(writer);
+        }
+        if (part->oscillated->movesPositions) {
+            WriteVifUnpackRef(writer, VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_PARAMS_ADDR,
+                              &oscillation->positionFrameTags[frame]);
+            WriteVifMscal(writer, lit ? g_litPositionOscillationProgram : g_unlitPositionOscillationProgram);
+            WriteVifFlushE(writer);
+        }
+    }
+}
+
+// Writes the GS packet of one of a material's passes: a copy, made again when the cursor moves.
+static inline void WriteMaterialPass(VifWriter* writer, Material* material, MaterialPass* pass, s32 offset, s32 vertexCount,
+                                     MaterialCursor* cursor)
+{
+    s32 size;
+    u8* data;
+    ReserveVifUnpack(writer, VIF_UNPACK_V4_32, pass->frameQuadwords, offset, &size, &data);
+    AddMaterialPassCopy(material, pass, data, size, vertexCount, cursor);
+}
+
 // Builds the packet of an unlit strip: its header, the vertices, the bones' weights, the morph targets'
-// displacements, the oscillator's frames, and the microprograms that take them in turn.
+// displacements, the oscillator's frames, and the microprograms that take them in turn. The normals are not used.
 void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchIndex, ModelStrip* strip, Material* material,
                           Vec3* positions, Vec3* normals, u8 (*tints)[4], MeshUv* uvs, s32 vertexCount, VertexRefs* refs,
                           MorphTargetIndices* morphTargets, Vec3* morphPositions, Vec3* morphNormals, f32* weights,
                           VifWriter* writer, StripOutputs* outputs)
 {
+    // The same tables as BuildOutlinePacket's.
+    static s32 stmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0 };
+    static s32 formats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
+
     s32 offset;
     s32 tinted;
 
@@ -563,13 +727,13 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         break;
     }
     u8* outColors = NULL;
-    f32* outTexCoords = NULL;
+    Vec3* outTexCoords = NULL;
     // Each vertex is three quadwords (UV, color, position), written interleaved.
     WriteVifStcycl(writer, 1, VERTEX_PACKET_UNLIT_STRIDE);
     if (hasUv) {
         ReserveVifUnpack(writer, VIF_UNPACK_V3_32, vertexCount, strip->unpack->arrayOffset, NULL, &outTexCoords);
     }
-    f32* outPositions;
+    Vec4* outPositions;
     ReserveVifUnpack(writer, VIF_UNPACK_V4_32, vertexCount, strip->unpack->arrayOffset + 2, NULL, &outPositions);
     WriteVifStcycl(writer, 1, 1);
     if (outputs->count) {
@@ -582,9 +746,8 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         *outputs->coords = (StripCoord*)outTexCoords;
     }
     if (part->oscillated) {
-        StripOscillation* oscillation = (StripOscillation*)AllocateZeroedFrontMemory(sizeof(StripOscillation));
-        strip->oscillation = oscillation;
-        oscillation->positions = (Vec4*)outPositions;
+        strip->oscillation = (StripOscillation*)AllocateZeroedFrontMemory(sizeof(StripOscillation));
+        strip->oscillation->positions = outPositions;
     }
     // The UVs (0 for none), and the positions with the fog term in w, which also says whether the vertex
     // draws a triangle.
@@ -594,39 +757,26 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         ref = &refs[i];
         if (hasUv) {
             if (ref->uv == VERTEX_REF_NONE) {
-                outTexCoords[0] = outTexCoords[1] = 0.0f;
+                outTexCoords->x = outTexCoords->y = 0.0f;
             } else {
-                outTexCoords[0] = uvs[ref->uv].u;
-                outTexCoords[1] = uvs[ref->uv].v;
+                outTexCoords->x = uvs[ref->uv].u;
+                outTexCoords->y = uvs[ref->uv].v;
             }
-            outTexCoords[2] = 1.0f;
-            outTexCoords += 3;
+            outTexCoords->z = 1.0f;
+            outTexCoords++;
         }
         *(Vec3*)outPositions = positions[ref->pos];
         if (ref->flags >> VERTEX_REF_STRIP_START_SHIFT) {
-            outPositions[3] = part->fogTerms[0] + VERTEX_W_NOT_DRAWN;
+            outPositions->w = part->fogTerms[0] + VERTEX_W_NOT_DRAWN;
         } else {
-            outPositions[3] = part->fogTerms[0] + VERTEX_W_DRAWN;
+            outPositions->w = part->fogTerms[0] + VERTEX_W_DRAWN;
         }
-        outPositions += 4;
+        outPositions++;
     }
-    // The cursor that animates the material: that of the part's animator, or else of the material's own. The
-    // texture coordinate offsets it scrolls are added first.
-    MaterialCursor* cursor = NULL;
-    if (part->animator) {
-        cursor = part->animator->methods->findCursor(part->animator, material);
-    }
-    if (!cursor && material->animator) {
-        cursor = material->animator->methods->findCursor(material->animator, material);
-    }
+    // The texture coordinate offsets the material's cursor scrolls are added first.
+    MaterialCursor* cursor = FindMaterialCursor(part, material);
     WriteStripPrologueMscal(batchIndex, writer);
-    if (cursor && (cursor->flags & MATERIAL_CURSOR_COORDS)) {
-        s32 coordsSize;
-        u8* coords;
-        ReserveVifUnpack(writer, VIF_UNPACK_V2_32, 1, VERTEX_PACKET_PASS_PARAMS_ADDR, &coordsSize, &coords);
-        AddTexCoordOffsetCopy(coords, coordsSize, cursor);
-        WriteVifMscal(writer, g_texCoordOffsetProgram);
-    }
+    WriteTexCoordOffsets(writer, cursor);
     // Skinning: each vertex's bone weights.
     if (strip->boneCount > 0) {
         strip->unpack->boneMatrices = offset;
@@ -634,9 +784,9 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
         strip->unpack->weights = offset;
         offset += vertexCount;
         WriteZeroStrow(writer);
-        WriteVifStmask(writer, g_stripWeightStmasks[strip->boneCount]);
+        WriteVifStmask(writer, stmasks[strip->boneCount]);
         f32* outWeights;
-        ReserveVifUnpack(writer, g_stripWeightFormats[strip->boneCount], vertexCount, strip->unpack->weights, NULL, &outWeights);
+        ReserveVifUnpack(writer, formats[strip->boneCount], vertexCount, strip->unpack->weights, NULL, &outWeights);
         WriteVifStmask(writer, 0);
         for (i = 0; i < vertexCount; i++) {
             ref = &refs[i];
@@ -671,22 +821,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     }
     // The oscillator's frames, whose addresses are filled in every frame.
     if (strip->oscillation) {
-        StripOscillation* oscillation = strip->oscillation;
-        for (s32 frame = 0; frame < part->oscillated->frameCount; frame++) {
-            ReserveVifUnpack(writer, VIF_UNPACK_V4_32, vertexCount, offset, NULL, &oscillation->vertexTerms[frame]);
-            if (part->oscillated->movesTexCoords) {
-                WriteVifUnpackRef(writer, VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_PARAMS_ADDR,
-                                  &oscillation->texCoordFrameTags[frame]);
-                WriteVifMscal(writer, g_texCoordOscillationProgram);
-                WriteVifFlushE(writer);
-            }
-            if (part->oscillated->movesPositions) {
-                WriteVifUnpackRef(writer, VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_PARAMS_ADDR,
-                                  &oscillation->positionFrameTags[frame]);
-                WriteVifMscal(writer, g_unlitPositionOscillationProgram);
-                WriteVifFlushE(writer);
-            }
-        }
+        WriteOscillatorFrames(writer, part, strip, vertexCount, offset, 0);
         strip->unpack->weights = offset;
         offset += vertexCount;
     }
@@ -701,7 +836,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
             s32 j;
             if ((ref->flags & VERTEX_REF_TINT_MASK) == VERTEX_REF_NO_TINT) {
                 for (j = 0; j < 4; j++) {
-                    outColors[j] = (material->color[j] + 1) >> 1;
+                    outColors[j] = HalveColor(material->color[j]);
                 }
             } else {
                 for (j = 0; j < 4; j++) {
@@ -714,10 +849,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
     // The GS packets of the material's passes, then the program that sends the batch with each.
     for (s32 pass = 0; pass < material->passCount; pass++) {
         MaterialPass* source = &material->passes[pass];
-        s32 frameSize;
-        u8* frameData;
-        ReserveVifUnpack(writer, VIF_UNPACK_V4_32, source->frameQuadwords, offset, &frameSize, &frameData);
-        AddMaterialPassCopy(material, source, frameData, frameSize, vertexCount, cursor);
+        WriteMaterialPass(writer, material, source, offset, vertexCount, cursor);
         strip->unpack->frameOffsets[pass] = offset;
         offset += source->frameQuadwords;
     }
@@ -729,11 +861,15 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
 }
 
 // Builds the packets of a lit strip (StripPacket), and marks its part lit.
-void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unusedByte, s32 batchIndex, ModelStrip* strip,
+void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32, s32 batchIndex, ModelStrip* strip,
                              Material* material, Vec3* positions, Vec3* normals, u8 (*tints)[4], MeshUv* uvs,
                              s32 vertexCount, VertexRefs* refs, MorphTargetIndices* morphTargets, Vec3* morphPositions,
                              Vec3* morphNormals, f32* weights, VifWriter* packets, StripOutputs* outputs)
 {
+    // The same tables as BuildOutlinePacket's.
+    static s32 stmasks[] = { 0, 0x54545454, 0x50505050, 0x40404040, 0 };
+    static s32 formats[] = { -1, VIF_UNPACK_S_32, VIF_UNPACK_V2_32, VIF_UNPACK_V3_32, VIF_UNPACK_V4_32 };
+
     // An oscillated part's third packet is a DMA chain of its own, as the oscillator's frames are sent by reference.
     if (part->oscillated) {
         BeginDmaTag(&packets[STRIP_PACKET_TEXTURES]);
@@ -741,11 +877,12 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
     part->lit = 1;
     // The header the microprograms read; a lit vertex is four quadwords, and a skinned part's
     // blocks are aligned to four vertices.
-    ReserveVifUnpack(&packets[STRIP_PACKET_POSITIONS], VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, &strip->unpack);
+    VifWriter* positionWriter = &packets[STRIP_PACKET_POSITIONS];
+    ReserveVifUnpack(positionWriter, VIF_UNPACK_V4_16, 3, VERTEX_PACKET_HEADER_ADDR, NULL, &strip->unpack);
     s32 offset = VERTEX_PACKET_ARRAYS_ADDR;
     FillMemory(strip->unpack, 0, sizeof(StripUnpackHeader));
     strip->unpack->arrayStride = VERTEX_PACKET_LIT_STRIDE;
-    strip->unpack->litScale = strip->litScale * 0x7FA6 / 0xFF;
+    strip->unpack->litScale = strip->litScale * STRIP_LIT_SCALE_MAX / 0xFF;
     strip->unpack->arrayOffset = offset;
     offset += vertexCount * VERTEX_PACKET_LIT_STRIDE;
     strip->unpack->arraysEnd = offset;
@@ -753,17 +890,17 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
         part->skinned = 1;
     }
     if (part->skinned) {
-        offset += (((vertexCount + 3) & ~3) - vertexCount) * VERTEX_PACKET_LIT_STRIDE;
+        offset += (AlignToNormalGroup(vertexCount) - vertexCount) * VERTEX_PACKET_LIT_STRIDE;
     }
     strip->unpack->vertexScratch = offset;
     offset += vertexCount;
     // The first packet: the positions with the fog term in w, then the bone weights and the morph targets'
     // position deltas.
-    WriteVifStcycl(&packets[STRIP_PACKET_POSITIONS], 1, VERTEX_PACKET_LIT_STRIDE);
-    f32* outPositions;
-    ReserveVifUnpack(&packets[STRIP_PACKET_POSITIONS], VIF_UNPACK_V4_32, vertexCount, strip->unpack->arrayOffset + 3, NULL,
+    WriteVifStcycl(positionWriter, 1, VERTEX_PACKET_LIT_STRIDE);
+    Vec4* outPositions;
+    ReserveVifUnpack(positionWriter, VIF_UNPACK_V4_32, vertexCount, strip->unpack->arrayOffset + 3, NULL,
                      &outPositions);
-    WriteVifStcycl(&packets[STRIP_PACKET_POSITIONS], 1, 1);
+    WriteVifStcycl(positionWriter, 1, 1);
     if (outputs->count) {
         *outputs->count = vertexCount;
     }
@@ -771,9 +908,8 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
         *outputs->points = (StripPoint*)outPositions;
     }
     if (part->oscillated) {
-        StripOscillation* oscillation = (StripOscillation*)AllocateZeroedFrontMemory(sizeof(StripOscillation));
-        strip->oscillation = oscillation;
-        oscillation->positions = (Vec4*)outPositions;
+        strip->oscillation = (StripOscillation*)AllocateZeroedFrontMemory(sizeof(StripOscillation));
+        strip->oscillation->positions = outPositions;
     }
     s32 i;
     VertexRefs* ref;
@@ -781,39 +917,39 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
         ref = &refs[i];
         *(Vec3*)outPositions = positions[ref->pos];
         if (ref->flags >> VERTEX_REF_STRIP_START_SHIFT) {
-            outPositions[3] = part->fogTerms[0] + VERTEX_W_NOT_DRAWN;
+            outPositions->w = part->fogTerms[0] + VERTEX_W_NOT_DRAWN;
         } else {
-            outPositions[3] = part->fogTerms[0] + VERTEX_W_DRAWN;
+            outPositions->w = part->fogTerms[0] + VERTEX_W_DRAWN;
         }
-        outPositions += 4;
+        outPositions++;
     }
-    WriteStripPrologueMscal(batchIndex, &packets[STRIP_PACKET_POSITIONS]);
+    WriteStripPrologueMscal(batchIndex, positionWriter);
     if (strip->boneCount > 0) {
         strip->unpack->boneMatrices = offset;
         offset += strip->boneCount * BONE_MATRIX_QWORDS;
         strip->unpack->weights = offset;
         offset += vertexCount;
-        WriteZeroStrow(&packets[STRIP_PACKET_POSITIONS]);
-        WriteVifStmask(&packets[STRIP_PACKET_POSITIONS], g_litStripWeightStmasks[strip->boneCount]);
+        WriteZeroStrow(positionWriter);
+        WriteVifStmask(positionWriter, stmasks[strip->boneCount]);
         f32* outWeights;
-        ReserveVifUnpack(&packets[STRIP_PACKET_POSITIONS], g_litStripWeightFormats[strip->boneCount], vertexCount,
+        ReserveVifUnpack(positionWriter, formats[strip->boneCount], vertexCount,
                          strip->unpack->weights, NULL, &outWeights);
-        WriteVifStmask(&packets[STRIP_PACKET_POSITIONS], 0);
+        WriteVifStmask(positionWriter, 0);
         for (i = 0; i < vertexCount; i++) {
             ref = &refs[i];
             for (s32 j = 0; j < strip->boneCount; j++) {
                 *outWeights++ = weights[ref->pos * strip->boneCount + j];
             }
         }
-        WriteVifMscal(&packets[STRIP_PACKET_POSITIONS], g_skinWeightProgram);
+        WriteVifMscal(positionWriter, g_skinWeightProgram);
     }
     if (self->morphWeightCount != 0) {
         strip->unpack->weights = offset;
         offset += self->morphWeightCount;
         for (s32 k = 0; k < self->morphWeightCount; k++) {
-            WriteVifUnpack(&packets[STRIP_PACKET_POSITIONS], VIF_UNPACK_S_32, 1, &k, VERTEX_PACKET_PASS_PARAMS_ADDR);
+            WriteVifUnpack(positionWriter, VIF_UNPACK_S_32, 1, &k, VERTEX_PACKET_PASS_PARAMS_ADDR);
             Vec3* deltas;
-            ReserveVifUnpack(&packets[STRIP_PACKET_POSITIONS], VIF_UNPACK_V3_32, vertexCount, strip->unpack->vertexScratch,
+            ReserveVifUnpack(positionWriter, VIF_UNPACK_V3_32, vertexCount, strip->unpack->vertexScratch,
                              NULL, &deltas);
             u16* targetIndices = morphTargets[k].pos;
             for (i = 0; i < vertexCount; i++) {
@@ -823,38 +959,39 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
                 deltas[i].y = target->y - positions[ref->pos].y;
                 deltas[i].z = target->z - positions[ref->pos].z;
             }
-            WriteVifMscal(&packets[STRIP_PACKET_POSITIONS], g_positionMorphProgram);
-            WriteVifFlushE(&packets[STRIP_PACKET_POSITIONS]);
+            WriteVifMscal(positionWriter, g_positionMorphProgram);
+            WriteVifFlushE(positionWriter);
         }
     }
     // The second packet: the normals (in groups of four vertices, one coordinate to a quadword, when skinned
     // without bones or morphs) and the colors, with the morph targets' normal deltas.
-    WriteVifStcycl(&packets[STRIP_PACKET_NORMALS], 1, VERTEX_PACKET_LIT_STRIDE);
-    NormalGroup* quads;
-    f32* outNormals;
+    VifWriter* normalWriter = &packets[STRIP_PACKET_NORMALS];
+    WriteVifStcycl(normalWriter, 1, VERTEX_PACKET_LIT_STRIDE);
+    NormalGroup* normalGroups;
+    Vec4* outNormals;
     if (part->skinned && strip->boneCount == 0 && self->morphWeightCount == 0) {
-        ReserveVifUnpack(&packets[STRIP_PACKET_NORMALS], VIF_UNPACK_V4_32, (vertexCount + 3) & ~3, strip->unpack->arrayOffset,
-                         NULL, &quads);
+        ReserveVifUnpack(normalWriter, VIF_UNPACK_V4_32, AlignToNormalGroup(vertexCount),
+                         strip->unpack->arrayOffset, NULL, &normalGroups);
         outNormals = NULL;
     } else {
-        ReserveVifUnpack(&packets[STRIP_PACKET_NORMALS], VIF_UNPACK_V4_32, vertexCount, strip->unpack->arrayOffset, NULL,
+        ReserveVifUnpack(normalWriter, VIF_UNPACK_V4_32, vertexCount, strip->unpack->arrayOffset, NULL,
                          &outNormals);
-        quads = NULL;
+        normalGroups = NULL;
     }
     u8* outColors;
-    ReserveVifUnpack(&packets[STRIP_PACKET_NORMALS], VIF_UNPACK_V4_8, vertexCount, strip->unpack->arrayOffset + 1, NULL,
+    ReserveVifUnpack(normalWriter, VIF_UNPACK_V4_8, vertexCount, strip->unpack->arrayOffset + 1, NULL,
                      &outColors);
-    WriteVifStcycl(&packets[STRIP_PACKET_NORMALS], 1, 1);
+    WriteVifStcycl(normalWriter, 1, 1);
     if (strip->boneCount > 0) {
-        WriteVifMscal(&packets[STRIP_PACKET_NORMALS], g_litSkinWeightProgram);
+        WriteVifMscal(normalWriter, g_litSkinWeightProgram);
     }
     if (self->morphWeightCount > 0) {
         for (s32 m = 0; m < self->morphWeightCount; m++) {
             if (m > 0) {
-                WriteVifFlushE(&packets[STRIP_PACKET_NORMALS]);
+                WriteVifFlushE(normalWriter);
             }
             Vec3* normalDeltas;
-            ReserveVifUnpack(&packets[STRIP_PACKET_NORMALS], VIF_UNPACK_V3_32, vertexCount, strip->unpack->vertexScratch, NULL,
+            ReserveVifUnpack(normalWriter, VIF_UNPACK_V3_32, vertexCount, strip->unpack->vertexScratch, NULL,
                              &normalDeltas);
             u16* targetIndices = morphTargets[m].nrm;
             for (i = 0; i < vertexCount; i++) {
@@ -864,18 +1001,18 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
                 normalDeltas[i].y = target->y - normals[ref->nrm].y;
                 normalDeltas[i].z = target->z - normals[ref->nrm].z;
             }
-            WriteVifMscal(&packets[STRIP_PACKET_NORMALS], g_normalMorphProgram);
+            WriteVifMscal(normalWriter, g_normalMorphProgram);
         }
-        WriteVifMscal(&packets[STRIP_PACKET_NORMALS], g_normalizeNormalsProgram);
+        WriteVifMscal(normalWriter, g_normalizeNormalsProgram);
     }
-    WriteVifMscal(&packets[STRIP_PACKET_NORMALS], g_startLightingProgram);
+    WriteVifMscal(normalWriter, g_startLightingProgram);
     // The colors as in an unlit strip; each normal carries the color's brightness in w.
     for (i = 0; i < vertexCount; i++) {
         ref = &refs[i];
         s32 j;
         if ((ref->flags & VERTEX_REF_TINT_MASK) == VERTEX_REF_NO_TINT) {
             for (j = 0; j < 4; j++) {
-                outColors[j] = (material->color[j] + 1) >> 1;
+                outColors[j] = HalveColor(material->color[j]);
             }
         } else {
             for (j = 0; j < 4; j++) {
@@ -884,111 +1021,72 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 unuse
         }
         if (outNormals) {
             if (ref->nrm == VERTEX_REF_NONE) {
-                outNormals[0] = outNormals[1] = outNormals[2] = 0.0f;
+                outNormals->x = outNormals->y = outNormals->z = 0.0f;
             } else {
                 *(Vec3*)outNormals = normals[ref->nrm];
             }
-            outNormals[3] = (outColors[0] + outColors[1] + outColors[2]) * 0.33333334f;
-            outNormals += 4;
+            outNormals->w = (outColors[0] + outColors[1] + outColors[2]) * (1.0f / 3.0f);
+            outNormals++;
         }
         outColors += 4;
     }
-    if (quads) {
+    if (normalGroups) {
         for (i = 0; i < vertexCount; i += 4) {
             for (s32 j = 0; j < 4; j++) {
                 if (i + j < vertexCount) {
-                    quads->x[j] = normals[refs[i + j].nrm].x;
-                    quads->y[j] = normals[refs[i + j].nrm].y;
-                    quads->z[j] = normals[refs[i + j].nrm].z;
+                    normalGroups->x[j] = normals[refs[i + j].nrm].x;
+                    normalGroups->y[j] = normals[refs[i + j].nrm].y;
+                    normalGroups->z[j] = normals[refs[i + j].nrm].z;
                 } else {
-                    quads->x[j] = quads->y[j] = quads->z[j] = 0.0f;
+                    normalGroups->x[j] = normalGroups->y[j] = normalGroups->z[j] = 0.0f;
                 }
             }
-            FillMemory(quads->w, 0, sizeof(quads->w));
-            quads++;
+            FillMemory(normalGroups->w, 0, sizeof(normalGroups->w));
+            normalGroups++;
         }
     }
     // The third packet: the UVs, the cursor's texture coordinate offsets, the oscillator's frames and the GS
     // packets of the material's passes.
-    WriteVifStcycl(&packets[STRIP_PACKET_TEXTURES], 1, VERTEX_PACKET_LIT_STRIDE);
-    f32* outTexCoords;
-    ReserveVifUnpack(&packets[STRIP_PACKET_TEXTURES], VIF_UNPACK_V3_32, vertexCount, strip->unpack->arrayOffset, NULL,
+    VifWriter* textureWriter = &packets[STRIP_PACKET_TEXTURES];
+    WriteVifStcycl(textureWriter, 1, VERTEX_PACKET_LIT_STRIDE);
+    Vec3* outTexCoords;
+    ReserveVifUnpack(textureWriter, VIF_UNPACK_V3_32, vertexCount, strip->unpack->arrayOffset, NULL,
                      &outTexCoords);
-    WriteVifStcycl(&packets[STRIP_PACKET_TEXTURES], 1, 1);
+    WriteVifStcycl(textureWriter, 1, 1);
     if (outputs->coords) {
         *outputs->coords = (StripCoord*)outTexCoords;
     }
     for (i = 0; i < vertexCount; i++) {
         ref = &refs[i];
         if (ref->uv == VERTEX_REF_NONE) {
-            outTexCoords[0] = outTexCoords[1] = 0.0f;
+            outTexCoords->x = outTexCoords->y = 0.0f;
         } else {
-            outTexCoords[0] = uvs[ref->uv].u;
-            outTexCoords[1] = uvs[ref->uv].v;
+            outTexCoords->x = uvs[ref->uv].u;
+            outTexCoords->y = uvs[ref->uv].v;
         }
-        outTexCoords[2] = 1.0f;
-        outTexCoords += 3;
+        outTexCoords->z = 1.0f;
+        outTexCoords++;
     }
-    MaterialCursor* cursor = NULL;
-    if (part->animator) {
-        cursor = part->animator->methods->findCursor(part->animator, material);
-    }
-    if (!cursor && material->animator) {
-        cursor = material->animator->methods->findCursor(material->animator, material);
-    }
-    if (cursor && (cursor->flags & MATERIAL_CURSOR_COORDS)) {
-        s32 coordsSize;
-        u8* coords;
-        ReserveVifUnpack(&packets[STRIP_PACKET_TEXTURES], VIF_UNPACK_V2_32, 1, VERTEX_PACKET_PASS_PARAMS_ADDR, &coordsSize,
-                         &coords);
-        AddTexCoordOffsetCopy(coords, coordsSize, cursor);
-        WriteVifMscal(&packets[STRIP_PACKET_TEXTURES], g_texCoordOffsetProgram);
-    }
+    MaterialCursor* cursor = FindMaterialCursor(part, material);
+    WriteTexCoordOffsets(textureWriter, cursor);
     if (strip->oscillation) {
-        StripOscillation* oscillation = strip->oscillation;
-        for (s32 frame = 0; frame < part->oscillated->frameCount; frame++) {
-            ReserveVifUnpack(&packets[STRIP_PACKET_TEXTURES], VIF_UNPACK_V4_32, vertexCount, offset, NULL,
-                             &oscillation->vertexTerms[frame]);
-            if (part->oscillated->movesTexCoords) {
-                WriteVifUnpackRef(&packets[STRIP_PACKET_TEXTURES], VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_PARAMS_ADDR,
-                                  &oscillation->texCoordFrameTags[frame]);
-                WriteVifMscal(&packets[STRIP_PACKET_TEXTURES], g_texCoordOscillationProgram);
-                WriteVifFlushE(&packets[STRIP_PACKET_TEXTURES]);
-            }
-            if (part->oscillated->movesPositions) {
-                WriteVifUnpackRef(&packets[STRIP_PACKET_TEXTURES], VIF_UNPACK_V4_32, 4, NULL, VERTEX_PACKET_PASS_PARAMS_ADDR,
-                                  &oscillation->positionFrameTags[frame]);
-                WriteVifMscal(&packets[STRIP_PACKET_TEXTURES], g_litPositionOscillationProgram);
-                WriteVifFlushE(&packets[STRIP_PACKET_TEXTURES]);
-            }
-        }
+        WriteOscillatorFrames(textureWriter, part, strip, vertexCount, offset, 1);
         strip->unpack->weights = offset;
         offset += vertexCount;
     }
-    WriteVifMscal(&packets[STRIP_PACKET_TEXTURES], g_litBatchProjectProgram);
-    s32 slot = 0;
-    for (s32 pass = 0; pass < material->passCount; pass++) {
+    WriteVifMscal(textureWriter, g_litBatchProjectProgram);
+    for (s32 pass = 0, slot = 0; pass < material->passCount; pass++) {
         MaterialPass* source = &material->passes[pass];
-        s32 frameSize;
-        u8* frameData;
-        ReserveVifUnpack(&packets[STRIP_PACKET_TEXTURES], VIF_UNPACK_V4_32, source->frameQuadwords, offset, &frameSize,
-                         &frameData);
-        AddMaterialPassCopy(material, source, frameData, frameSize, vertexCount, cursor);
+        WriteMaterialPass(textureWriter, material, source, offset, vertexCount, cursor);
         strip->unpack->frameOffsets[slot++] = offset;
         offset += source->frameQuadwords;
     }
     if (part->oscillated) {
-        CloseDmaTag(&packets[STRIP_PACKET_TEXTURES]);
-        AddDmaReturnTag(&packets[STRIP_PACKET_TEXTURES]);
+        CloseDmaTag(textureWriter);
+        AddDmaReturnTag(textureWriter);
     }
 }
 
-// The unpack codes the part drawer writes (into the current VU1 buffer) and where its packets go
-// in VU1 memory.
-#define VIF_UNPACK_V4_TO_BUFFER \
-    (VIF_CODE_UNPACK | VIF_UNPACK_V4_32 << VIF_UNPACK_FORMAT_SHIFT | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED)
-#define VIF_UNPACK_V1_TO_BUFFER \
-    (VIF_CODE_UNPACK | VIF_UNPACK_S_32 << VIF_UNPACK_FORMAT_SHIFT | VIF_UNPACK_TO_BUFFER | VIF_UNPACK_UNSIGNED)
 // Where the outline color goes in a buffer: in the outline's GS state.
 #define PART_OUTLINE_COLOR_ADDRESS 0x1A
 
@@ -1091,87 +1189,111 @@ void CopyPlacedObjectModel(PlacedObjectModel* self, PlacedObject* owner, PlacedO
     CollectModelAnimators(self);
 }
 
+// Whether a part's animator keeps a cursor for each copy of the model.
+static inline s32 IsPartAnimatedPerInstance(ModelPart* part)
+{
+    return part->animator && (part->animator->cursor.flags & MATERIAL_CURSOR_PER_INSTANCE);
+}
+
+// Whether the packet copies added since there were copiesBefore have one at the same place as copy.
+static inline s32 HasNewPacketCopy(s32 copiesBefore, PacketCopy* copy)
+{
+    s32 found = 0;
+    for (s32 i = copiesBefore; i < g_packetCopyCount; i++) {
+        PacketCopy* added = &g_packetCopies[i];
+        if (added->dstAddr == copy->dstAddr) {
+            found = 1;
+            break;
+        }
+    }
+    return found;
+}
+
+// Gives a copied part its own animator, and adds the packet copies the animator changes again for its cursor.
+static inline void CopyPartAnimator(ModelPart* part)
+{
+    part->animator = (MaterialAnimator*)CopyToFrontMemory(GetAnimatorSize(part->animator->type), part->animator);
+    MaterialCursor* cursor = &part->animator->cursor;
+    CursorLink* links = cursor->links;
+    cursor->links = NULL;
+    for (CursorLink* link = links; link; link = link->next) {
+        PacketCopy* target = link->copy;
+        if (link->pass) {
+            AddMaterialPassCopy(cursor->material, link->pass, target->dstAddr, target->size, target->vertexCount, cursor);
+        } else {
+            AddTexCoordOffsetCopy(target->dstAddr, target->size, cursor);
+        }
+    }
+}
+
+// Finds the pass of a strip's material that a packet copy was made from, or null.
+static inline MaterialPass* FindCopiedPass(ModelStrip* strip, PacketCopy* copy)
+{
+    MaterialPass* found = NULL;
+    for (s32 i = 0; i < strip->material->passCount; i++) {
+        MaterialPass* pass = &strip->material->passes[i];
+        u8* begin = (u8*)pass->frames;
+        u8* end = begin + strip->material->frameCount * pass->frameQuadwords * 16;
+        if (copy->source >= begin && copy->source < end) {
+            found = pass;
+            break;
+        }
+    }
+    return found;
+}
+
+// Adds again, once each, the packet copies that write into a strip's old packet (begin to end), of the copiesBefore there
+// were before the part was copied. RebasePacketCopies then points them at the new packet.
+static inline void AddOwnPacketCopies(ModelStrip* strip, s32 copiesBefore, u8* begin, u8* end)
+{
+    for (s32 i = 0; i < copiesBefore; i++) {
+        PacketCopy* oldCopy = &g_packetCopies[i];
+        if (oldCopy->dstAddr >= begin && oldCopy->dstAddr < end && !HasNewPacketCopy(copiesBefore, oldCopy)) {
+            MaterialPass* pass = FindCopiedPass(strip, oldCopy);
+            AddMaterialPassCopy(strip->material, pass, oldCopy->dstAddr, oldCopy->size, oldCopy->vertexCount, NULL);
+        }
+    }
+}
+
+// Gives a strip its own copy of one of its packets.
+static inline void CopyStripPacket(ModelStrip* strip, s32 packet, s32 oscillated, s32 copiesBefore)
+{
+    u8* old = strip->packets[packet];
+    s32 size = strip->qwc[packet] * 16;
+    strip->packets[packet] = (u8*)CopyToFrontMemory(size, old);
+    AddOwnPacketCopies(strip, copiesBefore, old, old + size);
+    RebasePacketCopies(copiesBefore, size, old, strip->packets[packet]);
+    if (oscillated) {
+        strip->oscillation = (StripOscillation*)CopyToFrontMemory(sizeof(StripOscillation), strip->oscillation);
+        FixCopiedOscillation(strip, packet, old);
+    }
+}
+
 // Gives a copied part its own cache and, when its packets change (it is animated or oscillated), its own
 // strips, animator and packets.
-void CopyModelPart(PlacedObjectModel* owner, void* partArg, void* stateArg)
+void CopyModelPart(PlacedObjectModel* owner, ModelPart* part, ModelPartState* state)
 {
-    ModelPart* part = (ModelPart*)partArg;
-    ModelPartState* state = (ModelPartState*)stateArg;
     state->strips = (StripDrawCache*)CopyToFrontMemory(part->stripCount * sizeof(StripDrawCache), state->strips);
     if (part->animator) {
         owner->animatorCount++;
     }
-    s32 animated = part->animator && (part->animator->cursor.flags & MATERIAL_CURSOR_PER_INSTANCE);
+    s32 animated = IsPartAnimatedPerInstance(part);
     s32 oscillated = part->oscillated != NULL;
     s32 copiesBefore;
     if (animated || oscillated) {
         copiesBefore = g_packetCopyCount;
         part->strips = (ModelStrip*)CopyToFrontMemory(part->stripCount * sizeof(ModelStrip), part->strips);
         if (part->animator) {
-            part->animator = (MaterialAnimator*)CopyToFrontMemory(GetAnimatorSize(part->animator->type), part->animator);
-            MaterialCursor* cursor = &part->animator->cursor;
-            CursorLink* links = cursor->links;
-            cursor->links = NULL;
-            for (CursorLink* link = links; link; link = link->next) {
-                PacketCopy* target = link->copy;
-                if (link->pass) {
-                    AddMaterialPassCopy(cursor->material, link->pass, target->dstAddr, target->size, target->vertexCount, cursor);
-                } else {
-                    AddTexCoordOffsetCopy(target->dstAddr, target->size, cursor);
-                }
-            }
+            CopyPartAnimator(part);
         }
     }
     for (s32 i = 0; i < part->stripCount; i++) {
         ModelStrip* strip = &part->strips[i];
         StripDrawCache* stripCache = &state->strips[i];
-        // Copy the strip's packets. The packet copies in the old ones are added again, once, in the new.
         if (animated || oscillated) {
             for (s32 j = 0; j < STRIP_PACKET_COUNT; j++) {
-                u8* old = strip->packets[j];
-                if (old) {
-                    s32 size = strip->qwc[j] * 16;
-                    u8* end = old + size;
-                    strip->packets[j] = (u8*)CopyToFrontMemory(size, old);
-                    for (s32 k = 0; k < copiesBefore; k++) {
-                        PacketCopy* oldCopy = &g_packetCopies[k];
-                        if (oldCopy->dstAddr >= old && oldCopy->dstAddr < end) {
-                            s32 alreadyCopied = 0;
-                            for (s32 m = copiesBefore; m < g_packetCopyCount; m++) {
-                                PacketCopy* added = &g_packetCopies[m];
-                                if (added->dstAddr == oldCopy->dstAddr) {
-                                    alreadyCopied = 1;
-                                    break;
-                                }
-                            }
-                            if (!alreadyCopied) {
-                                MaterialPass* pass = NULL;
-                                for (s32 n = 0; n < strip->material->passCount; n++) {
-                                    MaterialPass* candidate = &strip->material->passes[n];
-                                    u8* begin = (u8*)candidate->frames;
-                                    u8* limit = begin + strip->material->frameCount * candidate->frameQuadwords * 16;
-                                    if (oldCopy->source >= begin && oldCopy->source < limit) {
-                                        pass = candidate;
-                                        break;
-                                    }
-                                }
-                                AddMaterialPassCopy(strip->material, pass, oldCopy->dstAddr, oldCopy->size,
-                                                    oldCopy->vertexCount, NULL);
-                            }
-                        }
-                    }
-                    RebasePacketCopies(copiesBefore, size, old, strip->packets[j]);
-                    if (oscillated) {
-                        strip->oscillation = (StripOscillation*)CopyToFrontMemory(sizeof(StripOscillation), strip->oscillation);
-                        FixMovedPointer(&strip->oscillation->positions, strip->qwc[j] * 16, old, strip->packets[j]);
-                        for (s32 k = 0; k < STRIP_OSCILLATION_FRAME_CAPACITY; k++) {
-                            FixMovedPointer(&strip->oscillation->positionFrameTags[k], strip->qwc[j] * 16, old,
-                                            strip->packets[j]);
-                            FixMovedPointer(&strip->oscillation->texCoordFrameTags[k], strip->qwc[j] * 16, old,
-                                            strip->packets[j]);
-                            FixMovedPointer(&strip->oscillation->vertexTerms[k], strip->qwc[j] * 16, old, strip->packets[j]);
-                        }
-                    }
+                if (strip->packets[j]) {
+                    CopyStripPacket(strip, j, oscillated, copiesBefore);
                 }
             }
         }
@@ -1331,6 +1453,9 @@ void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPar
     }
 }
 
+// The base of the VU1 buffer the last batch went to.
+s32 g_vu1BufferBase = VU1_BUFFER_FIRST_BASE;
+
 // Goes on to the other VU1 buffer for the next batch.
 void SwitchVu1Buffer(void)
 {
@@ -1351,77 +1476,8 @@ struct PartBatchHeader {
 };
 #define PART_HEADER_QWORDS 11
 
-namespace VifPacketWriter {
-    // Opens a CNT tag whose count Close fills in.
-    static inline u32* Open(VifWriter* w)
-    {
-        u32* tag = (u32*)w->cur;
-        *(u64*)w->cur = DMA_TAG_CNT;
-        w->cur += 16;
-        return tag;
-    }
-    // A CNT tag of one quadword (its four VIF codes follow).
-    static inline void OneQuadwordCnt(VifWriter* w)
-    {
-        *(u64*)w->cur = DMA_TAG_CNT | 1;
-        w->cur += 16;
-    }
-    static inline void Word(VifWriter* w, u32 v)
-    {
-        *(u32*)w->cur = v;
-        w->cur += 4;
-    }
-    static inline void Copy(VifWriter* w, void* src, s32 size)
-    {
-        CopyWords(w->cur, src, size >> 2);
-        w->cur += size;
-    }
-    // Pads the packet with NOPs to a quadword.
-    static inline void Pad(VifWriter* w)
-    {
-        while ((uptr)w->cur & 0xF) {
-            *(u32*)w->cur = 0;
-            w->cur += 4;
-        }
-    }
-    static inline void Close(VifWriter* w, u32* tag)
-    {
-        *tag |= ((w->cur - (u8*)tag) >> 4) - 1;
-    }
-    static inline void Refs(VifWriter* w, s32 qwc, void* addr)
-    {
-        *(u64*)w->cur = (s64)(qwc | DMA_TAG_REFS) | ((s64)addr << 32);
-        w->cur += 16;
-    }
-    static inline void Call(VifWriter* w, void* addr)
-    {
-        *(u64*)w->cur = ((s64)addr << 32) | DMA_TAG_CALL;
-        w->cur += 16;
-    }
-    // A quadword of its own that starts a microprogram (mscal is VIF_CODE_MSCAL or _MSCALF),
-    // followed by the code `then` and two NOPs.
-    static inline void StartMicroprogram(VifWriter* w, u32 mscal, u8* program, u32 then)
-    {
-        OneQuadwordCnt(w);
-        Word(w, ((u32)program >> 3) | mscal);
-        Word(w, then);
-        Word(w, 0);
-        Word(w, 0);
-    }
-    // An unpack of num quadwords to addr.
-    static inline void UnpackV4(VifWriter* w, void* src, s32 num, u32 addr)
-    {
-        *(u32*)w->cur = (num << 16) | addr | VIF_UNPACK_V4_TO_BUFFER;
-        w->cur += 4;
-        Copy(w, src, num << 4);
-    }
-    // An unpack of size bytes with its command word and address.
-    static inline void UnpackAt(VifWriter* w, void* src, s32 size, u32 cmd, u32 addr)
-    {
-        Word(w, cmd | addr);
-        Copy(w, src, size);
-    }
-}
+// The most lights a part is lit by.
+#define PART_LIGHT_CAPACITY 128
 
 // The alpha a model's outline is drawn with: at most half, but for full.
 static inline u8 LimitOutlineAlpha(u8 a)
@@ -1448,14 +1504,69 @@ static inline u32* OpenPartBatch(s32 batchCount, PartBatchHeader* header)
     return tag;
 }
 
-// Sends one of a strip's packets. That of an oscillated part is a chain.
+// Sends one of a strip's packets as plain data.
+static inline void SendStripPacketData(ModelStrip* strip, s32 index)
+{
+    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[index], strip->packets[index]);
+}
+
+// Sends the packet of a strip that is a chain in an oscillated part, and plain data otherwise.
 static inline void SendStripPacket(ModelPart* part, ModelStrip* strip, s32 index)
 {
     if (part->oscillated) {
         VifPacketWriter::Call(&g_vifPacketWriter, strip->packets[index]);
     } else {
-        VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[index], strip->packets[index]);
+        SendStripPacketData(strip, index);
     }
+}
+
+// Sends the matrices of the bones a strip or an outline is skinned to.
+template <class T>
+static inline void SendBoneMatrices(PlacedObjectModel* model, T* mesh)
+{
+    if (mesh->boneCount > 0) {
+        u32 address = mesh->unpack->boneMatrices;
+        for (s32 i = 0; i < mesh->boneCount; i++) {
+            VifPacketWriter::UnpackAt(&g_vifPacketWriter, &model->bones[mesh->bones[i]].skinMatrix, sizeof(Mat4),
+                                      VIF_UNPACK_V4_TO_BUFFER | (BONE_MATRIX_QWORDS << 16), address);
+            address += BONE_MATRIX_QWORDS;
+        }
+    }
+}
+
+// Sends a strip or an outline the model's morph weights, if it has any.
+template <class T>
+static inline void SendMorphWeights(PlacedObjectModel* model, T* mesh)
+{
+    s32 weightCount = model->morphWeightCount;
+    if (weightCount > 0) {
+        VifPacketWriter::UnpackAt(&g_vifPacketWriter, model->morphWeights, weightCount << 2,
+                                  (weightCount << 16) | VIF_UNPACK_V1_TO_BUFFER, mesh->unpack->weights);
+    }
+}
+
+// Sends a light's packet, which adds the light to the strip's batch.
+static inline void SendLight(Light* light)
+{
+    VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
+}
+
+// Has the next interrupt copy the lit colors of a strip's batch from VU1 memory to its cache (CaptureStaticLighting).
+static inline void AddLightCapture(ModelStrip* strip, StripDrawCache* stripCache)
+{
+    LightCaptureRecord* record = g_buildLightCaptures++;
+    record->begin = (Vu1LitVertex*)(((g_vu1BufferBase + strip->unpack->arrayOffset) << 4) + VU1_DATA_MEMORY);
+    record->end = (Vu1LitVertex*)(((g_vu1BufferBase + strip->unpack->arraysEnd) << 4) + VU1_DATA_MEMORY);
+    record->accumulatedLight = (Vu1Color*)(((g_vu1BufferBase + strip->unpack->vertexScratch) << 4) + VU1_DATA_MEMORY);
+    record->cache = stripCache;
+}
+
+// Collects the lights that reach a part (groups: LightGroupFlag bits); returns the brightest one's LightTone.
+static inline s32 CollectPartLights(ModelPartRequest* self, ModelPart* part, s32 groups, s32* staticLightCount,
+                                    s32* lightCount, Light** lights)
+{
+    return CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, groups, PART_LIGHT_CAPACITY, staticLightCount,
+                                  lightCount, lights);
 }
 
 // The deferred draw of a model part: its header, then its strips, each with its bones, weights and
@@ -1463,7 +1574,7 @@ static inline void SendStripPacket(ModelPart* part, ModelStrip* strip, s32 index
 void DrawModelPart(ModelPartRequest* self)
 {
     PartBatchHeader header;
-    Light* lights[128];
+    Light* lights[PART_LIGHT_CAPACITY];
     TextureProjector* projectors[16];
     ModelPart* part = self->part;
     PlacedObject* owner = self->obj;
@@ -1485,19 +1596,16 @@ void DrawModelPart(ModelPartRequest* self)
             header.lightingMode = LIGHTING_MODE_GROUPED;
             header.brightestTone = LIGHT_TONE_BRIGHT;
         } else if (part->skinned) {
-            header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_STATIC,
-                                                          ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
+            header.brightestTone = CollectPartLights(self, part, LIGHT_GROUP_STATIC, &staticLightCount, &lightCount, lights);
             header.center = self->pos;
             header.lightingMode = LIGHTING_MODE_GROUPED;
         } else if (!state) {
-            header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius,
-                                                          LIGHT_GROUP_STATIC | LIGHT_GROUP_SKIPS_SKINNED,
-                                                          ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
+            header.brightestTone = CollectPartLights(self, part, LIGHT_GROUP_STATIC | LIGHT_GROUP_SKIPS_SKINNED,
+                                                     &staticLightCount, &lightCount, lights);
             header.lightingMode = LIGHTING_MODE_COLLECTED;
         } else if (state->lightFrame >= g_lightingChangeFrame) {
             if (g_hasDynamicLights) {
-                header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius, LIGHT_GROUP_SKIPS_SKINNED,
-                                                              ARRAY_COUNT(lights), NULL, &lightCount, lights);
+                header.brightestTone = CollectPartLights(self, part, LIGHT_GROUP_SKIPS_SKINNED, NULL, &lightCount, lights);
             }
             if (lightCount != 0) {
                 header.lightingMode = LIGHTING_MODE_CACHED_AND_DYNAMIC;
@@ -1509,9 +1617,9 @@ void DrawModelPart(ModelPartRequest* self)
                 header.brightestTone = state->brightestTone;
             }
         } else {
-            header.brightestTone = CollectLightsForSphere(g_currentWorld, &self->pos, part->radius,
-                                                          LIGHT_GROUP_STATIC | LIGHT_GROUP_SKIPS_SKINNED | LIGHT_GROUP_FROZEN,
-                                                          ARRAY_COUNT(lights), &staticLightCount, &lightCount, lights);
+            header.brightestTone = CollectPartLights(self, part,
+                                                     LIGHT_GROUP_STATIC | LIGHT_GROUP_SKIPS_SKINNED | LIGHT_GROUP_FROZEN,
+                                                     &staticLightCount, &lightCount, lights);
             if (staticLightCount == 0 && lightCount > 0) {
                 header.lightingMode = LIGHTING_MODE_COLLECTED;
             } else {
@@ -1554,11 +1662,7 @@ void DrawModelPart(ModelPartRequest* self)
             }
         }
         s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
-        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
-        u32* tag = VifPacketWriter::Open(&g_vifPacketWriter);
-        VifPacketWriter::Word(&g_vifPacketWriter, g_vu1BufferBase | VIF_CODE_BASE);
-        VifPacketWriter::Word(&g_vifPacketWriter, VIF_CODE_OFFSET);
-        VifPacketWriter::UnpackV4(&g_vifPacketWriter, &header, PART_HEADER_QWORDS, 0);
+        u32* tag = OpenPartBatch(1, &header);
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
         VifPacketWriter::Call(&g_vifPacketWriter, state->chain[inSecondBuffer]);
@@ -1574,26 +1678,15 @@ drawStrips:
         ModelStrip* strip = &part->strips[i];
         StripDrawCache* stripCache = state ? &state->strips[i] : NULL;
         u32* tag = OpenPartBatch(++batchCount, &header);
-        s32 k;
-        if (strip->boneCount > 0) {
-            u32 addr = strip->unpack->boneMatrices;
-            for (k = 0; k < strip->boneCount; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &model->bones[strip->bones[k]].skinMatrix, sizeof(Mat4),
-                                          VIF_UNPACK_V4_TO_BUFFER | (BONE_MATRIX_QWORDS << 16), addr);
-                addr += BONE_MATRIX_QWORDS;
-            }
-        }
-        s32 weightCount = model->morphWeightCount;
-        if (weightCount > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, model->morphWeights, weightCount << 2,
-                                      (weightCount << 16) | VIF_UNPACK_V1_TO_BUFFER, strip->unpack->weights);
-        }
+        SendBoneMatrices(model, strip);
+        SendMorphWeights(model, strip);
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);
 
         switch (strip->material->kind) {
-        case MATERIAL_KIND_LIT:
-            VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[STRIP_PACKET_POSITIONS], strip->packets[STRIP_PACKET_POSITIONS]);
+        case MATERIAL_KIND_LIT: {
+            SendStripPacketData(strip, STRIP_PACKET_POSITIONS);
+            s32 k;
             switch (header.lightingMode) {
             case LIGHTING_MODE_CACHED:
                 SendStripPacket(part, strip, STRIP_PACKET_TEXTURES);
@@ -1602,9 +1695,9 @@ drawStrips:
                 break;
             case LIGHTING_MODE_CACHED_AND_DYNAMIC:
                 VifPacketWriter::Refs(&g_vifPacketWriter, stripCache->lightColorQwc, stripCache->lightColorPacket);
-                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[STRIP_PACKET_NORMALS], strip->packets[STRIP_PACKET_NORMALS]);
+                SendStripPacketData(strip, STRIP_PACKET_NORMALS);
                 for (k = 0; k < lightCount; k++) {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, lights[k]->packetSize, lights[k]->packet);
+                    SendLight(lights[k]);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_finishLightingProgram, VIF_CODE_FLUSHE);
                 SendStripPacket(part, strip, STRIP_PACKET_TEXTURES);
@@ -1612,9 +1705,9 @@ drawStrips:
                 break;
             case LIGHTING_MODE_COLLECTED:
             case LIGHTING_MODE_GROUPED:
-                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[STRIP_PACKET_NORMALS], strip->packets[STRIP_PACKET_NORMALS]);
+                SendStripPacketData(strip, STRIP_PACKET_NORMALS);
                 for (k = 0; k < lightCount; k++) {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, lights[k]->packetSize, lights[k]->packet);
+                    SendLight(lights[k]);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_finishLightingProgram, VIF_CODE_FLUSHE);
                 SendStripPacket(part, strip, STRIP_PACKET_TEXTURES);
@@ -1622,24 +1715,18 @@ drawStrips:
                 break;
             // The static lights alone first: once they are done an interrupt has CaptureStaticLighting copy the lit
             // colors from VU1 memory to the strip's cache. Then all the lights, if there are dynamic ones.
-            case LIGHTING_MODE_RECOLLECTED: {
-                VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[STRIP_PACKET_NORMALS], strip->packets[STRIP_PACKET_NORMALS]);
+            case LIGHTING_MODE_RECOLLECTED:
+                SendStripPacketData(strip, STRIP_PACKET_NORMALS);
                 for (k = 0; k < staticLightCount; k++) {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, lights[k]->packetSize, lights[k]->packet);
+                    SendLight(lights[k]);
                 }
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_finishLightingProgram,
                                                    VIF_CODE_FLUSHE | VIF_CODE_INTERRUPT);
-                LightCaptureRecord* record = g_buildLightCaptures++;
-                record->begin = (Vu1LitVertex*)(((g_vu1BufferBase + strip->unpack->arrayOffset) << 4) + VU1_DATA_MEMORY);
-                record->end = (Vu1LitVertex*)(((g_vu1BufferBase + strip->unpack->arraysEnd) << 4) + VU1_DATA_MEMORY);
-                record->accumulatedLight = (Vu1Color*)(((g_vu1BufferBase + strip->unpack->vertexScratch) << 4) + VU1_DATA_MEMORY);
-                record->cache = stripCache;
+                AddLightCapture(strip, stripCache);
                 if (k < lightCount) {
-                    VifPacketWriter::Refs(&g_vifPacketWriter, strip->qwc[STRIP_PACKET_NORMALS],
-                                          strip->packets[STRIP_PACKET_NORMALS]);
+                    SendStripPacketData(strip, STRIP_PACKET_NORMALS);
                     for (k = 0; k < lightCount; k++) {
-                        Light* light = lights[k];
-                        VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
+                        SendLight(lights[k]);
                     }
                     VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCAL, g_finishLightingProgram, 0);
                 }
@@ -1647,8 +1734,8 @@ drawStrips:
                 VifPacketWriter::StartMicroprogram(&g_vifPacketWriter, VIF_CODE_MSCALF, g_litBatchFinishProgram, 0);
                 break;
             }
-            }
             break;
+        }
         case MATERIAL_KIND_UNLIT:
         case MATERIAL_KIND_SKY:
         case MATERIAL_KIND_OVERLAY:
@@ -1716,19 +1803,8 @@ drawStrips:
             color.data = PackRgbaq(alpha, g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
         }
         u32* tag = OpenPartBatch(++batchCount, &header);
-        if (outline->boneCount > 0) {
-            u32 addr = outline->unpack->boneMatrices;
-            for (s32 k = 0; k < outline->boneCount; k++) {
-                VifPacketWriter::UnpackAt(&g_vifPacketWriter, &model->bones[outline->bones[k]].skinMatrix, sizeof(Mat4),
-                                          VIF_UNPACK_V4_TO_BUFFER | (BONE_MATRIX_QWORDS << 16), addr);
-                addr += BONE_MATRIX_QWORDS;
-            }
-        }
-        s32 weightCount = model->morphWeightCount;
-        if (weightCount > 0) {
-            VifPacketWriter::UnpackAt(&g_vifPacketWriter, model->morphWeights, weightCount << 2,
-                                      (weightCount << 16) | VIF_UNPACK_V1_TO_BUFFER, outline->unpack->weights);
-        }
+        SendBoneMatrices(model, outline);
+        SendMorphWeights(model, outline);
         VifPacketWriter::UnpackV4(&g_vifPacketWriter, &color, 1, PART_OUTLINE_COLOR_ADDRESS);
         VifPacketWriter::Pad(&g_vifPacketWriter);
         VifPacketWriter::Close(&g_vifPacketWriter, tag);

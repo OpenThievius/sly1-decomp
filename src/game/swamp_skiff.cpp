@@ -66,7 +66,6 @@
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
 #include "functions/swamp_skiff.h"
 #include "math_constants.h"
 #include "object_message.h"

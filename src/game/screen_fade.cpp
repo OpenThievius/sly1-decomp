@@ -23,7 +23,7 @@
 #include "functions/warp_menu.h"
 #include "functions/game_clock.h"
 #include "functions/render_frame.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "screen_to_gs.h"
 #include "scalar_math.h"
 #include "unaligned_word.h"

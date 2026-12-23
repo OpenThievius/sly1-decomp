@@ -105,8 +105,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
                 rotation = MulRotation(spreadRotation, rotation);
                 TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
                 // From the point of the rim that moves the way the particle flies
-                s32 isFront = (s32)i < VEHICLE_WHEEL_REAR_RIGHT;
-                if (isFront) {
+                if (IsFrontWheel(i)) {
                     Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->frontWheelRadius);
                 } else {
                     Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->rearWheelRadius);

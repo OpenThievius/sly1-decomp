@@ -124,7 +124,7 @@ void SavePreviousPartPositions(World* self)
 {
     ListFrame frame;
     for (Collider* object = (Collider*)self->updatedObjects.head; object; object = (Collider*)object->updatedLink.next) {
-        for (Collider* part = (Collider*)object->parts.head; part; part = (Collider*)part->partLink.next) {
+        for (Collider* part = object->firstPart(); part; part = part->nextPart()) {
             if (!part->hasSweptContact) {
                 part->descriptor()->savePreviousPosition(part);
             }

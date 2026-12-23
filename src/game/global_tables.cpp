@@ -13,7 +13,7 @@
 #include "functions/sprint_commentary.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 
 #ifdef VERSION_EU
 #include "pal_text.h"

@@ -6,3 +6,9 @@ src/game/player_hurt.cpp	func_001D61C8	params	D_00605650	D_00275138
 src/game/mz_ruby_boss.cpp	func_001EC190	defaults	D_006256E0	D_00275DB4
 src/game/effect_spawner.cpp	func_001549C8	shape	D_0027C010	D_00261F70
 src/game/effect_spawner.cpp	func_001549C8	motion	D_0027C0A0	D_00261F74
+src/game/placed_object_model.cpp	func_001639E8	stmasks	D_002623E8	-
+src/game/placed_object_model.cpp	func_001639E8	formats	D_00262400	-
+src/game/placed_object_model.cpp	func_00163ED8	stmasks	D_00262418	-
+src/game/placed_object_model.cpp	func_00163ED8	formats	D_00262430	-
+src/game/placed_object_model.cpp	func_00164868	stmasks	D_00262448	-
+src/game/placed_object_model.cpp	func_00164868	formats	D_00262460	-

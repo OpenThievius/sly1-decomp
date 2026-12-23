@@ -34,7 +34,7 @@
 #include "functions/load_progress.h"
 #include "functions/draw_requests.h"
 #include "functions/memory_set.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "object_finder.h"
 
 // Starts with no world wanted and none loaded.

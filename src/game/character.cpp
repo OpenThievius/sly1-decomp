@@ -480,7 +480,7 @@ void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 si
     }
     slope = Vu0::ToFloat(Vu0::Dot(Vu0::Q(contact->normal), Vu0::Q(self->worldRot.r[2]))) * g_contactSideSigns[side];
     // A probe deep in the ground is first moved out of it, but no higher than the body
-    if (contact->depth < -2.0f) {
+    if (contact->depth < -MAX_CONTACT_PENETRATION) {
         u128 endPoint = Vu0::Q(contact->end[side].point);
         f32 reach = (contact->depth + 1.0f) / slope;
         f32 lift = MaxF(self->mesh.verts[self->probeIndex].z + 10.0f, reach);

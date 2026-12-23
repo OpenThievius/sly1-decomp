@@ -65,7 +65,7 @@ s32 GetTextReaderOffset(PalTextReader* self);
 s32 GetTextReaderLength(PalTextReader* self);
 s32 PeekTextReaderChar(PalTextReader* self, s32 i);
 void StoreTextReaderChar(PalTextReader* self, u16 ch);
-u8* AdvanceTextReader(PalTextReader* self, s32 n);
+void AdvanceTextReader(PalTextReader* self, s32 n);
 s32 ReadTextCharAnyWidth(PalTextReader* self);
 void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit);
 void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer);

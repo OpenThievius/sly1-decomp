@@ -49,7 +49,7 @@
 #include "functions/cosine.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/turret_van.h"
 #include "math_constants.h"
 #include "mul_rotation.h"

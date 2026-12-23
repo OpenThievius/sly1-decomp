@@ -2,7 +2,7 @@
 // The screen elements: every piece of the game's on-screen interface. The HUD's counters, the timer,
 // the boss gauge, the captions and prompts, the title screen's logo and prompt, the pause menu, the
 // map, the hideout's choice and movie selector, the Binocucom, the letterbox and the saving icon
-// are 37 objects (screen_element_set.cpp), each with a table of methods (class_descriptors.cpp).
+// are 37 objects (screen_element.cpp), each with a table of methods (class_descriptors.cpp).
 //
 // The elements run as follows (screen_element_set.cpp, element_stack.cpp):
 // - InstallScreenElements, once at start-up, installs the tables and calls init on each;
@@ -23,6 +23,7 @@
 
 #include "game_char.h"
 #include "common.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "text_reader.h"       // TEXT_COLOR_NO_TINT, TEXT_GOLD
 #ifdef VERSION_EU
@@ -173,7 +174,7 @@ struct ScreenElement {
 #ifdef VERSION_EU
     PalTextLines lines;         // the text's line breaks
 #endif
-    Rgba color;                 // the text's color, its alpha 0 to 255
+    GsColor color;              // the text's color, its alpha 0 to 255
     f32 scale;                  // the text's size
     FrameStyle* frame;          // the frame drawn behind the text, null for none
     s32 index;                  // its ScreenElementIndex

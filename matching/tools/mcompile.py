@@ -129,13 +129,18 @@ def rename_statics(asm, rows, strict=True):
         if ent is None:
             continue  # not matched yet: its assembly holds retail's labels already
         ends = [m.end() for m in re.finditer(r"^\s*\.end\s+\S+\s*$", asm[:ent.start()], re.M)]
-        chunk = asm[ends[-1] if ends else 0:ent.start()]
+        begin = ends[-1] if ends else 0
+        chunk = asm[begin:ent.start()]
         label = re.search(r"^(%s\.\d+):" % re.escape(var), chunk, re.M)
         if label is None:
             if not strict:
                 continue  # a near miss may write it another way
             raise CompileError("matching/layout/us/statics.tsv names %s's static %s, which the compiler did not make"
                                % (func, var))
+        # Its own section (.data.VAR, -fdata-sections) takes the label too: only here, as another
+        # function's static may have the same name.
+        section = r"^(\s*\.section\s+\.data\.)%s(?![\w$.])" % re.escape(var)
+        asm = asm[:begin] + re.sub(section, lambda m: m.group(1) + obj, chunk, flags=re.M) + asm[ent.start():]
         names = [(label.group(1), obj)]
         if guard:
             tmp = STATIC_GUARD.search(chunk, label.end())

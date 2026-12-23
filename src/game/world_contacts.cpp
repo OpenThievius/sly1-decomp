@@ -152,9 +152,9 @@ void SortSweepAxes(World* self)
     if (self->bodyCount == 0 || self->sweepAxesSorted != 0) {
         return;
     }
-    s32 axis = 0;
-    u8 overlapBit = CONTACT_PAIR_OVERLAP_AXIS0;
-    for (; axis < SWEEP_AXIS_COUNT; axis++) {
+    s32 axis;
+    u8 overlapBit;
+    for (axis = 0, overlapBit = CONTACT_PAIR_OVERLAP_AXIS0; axis < SWEEP_AXIS_COUNT; axis++, overlapBit <<= 1) {
         SweepEntry* entries = self->sweepAxes[axis].entries;
         SweepEntry* entry = entries;
         f32 highest = *entry->bound;
@@ -166,7 +166,7 @@ void SortSweepAxes(World* self)
             } else {
                 // Out of order: walk it back past the larger bounds.
                 SweepEntry* before = entry - 1;
-                while (before >= entries) {
+                for (; before >= entries; before--) {
                     if (*before->bound <= bound) {
                         break;
                     }
@@ -177,7 +177,6 @@ void SortSweepAxes(World* self)
                             SetContactPairFlags(self, entry->body->contacts, before->body->contacts, 0, overlapBit);
                         }
                     }
-                    before--;
                 }
                 before++;
                 SweepEntry held = *entry;
@@ -185,7 +184,6 @@ void SortSweepAxes(World* self)
                 *before = held;
             }
         }
-        overlapBit <<= 1;
     }
     self->sweepAxesSorted = 1;
 }
@@ -251,7 +249,7 @@ void UpdateWorldContacts(World* self, s32 sweep)
         if (body->stateBits & CONTACT_STATE_PARTS_CURRENT) {
             continue;
         }
-        for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+        for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
             if (part->descriptor()->releaseContacts) {
                 part->descriptor()->releaseContacts(part);
             }
@@ -260,7 +258,7 @@ void UpdateWorldContacts(World* self, s32 sweep)
     }
     for (body = (Collider*)self->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
         if (body->contactsTouched) {
-            for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+            for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
                 if (part->descriptor()->collectContacts) {
                     part->descriptor()->collectContacts(part);
                 }

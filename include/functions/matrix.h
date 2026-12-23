@@ -15,7 +15,7 @@ void ClearMatrixTranslation(Mat4A* self);
 void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source);
 Mat3 ComputeRotationInFrame(const Mat3& frame, const Mat3& rotation);
 void InitIdentityMatrix(Mat4A* self);
-Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale);
+Mat4A ScaleMatrix(const Mat4A& matrix, u128 scale);
 Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first);
 void TransformByMatrixWithW(const Mat4A* m, const Vec4* v, f32 w, Vec4* out);
 u128 TransformVector4(const Mat4A* m, u128 v);

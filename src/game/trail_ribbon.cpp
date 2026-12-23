@@ -102,7 +102,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
     }
     // One invisible point is enough to end a stretch of ribbon.
     f32 alpha;
-    if (breakTrail == 0) {
+    if (!breakTrail) {
         alpha = g_unitRange.Limit(self->speedAlphaCurve.Eval(speed));
     } else {
         alpha = 0.0f;
@@ -110,9 +110,8 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
     if (alpha != 0.0f || (self->oldest != self->next &&
                           self->points[(self->next + TRAIL_RING_SIZE - 1) & (TRAIL_RING_SIZE - 1)].alpha != 0.0f)) {
         if (self->edgeSpread > 0.0f) {
-            f32 spread = self->edgeSpread;
-            Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->up), Vu0::Scalar(spread));
-            Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->up), Vu0::Scalar(-spread));
+            Vu0::Q(edgePoints[0]) = Vu0::MulAddX(Vu0::Q(edgePoints[0]), Vu0::Q(g_camera->up), Vu0::Scalar(self->edgeSpread));
+            Vu0::Q(edgePoints[1]) = Vu0::MulAddX(Vu0::Q(edgePoints[1]), Vu0::Q(g_camera->up), Vu0::Scalar(-self->edgeSpread));
         }
         // A sharp turn since the last point is filled in, so that the ribbon curves.
         Mat3 turn;
@@ -126,12 +125,13 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
             Mat3 nextRot;
             f32 stepCount = (f32)steps;
             BuildAxisAngleMatrix(&axis, angle / stepCount, &turn);
+            // Each step goes an equal share of the way from the last position
             Vec4 stepPos = self->lastPos;
             Vec4 posStep;
-            f32 negShare = -1.0f / stepCount;
-            u128 shareScalar = Vu0::Scalar(1.0f / stepCount);
+            u128 endWeight = Vu0::Scalar(1.0f / stepCount);
             u128 end = Vu0::Q(*pos);
-            Vu0::Q(posStep) = Vu0::MulXSum(end, shareScalar, Vu0::Q(stepPos), Vu0::Scalar(negShare));
+            u128 startWeight = Vu0::Scalar(-1.0f / stepCount);
+            Vu0::Q(posStep) = Vu0::MulXSum(end, endWeight, Vu0::Q(self->lastPos), startWeight);
             for (s32 step = 0; step < steps; step++) {
                 nextRot = MulRotation(turn, stepRot);
                 stepRot = nextRot;
@@ -204,7 +204,6 @@ void DrawTrailRibbon(DeferredRequest* self)
             color.a = 0;
         }
         SetVertexTexCoord(&batch, &g_trailOuterTexCoord);
-        index++;
         vertexColor = color;
         SetVertexColor(&batch, &vertexColor);
         SetVertexPosition(&batch, &point->outerEdge);
@@ -215,7 +214,7 @@ void DrawTrailRibbon(DeferredRequest* self)
         SetVertexColor(&batch, &vertexColor);
         SetVertexPosition(&batch, &point->innerEdge);
         AddVertex(&batch, 0);
-        if (index >= TRAIL_RING_SIZE) {
+        if (++index >= TRAIL_RING_SIZE) {
             index = 0;
         }
     }

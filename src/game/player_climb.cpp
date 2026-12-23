@@ -6,6 +6,7 @@
 #include "pad_record.h"
 #include "player_state.h"
 #include "player.h"
+#include "player_control.h"
 #include "game_clock.h"
 #include "vu0.h"
 #include "placed_object.h"
@@ -228,7 +229,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     Vu0::Set(dir, Vu0::Sub(Vu0::Q(aheadOnScreen), Vu0::Q(behindOnScreen)));
     dir.z = 0.0f;
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitYVector)));
-    // The way to climb and how hard: driven, or by the stick.
+    // The way to climb and how hard, from 0 for the slow clip's speed to 1 for the fast one's: driven, or by the stick.
     s32 subState;
     f32 amount;
     switch (self->climbDrive) {
@@ -245,31 +246,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         Vu0::Set(stick, Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f));
         f32 stickLength = NormalizeVector(stick, g_zeroVector);
         amount = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(stick)));
-        switch (self->pathStickSide) {
-        case PATH_STICK_FORWARD:
-            if (stickLength < PATH_STICK_RELEASE) {
-                self->pathStickSide = PATH_STICK_NONE;
-            } else if (amount < -PATH_STICK_REVERSE) {
-                self->pathStickSide = PATH_STICK_BACKWARD;
-            }
-            break;
-        case PATH_STICK_BACKWARD:
-            if (stickLength < PATH_STICK_RELEASE) {
-                self->pathStickSide = PATH_STICK_NONE;
-            } else if (amount > PATH_STICK_REVERSE) {
-                self->pathStickSide = PATH_STICK_FORWARD;
-            }
-            break;
-        case PATH_STICK_NONE:
-            if (stickLength > PATH_STICK_ENGAGE) {
-                if (amount >= 0.0f) {
-                    self->pathStickSide = PATH_STICK_FORWARD;
-                } else {
-                    self->pathStickSide = PATH_STICK_BACKWARD;
-                }
-            }
-            break;
-        }
+        UpdatePathStickSide(self, amount, stickLength, stickLength);
         switch (self->pathStickSide) {
         case PATH_STICK_FORWARD:
             subState = self->climbReversed ? PLAYER_SUBSTATE_CLIMB_BACKWARD : PLAYER_SUBSTATE_CLIMB_FORWARD;
@@ -290,7 +267,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     // A speed between the two clips'; positive runs against the curve.
     f32 velocity;
     if (amount > 0.01f) {
-        velocity = Lerp(amount, self->climbClips[0].speed, self->climbClips[1].speed);
+        velocity = Lerp(amount, self->climbClips[GAIT_SPEED_SLOW].speed, self->climbClips[GAIT_SPEED_FAST].speed);
         if (subState == PLAYER_SUBSTATE_CLIMB_BACKWARD) {
             velocity = -velocity;
         }
@@ -303,7 +280,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
     }
     RampProfileHead ramp;
     f32 easeStep = g_climbSpeedEaseRate * g_gameClock.dt;
-    ramp.maxSpeed = fabsf(self->climbClips[1].speed);
+    ramp.maxSpeed = fabsf(self->climbClips[GAIT_SPEED_FAST].speed);
     ramp.endSpeed = 0.0f;
     ramp.rampTime = 0.2f;
     self->climbSpeedEased = -easeStep * velocity / ramp.maxSpeed + (1.0f - easeStep) * self->climbSpeedEased;
@@ -333,11 +310,12 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         subState = PLAYER_SUBSTATE_CLIMB_IDLE;
         SetPlayerClimbDrive(self, CLIMB_DRIVE_STICK);
     } else {
-        amount = (fabsf(velocity) - fabsf(self->climbClips[0].speed)) /
-                 (fabsf(self->climbClips[1].speed) - fabsf(self->climbClips[0].speed));
+        // The fast clip's weight at the speed the ends allow.
+        amount = (fabsf(velocity) - fabsf(self->climbClips[GAIT_SPEED_SLOW].speed)) /
+                 (fabsf(self->climbClips[GAIT_SPEED_FAST].speed) - fabsf(self->climbClips[GAIT_SPEED_SLOW].speed));
         amount = ClampBetween(amount, 0.0f, 1.0f);
-        self->climbClips[1].weight = amount;
-        self->climbClips[0].weight = 1.0f - amount;
+        self->climbClips[GAIT_SPEED_FAST].weight = amount;
+        self->climbClips[GAIT_SPEED_SLOW].weight = 1.0f - amount;
         SetBlendItemWeights(self->climbBlend, sizeof(ClimbClip), PLAYER_CLIMB_CLIP_COUNT, self->climbClips);
     }
     SetPlayerState(self, PLAYER_STATE_CLIMB, subState);

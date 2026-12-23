@@ -60,7 +60,11 @@ extern PaddedQuadratic g_binocucomTopEdgeParabola;
 extern PaddedQuadratic g_binocucomBottomEdgeParabola;
 extern PaddedQuadratic g_binocucomReticleParabola;
 extern s32 g_binocucomMarkerRewardMasks[];
+#ifdef VERSION_EU
+extern s32 g_binocucomCompassPoints[];
+#else
 extern const char* g_binocucomCompassPoints[];
+#endif
 extern f32 g_binocucomLabelFocusedScale;
 extern f32 g_binocucomLabelUnfocusedScale;
 extern Vec4 g_binocucomLabelFocusPoint;

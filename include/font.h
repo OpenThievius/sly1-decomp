@@ -140,4 +140,10 @@ struct Font : FontBase {
     void DrawFrame(FrameStyle* style, TextBoxLayout* layout, GifWriter* writer);
 };
 
+// Returns the height of a line of text in a font at its scale.
+inline f32 GetFontLineHeight(const FontBase* font)
+{
+    return (f32)font->height * font->sy;
+}
+
 #endif

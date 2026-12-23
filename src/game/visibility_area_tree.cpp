@@ -19,6 +19,12 @@ enum VisibilityLeafBits {
     VISIBILITY_LEAF_AREAS = 0x7FFFFFFF,
 };
 
+// Whether a child in the tree of planes is a leaf.
+static inline s32 IsVisibilityLeaf(sptr node)
+{
+    return (u32)node & VISIBILITY_LEAF;
+}
+
 // Sets the object up as its world's tree.
 void InitVisibilityAreaTree(VisibilityAreaTree* self)
 {
@@ -58,32 +64,32 @@ s32 AddSeenVisibilityAreas(VisibilityAreaTree* self, s32 areas)
 // itself a leaf, sets *out to its areas.
 void CollectVisibilityAreasBelowNode(VisibilityAreaTree* self, sptr node, u128 center, f32 radius, s32* out)
 {
-    if (node < 0) {
+    if (IsVisibilityLeaf(node)) {
         *out = AddSeenVisibilityAreas(self, node);
-    } else {
-        // Go down the side of each plane the sphere is on; when it is on both, take the leaves above the
-        // plane first and go on below.
-        sptr next;
-        do {
-            PlaneNode* plane = (PlaneNode*)node;
-            f32 distance = Vu0::ToFloat(Vu0::Dot(center, Vu0::Q(plane->normal))) - plane->offset;
-            if (distance < -radius) {
-                next = plane->below;
-            } else if (radius < distance) {
-                next = plane->above;
-            } else {
-                next = plane->above;
-                if ((u32)next & VISIBILITY_LEAF) {
-                    *out |= AddSeenVisibilityAreas(self, next);
-                } else {
-                    CollectVisibilityAreasBelowNode(self, next, center, radius, out);
-                }
-                next = plane->below;
-            }
-            node = next;
-        } while (!((u32)next & VISIBILITY_LEAF));
-        *out |= AddSeenVisibilityAreas(self, next);
+        return;
     }
+    // Go down the side of each plane the sphere is on; when it is on both, take the leaves above the plane first and
+    // go on below.
+    do {
+        PlaneNode* plane = (PlaneNode*)node;
+        sptr next;
+        f32 distance = Vu0::ToFloat(Vu0::Dot(center, Vu0::Q(plane->normal))) - plane->offset;
+        if (distance < -radius) {
+            next = plane->below;
+        } else if (radius < distance) {
+            next = plane->above;
+        } else {
+            sptr above = plane->above;
+            if (IsVisibilityLeaf(above)) {
+                *out |= AddSeenVisibilityAreas(self, above);
+            } else {
+                CollectVisibilityAreasBelowNode(self, above, center, radius, out);
+            }
+            next = plane->below;
+        }
+        node = next;
+    } while (!IsVisibilityLeaf(node));
+    *out |= AddSeenVisibilityAreas(self, node);
 }
 
 // Sets *out to the areas a sphere reaches and what they see, or to every area when the level has no tree.
@@ -102,25 +108,29 @@ void FindVisibilityAreasOfSphere(VisibilityAreaTree* self, f32 radius, Vec4* cen
 void FindVisibilityAreasAtPoint(VisibilityAreaTree* self, Vec4* point, s32* out)
 {
     s32 mask;
-    sptr node;
     PlaneNode* plane;
-    if (!self || !(plane = (PlaneNode*)(node = (sptr)self->root))) {
+    sptr node;
+    if (self) {
+        plane = self->root;
+        node = (sptr)plane;
+    }
+    if (!self || !plane) {
         mask = VISIBILITY_ALL_AREAS;
-    } else if ((u32)node & VISIBILITY_LEAF) {
+    } else if (IsVisibilityLeaf(node)) {
         mask = node & VISIBILITY_LEAF_AREAS;
     } else {
         u128 p = Vu0::Q(*point);
         for (;;) {
             if (Vu0::ToFloat(Vu0::Dot(p, Vu0::Q(plane->normal))) - plane->offset < 0.0f) {
                 node = plane->below;
-                if ((u32)node & VISIBILITY_LEAF) {
+                if (IsVisibilityLeaf(node)) {
                     mask = node & VISIBILITY_LEAF_AREAS;
                     break;
                 }
                 plane = (PlaneNode*)node;
             } else {
                 sptr child = plane->above;
-                if ((u32)child & VISIBILITY_LEAF) {
+                if (IsVisibilityLeaf(child)) {
                     mask = child & VISIBILITY_LEAF_AREAS;
                     break;
                 }

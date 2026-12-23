@@ -68,14 +68,13 @@ void InitIdentityMatrix(Mat4A* self)
     self->m[0][0] = self->m[1][1] = self->m[2][2] = self->m[3][3] = 1.0f;
 }
 
-// Multiplies every element of a matrix by scale's x. Returns out.
-Mat4A* ScaleMatrix(Mat4A* out, const Mat4A* in, u128 scale)
+// A matrix with every element multiplied by scale's x.
+Mat4A ScaleMatrix(const Mat4A& matrix, u128 scale) return out
 {
-    Vu0::Q(out->m[0]) = Vu0::MulX(Vu0::Q(in->m[0]), scale);
-    Vu0::Q(out->m[1]) = Vu0::MulX(Vu0::Q(in->m[1]), scale);
-    Vu0::Q(out->m[2]) = Vu0::MulX(Vu0::Q(in->m[2]), scale);
-    Vu0::Q(out->m[3]) = Vu0::MulX(Vu0::Q(in->m[3]), scale);
-    return out;
+    Vu0::Q(out.m[0]) = Vu0::MulX(Vu0::Q(matrix.m[0]), scale);
+    Vu0::Q(out.m[1]) = Vu0::MulX(Vu0::Q(matrix.m[1]), scale);
+    Vu0::Q(out.m[2]) = Vu0::MulX(Vu0::Q(matrix.m[2]), scale);
+    Vu0::Q(out.m[3]) = Vu0::MulX(Vu0::Q(matrix.m[3]), scale);
 }
 
 // The product of two 4x4 matrices. Mind the order: a vector goes through the second parameter first.

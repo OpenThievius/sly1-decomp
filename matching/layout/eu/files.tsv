@@ -121,8 +121,8 @@ src/game/chest_hunt.cpp	001A5460	001A8868	0024DEA0	0026CC18	-	-
 src/game/pad_pattern.cpp	001A8868	001A8D30	0024E080	0026CCE0	-	-
 src/game/object_pool.cpp	001A8D30	001AA640	0024E094	-	-	-
 src/game/panda_king_boss.cpp	001AA640	001AA9B0	-	-	-	-
-src/game/screen_element_set.cpp	001AA9B0	001AAFB0	-	0026D810	-	-
-src/game/screen_element.cpp	001AAFB0	001AF9A0	0024E0A0	0027DAF0	-	-
+src/game/screen_element_set.cpp	001AA9B0	001AAFB0	-	-	-	-
+src/game/screen_element.cpp	001AAFB0	001AF9A0	0024E0A0	0026D810	-	-
 src/game/security_device.cpp	001AF9A0	001B27B8	0024E380	0027DC08	-	-
 src/game/texture_projector.cpp	001B27B8	001B3530	0024E524	0027DC40	-	-
 src/game/path_curve_object.cpp	001B3530	001B3678	-	-	-	-

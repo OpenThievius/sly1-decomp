@@ -39,7 +39,7 @@
 #include "functions/object_finder.h"
 #include "functions/memory_set.h"
 #include "functions/player.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/turret.h"
 #include "agent_state.h"
 #include "screen_to_gs.h"

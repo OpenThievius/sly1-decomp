@@ -9,6 +9,7 @@
 #include "attack_kind.h"
 #include "player_state.h"
 #include "player.h"
+#include "player_control.h"
 #include "vault.h"
 #include "camera_zone.h"
 #include "game_clock.h"
@@ -135,6 +136,27 @@ FollowCameraSettings g_playerCameraZoneSettings = {
 };
 RampProfileHead g_railSlideSpeedRamp = { 2500.0f, 0.0f, 1.0f };
 
+// Has the player reach for a hook with the cane.
+static inline void ReachForHook(Player* self, HookSpot* hook)
+{
+    self->swingHook = hook;
+    self->aimTarget = hook;
+    self->climbable = NULL;
+    SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
+    UpdatePlayerAimTarget(self);
+}
+
+// Has the player reach for a climbable with the cane, at an arc length along it.
+static inline void ReachForClimbable(Player* self, Climbable* climbable, f32 grabLength)
+{
+    self->climbable = climbable;
+    self->climbGrabPos = grabLength;
+    self->swingHook = NULL;
+    self->aimTarget = NULL;
+    SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
+    UpdatePlayerAimTarget(self);
+}
+
 // Circle on the ground: chooses the nearest thing the player can sneak along or round, grab or open, or
 // invisibility when there is nothing near and he has it. Only target counts, when given. Takes it up and
 // returns the sub-state to enter, with its PlayerContextMode, or PLAYER_SUBSTATE_NONE for nothing.
@@ -251,21 +273,12 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
         self->barrel = barrel;
         break;
     case PLAYER_TARGET_KIND_HOOK:
-        self->swingHook = hookSpot;
-        self->aimTarget = hookSpot;
-        self->climbable = NULL;
-        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget(self);
+        ReachForHook(self, hookSpot);
         *contextMode = PLAYER_CONTEXT_MODE_REACH;
         subState = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
     case PLAYER_TARGET_KIND_CLIMBABLE:
-        self->climbable = climbable;
-        self->climbGrabPos = climbableLength;
-        self->swingHook = NULL;
-        self->aimTarget = NULL;
-        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget(self);
+        ReachForClimbable(self, climbable, climbableLength);
         *contextMode = PLAYER_CONTEXT_MODE_REACH;
         subState = PLAYER_SUBSTATE_CONTEXT_IDLE;
         break;
@@ -310,6 +323,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
 #define OBSTRUCTION_END_SLACK 100.0f
 #define OBSTRUCTION_AFTER_SLACK 50.0f
 #define RAIL_FOOT_LIFT 5.0f             // the foot lift the rail's foot probes measure with
+#define RAIL_END_MOVE_SPEED 2.0f        // the speed along a rail at which he counts as moving toward or away from an end
 
 // Scores a leap that starts with launchVel and lands on targetPos, in the frame of an object that moves:
 // how hard he must be steered to get there. targetStep is the velocity he then walks with. Stores the leap's
@@ -362,6 +376,14 @@ void ScorePlayerLanding(Player* self, Vec4* launchVel, PlacedObject* frame, Vec4
     }
 }
 
+// Sets the ramp that slows the player's walk before the ends of a rail.
+static inline void SetRailEdgeRamp(Player* self, RampProfileHead& ramp, f32 rampTime)
+{
+    ramp.endSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].velocity.x;
+    ramp.maxSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity.x;
+    ramp.rampTime = rampTime;
+}
+
 // Finds where the player lands on a rail at a curve time, and the velocity he then walks with.
 void PlaceOnRail(Player* self, Rail* rail, Vec4* outPoint, Vec4* outStep, f32 time)
 {
@@ -370,7 +392,7 @@ void PlaceOnRail(Player* self, Rail* rail, Vec4* outPoint, Vec4* outStep, f32 ti
     Vec4 worldPoint;
     Vec4 worldDir;
     Vec4 stick;
-    RampProfile edgeRamp;
+    RampProfileHead edgeRamp;
     f32 lo;
     f32 hi;
     PathCurve* curve = rail->curve;
@@ -380,18 +402,15 @@ void PlaceOnRail(Player* self, Rail* rail, Vec4* outPoint, Vec4* outStep, f32 ti
     TransformPointBetweenFrames(rail->parent, NULL, &localPoint, &worldPoint);
     TransformDirectionBetweenFrames(rail->parent, NULL, &localDir, &worldDir);
     // He lands walking the way the stick is pushed, unless the rail ends too soon to stop.
-    ComputePolarOffset(&stick, self->stickHeading,
-                       Vu0::ToFloat(Vu0::Length(Vu0::Q(self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL,
-                                                                                 GAIT_SPEED_FAST)].velocity)))
-                       * self->stickLevel, 0.0f);
+    GaitClip* fastClip = &self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)];
+    f32 fastSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(fastClip->velocity)));
+    ComputePolarOffset(&stick, self->stickHeading, fastSpeed * self->stickLevel, 0.0f);
     f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stick), Vu0::Q(worldDir)));
     f32 distance = rail->curve->vt->lengthAtTime(rail->curve, time);
-    edgeRamp.ramp.endSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].velocity.x;
-    edgeRamp.ramp.maxSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity.x;
-    edgeRamp.ramp.rampTime = g_railLandingRampTime;
-    ApproachValueWithRamp(distance, g_railEdgeInset, g_gameClock.dt, &edgeRamp.ramp, &lo);
+    SetRailEdgeRamp(self, edgeRamp, g_railLandingRampTime);
+    ApproachValueWithRamp(distance, g_railEdgeInset, g_gameClock.dt, &edgeRamp, &lo);
     ApproachValueWithRamp(distance, rail->curve->vt->endLength(rail->curve) - g_railEdgeInset, g_gameClock.dt,
-                          &edgeRamp.ramp, &hi);
+                          &edgeRamp, &hi);
     *outPoint = worldPoint;
     f32 clamped = ClampBetween(along, lo, hi);
     Vu0::Q(*outStep) = Vu0::MulX(Vu0::Q(worldDir), Vu0::Scalar(clamped));
@@ -431,6 +450,25 @@ f32 ScoreSneakCurveAt(void* context, f32 length)
     return cost;
 }
 
+// Stores where the player falls to in a time when nothing pushes him, and his velocity by then, in the outputs that
+// are not null.
+static inline void StoreFreeFall(Player* self, const Vec4& fallPos, f32 time, Vec4* outPoint, Vec4* outVel)
+{
+    if (outPoint) {
+        *outPoint = fallPos;
+    }
+    if (outVel) {
+        Vu0::Q(*outVel) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(time));
+    }
+}
+
+// The velocity the player ends a leap with that takes a time, when accel pushes him all the way.
+static inline void ComputePushedLeapVelocity(Player* self, const Vec4& accel, f32 time, Vec4* out)
+{
+    Vu0::Q(*out) = Vu0::MulAddX2(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(time),
+                                 Vu0::Q(accel), Vu0::Scalar(time));
+}
+
 // Scores a leap that brings the cane to a point of an object after a time, by the sideways push it takes.
 // Stores the cost, and where and how fast the player ends, in the outputs that are not null.
 void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* point, f32* outCost, Vec4* outPoint, Vec4* outVel)
@@ -439,7 +477,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
     Vec4 targetPos;
     Vec4 toTarget;
     Vec4 sideAccel;
-    Vec4 vel;           // set, but not used
+    Vec4 vel;
     Vu0::Set(fallPos, Vu0::MulAddX2(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(time),
                                     Vu0::Q(self->gravity), Vu0::Scalar(time * (time * 0.5f))));
     targetPos = *point;
@@ -451,12 +489,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
         if (outCost) {
             *outCost = Fpu::Sqrt(distanceSquared) - g_caneReach;
         }
-        if (outPoint) {
-            *outPoint = fallPos;
-        }
-        if (outVel) {
-            Vu0::Q(*outVel) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(time));
-        }
+        StoreFreeFall(self, fallPos, time, outPoint, outVel);
         return;
     }
     // Out of reach, too high or too low.
@@ -465,12 +498,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
         if (outCost) {
             *outCost = heightGap + LEAP_COST_UNREACHABLE;
         }
-        if (outPoint) {
-            *outPoint = fallPos;
-        }
-        if (outVel) {
-            Vu0::Q(*outVel) = Vu0::MulAddX(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(time));
-        }
+        StoreFreeFall(self, fallPos, time, outPoint, outVel);
         return;
     }
     // A sideways push that brings him within reach in time.
@@ -478,8 +506,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
     f32 sideDistance = NormalizeVector(toTarget, g_zeroVector);
     f32 gap = sideDistance - Fpu::Sqrt(g_caneReach * g_caneReach - heightGap * heightGap);
     Vu0::Set(sideAccel, Vu0::MulX(Vu0::Q(toTarget), Vu0::Scalar((2.0f * gap) / (time * time))));
-    Vu0::Set(vel, Vu0::MulAddX2(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(time),
-                                Vu0::Q(sideAccel), Vu0::Scalar(time)));
+    ComputePushedLeapVelocity(self, sideAccel, time, &vel); // not used
     if (outCost) {
         *outCost = MinF((2.0f * g_leapGapCostWeight) * gap / time, LEAP_COST_CAP);
     }
@@ -487,8 +514,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
         Vu0::Q(*outPoint) = Vu0::MulAddX(Vu0::Q(fallPos), Vu0::Q(sideAccel), Vu0::Scalar(time * (time * 0.5f)));
     }
     if (outVel) {
-        Vu0::Q(*outVel) = Vu0::MulAddX2(Vu0::Q(self->velocity), Vu0::Q(self->gravity), Vu0::Scalar(time),
-                                        Vu0::Q(sideAccel), Vu0::Scalar(time));
+        ComputePushedLeapVelocity(self, sideAccel, time, outVel);
     }
 }
 
@@ -562,6 +588,18 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void
     return t < duration;
 }
 
+// Whether anything is in the way of a leap that lands the player at landPoint.
+static inline s32 IsLandingBlocked(Player* self, f32 leapTime, Vec4* launchVel, Vec4* landPoint, Vec4* landVel)
+{
+    return IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex, launchVel, landPoint, landVel, NULL);
+}
+
+// Whether anything is in the way of a leap that takes the player to endPoint, and of the cane from there to grabPoint.
+static inline s32 IsGrabLeapBlocked(Player* self, f32 leapTime, Vec4* endPoint, Vec4* endVel, Vec4* grabPoint)
+{
+    return IsLeapArcBlocked(leapTime, self, NULL, NULL, &self->worldPos, &self->velocity, endPoint, endVel, grabPoint);
+}
+
 // The cost of a target with the bias of its kind, and a penalty for the one the player has just left.
 f32 BiasLeapTargetCost(Player* self, BaseObject* target, f32 cost, f32 bias)
 {
@@ -572,9 +610,16 @@ f32 BiasLeapTargetCost(Player* self, BaseObject* target, f32 cost, f32 bias)
     return total;
 }
 
-static inline f32 Distance(const Vec4& a, const Vec4& b)
+// Whether a hook is too far away to leap to.
+static inline s32 IsHookOutOfRange(Player* self, const Vec4& hookPos)
 {
-    return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(a), Vu0::Q(b))));
+    return Vu0::DistanceSquared(hookPos, self->worldPos) > g_grabTargetMaxDistance * g_grabTargetMaxDistance;
+}
+
+// Whether a climbable is too far away to leap to, by the place on it nearest the player.
+static inline s32 IsClimbableOutOfRange(Player* self, const Vec4& nearestPos)
+{
+    return Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vu0::Q(nearestPos), Vu0::Q(self->worldPos)))) > g_grabTargetMaxDistance;
 }
 
 // Circle in the air: chooses the cheapest thing in reach for the player to leap to. Only target counts, when
@@ -604,6 +649,8 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
 
     f32 bestCost = target ? -F32_MAX : F32_MAX;
     f32 bestLeapTime = 0.0f;
+    // Each loop below goes over one kind and keeps a candidate that costs less than the best so far, or target
+    // whatever it costs.
     // Spires.
     ComputeLeapLaunchVelocity(self, &launchVel);
     for (SpirePoint* candidate = (SpirePoint*)self->world->spirePoints.head; candidate;
@@ -619,10 +666,10 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
                 continue;
             }
             cost = BiasLeapTargetCost(self, candidate, cost, g_spireTargetBias);
-            if (bestCost <= cost) {
+            if (cost >= bestCost) {
                 continue;
             }
-            if (IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex, &launchVel, &landPoint, &landVel, NULL)) {
+            if (IsLandingBlocked(self, leapTime, &launchVel, &landPoint, &landVel)) {
                 continue;
             }
         }
@@ -660,15 +707,14 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
                 continue;
             }
             cost = BiasLeapTargetCost(self, rail, cost, g_railTargetBias);
-            if (bestCost <= cost) {
+            if (cost >= bestCost) {
                 continue;
             }
         }
         PlaceOnRail(self, rail, &nearestPos, &railOffset, railBestT);
         ScorePlayerLanding(self, &launchVel, rail->parent, &nearestPos, &railOffset, &leapTime, NULL, &landPoint, &landVel);
         landVel.z = launchVel.z + leapTime * self->gravity.z;
-        if (rail != target && IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex, &launchVel,
-                                             &landPoint, &landVel, NULL)) {
+        if (rail != target && IsLandingBlocked(self, leapTime, &launchVel, &landPoint, &landVel)) {
             continue;
         }
         bestLandPoint = landPoint;
@@ -681,29 +727,15 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
     }
     // Hooks, each by its cheapest leap.
     for (AimSpot* candidate = (AimSpot*)g_aimSpotList.list.head; candidate; candidate = (AimSpot*)candidate->link.next) {
-        if (candidate != target) {
-            if (target) {
-                continue;
-            }
-            if (candidate == self->releasedHook) {
-                continue;
-            }
-            if ((candidate->attackMask & ATTACK_KIND_HOOK) == 0) {
-                continue;
-            }
-            if (!IsObjectOfKind(candidate, CLASS_HOOK_SPOT)) {
-                continue;
-            }
+        if (candidate != target
+            && (target || candidate == self->releasedHook || (candidate->attackMask & ATTACK_KIND_HOOK) == 0
+                || !IsObjectOfKind(candidate, CLASS_HOOK_SPOT))) {
+            continue;
         }
         GetObjectWorldPosition(candidate, &targetPos);
-        if (candidate != target) {
-            if (((HookSpot*)candidate)->maxHeightAbove < self->pos.z - targetPos.z) {
-                continue;
-            }
-            s32 tooFar = g_grabTargetMaxDistance * g_grabTargetMaxDistance < Vu0::DistanceSquared(targetPos, self->worldPos);
-            if (tooFar) {
-                continue;
-            }
+        if (candidate != target
+            && (((HookSpot*)candidate)->maxHeightAbove < self->pos.z - targetPos.z || IsHookOutOfRange(self, targetPos))) {
+            continue;
         }
         GrabLeapScoreContext args;
         Vec4 targetWorldPos;
@@ -718,12 +750,11 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
                 continue;
             }
             cost = BiasLeapTargetCost(self, candidate, cost, g_hookTargetBias);
-            if (bestCost <= cost) {
+            if (cost >= bestCost) {
                 continue;
             }
             TransformPointBetweenFrames(args.frame, NULL, &args.point, &targetWorldPos);
-            if (IsLeapArcBlocked(leapTime, self, NULL, NULL, &self->worldPos, &self->velocity, &landPoint,
-                                 &landVel, &targetWorldPos)) {
+            if (IsGrabLeapBlocked(self, leapTime, &landPoint, &landVel, &targetWorldPos)) {
                 continue;
             }
         }
@@ -749,14 +780,9 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
                                                    &climbStartLength);
         }
         TransformPointBetweenFrames(candidate->parent, NULL, &nearestPos, &nearestPos);
-        if (candidate != target) {
-            if (candidate->maxHeightAbove < self->pos.z - nearestPos.z) {
-                continue;
-            }
-            s32 tooFar = g_grabTargetMaxDistance < Distance(nearestPos, self->worldPos);
-            if (tooFar) {
-                continue;
-            }
+        if (candidate != target
+            && (candidate->maxHeightAbove < self->pos.z - nearestPos.z || IsClimbableOutOfRange(self, nearestPos))) {
+            continue;
         }
         nearSearch.player = self;
         nearSearch.climbable = candidate;
@@ -768,7 +794,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
                 continue;
             }
             cost = BiasLeapTargetCost(self, candidate, cost, g_climbableTargetBias);
-            if (bestCost <= cost) {
+            if (cost >= bestCost) {
                 continue;
             }
         }
@@ -782,8 +808,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         ScorePlayerGrabLeap(self, args.frame, leapTime, &args.point, NULL, &landPoint, &landVel);
         if (candidate != target) {
             TransformPointBetweenFrames(candidate->parent, NULL, &args.point, &targetWorldPos);
-            if (IsLeapArcBlocked(leapTime, self, NULL, NULL, &self->worldPos, &self->velocity, &landPoint,
-                                 &landVel, &targetWorldPos)) {
+            if (IsGrabLeapBlocked(self, leapTime, &landPoint, &landVel, &targetWorldPos)) {
                 continue;
             }
         }
@@ -806,10 +831,10 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         if (candidate->maxHeightAbove < self->pos.z - targetPos.z) {
             continue;
         }
-        Vu0::Set(fromPoint, Vu0::Sub(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(targetPos)).q);
-        ctx.velocity = self->velocity;
+        Vu0::Q(fromPoint) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(targetPos));
         ctx.player = self;
         ctx.target = candidate;
+        ctx.velocity = self->velocity;
         FindLocalMinimum(ScoreSneakPointAt, &ctx, ArctangentOfRatio(fromPoint.y, fromPoint.x) * candidate->circleRadius,
                          g_sneakPointSearchStep, -F32_MAX, F32_MAX, &pointBestPlace, &cost);
         cost *= g_sneakTargetCostWeight;
@@ -818,15 +843,14 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
                 continue;
             }
             cost = BiasLeapTargetCost(self, candidate, cost, g_sneakPointTargetBias);
-            if (bestCost <= cost) {
+            if (cost >= bestCost) {
                 continue;
             }
         }
         ComputePlaceOnSneakPoint(candidate, &targetPos, NULL, pointBestPlace);
         ScorePlayerLanding(self, &self->velocity, candidate->parent, &targetPos, NULL, &leapTime, NULL, &landPoint, &landVel);
         landVel.z = self->velocity.z + leapTime * self->gravity.z;
-        if (candidate != target && IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex,
-                                                  &self->velocity, &landPoint, &landVel, NULL)) {
+        if (candidate != target && IsLandingBlocked(self, leapTime, &self->velocity, &landPoint, &landVel)) {
             continue;
         }
         bestLandPoint = landPoint;
@@ -843,7 +867,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         LandingScoreContext ctx;
         f32 curveStartLength;
         f32 curveBestLength;
-        const f32& weight = g_sneakTargetCostWeight;
+        const f32& costWeight = g_sneakTargetCostWeight;
         const f32& maxCost = g_leapTargetMaxCost;
         TransformPointBetweenFrames(NULL, candidate->parent, self->probeVertex, &targetPos);
         if (candidate->curve->vt->findNearestPoint) {
@@ -855,26 +879,25 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
             continue;
         }
         ctx.player = self;
-        ctx.velocity = self->velocity;
         ctx.target = candidate;
+        ctx.velocity = self->velocity;
         FindLocalMinimum(ScoreSneakCurveAt, &ctx, curveStartLength, g_sneakCurveSearchStep, CURVE_EDGE_INSET,
                          candidate->curve->vt->endLength(candidate->curve) - CURVE_EDGE_INSET, &curveBestLength,
                          &cost);
-        cost *= weight;
+        cost *= costWeight;
         if (candidate != target) {
             if (cost >= maxCost) {
                 continue;
             }
             cost = BiasLeapTargetCost(self, candidate, cost, g_sneakCurveTargetBias);
-            if (bestCost <= cost) {
+            if (cost >= bestCost) {
                 continue;
             }
         }
         ComputePlaceOnSneakCurve(candidate, &nearestPos, NULL, curveBestLength);
         ScorePlayerLanding(self, &self->velocity, candidate->parent, &nearestPos, NULL, &leapTime, NULL, &landPoint, &landVel);
         landVel.z = self->velocity.z + leapTime * self->gravity.z;
-        if (candidate != target && IsLeapArcBlocked(leapTime, self, NULL, NULL, self->probeVertex,
-                                                  &self->velocity, &landPoint, &landVel, NULL)) {
+        if (candidate != target && IsLandingBlocked(self, leapTime, &self->velocity, &landPoint, &landVel)) {
             continue;
         }
         bestCost = MinF(cost, bestCost);
@@ -919,25 +942,15 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         subState = PLAYER_SUBSTATE_LEAP_TO_CURVE;
         break;
     case PLAYER_TARGET_KIND_HOOK:
-        self->climbable = NULL;
-        self->swingHook = bestHook;
-        self->aimTarget = bestHook;
-        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget(self);
+        ReachForHook(self, bestHook);
         subState = PLAYER_SUBSTATE_LEAP_TO_HOOK;
         break;
     case PLAYER_TARGET_KIND_CLIMBABLE:
-        self->climbable = bestClimb;
-        self->climbGrabPos = bestClimbLength;
-        self->swingHook = NULL;
-        self->aimTarget = NULL;
-        SetPlayerCaneMode(self, PLAYER_CANE_MODE_REACH);
-        UpdatePlayerAimTarget(self);
+        ReachForClimbable(self, bestClimb, bestClimbLength);
         subState = PLAYER_SUBSTATE_LEAP_TO_CLIMB;
         break;
     default:
-        StartSoundEffect(SOUND_EFFECT_COUNTDOWN_TICK, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, g_circleRefusedSoundVolume, 0.0f, 0.0f, NULL, NULL);
+        PlayCircleRefusedSound(self);
         subState = self->subState;
         break;
     }
@@ -948,6 +961,76 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
     self->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
     self->landingPoseSource->velocity = bestLandVel;
     return subState;
+}
+
+// The speed the player sneaks at, that of the sneak clip.
+static inline f32 GetSneakSpeed(Player* self)
+{
+    if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
+        StrafeClip* clip = &self->sneakClips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)];
+        return Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(clip->velocity))) * self->stateAnimPlayer->speed;
+    }
+    StrafeClip* clip = &self->sneakReversedClips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)];
+    return Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(clip->velocity))) * self->stateAnimPlayer->speed;
+}
+
+// Picks the phase of a forward sneak that moves, by the way it goes. approach is the part of the move toward the
+// target.
+static inline void SetMovingSneakPhase(Player* self, const Vec4& approach)
+{
+    if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
+        if (Vu0::ToFloat(Vu0::Length(Vu0::Q(approach))) > SNEAK_FAST_SPEED) {
+            SetPlayerSneakPhase(self, SNEAK_PHASE_CLOSING_IN);
+        } else if (self->headingVelocity.y > SNEAK_DRIFT_SPEED) {
+            SetPlayerSneakPhase(self, SNEAK_PHASE_RIGHT);
+        } else if (self->headingVelocity.y < -SNEAK_DRIFT_SPEED) {
+            SetPlayerSneakPhase(self, SNEAK_PHASE_LEFT);
+        }
+    }
+}
+
+// Stops a forward sneak's phase, and returns the sub-state to stand in: at an open end of the curve that the
+// stick still pushes toward, the one of the side that end is on.
+static inline s32 StopSneaking(Player* self, f32 sideSpeed)
+{
+    s32 subState = PLAYER_SUBSTATE_CONTEXT_IDLE;
+    if (sideSpeed < -g_sneakMoveSpeed && (self->sneakCurve->openEnds & SNEAK_CURVE_OPEN_START)) {
+        subState = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK
+            ? PLAYER_SUBSTATE_CONTEXT_END_RIGHT : PLAYER_SUBSTATE_CONTEXT_END_LEFT;
+    } else if (g_sneakMoveSpeed < sideSpeed && (self->sneakCurve->openEnds & SNEAK_CURVE_OPEN_END)) {
+        subState = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK
+            ? PLAYER_SUBSTATE_CONTEXT_END_LEFT : PLAYER_SUBSTATE_CONTEXT_END_RIGHT;
+    }
+    if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
+        SetPlayerSneakPhase(self, SNEAK_PHASE_STILL);
+    }
+    return subState;
+}
+
+// Turns a direction level, at unit length; one that points straight up or down becomes the x axis.
+static inline void FlattenDirection(Vec4& dir)
+{
+    dir.z = 0.0f;
+    Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector)));
+}
+
+// The highest stick level the player may walk along his rail with, so that he stops short of its ends.
+static inline f32 GetRailLevelLimit(Player* self, PathCurve* curve)
+{
+    RampProfileHead edgeRamp;
+    f32 end;
+    SetRailEdgeRamp(self, edgeRamp, g_railEdgeRampTime);
+    if (curve->wrap != 0) {
+        end = edgeRamp.maxSpeed;
+    } else if (self->railReversed != 0) {
+        ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_gameClock.dt, &edgeRamp, &end);
+        end = -end;
+    } else {
+        ApproachValueWithRamp(self->railDistance, curve->vt->endLength(curve) - g_railEdgeInset, g_gameClock.dt,
+                              &edgeRamp, &end);
+    }
+    // The stick level that gives that speed between the end and full speeds.
+    return (end - edgeRamp.endSpeed) / (edgeRamp.maxSpeed - edgeRamp.endSpeed);
 }
 
 // The player's control during a Circle move, by its PlayerContextMode.
@@ -974,14 +1057,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         } else {
             FindNearestPlaceAroundBarrel(self->barrel, &place, &heading);
         }
-        f32 speed;
-        if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            StrafeClip* clip = &self->sneakClips[STRAFE_CLIP(STRAFE_BACK, STRAFE_SIDE_RIGHT)];
-            speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(clip->velocity))) * self->stateAnimPlayer->speed;
-        } else {
-            StrafeClip* clip = &self->sneakReversedClips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)];
-            speed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(clip->velocity))) * self->stateAnimPlayer->speed;
-        }
+        f32 speed = GetSneakSpeed(self);
         place.z = self->pos.z;
         ramp.maxSpeed = speed;
         ramp.endSpeed = 0.0f;
@@ -989,12 +1065,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         ApproachPointWithRamp(Vu0::Q(self->pos), Vu0::Q(place), g_gameClock.dt, &ramp, &approach);
         // Move sideways with the stick's part along the target (none below SNEAK_STICK_DEAD_ZONE),
         // within the speed the easing leaves, and short of an open curve's ends.
-        f32 sideHeading;
-        if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-            sideHeading = heading + HALF_PI;
-        } else {
-            sideHeading = heading - HALF_PI;
-        }
+        f32 sideHeading = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? heading + HALF_PI : heading - HALF_PI;
         ComputePolarOffset(&sideDir, sideHeading, 1.0f, 0.0f);
         ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
         f32 side = ClampBetween(g_sneakStickGain * Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir))), -1.0f, 1.0f);
@@ -1017,44 +1088,24 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         } else {
             limitedSpeed = sideSpeed;
         }
-        // The drive in the player's frame. Moving picks the sneak sub-state and, sneaking forward,
-        // the camera phase by the way it moves; still, a push at an open end picks an end sub-state
-        // (CONTEXT_END_LEFT or END_RIGHT by the side the end is on).
+        // The approach and the sideways move together, as headingVelocity holds them: in the heading's frame, negated.
         Vu0::Q(sideStep) = Vu0::MulX(Vu0::Q(sideDir), Vu0::Scalar(limitedSpeed));
-        u128 localVel = Vu0::RotateTransposedVecRows(self->headingMatrix, Vu0::Add(Vu0::Q(approach), Vu0::Q(sideStep)));
-        u128 drive = Vu0::MulX(localVel, Vu0::Scalar(-1.0f));
+        u128 drive = Vu0::MulX(Vu0::RotateTransposedVecRows(self->headingMatrix,
+                                                            Vu0::Add(Vu0::Q(approach), Vu0::Q(sideStep))),
+                               Vu0::Scalar(-1.0f));
         Vu0::V(self->headingVelocity) = Vu0::V(drive);
         if (g_sneakMoveSpeed < Vu0::ToFloat(Vu0::Length(drive))) {
             subState = PLAYER_SUBSTATE_CONTEXT_SNEAK;
-            if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-                if (Vu0::ToFloat(Vu0::Length(Vu0::Q(approach))) > SNEAK_FAST_SPEED) {
-                    SetPlayerSneakPhase(self, SNEAK_PHASE_CLOSING_IN);
-                } else if (self->headingVelocity.y > SNEAK_DRIFT_SPEED) {
-                    SetPlayerSneakPhase(self, SNEAK_PHASE_RIGHT);
-                } else if (self->headingVelocity.y < -SNEAK_DRIFT_SPEED) {
-                    SetPlayerSneakPhase(self, SNEAK_PHASE_LEFT);
-                }
-            }
+            SetMovingSneakPhase(self, approach);
         } else {
-            subState = PLAYER_SUBSTATE_CONTEXT_IDLE;
-            if (sideSpeed < -g_sneakMoveSpeed && (self->sneakCurve->openEnds & SNEAK_CURVE_OPEN_START)) {
-                subState = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK
-                    ? PLAYER_SUBSTATE_CONTEXT_END_RIGHT : PLAYER_SUBSTATE_CONTEXT_END_LEFT;
-            } else if (g_sneakMoveSpeed < sideSpeed && (self->sneakCurve->openEnds & SNEAK_CURVE_OPEN_END)) {
-                subState = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK
-                    ? PLAYER_SUBSTATE_CONTEXT_END_LEFT : PLAYER_SUBSTATE_CONTEXT_END_RIGHT;
-            }
-            if (self->contextMode == PLAYER_CONTEXT_MODE_SNEAK) {
-                SetPlayerSneakPhase(self, SNEAK_PHASE_STILL);
-            }
+            subState = StopSneaking(self, sideSpeed);
         }
         self->heading = heading;
         // Entering goes on until the player faces the heading.
-        if (self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER) {
-            f32 turnRemaining = fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading));
-            if (g_contextEnterTurnLimit < turnRemaining) {
-                subState = PLAYER_SUBSTATE_CONTEXT_ENTER;
-            }
+        if (self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER
+            && fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading))
+                > g_contextEnterTurnLimit) {
+            subState = PLAYER_SUBSTATE_CONTEXT_ENTER;
         }
         break;
     }
@@ -1116,8 +1167,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         // The way to walk: the stick along the rail's direction, or along its steering guide's when it
         // has one.
-        railDir.z = 0.0f;
-        *(Vu0::Vec*)&railDir = Vu0::NormalizeOr(Vu0::Vec::Of(railDir), Vu0::Vec::Of(g_unitXVector));
+        FlattenDirection(railDir);
         f32 angle = ArctangentOfRatio(railDir.y, railDir.x);
         ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
         if (!rail->steerGuide) {
@@ -1133,37 +1183,12 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             }
             TransformDirectionBetweenFrames(guideFrame, NULL, &guideDir, &steerDir);
         }
-        steerDir.z = 0.0f;
-        *(Vu0::Vec*)&steerDir = Vu0::NormalizeOr(Vu0::Vec::Of(steerDir), Vu0::Vec::Of(g_unitXVector));
-        f32 along = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stickDir), Vu0::Q(steerDir)));
-        // A way once picked holds until the stick lets go or turns well the other way; a fresh push picks its side.
+        FlattenDirection(steerDir);
+        // The part of the stick's direction that way.
+        f32 push = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stickDir), Vu0::Q(steerDir)));
         // Bug: a command queue's pad has its stick at rest, so a walk it drives picks no way here: unless he held one
         // already, he goes the way he faces even with the goal behind him.
-        switch (self->pathStickSide) {
-        case PATH_STICK_FORWARD:
-            if (self->stickLevel < PATH_STICK_RELEASE) {
-                self->pathStickSide = PATH_STICK_NONE;
-            } else if (along < -PATH_STICK_REVERSE) {
-                self->pathStickSide = PATH_STICK_BACKWARD;
-            }
-            break;
-        case PATH_STICK_BACKWARD:
-            if (self->stickLevel < PATH_STICK_RELEASE) {
-                self->pathStickSide = PATH_STICK_NONE;
-            } else if (along > PATH_STICK_REVERSE) {
-                self->pathStickSide = PATH_STICK_FORWARD;
-            }
-            break;
-        case PATH_STICK_NONE:
-            if (pad->stickMagnitude > PATH_STICK_ENGAGE) {
-                if (along >= 0.0f) {
-                    self->pathStickSide = PATH_STICK_FORWARD;
-                } else {
-                    self->pathStickSide = PATH_STICK_BACKWARD;
-                }
-            }
-            break;
-        }
+        UpdatePathStickSide(self, push, self->stickLevel, pad->stickMagnitude);
         switch (self->pathStickSide) {
         case PATH_STICK_FORWARD:
             self->railReversed = 0;
@@ -1172,34 +1197,18 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             self->railReversed = 1;
             break;
         }
-        // How fast to walk: by the stick, short of the rail's ends, and not at all on one he slides along.
-        if (rail->slides != 0) {
-            along = 0.0f;
+        // push is now how far the stick counts as pushed: short of the rail's ends, and not at all on one he slides along.
+        if (rail->slides) {
+            push = 0.0f;
         } else {
-            RampProfileHead edgeRamp;
-            f32 end;
-            edgeRamp.endSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_SLOW)].velocity.x;
-            edgeRamp.maxSpeed = -self->railClips[GAIT_CLIP(GAIT_SLOPE_LEVEL, GAIT_SPEED_FAST)].velocity.x;
-            edgeRamp.rampTime = g_railEdgeRampTime;
-            if (curve->wrap != 0) {
-                end = edgeRamp.maxSpeed;
-            } else if (self->railReversed != 0) {
-                ApproachValueWithRamp(self->railDistance, g_railEdgeInset, g_gameClock.dt, &edgeRamp, &end);
-                end = -end;
-            } else {
-                ApproachValueWithRamp(self->railDistance, curve->vt->endLength(curve) - g_railEdgeInset,
-                                      g_gameClock.dt, &edgeRamp, &end);
-            }
-            // The stick level that gives that speed between the end and full speeds.
-            f32 levelLimit = (end - edgeRamp.endSpeed) / (edgeRamp.maxSpeed - edgeRamp.endSpeed);
-            along = ClampBetween(self->stickLevel, 0.0f, levelLimit);
+            push = ClampBetween(self->stickLevel, 0.0f, GetRailLevelLimit(self, curve));
         }
         if (self->railReversed != 0) {
             angle = WrapAngle(angle + PI);
         }
-        if (along > 0.0f) {
+        if (push > 0.0f) {
             subState = PLAYER_SUBSTATE_CONTEXT_MOVE;
-            SetGaitBlendFromStick(angle, along, self, self->railClips, self->railBlend);
+            SetGaitBlendFromStick(angle, push, self, self->railClips, self->railBlend);
         } else {
             Vu0::Q(self->headingVelocity) = Vu0::Zero();
             self->heading = angle;
@@ -1284,13 +1293,11 @@ void UpdatePlayerContextAnimation(Player* self)
             case SNEAK_PHASE_LEFT:
             case SNEAK_PHASE_RIGHT:
                 if (self->sneakPhase == SNEAK_PHASE_LEFT) {
-                    self->sneakPeakWeight =
-                        MaxF(self->sneakPeakWeight,
-                             self->sneakClips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_LEFT)].weight);
+                    self->sneakPeakWeight = MaxF(self->sneakPeakWeight,
+                                                 self->sneakClips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_LEFT)].weight);
                 } else {
-                    self->sneakPeakWeight =
-                        MaxF(self->sneakPeakWeight,
-                             self->sneakClips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_RIGHT)].weight);
+                    self->sneakPeakWeight = MaxF(self->sneakPeakWeight,
+                                                 self->sneakClips[STRAFE_CLIP(STRAFE_SIDEWAYS, STRAFE_SIDE_RIGHT)].weight);
                 }
                 break;
             }
@@ -1357,13 +1364,14 @@ void PinPlayerToSpireOrRail(Player* self)
         if (!self->rail->slides && !curve->wrap) {
             f32 along = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(self->velocity), Vu0::Q(dir)));
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
-            if ((along < -2.0f || side < 2.0f) && self->railDistance < curve->lengths[0] + g_railEdgeInset) {
+            if ((along < -RAIL_END_MOVE_SPEED || side < RAIL_END_MOVE_SPEED)
+                && self->railDistance < curve->lengths[0] + g_railEdgeInset) {
                 if (curve->vt->sampleAtLength) {
                     curve->vt->sampleAtLength(curve, curve->lengths[0] + g_railEdgeInset, &localPoint, NULL);
                 }
                 TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
                 contactAxes = PLAYER_CONTACT_RAIL_END;
-            } else if (along > 2.0f || side > -2.0f) {
+            } else if (along > RAIL_END_MOVE_SPEED || side > -RAIL_END_MOVE_SPEED) {
                 f32 endLimit = curve->lengths[curve->count - 1] - g_railEdgeInset;
                 if (self->railDistance > endLimit) {
                     if (curve->vt->sampleAtLength) {

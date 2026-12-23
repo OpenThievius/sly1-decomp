@@ -472,15 +472,23 @@ D_00248D40	g_unitScale	quad (1,1,1,0): the scale BuildScaledTransformMatrix gets
 D_00248D50	g_colliderBoundsStartMin	(F32_MAX, F32_MAX, F32_MAX, 0): UpdateColliderBounds starts the minimum corner of the parts' bounds from it
 D_00248D60	g_colliderBoundsStartMax	its first four words (-F32_MAX three times, 0): UpdateColliderBounds starts the maximum corner of the parts' bounds from them. The four words after are the zeroing words of the code checksums, read only as data by the CRCs: 0x248D70 closes VerifyCodeChecksum's range, 0x248D74 AdvanceCodeChecksum's, 0x248D78 UpdateCodeChecksum's and 0x248D7C StepMemoryChecksum's (each CRC over retail comes to 0)
 D_00248D70	g_codeChecksumWords	the four words after g_colliderBoundsStartMax that bring the code checks to zero: each ends the range its length (g_codeChecksumSize, g_movieChecksumLength, g_codeChecksumLength, g_memoryChecksumLength) gives from its start, and its value makes the CRC-32 of the range zero
-D_00249428	g_rpcBindErrorFormat	the format string InitIopCommandChannels prints (PrintFormatted) when binding an RPC client fails
-D_00249450	g_sndSourceName	the file name "989snd.c" the IOP commands pass to g_rpcBindErrorFormat in their RPC error messages
-D_00249460	g_rpcNotBusyMessage	error text IsIopReplyReady prints when the RPC is not busy but no reply has come from the IOP
-D_002494E8	g_rpcCollisionMessage	error text (RPC collision / call failed / load in progress) the bank-load functions print when a call fails
-D_00249570	g_bankLoadInProgressMessage	"snd_BankLoadByLoc: Load already in progress!" printed by LoadSoundBankAtLocation and StartSoundBankLoad
-D_002495A0	g_bankLoadCdBusyMessage	"snd_BankLoadByLoc: CD BUSY!" printed by LoadSoundBankAtLocation and StartSoundBankLoad
-D_002495C0	g_bankLoadFailureMessages	the failure texts (RPC call failed, load in progress, CD busy) LoadSoundBankAtLocation prints in one string
-D_002497D8	g_iopBufferFullMessage	"BUFFER %d FULL(%d)! Sound stalled..." printed by QueueIopCommand with the buffer index and its first word
-D_00249838	g_iopContinueMessage	"continueing (%d)." printed by QueueIopCommand with the loop counter
+D_002494B8	g_bankLoadInProgressMessage	"snd_BankLoad: Load already in progress!": the message of a load already going on of the library's snd_BankLoad, which the game does not link; no reader
+D_002494E8	g_rpcCollisionMessage	"989snd.c: RPC collision!", printed while an earlier remote call is in flight (WaitForIopCall, FlushIopCommandBuffer)
+D_00249508	g_bankLoadFailedMessage	"989snd.c: RPC call has failed inside snd_BankLoad": the message of a failed call of the library's snd_BankLoad, which the game does not link; no reader
+D_00249540	g_bankLoadCbInProgressMessage	"snd_BankLoad_CB: Load already in progress!": the message of a load already going on of the library's snd_BankLoad_CB, which the game does not link; no reader
+D_00249570	g_bankLoadByLocInProgressMessage	"snd_BankLoadByLoc: Load already in progress!": printed by LoadSoundBankAtLocation and StartSoundBankLoad (CanLoadSoundBank)
+D_002495A0	g_bankLoadByLocCdBusyMessage	"snd_BankLoadByLoc: CD BUSY!": printed by LoadSoundBankAtLocation and StartSoundBankLoad (CanLoadSoundBank)
+D_002495C0	g_bankLoadByLocFailedMessage	"989snd.c: RPC call has failed inside snd_BankLoadByLoc": printed by LoadSoundBankAtLocation
+D_002495F8	g_bankLoadFromEeInProgressMessage	"snd_BankLoadFromEE: Load already in progress!": the message of a load already going on of the library's snd_BankLoadFromEE, which the game does not link; no reader
+D_00249628	g_bankLoadFromEeCdBusyMessage	"snd_BankLoadFromEE: CD BUSY!": the message of a busy disc of the library's snd_BankLoadFromEE, which the game does not link; no reader
+D_00249648	g_bankLoadFromEeFailedMessage	"989snd.c: RPC call has failed inside snd_BankLoadFromEE": the message of a failed call of the library's snd_BankLoadFromEE, which the game does not link; no reader
+D_00249688	g_bankLoadFromEeCbInProgressMessage	"snd_BankLoadFromEE_CB: Load already in progress!": the message of a load already going on of the library's snd_BankLoadFromEE_CB, which the game does not link; no reader
+D_002496C0	g_bankLoadFromEeCbCdBusyMessage	"snd_BankLoadFromEE_CB: CD BUSY!": the message of a busy disc of the library's snd_BankLoadFromEE_CB, which the game does not link; no reader
+D_002496E8	g_bankLoadFromIopInProgressMessage	"snd_BankLoadFromIOP: Load already in progress!": the message of a load already going on of the library's snd_BankLoadFromIOP, which the game does not link; no reader
+D_00249718	g_bankLoadFromIopCdBusyMessage	"snd_BankLoadFromIOP: CD BUSY!": the message of a busy disc of the library's snd_BankLoadFromIOP, which the game does not link; no reader
+D_00249738	g_bankLoadFromIopFailedMessage	"989snd.c: RPC call has failed inside snd_BankLoadFromIOP": the message of a failed call of the library's snd_BankLoadFromIOP, which the game does not link; no reader
+D_00249778	g_bankLoadFromIopCbInProgressMessage	"snd_BankLoadFromIOP_CB: Load already in progress!": the message of a load already going on of the library's snd_BankLoadFromIOP_CB, which the game does not link; no reader
+D_002497B0	g_bankLoadFromIopCbCdBusyMessage	"snd_BankLoadFromIOP_CB: CD BUSY!": the message of a busy disc of the library's snd_BankLoadFromIOP_CB, which the game does not link; no reader
 D_00249D00	g_binocucomAimActiveRamp	RampProfile (80, 50, 0.5) HandleBinocucomInput (state 1) eases the reticle's aim with toward the sticks while their magnitudes sum above 0.0001 (ApproachPointWithRamp)
 D_00249D10	g_binocucomAimIdleRamp	RampProfile (250, 200, 0.1) HandleBinocucomInput eases the reticle's aim back with while the sticks are at rest
 D_00249D80	g_baseReaderMethods	the vtable of EmptySource (include/memory_reader.h), the byte source with no bytes, its entry 1 being ReadNothing; nothing builds that class
@@ -831,7 +839,7 @@ D_00261F20	g_fromSprChannel	handle from GetDmaChannel(8) (DMA channel 8, fromSPR
 D_00261F24	g_toSprChannel	handle from GetDmaChannel(9) (DMA channel 9, toSPR); spr_transfer.cpp reads it as a channel record
 D_00261F30	g_unitSquareToClipMatrix	matrix (scale 2, translation -1 in x and y) DrawShadowCasterParts multiplies by to map 0..1 coordinates to -1..1
 D_00261F80	g_defaultSpawnOutput	the SpawnOutput InitSpawnSettings copies whole into each new spawn settings (its output)
-D_00262050	g_liquidSplashes	ids (82..85) are the sound ids SpawnLiquidSplashes picks from at random with RandomIntInRange for StartSoundEffect; the rest of the struct is two particle settings laid out as SpawnParticleParams, which it does not read
+D_00262050	g_liquidSplashes	soundIds (82..85) are the sound ids SpawnLiquidSplashes picks from at random with RandomIntInRange for StartSoundEffect; the rest of the struct is two particle settings laid out as SpawnParticleParams, which it does not read
 D_00262178	g_burstSpeedScaleRange	range (0.5, 2.0) SpawnEffectBurst clamps the scale to with ClampToRange, for the ratio it multiplies the burst's speeds by
 D_00262180	g_beeTargetRadiusRange	range (200, 200) Bee picks the radius of its random target offset (targetRadiusRange) from: ComputePolarOffset(targetPos, angle, radius, height)
 D_00262188	g_beeTargetHeightRange	range (100, 100) the height of the random target offset (targetHeightRange) in the same ComputePolarOffset call
@@ -882,12 +890,6 @@ D_002623D0	g_missingLevelName	the string "<none>" GetLevelName returns for an id
 D_002623D8	g_sprintSpeedUpCounter	a Counter whose count is the exponent of the sprint timer's rate (SetTimerRate(o, -Power(2, count))): SetAlarmState adds one (IncrementCounter) as an alarm starts sounding and takes it off (DecrementCounter) when one is disabled; ResetGameSession and ResumeAtSavedLevel clear it
 D_002623E0	g_defaultOutlineColor	0x80101010 (r = g = b = 0x10, a = 0x80, a near-black): the outlines' GS color: DrawModelPart and BuildModelPartDmaChains upload it as the RGBAQ of the outline's state packet (TOP+0x1A) for a part whose skin gives no color of its own (BuildOutlinePacket writes it too, in a quadword it does not copy), and the hurt and charm tints (DrawJetpackTree, player_contact.cpp) mix toward red
 D_002623E4	g_unusedOutlineWord	the word 1 after g_defaultOutlineColor in placed_object_model.cpp's .data (g_defaultOutlineColor's constructor writes only the color), before the weight tables; no code or data of US or PAL refers to it, through its own address or the color's (no reader)
-D_002623E8	g_outlineWeightStmasks	VIF STMASK words (0, 0x54545454, 0x50505050, 0x40404040, 0, 0) BuildOutlinePacket indexes by the outline's bone count: the weight fields past the count filled from the row register (zeros)
-D_00262400	g_outlineWeightFormats	VIF UNPACK formats (-1, S-32 0, V2-32 4, V3-32 8, V4-32 12, 0) BuildOutlinePacket indexes by the outline's bone count to unpack each vertex's bone weights (WriteVifUnpack's format argument)
-D_00262418	g_stripWeightStmasks	the same STMASK words BuildStripMeshPacket indexes by the header's count before ReserveVifUnpack
-D_00262430	g_stripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32, 0) BuildStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
-D_00262448	g_litStripWeightStmasks	the same STMASK words BuildLitStripMeshPacket indexes by the header's count
-D_00262460	g_litStripWeightFormats	the same VIF UNPACK formats (-1, S-32, V2-32, V3-32, V4-32) BuildLitStripMeshPacket indexes by the strip's bone count as ReserveVifUnpack's format
 D_00262474	g_vu1BufferBase	the VU1 double-buffer base the placed-object model's packet builders send as a VIF BASE command (VIF_CODE_BASE | value), swapping it between VU1_BUFFER_FIRST_BASE (0x28, its initial value) and VU1_BUFFER_SECOND_BASE (0x214, VU1_BUFFER_BASE_SUM minus it); SubmitDeferredRequests resets it to VU1_BUFFER_SECOND_BASE each frame
 D_00262480	g_evenFieldCountdownStart	0xF: the value HandleVblankStart reloads the countdown g_evenFieldCountdown with in display mode 1
 D_00262484	g_evenFieldCountdown	count of fields: reloaded from g_evenFieldCountdownStart by HandleVblankStart (mode 1), counted down by FlipDisplayFrame (which sets the draw parity to 0 while it is positive), cleared by ResetDisplayBuffers
@@ -941,7 +943,7 @@ D_00262C64	g_buttonCodeFlags	flag word the button-code callbacks SetButtonCodeFl
 D_00262C68	g_padRouting	the mask of which readers see g_padRecord rather than g_blankPadRecord (bits 1, 2 and 4, tested by the camera, the step sequence and others); UpdatePadRouting sets it
 D_00262C6C	g_padSelectFlags	the flags SetPadSelectFlags sets and ClearPadSelectFlags clears, from which UpdatePadRouting sets g_padRouting
 D_00262C70	g_padRecord	the pad record InitPadSystem initializes with InitPadRecord and readers pick when the selection bit is set
-D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode (PAD_MODE_READY once the controller is connected, SetPadConnectionState); InitTitlePromptElement and UpdateTitlePromptElement read it as a word of its own to choose between the start prompts and the no-controller text
+D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode (PAD_MODE_READY once the controller is connected, SetPadConnectionState); InitTitlePromptElement and UpdateTitlePromptElement read it to choose between the start prompts and the no-controller text
 D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondStickMagnitude (0x68 bytes after g_padConnectionMode, the label at connectionMode); DrawPauseMenu fades the paused page's menu by it (1 - it)
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
@@ -1172,7 +1174,7 @@ D_00264A30	g_muggshotBossUnusedTime	0.1 between the turn blend curve and the sho
 D_00264A34	g_muggshotBossShotHeight	20: HandleMuggshotBossNotification (0x442, 0x443) in MUGGSHOT_STAGE_KEY_FIGHT_1 and MUGGSHOT_STAGE_KEY_FIGHT_2 sets the launched pool object's target z to the boss's z plus it
 D_00264A38	g_muggshotBossShotRaise	20: HandleMuggshotBossNotification in MUGGSHOT_STAGE_KEY_FIGHT_3 adds it to the launch point's z for the launched pool object's target
 D_00264A40	g_memoryCard	the one MemoryCard record that the memory-card functions of memory_card.cpp take as their first parameter
-D_00269988	g_memoryCardNewestSlot	g_memoryCard.newestSlot by its own address: InitTitlePromptElement and UpdateTitlePromptElement read it there and offer Resume Game rather than New Game while its data.totalTime is nonzero; SetMemoryCardState sets the field on loading the slots
+D_00269988	g_memoryCardNewestSlot	a label inside g_memoryCard at its newestSlot: InitTitlePromptElement and UpdateTitlePromptElement read it and offer Resume Game rather than New Game while its data.totalTime is nonzero; SetMemoryCardState sets the field on loading the slots
 D_00269990	g_backgroundJob	the one BackgroundJob record: InitBackgroundJob sets it up, StartBackgroundJob starts a job on it and IsBackgroundJobRunning asks whether its thread still runs; the memory-card code is its only user
 D_002699A4	g_heapStart	InitHeap sets it to g_heapBase rounded up to 16 (the heap's base above the image and the main thread's stack) and copies it into the four front pointers of the heap
 D_002699A8	g_heapEnd	InitHeap sets it to 0x2000000 and copies it into the heap's back pointer g_backCursor and g_heapTop
@@ -1418,18 +1420,18 @@ D_002743B4	g_bossGaugeBarY	bar y at scale 1 (8): InitBossGauge stores it times t
 D_002743B8	g_bossGaugeBarWidth	bar width at scale 1 (26): InitBossGauge stores it times the scale in barW
 D_002743BC	g_bossGaugeBarHeight	bar height at scale 1 (340): InitBossGauge stores it times the scale in barH
 D_002743C0	g_bossGaugeFillRamp	RampProfile DrawBossGauge approaches the fill level fillTarget with (ApproachValueWithRamp on self->fill)
-D_002743D0	g_framedCaptionStyle	the frame style (FrameStyle) InitFramedCaption stores as the frame of its element (and DrawBossGauge uses); built by ConstructScreenTextStyles
-D_002743F0	g_slidingCaptionStyle	the frame style (FrameStyle) InitSlidingCaption stores as its frame; built by ConstructScreenTextStyles
-D_00274410	g_locationCaptionStyle	the frame style (FrameStyle) InitLocationCaption stores as its frame; built by ConstructScreenTextStyles
+D_002743D0	g_framedCaptionStyle	the frame style (FrameStyle) InitFramedCaption stores as the frame of its element (and DrawBossGauge uses); built by the file's static initializer
+D_002743F0	g_slidingCaptionStyle	the frame style (FrameStyle) InitSlidingCaption stores as its frame; built by the file's static initializer
+D_00274410	g_locationCaptionStyle	the frame style (FrameStyle) InitLocationCaption stores as its frame; built by the file's static initializer
 D_00274430	g_episodeTitles	the six episode titles ("", "Tide of Terror", ... "The Cold Heart of Hate") SetEpisodeSummaryText starts its text with
 D_00274448	g_titleFontScaleX	0.9: horizontal scale of the font clone InitTitleElement makes
 D_0027444C	g_titleFontScaleY	0.9: vertical scale of the font clone InitTitleElement makes
-D_00274450	g_titleStyle	the frame style (FrameStyle) InitTitleElement stores as its frame; built by ConstructScreenTextStyles
+D_00274450	g_titleStyle	the frame style (FrameStyle) InitTitleElement stores as its frame; built by the file's static initializer
 D_0027446C	g_titlePromptFontScaleX	InitTitlePromptElement clones its font with this x scale (0.7)
 D_00274470	g_titlePromptFontScaleY	InitTitlePromptElement clones its font with this y scale (0.6)
 D_00274478	g_titlePromptLines	the three prompt lines ("Press START ... New Game", "... Resume Game", "Press SELECT ... Menu") RebuildTitlePromptText formats two of with "%s\n%s"
 D_00274484	g_noControllerText	the "No Controller" text RebuildTitlePromptText copies when no controller is connected
-D_00274488	g_titlePromptStyle	the frame style (FrameStyle) InitTitlePromptElement stores as its frame; built by ConstructScreenTextStyles
+D_00274488	g_titlePromptStyle	the frame style (FrameStyle) InitTitlePromptElement stores as its frame; built by the file's static initializer
 D_002744A4	g_beatGlyphSettleTime	the beat glyph's size curve: k = (1 - peak) / (settle time squared), and the pop lasts the time to the peak and this many seconds more
 D_002744A8	g_beatGlyphPeakScale	1.3: the font scale InitBeatGlyphElement and its draw push for the glyph
 D_002744AC	g_savingIconScale	InitSavingIconElement passes it to SetScreenElementScale
@@ -1665,7 +1667,7 @@ D_00275210	g_nitroGripRange	range (1, 1.5) clamp of g_nitroGripCurve in StepVehi
 D_00275220	g_nitroAccelCurve	quadratic curve (9000, 0, -9000) StepVehicle evaluates at the nitro boost's progress, limited by g_nitroAccelRange: the least acceleration cap while the boost lasts (ClampVectorLength)
 D_00275230	g_nitroAccelRange	range (0, 9000) limit of g_nitroAccelCurve in StepVehicle
 D_00275240	g_nitroEffectFadeCurve	quadratic curve (1, -1, 0) of the boost's progress: EmitVehicleWheelParticles fades the nitro effect object (Vehicle::nitroEffect) with it
-D_00275250	g_vehicleDefaultPaces	two VehiclePace records InitVehicle copies into hardPace and easyPace: curve (1, 0, 0), range (1, 1)
+D_00275250	g_vehicleDefaultPaces	the VehicleBasePaces InitVehicle copies into basePaces, both of them: curve (1, 0, 0), range (1, 1)
 D_00275290	g_vehicleDefaultAssistCurve	quadratic (0, 1, 0) InitVehicle copies into assistCurve, which ResetVehicle evaluates at the assist level
 D_002752A0	g_vehicleLinks	20 ObjectLink records StartVehicle resolves with ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), ...) into the Vehicle's fields (part, strutTop and suspensionBone for each of the four wheels, then single fields, among them frontAxle, rearAxle, walkerGraph, bumper, nitroEffect, spinEmitter and skidEmitter)
 D_00275390	g_uprightSteerDelay	1.0: StepVehicle steers toward upright (SteerColliderTowardRotation) only when the time since uprightTime exceeds it
@@ -2116,6 +2118,12 @@ D_0062C598	g_triplePayloadPool	the pool of 12-byte tag 0x1A blocks (AcquireTripl
 D_0062C59C	g_triplePayloadBase	the base field of g_triplePayloadPool, which AddRefTriplePayload subtracts and divides by the slot size for the slot index
 D_0064C700	g_heapBase	where the kernel heap starts: EnterProgram clears memory up to it, gives KernelSetUpMainThread (system call 0x3C) the 0x20000-byte stack at 0x62C700 that ends here, and gives it to KernelSetUpHeap (system call 0x3D); g_heapBaseRecord stores it
 D_0064C70F	g_heapBaseRoundUp	g_heapBase + 15: InitHeap ANDs its address with -16, rounding the heap base up to 16, to get the heap start
+D_eu_0024BF68	g_mmdLoadInProgressMessage	"snd_MMDLoad: Load already in progress!": the message of a load already going on of the library's snd_MMDLoad, which the game does not link; no reader
+D_eu_0024BF90	g_mmdLoadCbInProgressMessage	"snd_MMDLoad_CB: Load already in progress!": the message of a load already going on of the library's snd_MMDLoad_CB, which the game does not link; no reader
+D_eu_0024BFC0	g_mmdLoadByLocInProgressMessage	"snd_MMDLoadByLoc: Load already in progress!": the message of a load already going on of the library's snd_MMDLoadByLoc, which the game does not link; no reader
+D_eu_0024BFF0	g_mmdLoadByLocCdBusyMessage	"snd_MMDLoadByLoc: CD BUSY!": the message of a busy disc of the library's snd_MMDLoadByLoc, which the game does not link; no reader
+D_eu_0024C010	g_mmdLoadByLocCbInProgressMessage	"snd_MMDLoadByLoc_CB: Load already in progress!": the message of a load already going on of the library's snd_MMDLoadByLoc_CB, which the game does not link; no reader
+D_eu_0024C040	g_mmdLoadByLocCbCdBusyMessage	"snd_MMDLoadByLoc_CB: CD BUSY!": the message of a busy disc of the library's snd_MMDLoadByLoc_CB, which the game does not link; no reader
 D_eu_0024CB00	g_systemLanguageCodes	PAL only: by the game's language id, the console's language setting (GetSystemLanguage) it stands for; SelectLanguageFromSystem copies the seven words and matches the setting against the entry of each offered language
 D_eu_002512B0	g_daysPerMonth	PAL only: the twelve bytes 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31, the days of each month of a common year, in system_configuration.c's .rodata; no code or data of PAL reads it, so the name comes from its value alone
 D_eu_0025D6B8	g_iopDebugPrintsOff	PAL only: InitIopCommandChannels sets it to 1 when bit 1 of its flags is set, else 0; the IOP command functions (QueueIopCommand, IsIopReplyReady, LoadSoundBankAtLocation, StartSoundBankLoad, SendIopCommandAndWait, FlushIopCommandBuffer) print their debug messages only while it is 0

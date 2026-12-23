@@ -66,7 +66,6 @@
 #include "functions/object_class.h"
 #include "functions/render_frame.h"
 #include "functions/screen_element.h"
-#include "functions/screen_element_set.h"
 #include "functions/screen_fade.h"
 #include "functions/sine.h"
 #include "functions/sound_system.h"
@@ -1341,11 +1340,6 @@ static inline f32 PauseMenuItemGap(Font* font)
     return (f32)font->spaceWidth * font->sx + (f32)font->spaceWidth * font->sx;
 }
 
-static inline f32 PauseMenuLineHeight(Font* font)
-{
-    return (f32)font->height * font->sy;
-}
-
 // Draws the box, which grows from its center as the menu slides in, the title with a rule under it, and
 // the items, of which the one under the cursor pulses.
 void DrawPauseMenu(PauseMenu* self)
@@ -1412,7 +1406,7 @@ void DrawPauseMenu(PauseMenu* self)
     f32 ruleY = boxY + -1.0f;
     f32 scale = menu->itemScale * self->blend;
     PushFontScale(self->font, scale, scale);
-    f32 lineHeight = PauseMenuLineHeight(self->font);
+    f32 lineHeight = GetFontLineHeight(self->font);
     f32 itemX;
     if (menu->vertical == 0) {
         f32 rowWidth = 0.0f;
@@ -1450,13 +1444,13 @@ void DrawPauseMenu(PauseMenu* self)
         PushFontScale(self->font, scale, scale);
         GameTextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
-        f32 grownHeight = PauseMenuLineHeight(self->font);
+        f32 grownHeight = GetFontLineHeight(self->font);
         MenuLayout layout(itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f,
                           boxWidth, grownHeight, itemColor.word, TEXT_ALIGN_START, TEXT_ALIGN_START);
         DrawMenuText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
-            boxY += PauseMenuLineHeight(self->font);
+            boxY += GetFontLineHeight(self->font);
         } else {
             itemX += width + PauseMenuItemGap(self->font);
         }

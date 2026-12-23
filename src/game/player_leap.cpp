@@ -436,8 +436,7 @@ void RecordPlayerSafePlace(Player* self)
         default:
             // On the ground, as in the states below.
             if (self->groundContact == 0
-                || (self->groundContactPart
-                    && self->groundContactPart->unsafePlace)) {
+                || (self->groundContactPart && self->groundContactPart->unsafePlace)) {
                 return;
             }
             pos = self->groundContactPoint;
@@ -460,8 +459,7 @@ void RecordPlayerSafePlace(Player* self)
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
         if (self->groundContact == 0
-            || (self->groundContactPart
-                && self->groundContactPart->unsafePlace)) {
+            || (self->groundContactPart && self->groundContactPart->unsafePlace)) {
             return;
         }
         pos = self->groundContactPoint;

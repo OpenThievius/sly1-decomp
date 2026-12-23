@@ -35,7 +35,6 @@
 #include "functions/object_class.h"
 #include "functions/object_loading.h"
 #include "functions/screen_element.h"
-#include "functions/screen_element_set.h"
 #include "functions/screen_fade.h"
 #include "functions/controllable.h"
 #include "functions/world.h"

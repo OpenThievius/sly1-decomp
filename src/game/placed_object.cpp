@@ -129,8 +129,6 @@ s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 0.05f * 0.05f;
 }
 
-static inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
-
 // Sets a placed object up: its lists, the culling modes of a root or a child, no fade, every
 // visibility bit, the default springs and ramps, and identity rotations.
 void InitPlacedObject(PlacedObject* self)

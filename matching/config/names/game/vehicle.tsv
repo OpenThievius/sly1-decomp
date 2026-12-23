@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001D73A8	InitVehicle	Vehicle's init method: runs InitControllable, sets rearWheelRadius and frontWheelRadius (50.0 each), maxSpeed (3000.0), sideLimit (1300.0), grip (2.0) and lapCount (3), copies its default assistCurve and paces (from hardPace on) from g_vehicleDefaultAssistCurve and g_vehicleDefaultPaces and resets it with ResetVehicle
+func_001D73A8	InitVehicle	Vehicle's init method: runs InitControllable, sets rearWheelRadius and frontWheelRadius (50.0 each), maxSpeed (3000.0), sideLimit (1300.0), grip (2.0) and lapCount (3), copies its default assistCurve and basePaces from g_vehicleDefaultAssistCurve and g_vehicleDefaultPaces and resets it with ResetVehicle
 func_001D7440	StartVehicle	Vehicle's start method: starts the placed object, resolves its links (g_vehicleLinks), stores its heading in targetHeading, creates its state walker, starts engineRevSound, engineIdleSound and slideSound for sound banks 3, 5 and 6, finds its partner (OBJECT_ID_PARTNER), and for VEHICLE_KIND_TALLY adds itself as a listener to the VEHICLE_TALLY_COLLIDER_ID objects
 func_001D7778	StepVehicle	Vehicle's stepBeforeMove method, its override of StepCollider
 func_001D8470	FindNearestValueOutsideSpans	returns x when IsInsideAnyRange says no span of the array contains it, else the span end (lo or hi) nearest to x that no span contains

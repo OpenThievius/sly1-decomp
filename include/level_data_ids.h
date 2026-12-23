@@ -40,6 +40,7 @@ enum LevelDataId {
     MASK_TAIL_ID = 0x05A,               // the loose end of Sly's mask
     PLAYER_BODY_MESH_ID = 0x05B,
     BODY_ID = 0x060,                    // the bone above the spine, the hips and the tail
+    PLAYER_UNUSED_BODY_MESH_ID = 0x062, // no level has it
     PLAYER_BURNED_BODY_MESH_ID = 0x063, // shown in place of his body by the clip of his burn
 
     // The clip binding that hands Sly's clips the barrel he is in.
@@ -205,6 +206,7 @@ enum LevelDataId {
     PLAYER_DIVE_CLIP = 0x105,
     PLAYER_UNUSED_DIVE_CLIP = 0x106,    // PLAYER_SUBSTATE_UNUSED_DIVE's
     PLAYER_JUMP_ATTACK_CLIP = 0x107,
+    PLAYER_UNUSED_ATTACK_CLIP = 0x108,  // loaded, never played
 
     // Sly raising and lowering the Binocucom.
     PLAYER_BINOCUCOM_RAISE_CLIP = 0x109,

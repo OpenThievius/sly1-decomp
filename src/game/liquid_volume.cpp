@@ -195,8 +195,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
             ObjectNotice notice;
             notice.source = self;
             notice.object = c;
-            c->desc->sendNotification(c, c->inLiquidBefore ? OBJECT_NOTIFY_CONTACT_ENDED
-                                                                                             : OBJECT_NOTIFY_CONTACT_BEGAN,
+            c->desc->sendNotification(c, c->inLiquidBefore ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN,
                                       &notice);
             changed = 1;
         }

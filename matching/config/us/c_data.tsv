@@ -6,7 +6,7 @@ D_00248D80	00248D80	608	.rodata	src/game/object_host_functions.cpp
 D_00248FE0	00248FE0	532	.rodata	src/game/script_builtins.cpp
 D_00249200	00249200	228	.rodata	src/game/script_machine.cpp
 D_002492F0	002492F0	308	.rodata	src/game/script_value.cpp
-D_00249428	00249428	1096	.rodata	src/game/iop_commands.cpp
+D_00249428	00249428	1085	.rodata	src/game/iop_commands.cpp
 D_00249870	00249870	248	.rodata	src/game/object_loading.cpp
 D_00249970	00249970	20	.rodata	src/game/anim_curve.cpp
 D_00249990	00249990	84	.rodata	src/game/pose_source.cpp
@@ -237,8 +237,7 @@ D_0026B530	0026B530	584	.data	src/game/effect.cpp
 D_0026B778	0026B778	112	.data	src/game/submarine.cpp
 D_0026B7E8	0026B7E8	196	.data	src/game/chest_hunt.cpp
 D_0026B8B0	0026B8B0	2864	.data	src/game/pad_pattern.cpp
-D_0026C3E0	0026C3E0	32696	.data	src/game/screen_element_set.cpp
-D_002743A0	002743A0	276	.data	src/game/screen_element.cpp
+D_0026C3E0	0026C3E0	32980	.data	src/game/screen_element.cpp
 D_002744B8	002744B8	56	.data	src/game/security_device.cpp
 D_002744F0	002744F0	4	.data	src/game/texture_projector.cpp
 D_002744F8	002744F8	80	.data	src/game/material.cpp

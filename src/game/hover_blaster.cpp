@@ -128,35 +128,40 @@ void StartHoverBlaster(HoverBlaster* self)
     self->collector.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
 }
 
+// Takes the hit of a contact with an attacking part. The part, or the nearest one above it that does, prepares the hit.
+static inline void TakeHoverBlasterContactHit(HoverBlaster* self, BodyContact* contact)
+{
+    s32 selfEnd = GetContactEndOf(contact, self);
+    Collider* owner = contact->end[1 - selfEnd].part;
+    while (owner && owner->partMode == PART_MODE_NONE) {
+        owner = (Collider*)owner->parent;
+    }
+    if (owner) {
+        s32 mode = owner->partMode;
+        if (mode == PART_MODE_COPY || mode == PART_MODE_MOVE) {
+            HitRequest hit;
+            InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
+            while (owner) {
+                if (owner->descriptor()->prepareHit(owner, contact, &hit)) {
+                    break;
+                }
+                owner = (Collider*)owner->parent;
+            }
+            self->descriptor()->applyHit(self, &hit);
+        }
+    }
+}
+
 // Takes the hits of the contacts with attacking parts, then lets the rider settle again.
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 {
-    HitRequest hit;
-
     UpdateCharacter(self, dt);
     if (HasSelfDrivenPoseSource(self)) {
         AlignHoverBlasterToMotion(self);
     }
     if (self->hitContacts) {
         for (BodyContact* contact = self->hitContacts; contact; contact = contact->next) {
-            s32 selfEnd = GetContactEndOf(contact, self);
-            Collider* owner = contact->end[1 - selfEnd].part;
-            while (owner && owner->partMode == PART_MODE_NONE) {
-                owner = (Collider*)owner->parent;
-            }
-            if (owner) {
-                s32 mode = owner->partMode;
-                if (mode == PART_MODE_COPY || mode == PART_MODE_MOVE) {
-                    InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
-                    while (owner) {
-                        if (owner->descriptor()->prepareHit(owner, contact, &hit)) {
-                            break;
-                        }
-                        owner = (Collider*)owner->parent;
-                    }
-                    self->descriptor()->applyHit(self, &hit);
-                }
-            }
+            TakeHoverBlasterContactHit(self, contact);
         }
         FreePooledContactChain(self->world, self->hitContacts);
         self->hitContacts = NULL;
@@ -193,43 +198,23 @@ static inline Mat3 TurnRotationRows(const Mat3& r, const Mat3& m) return turned
     MulRotationByRow(&turned, r, m);
 }
 
-// Flies the blaster: the right stick turns it and fires, the left stick moves it, whichever way it
-// faces, and leans it and its rider that way. Pushing the right stick late in a hit's clip cuts the
-// clip short; Cross gets Sly off in the hubs.
-void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
+// Ends a hit whose clip is over, or cuts the clip short on a push of the right stick late in it. Then the walker stands, and
+// the keys it is at are read again.
+static inline void FinishHoverBlasterHitClip(HoverBlaster* self, PadRecord* pad, s32* currentKey, s32* targetKey)
 {
-    Vec4 offset;
-    Vec4 axis;
-    Mat3 tilt;
-    Mat3 turn;
-    Mat3 lean;
-    Mat3 riderRot;
-    s32 currentKey;
-    s32 targetKey;
-    f32 stickHeading;
-    if (HasSelfDrivenPoseSource(self)) {
-        return;
+    if (*currentKey == HOVER_BLASTER_KEY_STAND) {
+        self->descriptor()->finishHit(self);
+    } else if (self->pressArmed != 0 && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
+        self->descriptor()->finishHit(self);
+        TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_STAND);
+        GetStateWalkerCurrentKey(self->walker, currentKey);
+        GetStateWalkerTargetKey(self->walker, targetKey);
     }
-    GetStateWalkerCurrentKey(self->walker, &currentKey);
-    GetStateWalkerTargetKey(self->walker, &targetKey);
-    if (self->state == HOVER_BLASTER_STATE_HIT) {
-        if (currentKey == HOVER_BLASTER_KEY_STAND) {
-            self->descriptor()->finishHit(self);
-        } else if (self->pressArmed != 0 && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
-            self->descriptor()->finishHit(self);
-            TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_STAND);
-            GetStateWalkerCurrentKey(self->walker, &currentKey);
-            GetStateWalkerTargetKey(self->walker, &targetKey);
-        }
-    }
-    if (currentKey != HOVER_BLASTER_KEY_STAND && currentKey != HOVER_BLASTER_KEY_FIRE) {
-        return;
-    }
-    if (targetKey != STATE_WALKER_KEY_NONE && targetKey != HOVER_BLASTER_KEY_STAND && targetKey != HOVER_BLASTER_KEY_FIRE) {
-        return;
-    }
-    HandleStepSequenceSkipButtons(self, pad);
-    // The right stick turns it, and fires once it faces that way unless the game's code was found changed.
+}
+
+// Turns the blaster with the right stick, and fires once it faces that way unless the game's code was found changed.
+static inline void AimHoverBlaster(HoverBlaster* self, PadRecord* pad)
+{
     if (!IsTopCameraController(&g_camera->idleController) && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
         if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < HOVER_BLASTER_FIRE_MAX_ANGLE
@@ -239,37 +224,71 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
     } else {
         SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_STAND);
     }
-    // The heading velocity is how the ground passes under it: the way back from the left stick.
+}
+
+// The share of the blaster's velocity the rider sways by, at a speed.
+static inline f32 GetHoverBlasterSpeedSway(f32 speed)
+{
+    if (speed > 0.0f) {
+        return g_hoverBlasterSpeedSway * g_unitRange.Limit(g_hoverBlasterSpeedSwayCurve.Eval(speed)) / speed;
+    }
+    return 0.0f;
+}
+
+// Flies the blaster: the right stick turns it and fires, the left stick moves it, whichever way it
+// faces, and leans it and its rider that way. Pushing the right stick late in a hit's clip cuts the
+// clip short; Cross gets Sly off in the hubs.
+void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
+{
+    if (HasSelfDrivenPoseSource(self)) {
+        return;
+    }
+    s32 currentKey;
+    s32 targetKey;
+    GetStateWalkerCurrentKey(self->walker, &currentKey);
+    GetStateWalkerTargetKey(self->walker, &targetKey);
+    if (self->state == HOVER_BLASTER_STATE_HIT) {
+        FinishHoverBlasterHitClip(self, pad, &currentKey, &targetKey);
+    }
+    if (currentKey != HOVER_BLASTER_KEY_STAND && currentKey != HOVER_BLASTER_KEY_FIRE) {
+        return;
+    }
+    if (targetKey != STATE_WALKER_KEY_NONE && targetKey != HOVER_BLASTER_KEY_STAND && targetKey != HOVER_BLASTER_KEY_FIRE) {
+        return;
+    }
+    HandleStepSequenceSkipButtons(self, pad);
+    AimHoverBlaster(self, pad);
+    // The left stick moves the blaster and leans it the same way, about a level axis square to the stick's heading.
+    f32 stickHeading;
+    Vec4 passingVelocity; // how the ground passes under it: the way back from the stick
+    Vec4 axis;
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
     f32 stickSpeed = g_hoverBlasterStickSpeedRange.Limit(g_hoverBlasterStickSpeedCurve.Eval(pad->stickMagnitude));
-    ComputePolarOffset(&offset, stickHeading + PI, stickSpeed, 0.0f);
+    ComputePolarOffset(&passingVelocity, stickHeading + PI, stickSpeed, 0.0f);
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
     f32 leanAmount = g_unitRange.Limit(g_hoverBlasterLeanCurve.Eval(pad->stickMagnitude));
+    Mat3 tilt;
+    Mat3 turn;
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanAngle * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
-    u128 row0 = Vu0::Rotate(tilt, Vu0::Q(turn.r[0]));
-    Vu0::Q(self->headingMatrix.r[1]) = Vu0::Rotate(tilt, Vu0::Q(turn.r[1]));
+    u128 forward = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[0]));
+    Vu0::Q(self->headingMatrix.r[1]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[1]));
     Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[2]));
-    Vu0::Q(self->headingMatrix.r[0]) = row0;
-    lean = self->headingMatrix;
-    Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(offset));
-    riderRot = lean; // written again below, as is lean
+    Vu0::Q(self->headingMatrix.r[0]) = forward;
+    // Neither value is used: both are set again below.
+    Mat3 lean = self->headingMatrix;
+    Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(passingVelocity));
+    Mat3 riderRot = lean;
     // Bug: the rider leans by the blaster's amount, not by its own.
     f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->stickMagnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterRiderLeanAngle * leanAmount, &lean);
-    PlacedObject* frame = self->riderTorso->parent;
-    riderRot = ComputeRotationInFrame(frame->worldRot, TurnRotationRows(lean, frame->worldRot));
+    const Mat3& frame = self->riderTorso->parent->worldRot;
+    riderRot = ComputeRotationInFrame(frame, TurnRotationRows(lean, frame));
     self->riderTorsoPose->rot = riderRot;
     self->riderHeadPose->rot = riderRot;
     // The rider sways the way the blaster moves and the way the stick points.
-    f32 speed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity)));
-    f32 speedSway;
-    if (speed > 0.0f) {
-        speedSway = g_hoverBlasterSpeedSway * g_unitRange.Limit(g_hoverBlasterSpeedSwayCurve.Eval(speed)) / speed;
-    } else {
-        speedSway = 0.0f;
-    }
+    f32 speedSway = GetHoverBlasterSpeedSway(Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))));
     f32 stickSway = g_hoverBlasterStickSway * g_unitRange.Limit(g_hoverBlasterStickSwayCurve.Eval(pad->stickMagnitude));
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vec4 sway;
@@ -352,6 +371,21 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
 
+// Puts Sly back in the world where his model sits, hands him the control and gives him the hit that throws him off.
+static inline void KnockPlayerOffHoverBlaster(HoverBlaster* self)
+{
+    g_player->desc->addToParent(g_player);
+    g_player->descriptor()->copyFrameFrom(g_player, self->riderModel);
+    self->riderModel->desc->removeFromParent(self->riderModel);
+    ActivateControllable(g_player);
+    SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
+    HitRequest throwOff;
+    InitHitRequest(&throwOff, HIT_KIND_KNOCKBACK, self);
+    throwOff.onHit = (HitReactionFn)ThrowPlayerFromHoverBlaster;
+    g_player->descriptor()->applyHit(g_player, &throwOff);
+    self->partMode = PART_MODE_DROP;
+}
+
 // A knockback pushes the blaster on the way it moves and sways its rider. A lucky charm then takes the
 // hit; without one Sly is thrown off.
 s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
@@ -372,9 +406,9 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
         dir.z = 0.0f;
         NormalizeVector(dir, g_unitXVector);
         if (HasLuckyCharm()) {
-            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalarRef(g_hoverBlasterPushSpeedWithCharm)));
+            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(g_hoverBlasterPushSpeedWithCharm)));
         } else {
-            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalarRef(g_hoverBlasterPushSpeed)));
+            Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(g_hoverBlasterPushSpeed)));
         }
         self->descriptor()->setVelocity(self, &push);
         Vu0::Set(push, Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(g_hoverBlasterRiderPushSpeed)));
@@ -389,16 +423,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
     if (HasLuckyCharm() || !g_player) {
         SetHoverBlasterState(self, HOVER_BLASTER_STATE_HIT);
     } else {
-        g_player->desc->addToParent(g_player);
-        g_player->descriptor()->copyFrameFrom(g_player, self->riderModel);
-        self->riderModel->desc->removeFromParent(self->riderModel);
-        ActivateControllable(g_player);
-        SetHoverBlasterState(self, HOVER_BLASTER_STATE_THROWN);
-        HitRequest throwOff;
-        InitHitRequest(&throwOff, HIT_KIND_KNOCKBACK, self);
-        throwOff.onHit = (HitReactionFn)ThrowPlayerFromHoverBlaster;
-        g_player->descriptor()->applyHit(g_player, &throwOff);
-        self->partMode = PART_MODE_DROP;
+        KnockPlayerOffHoverBlaster(self);
     }
     HitNotice notice;
     notice.receiver = self;

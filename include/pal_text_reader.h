@@ -13,6 +13,12 @@ enum PalTextKind {
     PAL_TEXT_KIND_WIDE = 1
 };
 
+// A place in a text of either kind.
+union PalTextCursor {
+    u8* bytes;
+    u16* wide;
+};
+
 struct PalTextReader {
     // A reader of a string of bytes, of a string of 16-bit characters, or of the text of an id. A plain
     // one takes the codes in the text as ordinary characters.
@@ -21,8 +27,8 @@ struct PalTextReader {
     PalTextReader(s32 id, Font* font, s32 plainText = 0);
 
     s32 kind;               // a PalTextKind
-    u8* start;              // the text
-    u8* cur;                // the next character
+    PalTextCursor start;    // the text
+    PalTextCursor cur;      // the next character
     Font* font;             // the font the characters are drawn in: defaultFont or inlineFont
     Font* defaultFont;
     Font inlineFont;        // the font a code changed to, at the default font's line height

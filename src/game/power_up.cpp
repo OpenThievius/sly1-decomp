@@ -47,7 +47,6 @@
 #include "functions/global_tables.h"
 #include "functions/power_up.h"
 #include "functions/screen_element.h"
-#include "functions/screen_element_set.h"
 #include "sound_effect_id.h"
 
 // The vault rewards that make each power-up usable, by PowerUp.

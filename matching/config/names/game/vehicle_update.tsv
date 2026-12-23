@@ -20,5 +20,5 @@ func_001DB0C8	SetVehicleRacingLine	as SetVehiclePath for a second path: stores t
 func_001DB110	AddVehicleLapMarker	appends an item to the 16-entry array markers (count in markerCount), links it into the circular marker list at firstMarker and, when path is set, queries it with the item's world position
 func_001DB1E8	AddVehicleZoneMarker	appends a marker (object, grip, maxSpeed, spinEmitter and skidEmitter, of kind PATH_MARKER_KIND_ZONE) to the at most 16 in markers counted by markerCount, like AddVehicleLapMarker
 func_001DB238	SetVehicleMode	stores the mode in mode and its time in modeStartTime and, in VEHICLE_MODE_PAD when the object is not the active controllable, activates it with ActivateControllable
-func_001DB290	ResetVehicle	sets lap to 1, currentMarker to firstMarker and its timers to -10.0, then blends hardPace and easyPace into racePace by a clamped curve of the level's assistLevel and stores the clamped result in pace and paceTarget
+func_001DB290	ResetVehicle	sets lap to 1, currentMarker to firstMarker and its timers to -10.0, then blends basePaces.hard and basePaces.easy into racePace by a clamped curve of the level's assistLevel and stores the clamped result in pace and paceTarget
 func_001DB460	AddWeightedVectors	returns a1 times a0.x plus a3 times a2.x as one quad (the VU0 multiply-add); ResetVehicle calls it to blend two vectors

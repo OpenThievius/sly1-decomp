@@ -78,19 +78,6 @@ s32 ConvertSpeedToPitchOffset(s32 speed);
 
 extern RemoteCallClient g_iopCommandRpc;
 extern RemoteCallClient g_iopBankLoadRpc;
-extern const char g_rpcBindErrorFormat[];
-extern const char g_sndSourceName[];
-extern const char g_rpcNotBusyMessage[];
-extern const char g_rpcCollisionMessage[];
-extern const char g_bankLoadInProgressMessage[];
-extern const char g_bankLoadCdBusyMessage[];
-extern const char g_bankLoadFailureMessages[];
-extern const char g_iopBufferFullMessage[];
-#ifdef VERSION_EU
-extern const char g_iopContinueMessage[];
-#else
-extern const char g_iopContinueMessage[56];
-#endif
 extern s32* g_iopReplyBuffer;
 extern s32 g_iopReplyWordCount;
 extern s32 g_soundBankLoadError;
@@ -109,11 +96,34 @@ extern u8 g_iopCommandArgs[320] __attribute__((aligned(64)));
 extern s32 g_iopReplyTable0[] __attribute__((aligned(64)));
 extern s32 g_iopReplyTable1[] __attribute__((aligned(64)));
 extern s32 g_soundBankLoadArgs[8] __attribute__((aligned(64)));
+extern const char g_bankLoadInProgressMessage[];
+extern const char g_rpcCollisionMessage[];
+extern const char g_bankLoadFailedMessage[];
+extern const char g_bankLoadCbInProgressMessage[];
+extern const char g_bankLoadByLocInProgressMessage[];
+extern const char g_bankLoadByLocCdBusyMessage[];
+extern const char g_bankLoadByLocFailedMessage[];
+extern const char g_bankLoadFromEeInProgressMessage[];
+extern const char g_bankLoadFromEeCdBusyMessage[];
+extern const char g_bankLoadFromEeFailedMessage[];
+extern const char g_bankLoadFromEeCbInProgressMessage[];
+extern const char g_bankLoadFromEeCbCdBusyMessage[];
+extern const char g_bankLoadFromIopInProgressMessage[];
+extern const char g_bankLoadFromIopCdBusyMessage[];
+extern const char g_bankLoadFromIopFailedMessage[];
+extern const char g_bankLoadFromIopCbInProgressMessage[];
+extern const char g_bankLoadFromIopCbCdBusyMessage[];
 
 #ifdef VERSION_EU
 void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace);
 s32 GetIopRingChannelPosition(void);
 extern s32 g_iopDebugPrintsOff;
+extern const char g_mmdLoadInProgressMessage[];
+extern const char g_mmdLoadCbInProgressMessage[];
+extern const char g_mmdLoadByLocInProgressMessage[];
+extern const char g_mmdLoadByLocCdBusyMessage[];
+extern const char g_mmdLoadByLocCbInProgressMessage[];
+extern const char g_mmdLoadByLocCbCdBusyMessage[];
 #endif
 
 #endif

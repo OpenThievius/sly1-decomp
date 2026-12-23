@@ -32,7 +32,7 @@
 #include "functions/global_tables.h"
 #include "functions/memory_card.h"
 #include "functions/memory_set.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "kernel_calls.h"
 #include "libc.h"
 #include "link_symbols.h"

@@ -10497,8 +10497,7 @@
      "fuzzy_match_percent": 100.0,
      "address": "25688",
      "metadata": {
-      "virtual_address": "1275088",
-      "demangled_name": "SetTextLayoutHorizontalAlign"
+      "virtual_address": "1275088"
      }
     },
     {
@@ -10508,7 +10507,7 @@
      "address": "25696",
      "metadata": {
       "virtual_address": "1275096",
-      "demangled_name": "SetTextLayoutVerticalAlign"
+      "demangled_name": "SetTextLayoutHorizontalAlign"
      }
     },
     {
@@ -10517,7 +10516,8 @@
      "fuzzy_match_percent": 100.0,
      "address": "25704",
      "metadata": {
-      "virtual_address": "1275104"
+      "virtual_address": "1275104",
+      "demangled_name": "SetTextLayoutVerticalAlign"
      }
     },
     {

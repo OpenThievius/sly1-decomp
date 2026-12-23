@@ -62,7 +62,6 @@
 #include "functions/placed_object.h"
 #include "functions/animation.h"
 #include "functions/object_class.h"
-#include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "state_graph.h"
 #include "libm.h"
@@ -84,6 +83,50 @@ void InitAnimation(Animation* self)
     self->assistSpeed = 1.0f;
 }
 
+// Reads a curve's keys, for a kind of curve that has any.
+template <class T> static inline void ReadCurveKeys(T* curve, BufferedStream* stream)
+{
+    if (curve->vt->read) {
+        curve->vt->read(curve, stream);
+    }
+}
+
+// Reads a track: its target, then the curves its flags say it has, each its kind and then its keys. Returns the flags.
+static inline s32 ReadAnimationTrack(AnimationTrack* track, BufferedStream* stream)
+{
+    track->targetId = ReadStreamS16(stream);
+    s32 flags = ReadStreamS8(stream);
+    if (flags & TRACK_STREAM_POSITION) {
+        track->pos = CreatePositionCurve(ReadStreamS8(stream));
+        ReadCurveKeys(track->pos, stream);
+    }
+    if (flags & TRACK_STREAM_ROTATION) {
+        track->rot = CreateRotationCurve(ReadStreamS8(stream));
+        ReadCurveKeys(track->rot, stream);
+    }
+    if (flags & TRACK_STREAM_SCALE) {
+        track->scale = CreateScaleCurve(ReadStreamS8(stream));
+        ReadCurveKeys(track->scale, stream);
+    }
+    if (flags & TRACK_STREAM_CHAIN_TWIST) {
+        track->chainTwist = CreateScalarCurve(ReadStreamS8(stream));
+        ReadCurveKeys(track->chainTwist, stream);
+    }
+    if (flags & TRACK_STREAM_MORPHS) {
+        // A curve of weights for each morph; kind -1 leaves a morph without one
+        track->morphCount = ReadStreamU8(stream);
+        track->morphs = (ScalarCurve**)AllocateZeroedFrontMemory(track->morphCount * sizeof(ScalarCurve*));
+        for (s32 j = 0; j < track->morphCount; j++) {
+            s32 kind = ReadStreamS8(stream);
+            if (kind != -1) {
+                track->morphs[j] = CreateScalarCurve(kind);
+                ReadCurveKeys(track->morphs[j], stream);
+            }
+        }
+    }
+    return flags;
+}
+
 // Reads an animation from the level data (docs/DISC.md, "Animations"): its subject, length and
 // search roots, its tracks with their curves, its events and its properties. The track of the
 // subject's own movement goes last, past the counted ones (rootMotionTrack).
@@ -98,51 +141,12 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     for (s32 i = 0; i < self->searchRootCount; i++) {
         self->searchRootIds[i] = ReadStreamS16(stream);
     }
-    // Each track: its target and the curves its flags say it has, each its kind and then its keys
+    // The tracks
     self->trackCount = ReadStreamS8(stream);
     self->tracks = (AnimationTrack*)AllocateZeroedFrontMemory(self->trackCount * sizeof(AnimationTrack));
     for (s32 i = 0; i < self->trackCount; i++) {
         AnimationTrack* track = &self->tracks[i];
-        track->targetId = ReadStreamS16(stream);
-        s32 flags = ReadStreamS8(stream);
-        if (flags & TRACK_STREAM_POSITION) {
-            track->pos = CreatePositionCurve(ReadStreamS8(stream));
-            if (track->pos->vt->read) {
-                track->pos->vt->read(track->pos, stream);
-            }
-        }
-        if (flags & TRACK_STREAM_ROTATION) {
-            track->rot = CreateRotationCurve(ReadStreamS8(stream));
-            if (track->rot->vt->read) {
-                track->rot->vt->read(track->rot, stream);
-            }
-        }
-        if (flags & TRACK_STREAM_SCALE) {
-            track->scale = CreateScaleCurve(ReadStreamS8(stream));
-            if (track->scale->vt->read) {
-                track->scale->vt->read(track->scale, stream);
-            }
-        }
-        if (flags & TRACK_STREAM_CHAIN_TWIST) {
-            track->chainTwist = CreateScalarCurve(ReadStreamS8(stream));
-            if (track->chainTwist->vt->read) {
-                track->chainTwist->vt->read(track->chainTwist, stream);
-            }
-        }
-        if (flags & TRACK_STREAM_MORPHS) {
-            // A curve of weights for each morph; kind -1 leaves a morph without one
-            track->morphCount = ReadStreamU8(stream);
-            track->morphs = (ScalarCurve**)AllocateZeroedFrontMemory(track->morphCount * sizeof(ScalarCurve*));
-            for (s32 j = 0; j < track->morphCount; j++) {
-                s32 kind = ReadStreamS8(stream);
-                if (kind != -1) {
-                    track->morphs[j] = CreateScalarCurve(kind);
-                    if (track->morphs[j]->vt->read) {
-                        track->morphs[j]->vt->read(track->morphs[j], stream);
-                    }
-                }
-            }
-        }
+        s32 flags = ReadAnimationTrack(track, stream);
         if (flags & TRACK_STREAM_ROOT_MOTION) {
             rootMotionTrack = track;
         }
@@ -155,6 +159,32 @@ void LoadAnimation(Animation* self, BufferedStream* stream)
     ReadAnimationEvents(self, stream, 1, &self->timedEventCount, &self->timedEvents);
     ReadAnimationEvents(self, stream, 0, &self->endEventCount, &self->endEvents);
     ReadPropertyRecords(self, stream);
+}
+
+// Reads the sound of a sound event, a choice of one id.
+static inline void ReadSoundChoice(BufferedStream* stream, SoundChoice* choice)
+{
+    choice->ids[0] = ReadStreamS16(stream);
+    choice->targetId = ReadStreamS16(stream);
+    choice->nearRange = ReadStreamS32(stream);
+    choice->farRange = ReadStreamS32(stream);
+    choice->baseVolume = ReadStreamFloat(stream);
+    choice->pitch = ReadStreamFloat(stream);
+    choice->dopplerScale = ReadStreamFloat(stream);
+    choice->count = 1;
+    choice->lastIndex = 0;
+}
+
+// Reads the request of a fade that loads a level: the point to arrive at there, then the level's key.
+static inline void ReadEventFade(BufferedStream* stream, AnimEvent* event)
+{
+    event->secondArg.fade = (FadeRequest*)AllocateZeroedFrontMemory(sizeof(FadeRequest));
+    event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
+    event->secondArg.fade->arrivalPointId = ReadStreamS16(stream);
+    event->secondArg.fade->arrivalScopeId = OBJECT_ID_NONE;
+    event->secondArg.fade->flags = 0;
+    event->secondArg.fade->key = (DiscFileKey*)AllocateZeroedFrontMemory(sizeof(DiscFileKey));
+    ReadStreamBytes(stream, sizeof(DiscFileKey), (DiscFileKey*)event->secondArg.fade->key);
 }
 
 // Reads one of an animation's event lists: a count, then for each event its kind, its time in a
@@ -178,18 +208,9 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_PLAY_SOUND: {
             SoundChoice choice;
             s32 merged = 0;
-            // A sound: its id joins the nearest earlier sound event at the same time and this
-            // event is dropped (dropped too, without its id, when that one already holds six)
-            choice.ids[0] = ReadStreamS16(stream);
-            choice.targetId = ReadStreamS16(stream);
-            choice.nearRange = ReadStreamS32(stream);
-            choice.farRange = ReadStreamS32(stream);
-            choice.baseVolume = ReadStreamFloat(stream);
-            choice.pitch = ReadStreamFloat(stream);
-            choice.dopplerScale = ReadStreamFloat(stream);
-            choice.count = 1;
-            choice.lastIndex = 0;
-            // Search back for that earlier event
+            ReadSoundChoice(stream, &choice);
+            // The sound's id joins the nearest earlier sound event at the same time, and this event is dropped (dropped
+            // too, without its id, when that one already holds six).
             // Bug: the time is read before j is tested, so a search that runs off the start of the list reads just
             // ahead of it. It ends there either way, so this does no harm.
             for (s32 j = i - 1;; j--) {
@@ -242,14 +263,7 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_SCREEN_FADE:
         case ANIM_EVENT_FADE_SKIP:
             event->firstArg.h.lo = ReadStreamS16(stream);
-            event->secondArg.fade = (FadeRequest*)AllocateZeroedFrontMemory(sizeof(FadeRequest));
-            // A fade that loads a level: the point to arrive at there, then the level's key
-            event->secondArg.fade->kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            event->secondArg.fade->arrivalPointId = ReadStreamS16(stream);
-            event->secondArg.fade->arrivalScopeId = OBJECT_ID_NONE;
-            event->secondArg.fade->flags = 0;
-            event->secondArg.fade->key = (DiscFileKey*)AllocateZeroedFrontMemory(sizeof(DiscFileKey));
-            ReadStreamBytes(stream, sizeof(DiscFileKey), (DiscFileKey*)event->secondArg.fade->key);
+            ReadEventFade(stream, event);
             break;
         case ANIM_EVENT_LEVEL_EXIT:
             event->firstArg.i = ReadStreamU8(stream);
@@ -266,12 +280,10 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             event->firstArg.h.lo = ReadStreamS16(stream);
             event->firstArg.h.hi = ReadStreamS16(stream);
             break;
-#ifdef VERSION_EU
         case ANIM_EVENT_NOTIFY_OBJECT:
             event->firstArg.i = ReadStreamS16(stream);
-            event->secondArg.i = ReadStreamS16(stream);
+            event->secondArg.i = ReadStreamS16(stream); // the value it is told
             break;
-#endif
         case ANIM_EVENT_TRIGGER_STEP_SEQUENCE:
         case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
         case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER:
@@ -293,15 +305,10 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
         case ANIM_EVENT_SCRIPT_EVENT:
             event->firstArg.i = ReadStreamU16(stream);
             break;
-#ifndef VERSION_EU
-        case ANIM_EVENT_NOTIFY_OBJECT:
-#endif
         case ANIM_EVENT_SELECT_MORPH_PRESET:
-#ifdef VERSION_EU
             event->firstArg.i = ReadStreamS16(stream);
-            event->secondArg.i = ReadStreamS16(stream);
+            event->secondArg.i = ReadStreamS16(stream); // the preset's key
             break;
-#endif
         case ANIM_EVENT_DESTROY_STATE_WALKER:
             event->firstArg.i = ReadStreamS16(stream);
             event->secondArg.i = ReadStreamS16(stream);
@@ -378,6 +385,45 @@ void PlayAutoStartAnimation(Animation* self)
     CreateAnimationPlayerForObject(self, object, 0.0f, 1.0f, 0, &player);
 }
 
+// Returns the object at the top of an object's tree.
+static inline PlacedObject* FindObjectRoot(PlacedObject* object)
+{
+    PlacedObject* root = object->root;
+    if (!root) {
+        root = object;
+        while (root->parent) {
+            root = root->parent;
+        }
+    }
+    return root;
+}
+
+// Adds the root of a target's tree to the player's roots, once, while there is room.
+static inline void AddAnimationPlayerRoot(AnimationPlayer* player, PlacedObject* target)
+{
+    PlacedObject* root = FindObjectRoot(target);
+    if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_ROOT_CAPACITY) {
+        root->flags |= PLACED_FLAG_ROOT_TAKEN;
+        player->roots.objects[player->roots.count++] = root;
+    }
+}
+
+// Sets how the target of a counted track follows it, in position and rotation, where the track has their curves.
+static inline void ChooseTrackFollowModes(TrackPoseSource* follower, AnimationTrack* track, s32 flags)
+{
+    if (flags & ANIMATION_PLAYER_FOLLOW_CURVES) {
+        follower->positionMode = follower->rotationMode = POSE_SOURCE_MODE_RAMP;
+    } else {
+        ChoosePoseSourceModes(follower);
+    }
+    if (!track->pos) {
+        follower->positionMode = POSE_SOURCE_MODE_UNSET;
+    }
+    if (!track->rot && !track->chainTwist) {
+        follower->rotationMode = POSE_SOURCE_MODE_UNSET;
+    }
+}
+
 // Plays an animation for object from startTime. Each track drives the object bound to its target's
 // id, else the nearest of that id to object (or to the animation), else one below the animation's
 // search roots, else one out of the tree. The start events run at once.
@@ -450,17 +496,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
                 continue;
             }
         } else {
-            if (flags & ANIMATION_PLAYER_FOLLOW_CURVES) {
-                follower->positionMode = follower->rotationMode = POSE_SOURCE_MODE_RAMP;
-            } else {
-                ChoosePoseSourceModes(follower);
-            }
-            if (!track->pos) {
-                follower->positionMode = POSE_SOURCE_MODE_UNSET;
-            }
-            if (!track->rot && !track->chainTwist) {
-                follower->rotationMode = POSE_SOURCE_MODE_UNSET;
-            }
+            ChooseTrackFollowModes(follower, track, flags);
         }
         if (track->scale) {
             follower->scaleMode = POSE_SOURCE_MODE_SNAP;
@@ -470,18 +506,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         }
         AppendToList(&player->followers, follower);
         InsertPoseSource(target, follower);
-        // Each target's root goes once into the player's roots
-        PlacedObject* root = target->root;
-        if (!root) {
-            root = target;
-            while (root->parent) {
-                root = root->parent;
-            }
-        }
-        if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_ROOT_CAPACITY) {
-            root->flags |= PLACED_FLAG_ROOT_TAKEN;
-            player->roots.objects[player->roots.count++] = root;
-        }
+        AddAnimationPlayerRoot(player, target);
     }
     PopBackMemoryMark();
     // The roots start and freeze together from now on; then the start events
@@ -669,6 +694,31 @@ AnimationTrack* FindAnimationTrackForObject(Animation* self, BaseObject* object)
     return NULL;
 }
 
+// An object's frame in another's: its position and rotation, and how both change.
+struct MotionFrame {
+    Vec4 pos;
+    Vec4 vel;
+    Vec4 spin;
+    Mat3 rot;
+};
+
+// Writes one entry of a chain's frames, each part where it is asked for.
+static inline void StoreChainFrame(s32 depth, const MotionFrame& frame, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
+{
+    if (pos) {
+        pos[depth] = frame.pos;
+    }
+    if (rot) {
+        rot[depth] = frame.rot;
+    }
+    if (vel) {
+        vel[depth] = frame.vel;
+    }
+    if (spin) {
+        spin[depth] = frame.spin;
+    }
+}
+
 // AccumulateFrameChain with the poses an animation gives at time t, played at a speed: an object no track
 // poses keeps its current one, and objects that follow another are left out.
 void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* object, PlacedObject* top, s32 depthCount,
@@ -676,14 +726,8 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* 
 {
     typedef Vu0::Vec Vec;
     PlacedObject* chain[16];
-    Vec4 framePos;
-    Vec4 frameVel;
-    Vec4 frameSpin;
-    Mat3 frameRot;
-    Vec4 localPos;
-    Vec4 localVel;
-    Vec4 localSpin;
-    Mat3 localRot;
+    MotionFrame frame;
+    MotionFrame local;
     Mat3 nextRot;
     f32 curveSpeed = speed * (self->speedScale * self->assistSpeed);
     // The chain from the object up to top, without the objects that follow others
@@ -695,24 +739,13 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* 
         object = object->parent;
     }
     // The depths above the chain get top's own frame
-    framePos = g_zeroVector;
-    frameRot = g_identityMatrix;
-    frameVel = g_zeroVector;
-    frameSpin = g_zeroVector;
+    frame.pos = g_zeroVector;
+    frame.rot = g_identityMatrix;
+    frame.vel = g_zeroVector;
+    frame.spin = g_zeroVector;
     while (depth < depthCount) {
         depthCount--;
-        if (pos) {
-            pos[depthCount] = framePos;
-        }
-        if (rot) {
-            rot[depthCount] = frameRot;
-        }
-        if (vel) {
-            vel[depthCount] = frameVel;
-        }
-        if (spin) {
-            spin[depthCount] = frameSpin;
-        }
+        StoreChainFrame(depthCount, frame, pos, rot, vel, spin);
     }
     // Then down the chain from top: each object's pose from its track (or its current one), composed
     // into the frame of the ones above
@@ -730,52 +763,41 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* 
         }
         if (pos || vel) {
             if (positionCurve) {
-                positionCurve->vt->evaluate(positionCurve, object, t, curveSpeed, 0, &localPos, &localVel);
+                positionCurve->vt->evaluate(positionCurve, object, t, curveSpeed, 0, &local.pos, &local.vel);
             } else {
-                localPos = object->pos;
-                localVel = object->velocity;
+                local.pos = object->pos;
+                local.vel = object->velocity;
             }
         }
         if (rotationCurve) {
-            rotationCurve->vt->evaluate(rotationCurve, object, t, curveSpeed, 0, &localRot, &localSpin);
+            rotationCurve->vt->evaluate(rotationCurve, object, t, curveSpeed, 0, &local.rot, &local.spin);
         } else {
-            localRot = object->rot;
-            localSpin = object->spin;
+            local.rot = object->rot;
+            local.spin = object->spin;
         }
         if (pos || vel) {
             Vec4 offset;
-            Vu0::Q(offset) = Vu0::RotateXyz(frameRot, Vec::Of(localPos)).q;
-            Vu0::Q(framePos) = Vu0::Add(Vec::Of(framePos), Vec::Of(offset)).q;
+            Vu0::Q(offset) = Vu0::RotateXyz(frame.rot, Vec::Of(local.pos)).q;
+            Vu0::Q(frame.pos) = Vu0::Add(Vec::Of(frame.pos), Vec::Of(offset)).q;
             if (vel) {
                 Vec4 rotatedVel;
                 Vec4 spinVel;
-                Vu0::Q(rotatedVel) = Vu0::Rotate(frameRot, Vec::Of(localVel)).q;
-                Vu0::Q(frameVel) = Vu0::Add(Vec::Of(frameVel), Vec::Of(rotatedVel)).q;
-                Vu0::Q(spinVel) = Vu0::Cross(Vec::Of(frameSpin), Vec::Of(offset)).q;
-                Vu0::Q(frameVel) = Vu0::Add(Vec::Of(frameVel), Vec::Of(spinVel)).q;
+                Vu0::Q(rotatedVel) = Vu0::Rotate(frame.rot, Vec::Of(local.vel)).q;
+                Vu0::Q(frame.vel) = Vu0::Add(Vec::Of(frame.vel), Vec::Of(rotatedVel)).q;
+                Vu0::Q(spinVel) = Vu0::Cross(Vec::Of(frame.spin), Vec::Of(offset)).q;
+                Vu0::Q(frame.vel) = Vu0::Add(Vec::Of(frame.vel), Vec::Of(spinVel)).q;
             }
         }
         if (spin || vel) {
             Vec4 rotatedSpin;
-            Vu0::Q(rotatedSpin) = Vu0::Rotate(frameRot, Vec::Of(localSpin)).q;
-            Vu0::Q(frameSpin) = Vu0::Add(Vec::Of(frameSpin), Vec::Of(rotatedSpin)).q;
+            Vu0::Q(rotatedSpin) = Vu0::Rotate(frame.rot, Vec::Of(local.spin)).q;
+            Vu0::Q(frame.spin) = Vu0::Add(Vec::Of(frame.spin), Vec::Of(rotatedSpin)).q;
         }
         // The object's rotation in top's frame
-        nextRot = MulRotation(frameRot, localRot);
-        frameRot = nextRot;
+        nextRot = MulRotation(frame.rot, local.rot);
+        frame.rot = nextRot;
         if (depth < depthCount) {
-            if (pos) {
-                pos[depth] = framePos;
-            }
-            if (rot) {
-                rot[depth] = frameRot;
-            }
-            if (vel) {
-                vel[depth] = frameVel;
-            }
-            if (spin) {
-                spin[depth] = frameSpin;
-            }
+            StoreChainFrame(depth, frame, pos, rot, vel, spin);
         }
     }
 }
@@ -913,6 +935,306 @@ TrackPoseSource* FindAnimationPlayerPoseSource(AnimationPlayer* self, s32 ownerI
     return NULL;
 }
 
+// Returns the object from which most ids of a player's events are looked up: the one it plays on, or the animation
+// without one.
+static inline BaseObject* GetEventScope(AnimationPlayer* self)
+{
+    return self->object ? self->object : self->anim;
+}
+
+// The same, for where the animation is at hand.
+static inline BaseObject* GetEventScope(AnimationPlayer* self, Animation* anim)
+{
+    return self->object ? self->object : anim;
+}
+
+// Returns the object an event names by an id, the nearest to scope, attached or not, or null.
+static inline BaseObject* FindEventObject(World* world, BaseObject* scope, s32 id)
+{
+    return FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, id, scope);
+}
+
+// Whether an event of an on/off pair turns its thing on. Passed backwards, each of the two does the other's work.
+static inline s32 TurnsEventOn(AnimEvent* event, s32 onKind, s32 reversed)
+{
+    s32 on = event->kind == onKind;
+    if (reversed) {
+        on = !on;
+    }
+    return on;
+}
+
+// Returns one of a sound event's sounds, at random but never the last one again when there are more.
+static inline s32 ChooseEventSound(AnimEvent* event)
+{
+    s32 index;
+    if (event->firstArg.sound->count < 2) {
+        index = 0;
+    } else {
+        s32 skip = RandomIntInRange(0, event->firstArg.sound->count - 2);
+        index = (event->firstArg.sound->lastIndex + skip + 1) % event->firstArg.sound->count;
+        event->firstArg.sound->lastIndex = index;
+    }
+    return event->firstArg.sound->ids[index];
+}
+
+// Plays a sound event from its object, or without a place in the scene when there is no object. The player keeps
+// hold of a looping sound, and starts no second one.
+static inline void PlayEventSound(AnimationPlayer* self, World* world, AnimEvent* event)
+{
+    s32 soundId = ChooseEventSound(event);
+    if (soundId == SOUND_EFFECT_NONE) {
+        return;
+    }
+    s32 looping = IsSoundEntryLooping(soundId);
+    if (self->sound && looping) {
+        return;
+    }
+    BaseObject* target;
+    if (event->firstArg.sound->targetId != OBJECT_ID_NONE) {
+        target = FindEventObject(world, GetEventScope(self), event->firstArg.sound->targetId);
+    } else {
+        target = self->object;
+    }
+    if (target) {
+        StartSoundEffect(soundId, looping ? &self->sound : NULL, (PlacedObject*)target, NULL,
+                         (f32)event->firstArg.sound->farRange, (f32)event->firstArg.sound->nearRange,
+                         event->firstArg.sound->baseVolume, event->firstArg.sound->pitch,
+                         event->firstArg.sound->dopplerScale, NULL, NULL);
+        if (looping && self->sound) {
+            target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
+        }
+    } else {
+        StartSoundEffect(soundId, looping ? &self->sound : NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
+                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    }
+}
+
+// Shows or hides an object, at once or fading over some seconds.
+static inline void ShowEventObject(PlacedObject* target, s32 show, f32 fadeSeconds)
+{
+    if (fadeSeconds != 0.0f) {
+        if (show) {
+            FadeInPlacedObject(target, fadeSeconds);
+        } else {
+            FadeOutPlacedObject(target, fadeSeconds);
+        }
+    } else if (show) {
+        target->desc->addToParent(target);
+    } else {
+        target->desc->removeFromParent(target);
+    }
+}
+
+// Sets the modes of a collider's anchors as an event says.
+static inline void SetEventColliderAnchors(AnimationPlayer* self, World* world, AnimEvent* event)
+{
+    BaseObject* scope = GetEventScope(self);
+    Collider* target = (Collider*)FindEventObject(world, scope, event->firstArg.i);
+    if (target) {
+        // A negative mode keeps the anchor's own
+        s32 linear = event->secondArg.h.lo < 0 ? target->linearAnchor.mode : event->secondArg.h.lo;
+        s32 angular = event->secondArg.h.hi < 0 ? target->angularAnchor.mode : event->secondArg.h.hi;
+        SetColliderAnchors(target, linear, NULL, angular, NULL);
+    }
+}
+
+// Starts or ends the slowing of the player by the distance of an object from its track, in position or in rotation. The
+// player goes on watching the object while either is left.
+static inline void SetDriveFalloff(AnimationPlayer* self, AnimEvent* event)
+{
+    s32 key;
+    if (event->kind == ANIM_EVENT_DRIVE_POSITION || event->kind == ANIM_EVENT_DRIVE_ROTATION) {
+        key = event->firstArg.drive->objectId;
+    } else {
+        key = event->firstArg.i;
+    }
+    TrackPoseSource* source = FindAnimationPlayerPoseSource(self, key);
+    if (!source) {
+        return;
+    }
+    switch (event->kind) {
+    case ANIM_EVENT_DRIVE_POSITION:
+        self->driven = source;
+        self->positionFalloff = event;
+        break;
+    case ANIM_EVENT_UNDRIVE_POSITION:
+        self->positionFalloff = NULL;
+        if (!self->rotationFalloff) {
+            self->driven = NULL;
+        }
+        break;
+    case ANIM_EVENT_DRIVE_ROTATION:
+        self->driven = source;
+        self->rotationFalloff = event;
+        break;
+    case ANIM_EVENT_UNDRIVE_ROTATION:
+        self->rotationFalloff = NULL;
+        if (!self->positionFalloff) {
+            self->driven = NULL;
+        }
+        break;
+    }
+}
+
+// Plays the animation an event names, on the object it names if any. Both are looked up from the animation's parent.
+static inline void StartEventAnimation(Animation* anim, World* world, AnimEvent* event)
+{
+    Animation* started = (Animation*)FindNearestObjectById(world, event->firstArg.animation->animationId, anim->parent);
+    BaseObject* object;
+    if (event->firstArg.animation->objectId != OBJECT_ID_NONE) {
+        object = FindNearestObjectById(anim->world, event->firstArg.animation->objectId, anim->parent);
+    } else {
+        object = NULL;
+    }
+    if (started) {
+        CreateAnimationPlayerForObject(started, object, event->firstArg.animation->startTime,
+                                       event->firstArg.animation->speed, 0, NULL);
+    }
+}
+
+// Has the pose source an event names give its track's scale or morph weights, or stop giving them. When that changes
+// something, the object chooses its pose sources again.
+static inline void SetEventTrackPart(AnimationPlayer* self, Animation* anim, AnimEvent* event)
+{
+    TrackPoseSource* source = FindAnimationPlayerPoseSource(self, event->firstArg.i);
+    s32 changed = 0;
+    if (source) {
+        AnimationTrack* track = &anim->tracks[source->trackIndex];
+        switch (event->kind) {
+        case ANIM_EVENT_SCALE_ON:
+            if (track->scale) {
+                changed = source->scaleMode == POSE_SOURCE_MODE_UNSET || source->scaleMode == POSE_SOURCE_MODE_END_OF_CHAIN;
+                source->scaleMode = POSE_SOURCE_MODE_SNAP;
+            }
+            break;
+        case ANIM_EVENT_SCALE_OFF:
+            if (track->scale) {
+                changed = source->scaleMode != POSE_SOURCE_MODE_UNSET;
+                source->scaleMode = POSE_SOURCE_MODE_UNSET;
+            }
+            break;
+        case ANIM_EVENT_MORPHS_ON:
+            if (track->morphs) {
+                changed = source->morphMode == POSE_SOURCE_MODE_UNSET || source->morphMode == POSE_SOURCE_MODE_END_OF_CHAIN;
+                source->morphMode = POSE_SOURCE_MODE_SNAP;
+            }
+            break;
+        case ANIM_EVENT_MORPHS_OFF:
+            if (track->morphs) {
+                changed = source->morphMode != POSE_SOURCE_MODE_UNSET;
+                source->morphMode = POSE_SOURCE_MODE_UNSET;
+            }
+            break;
+        }
+    }
+    if (changed) {
+        source->owner->descriptor()->chooseActivePoseSources(source->owner);
+    }
+}
+
+// Sends an event's value to the object it names, or to the player's own.
+static inline void NotifyEventObject(AnimationPlayer* self, World* world, AnimEvent* event)
+{
+    BaseObject* target;
+    if (event->firstArg.i == OBJECT_ID_NONE) {
+        target = self->object;
+    } else {
+        target = FindNearestObjectById(world, event->firstArg.i, self->object);
+    }
+    if (!target) {
+        return;
+    }
+    ObjectNotice notice;
+    notice.value = event->secondArg.i;
+    notice.player = self;
+    target->desc->sendNotification(target, OBJECT_NOTIFY_ANIMATION_MESSAGE, &notice);
+}
+
+// Sends an object toward a state of a state graph, with a new walker if the graph has none for it.
+static inline void StartEventStateWalker(AnimationPlayer* self, World* world, AnimEvent* event)
+{
+    BaseObject* scope = GetEventScope(self);
+    StateGraph* graph = (StateGraph*)FindEventObject(world, scope, event->firstArg.h.lo);
+    if (!graph) {
+        return;
+    }
+    BaseObject* walked = FindEventObject(world, scope, event->firstArg.h.hi);
+    StateWalker* walker = FindStateWalkerForObject(graph, walked);
+    if (!walker) {
+        walker = CreateStateWalker(graph, walked, event->secondArg.h.lo, ANIMATION_PLAYER_FOLLOW_CURVES);
+    }
+    SetStateWalkerTarget(walker, event->secondArg.h.lo);
+}
+
+// Ends the walk of an object through a state graph, if it is on one.
+static inline void EndEventStateWalker(AnimationPlayer* self, World* world, AnimEvent* event)
+{
+    StateWalker* walker = NULL;
+    BaseObject* scope = GetEventScope(self);
+    StateGraph* graph = (StateGraph*)FindNearestObjectById(world, event->firstArg.i, scope);
+    if (graph) {
+        walker = FindStateWalkerForObject(graph, FindNearestObjectById(world, event->secondArg.i, scope));
+    }
+    if (walker) {
+        DestroyStateWalker(walker);
+    }
+}
+
+// Gives a spawn message its target: a placed object itself, or the point where another object is.
+static inline void SetSpawnMessageTarget(ObjectMessage* message, BaseObject* target)
+{
+    if (IsObjectOfKind(target, CLASS_PLACED_OBJECT)) {
+        message->owner = (PlacedObject*)target;
+        message->flags |= SPAWN_MESSAGE_TARGET;
+    } else if (IsObjectOfKind(target, CLASS_POINT_OBJECT)) {
+        message->flags |= SPAWN_MESSAGE_POINT;
+        ConvertPositionToWorld(target, &message->point);
+    } else if (IsObjectOfKind(target, CLASS_TRANSFORM_OBJECT)) {
+        message->flags |= SPAWN_MESSAGE_POINT;
+        GetObjectWorldPosition(target, &message->point);
+    }
+}
+
+// Has an effect spawner spawn as an event says: at the event's target, or without one at the spawner's parent, or at the
+// spawner itself when it has no parent in the scene.
+static inline void SendEventSpawnMessage(World* world, EventSpawnMessage* spawn, BaseObject* scope)
+{
+    BaseObject* spawner = FindEventObject(world, scope, spawn->spawnerId);
+    if (!spawner) {
+        return;
+    }
+    ObjectMessage message;
+    message.flags = 0;
+    if (spawn->targetId != OBJECT_ID_NONE) {
+        BaseObject* target = FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, spawn->targetId, scope);
+        if (target) {
+            SetSpawnMessageTarget(&message, target);
+        }
+    }
+    if (!message.flags) {
+        if (spawner->parent && IsObjectAttached(spawner->parent)) {
+            message.flags |= SPAWN_MESSAGE_TARGET;
+            message.owner = spawner->parent;
+        } else {
+            message.flags |= SPAWN_MESSAGE_POINT;
+            GetObjectWorldPosition(spawner, &message.point);
+        }
+    }
+    if (spawn->linkedObjectId != OBJECT_ID_NONE) {
+        Collider* linked = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, spawn->linkedObjectId, scope);
+        if (linked) {
+            message.linkedObject = linked;
+            message.flags |= SPAWN_MESSAGE_LINKED_OBJECT;
+        }
+    }
+    if (spawn->scale != 1.0f) {
+        message.flags |= SPAWN_MESSAGE_SCALE | SPAWN_MESSAGE_EFFECT_SCALE;
+        message.scale = spawn->scale;
+    }
+    spawner->desc->receiveMessage(spawner, &message);
+}
+
 // Runs one event of the animation (AnimEventKind says what each does). Most ids are looked up from the
 // player's object, or from the animation without one. Some of the paired kinds do the opposite when
 // passed backwards. *stop is set to 1 when the player must not run further events.
@@ -936,45 +1258,9 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     case ANIM_EVENT_STOP_VOICE:
         StopStreamVoice();
         break;
-    case ANIM_EVENT_PLAY_SOUND: {
-        s32 index;
-        if (event->firstArg.sound->count < 2) {
-            index = 0;
-        } else {
-            s32 skip = RandomIntInRange(0, event->firstArg.sound->count - 2);
-            index = (event->firstArg.sound->lastIndex + skip + 1) % event->firstArg.sound->count;
-            event->firstArg.sound->lastIndex = index;
-        }
-        s32 soundId = event->firstArg.sound->ids[index];
-        if (soundId == SOUND_EFFECT_NONE) {
-            return;
-        }
-        s32 looping = IsSoundEntryLooping(soundId);
-        if (self->sound && looping) {
-            return;
-        }
-        BaseObject* target;
-        if (event->firstArg.sound->targetId != OBJECT_ID_NONE) {
-            BaseObject* scope = self->object ? self->object : self->anim;
-            target = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                         event->firstArg.sound->targetId, scope);
-        } else {
-            target = self->object;
-        }
-        if (target) {
-            StartSoundEffect(soundId, looping ? &self->sound : NULL, (PlacedObject*)target, NULL,
-                             (f32)event->firstArg.sound->farRange, (f32)event->firstArg.sound->nearRange,
-                             event->firstArg.sound->baseVolume, event->firstArg.sound->pitch,
-                             event->firstArg.sound->dopplerScale, NULL, NULL);
-            if (looping && self->sound) {
-                target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
-            }
-        } else {
-            StartSoundEffect(soundId, looping ? &self->sound : NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        }
+    case ANIM_EVENT_PLAY_SOUND:
+        PlayEventSound(self, world, event);
         break;
-    }
     case ANIM_EVENT_STOP_SOUND:
         if (self->sound) {
             EndPlayingSound(self->sound, 0);
@@ -1001,10 +1287,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         SetAnimationPlayerSpeed(self, event->firstArg.f);
         break;
     case ANIM_EVENT_TRIGGER_STEP_SEQUENCE: {
-        BaseObject* scope = self->object ? self->object : anim;
-        StepSequence* sequence =
-            (StepSequence*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i,
-                                               scope);
+        StepSequence* sequence = (StepSequence*)FindEventObject(world, GetEventScope(self, anim), event->firstArg.i);
         if (sequence) {
             TriggerStepSequence(sequence);
         }
@@ -1016,47 +1299,19 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         break;
     case ANIM_EVENT_SHOW_OBJECT:
     case ANIM_EVENT_HIDE_OBJECT: {
-        s32 show = event->kind == ANIM_EVENT_SHOW_OBJECT;
-        if (reversed) {
-            show = !show;
-        }
-        BaseObject* scope = self->object ? self->object : anim;
-        PlacedObject* target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                                  event->firstArg.i, scope);
-        if (!target) {
-            return;
-        }
-        if (event->secondArg.f != 0.0f) {
-            if (show) {
-                FadeInPlacedObject(target, event->secondArg.f);
-            } else {
-                FadeOutPlacedObject(target, event->secondArg.f);
-            }
-        } else if (show) {
-            target->desc->addToParent(target);
-        } else {
-            target->desc->removeFromParent(target);
-        }
-        break;
-    }
-    case ANIM_EVENT_SET_COLLIDER_ANCHORS: {
-        BaseObject* scope = self->object ? self->object : self->anim;
-        Collider* target = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                          event->firstArg.i, scope);
+        s32 show = TurnsEventOn(event, ANIM_EVENT_SHOW_OBJECT, reversed);
+        PlacedObject* target = (PlacedObject*)FindEventObject(world, GetEventScope(self, anim), event->firstArg.i);
         if (target) {
-            // A negative mode keeps the anchor's own
-            s32 linear = event->secondArg.h.lo < 0 ? target->linearAnchor.mode : event->secondArg.h.lo;
-            s32 angular = event->secondArg.h.hi < 0 ? target->angularAnchor.mode : event->secondArg.h.hi;
-            SetColliderAnchors(target, linear, NULL, angular, NULL);
+            ShowEventObject(target, show, event->secondArg.f);
         }
         break;
     }
+    case ANIM_EVENT_SET_COLLIDER_ANCHORS:
+        SetEventColliderAnchors(self, world, event);
+        break;
     case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
     case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER: {
-        s32 push = event->kind == ANIM_EVENT_PUSH_CAMERA_CONTROLLER;
-        if (reversed) {
-            push = !push;
-        }
+        s32 push = TurnsEventOn(event, ANIM_EVENT_PUSH_CAMERA_CONTROLLER, reversed);
         CameraShot* shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
         if (shot) {
             if (push) {
@@ -1069,19 +1324,13 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     }
     case ANIM_EVENT_PAD_SELECT_ON:
     case ANIM_EVENT_PAD_SELECT_OFF: {
-        s32 select = event->kind == ANIM_EVENT_PAD_SELECT_ON;
-        if (reversed) {
-            select = !select;
-        }
+        s32 select = TurnsEventOn(event, ANIM_EVENT_PAD_SELECT_ON, reversed);
         SetAnimationPlayerPadSelect(self, select);
         break;
     }
     case ANIM_EVENT_SCRIPTED_ON:
     case ANIM_EVENT_SCRIPTED_OFF: {
-        s32 scripted = event->kind == ANIM_EVENT_SCRIPTED_ON;
-        if (reversed) {
-            scripted = !scripted;
-        }
+        s32 scripted = TurnsEventOn(event, ANIM_EVENT_SCRIPTED_ON, reversed);
         SetPlayerScripted(g_player, scripted);
         if (scripted && event->secondArg.i) {
             ApplyAnimationPlayerPoseSources(self, 1);
@@ -1092,8 +1341,8 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     case ANIM_EVENT_SELF_DRIVEN_OFF: {
         TrackPoseSource* source = FindAnimationPlayerPoseSource(self, event->firstArg.i);
         if (source) {
-            s32 release = event->kind != ANIM_EVENT_SELF_DRIVEN_ON;
-            if (release != !reversed) {
+            // The same rule as TurnsEventOn.
+            if ((event->kind == ANIM_EVENT_SELF_DRIVEN_ON) == !reversed) {
                 source->positionMode = source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
             } else {
                 ChoosePoseSourceModes(source);
@@ -1104,41 +1353,9 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     case ANIM_EVENT_DRIVE_POSITION:
     case ANIM_EVENT_UNDRIVE_POSITION:
     case ANIM_EVENT_DRIVE_ROTATION:
-    case ANIM_EVENT_UNDRIVE_ROTATION: {
-        s32 key;
-        if (event->kind == ANIM_EVENT_DRIVE_POSITION || event->kind == ANIM_EVENT_DRIVE_ROTATION) {
-            key = event->firstArg.drive->objectId;
-        } else {
-            key = event->firstArg.i;
-        }
-        TrackPoseSource* source = FindAnimationPlayerPoseSource(self, key);
-        if (!source) {
-            break;
-        }
-        switch (event->kind) {
-        case ANIM_EVENT_DRIVE_POSITION:
-            self->driven = source;
-            self->positionFalloff = event;
-            break;
-        case ANIM_EVENT_UNDRIVE_POSITION:
-            self->positionFalloff = NULL;
-            if (!self->rotationFalloff) {
-                self->driven = NULL;
-            }
-            break;
-        case ANIM_EVENT_DRIVE_ROTATION:
-            self->driven = source;
-            self->rotationFalloff = event;
-            break;
-        case ANIM_EVENT_UNDRIVE_ROTATION:
-            self->rotationFalloff = NULL;
-            if (!self->positionFalloff) {
-                self->driven = NULL;
-            }
-            break;
-        }
+    case ANIM_EVENT_UNDRIVE_ROTATION:
+        SetDriveFalloff(self, event);
         break;
-    }
     case ANIM_EVENT_SCREEN_FADE:
         StartScreenFade(&g_screenFade, event->secondArg.fade, event->firstArg.h.lo);
         break;
@@ -1160,60 +1377,15 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     case ANIM_EVENT_STOP_TIMER:
         StopTimer(&g_timerElement);
         break;
-    case ANIM_EVENT_START_ANIMATION: {
-        Animation* started = (Animation*)FindNearestObjectById(world, event->firstArg.animation->animationId, anim->parent);
-        BaseObject* object;
-        if (event->firstArg.animation->objectId != OBJECT_ID_NONE) {
-            object = FindNearestObjectById(anim->world, event->firstArg.animation->objectId, anim->parent);
-        } else {
-            object = NULL;
-        }
-        if (started) {
-            CreateAnimationPlayerForObject(started, object, event->firstArg.animation->startTime,
-                                           event->firstArg.animation->speed, 0, NULL);
-        }
+    case ANIM_EVENT_START_ANIMATION:
+        StartEventAnimation(anim, world, event);
         break;
-    }
     case ANIM_EVENT_SCALE_ON:
     case ANIM_EVENT_SCALE_OFF:
     case ANIM_EVENT_MORPHS_ON:
-    case ANIM_EVENT_MORPHS_OFF: {
-        TrackPoseSource* source = FindAnimationPlayerPoseSource(self, event->firstArg.i);
-        s32 changed = 0;
-        if (source) {
-            AnimationTrack* track = &anim->tracks[source->trackIndex];
-            switch (event->kind) {
-            case ANIM_EVENT_SCALE_ON:
-                if (track->scale) {
-                    changed = source->scaleMode == POSE_SOURCE_MODE_UNSET || source->scaleMode == POSE_SOURCE_MODE_END_OF_CHAIN;
-                    source->scaleMode = POSE_SOURCE_MODE_SNAP;
-                }
-                break;
-            case ANIM_EVENT_SCALE_OFF:
-                if (track->scale) {
-                    changed = source->scaleMode != POSE_SOURCE_MODE_UNSET;
-                    source->scaleMode = POSE_SOURCE_MODE_UNSET;
-                }
-                break;
-            case ANIM_EVENT_MORPHS_ON:
-                if (track->morphs) {
-                    changed = source->morphMode == POSE_SOURCE_MODE_UNSET || source->morphMode == POSE_SOURCE_MODE_END_OF_CHAIN;
-                    source->morphMode = POSE_SOURCE_MODE_SNAP;
-                }
-                break;
-            case ANIM_EVENT_MORPHS_OFF:
-                if (track->morphs) {
-                    changed = source->morphMode != POSE_SOURCE_MODE_UNSET;
-                    source->morphMode = POSE_SOURCE_MODE_UNSET;
-                }
-                break;
-            }
-        }
-        if (changed) {
-            source->owner->descriptor()->chooseActivePoseSources(source->owner);
-        }
+    case ANIM_EVENT_MORPHS_OFF:
+        SetEventTrackPart(self, anim, event);
         break;
-    }
     case ANIM_EVENT_APPLY_TRACK_POSITION:
     case ANIM_EVENT_APPLY_TRACK_ROTATION: {
         TrackPoseSource* source = FindAnimationPlayerPoseSource(self, event->firstArg.i);
@@ -1240,22 +1412,9 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     case ANIM_EVENT_VIBRATION:
         StartPadRecordPattern(&g_padRecord, event->firstArg.h.hi, (f32)event->firstArg.h.lo * ANIMATION_SECONDS_PER_TICK);
         break;
-    case ANIM_EVENT_NOTIFY_OBJECT: {
-        BaseObject* target;
-        if (event->firstArg.i == OBJECT_ID_NONE) {
-            target = self->object;
-        } else {
-            target = FindNearestObjectById(world, event->firstArg.i, self->object);
-        }
-        if (!target) {
-            break;
-        }
-        ObjectNotice notice;
-        notice.value = event->secondArg.i;
-        notice.player = self;
-        target->desc->sendNotification(target, OBJECT_NOTIFY_ANIMATION_MESSAGE, &notice);
+    case ANIM_EVENT_NOTIFY_OBJECT:
+        NotifyEventObject(self, world, event);
         break;
-    }
     case ANIM_EVENT_MARKER: {
         ObjectNotice notice;
         notice.time = event->time.f;
@@ -1275,8 +1434,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         if (!self->object) {
             break;
         }
-        BaseObject* target = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i,
-                                                 self->object);
+        BaseObject* target = FindEventObject(world, self->object, event->firstArg.i);
         if (!target) {
             break;
         }
@@ -1288,90 +1446,21 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         break;
     }
     case ANIM_EVENT_SELECT_MORPH_PRESET: {
-        PlacedObject* target =
-            (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, event->firstArg.i,
-                                               self->object);
+        PlacedObject* target = (PlacedObject*)FindEventObject(world, self->object, event->firstArg.i);
         if (target) {
             SelectMorphPreset(target, event->secondArg.i);
         }
         break;
     }
-    case ANIM_EVENT_CREATE_STATE_WALKER: {
-        BaseObject* scope = self->object ? self->object : self->anim;
-        StateGraph* graph = (StateGraph*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                             event->firstArg.h.lo, scope);
-        if (!graph) {
-            break;
-        }
-        BaseObject* walked = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                 event->firstArg.h.hi, scope);
-        StateWalker* walker = FindStateWalkerForObject(graph, walked);
-        if (!walker) {
-            walker = CreateStateWalker(graph, walked, event->secondArg.h.lo, ANIMATION_PLAYER_FOLLOW_CURVES);
-        }
-        SetStateWalkerTarget(walker, event->secondArg.h.lo);
+    case ANIM_EVENT_CREATE_STATE_WALKER:
+        StartEventStateWalker(self, world, event);
         break;
-    }
-    case ANIM_EVENT_DESTROY_STATE_WALKER: {
-        StateWalker* walker = NULL;
-        BaseObject* scope = self->object ? self->object : self->anim;
-        StateGraph* graph = (StateGraph*)FindNearestObjectById(world, event->firstArg.i, scope);
-        if (graph) {
-            walker = FindStateWalkerForObject(graph, FindNearestObjectById(world, event->secondArg.i, scope));
-        }
-        if (walker) {
-            DestroyStateWalker(walker);
-        }
+    case ANIM_EVENT_DESTROY_STATE_WALKER:
+        EndEventStateWalker(self, world, event);
         break;
-    }
-    case ANIM_EVENT_SEND_SPAWN_MESSAGE: {
-        EventSpawnMessage* spawn = event->firstArg.spawn;
-        BaseObject* scope = self->object ? self->object : anim;
-        BaseObject* target = FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, spawn->spawnerId,
-                                                 scope);
-        if (!target) {
-            break;
-        }
-        ObjectMessage message;
-        message.flags = 0;
-        if (spawn->targetId != OBJECT_ID_NONE) {
-            BaseObject* source = FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, spawn->targetId, scope);
-            if (source) {
-                if (IsObjectOfKind(source, CLASS_PLACED_OBJECT)) {
-                    message.owner = (PlacedObject*)source;
-                    message.flags |= SPAWN_MESSAGE_TARGET;
-                } else if (IsObjectOfKind(source, CLASS_POINT_OBJECT)) {
-                    message.flags |= SPAWN_MESSAGE_POINT;
-                    ConvertPositionToWorld(source, &message.point);
-                } else if (IsObjectOfKind(source, CLASS_TRANSFORM_OBJECT)) {
-                    message.flags |= SPAWN_MESSAGE_POINT;
-                    GetObjectWorldPosition(source, &message.point);
-                }
-            }
-        }
-        if (!message.flags) {
-            if (target->parent && IsObjectAttached(target->parent)) {
-                message.flags |= SPAWN_MESSAGE_TARGET;
-                message.owner = target->parent;
-            } else {
-                message.flags |= SPAWN_MESSAGE_POINT;
-                GetObjectWorldPosition(target, &message.point);
-            }
-        }
-        if (spawn->linkedObjectId != OBJECT_ID_NONE) {
-            Collider* source = (Collider*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, spawn->linkedObjectId, scope);
-            if (source) {
-                message.linkedObject = source;
-                message.flags |= SPAWN_MESSAGE_LINKED_OBJECT;
-            }
-        }
-        if (spawn->scale != 1.0f) {
-            message.flags |= SPAWN_MESSAGE_SCALE | SPAWN_MESSAGE_EFFECT_SCALE;
-            message.scale = spawn->scale;
-        }
-        target->desc->receiveMessage(target, &message);
+    case ANIM_EVENT_SEND_SPAWN_MESSAGE:
+        SendEventSpawnMessage(world, event->firstArg.spawn, GetEventScope(self, anim));
         break;
-    }
     case ANIM_EVENT_SHOW_LETTERBOX:
         ShowLetterbox(world);
         break;
@@ -1410,10 +1499,7 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         SetWorldBrightnessTarget(world, event->firstArg.f);
         break;
     case ANIM_EVENT_BIND_PLAYER_COMMANDS: {
-        BaseObject* scope = self->object ? self->object : anim;
-        PlayerCommandQueue* queue =
-            (PlayerCommandQueue*)FindFirstObjectById(world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                     event->firstArg.i, scope);
+        PlayerCommandQueue* queue = (PlayerCommandQueue*)FindEventObject(world, GetEventScope(self, anim), event->firstArg.i);
         if (queue) {
             BindPlayerCommandQueue(queue, g_player);
         }
@@ -1503,7 +1589,6 @@ void FreeEndedAnimationPlayer(AnimationPlayer* player)
 // and releases what it holds. The player itself is freed later (FreeEndedAnimationPlayer).
 void StopAnimationPlayer(AnimationPlayer* self)
 {
-    ListFrame it;
     Animation* anim = self->anim;
     World* world = anim->world;
     // The end events and the callbacks, then out of every list
@@ -1525,9 +1610,8 @@ void StopAnimationPlayer(AnimationPlayer* self)
     }
     AppendToList(&world->endedAnimationPlayers, self);
     // Release the pose sources the player drives
-    BeginListWalk(&it, &self->followers);
-    PoseSource* follower;
-    while ((follower = NextInList<PoseSource>(&it))) {
+    ListWalk walk(&self->followers);
+    for (PoseSource* follower = NextInList<PoseSource>(&walk); follower; follower = NextInList<PoseSource>(&walk)) {
         follower->vt->release(follower, RELEASE_CONSTRAIN_ALL);
     }
     if (self->sound) {
@@ -1535,7 +1619,6 @@ void StopAnimationPlayer(AnimationPlayer* self)
     }
     BaseObject** object = &self->object;
     TriggerScriptEvent(anim, SCRIPT_EVENT_ANIMATION_STOPPED, 1, &object);
-    EndListWalk(&it);
 }
 
 // Releases the player's pose source of the owner with the id, if it has one (flags: PoseSourceReleaseFlag).
@@ -1635,6 +1718,20 @@ s32 ApplyAnimationLoopMode(AnimationPlayer* self, f32* time, f32* speed)
     return outside;
 }
 
+// Takes what is left of a player's delay out of a time step.
+static inline void TakeAnimationDelay(AnimationPlayer* self, f32* dt)
+{
+    if (self->delay > 0.0f) {
+        self->delay -= *dt;
+        if (self->delay <= 0.0f) {
+            *dt = -self->delay;
+            self->delay = 0.0f;
+        } else {
+            *dt = 0.0f;
+        }
+    }
+}
+
 // Runs an animation player for a frame. It waits while an object it poses is frozen, but not in Mz. Ruby's
 // level, and slows down while its driven object lags behind (GetDriveFalloffScale). The listeners are told when it
 // reaches the end of an animation that holds there, and each time around for one that loops, when
@@ -1660,14 +1757,15 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
     // Slow down as the driven object strays from its track's position or rotation
     f32 weight = 1.0f;
     if (self->driven) {
+        TrackPoseSource* driven;
         AnimEvent* positionFalloff = self->positionFalloff;
         if (positionFalloff) {
-            follower = self->driven;
+            driven = self->driven;
             Vec4 pos;
             Vec4 offset;
-            follower->vt->getPosition(follower, 0.0f, &pos, NULL);
-            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(follower->owner->pos), Vu0::Q(pos));
-            if (follower->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
+            driven->vt->getPosition(driven, 0.0f, &pos, NULL);
+            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(driven->owner->pos), Vu0::Q(pos));
+            if (driven->positionMode == POSE_SOURCE_MODE_SELF_DRIVEN) {
                 offset.z = 0.0f; // a self-driven position ignores height
             }
             f32 scale = GetDriveFalloffScale(positionFalloff, Vu0::ToFloat(Vu0::Length(Vu0::Q(offset))));
@@ -1677,11 +1775,11 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
         }
         AnimEvent* rotationFalloff = self->rotationFalloff;
         if (rotationFalloff) {
-            follower = self->driven;
+            driven = self->driven;
             Mat3 rot;
             Mat3 rel;
-            follower->vt->getRotation(follower, 0.0f, &rot, NULL);
-            ComputeTurnBetweenRotations(&follower->owner->rot, &rot, &rel);
+            driven->vt->getRotation(driven, 0.0f, &rot, NULL);
+            ComputeTurnBetweenRotations(&driven->owner->rot, &rot, &rel);
             f32 scale = GetDriveFalloffScale(rotationFalloff, Arccosine(GetMatrixRotationCosine(&rel)));
             if (scale < weight) {
                 weight = scale;
@@ -1692,16 +1790,7 @@ void UpdateAnimationPlayer(AnimationPlayer* self, f32 dt)
             return;
         }
     }
-    // The delay takes its part of dt first
-    if (self->delay > 0.0f) {
-        self->delay -= dt;
-        if (self->delay <= 0.0f) {
-            dt = -self->delay;
-            self->delay = 0.0f;
-        } else {
-            dt = 0.0f;
-        }
-    }
+    TakeAnimationDelay(self, &dt);
     // Advance, run the events passed, apply the end mode and run the events again
     self->time += dt * self->speed * weight;
     s32 stop = 0;
@@ -1817,6 +1906,7 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
     Vec4 pos;
     Vec4 dir;
     Vec4 offset;
+    // The two ends of the bracket. hiPos and hiDir are not read.
     Vec4 loPos;
     Vec4 hiPos;
     Vec4 loDir;
@@ -1835,17 +1925,17 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
             f32 step;
             s32 behind;
             if (dot > 0.0f) {
+                loT = t;
                 loDot = dot;
                 loPos = pos;
                 loDir = dir;
                 step = 0.2f;
-                loT = t;
                 behind = 0;
             } else {
-                hiPos = pos;
-                hiDot = dot;
-                hiDir = dir;
                 hiT = t;
+                hiDot = dot;
+                hiPos = pos;
+                hiDir = dir;
                 step = -0.2f;
                 behind = 1;
             }
@@ -1856,10 +1946,10 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                 dot = Vu0::ToFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(dir)));
                 if (behind) {
                     if (dot > 0.0f || t == 0.0f) {
-                        loPos = pos;
                         loT = t;
-                        loDir = dir;
                         loDot = dot;
+                        loPos = pos;
+                        loDir = dir;
                         break;
                     }
                 } else if (dot < 0.0f || end - ANIM_TIME_EPSILON < t) {
@@ -1883,10 +1973,10 @@ void RefineNearestAnimationPathTime(f32 end, f32 radius, AnimationTrack* track, 
                     loPos = pos;
                     loDir = dir;
                 } else {
-                    hiPos = pos;
                     hiT = t;
-                    hiDir = dir;
                     hiDot = dot;
+                    hiPos = pos;
+                    hiDir = dir;
                 }
             }
             // Then a linear step between its ends

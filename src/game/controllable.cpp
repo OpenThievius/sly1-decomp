@@ -41,10 +41,11 @@
 #include "functions/global_tables.h"
 #include "functions/memory_move.h"
 #include "functions/player.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/controllable.h"
 #include "libm.h"
 #include "level_data_ids.h"
+#include "constant_vectors.h"
 #include "unaligned_word.h"
 #include "vector_tests.h"
 #include "scalar_math.h"
@@ -65,8 +66,8 @@ RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
 // The Lucky Charm that a hit costs, drawn as an effect: how it spins. FinishControllableHit sets the
 // object it shows.
-SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 0 }, { 1.0f, 2.0f, 0.0f },
-                                             { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f, { 0 } };
+SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 1.0f, 2.0f, 0.0f },
+                                             { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f };
 
 // The pickup collector while no controllable is active: pickups have nothing to fly to.
 static PickupCollector g_defaultPickupCollector = {
@@ -75,8 +76,8 @@ static PickupCollector g_defaultPickupCollector = {
 };
 // How that charm moves: it is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
 SpawnMotion g_lostCharmSpawnData = {
-    { 1000.0f, 1200.0f }, 1.0f, { 0 }, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, { 0 }, *(Quad16*)&g_unitZVector, 0,
-    { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 0 }, { 1.0f, -1.0f, 0.0f }
+    { 1000.0f, 1200.0f }, 1.0f, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, UnitZVector(), 0,
+    { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, -1.0f, 0.0f }
 };
 s32 g_controllableCount;
 Controllable* g_controllables[CONTROLLABLE_CAPACITY];
@@ -206,7 +207,7 @@ void StartControllableKeyScene(Controllable* self, s32 start, PlacedObject* othe
             AddEffectListener(key, self);
             key->life = GetAnimationMarkerTime(self->collector.keyAnimation, ANIMATION_MARKER_KEYS_RETURN_END);
             key->object = self->collector.trailSources[0];
-            key->acceleration = other->world->gravity;
+            key->velocityStep.acceleration = other->world->gravity;
             key->source = other;
         }
         self->descriptor()->setKeySceneMode(self, KEY_SCENE_MODE_COLLECTING);

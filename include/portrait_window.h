@@ -3,6 +3,7 @@
 #ifndef PORTRAIT_WINDOW_H
 #define PORTRAIT_WINDOW_H
 
+#include "gs_color.h"
 #include "ramp_profile.h"
 #include "screen_element.h"
 
@@ -24,8 +25,8 @@ struct PortraitScanLine {
     f32 bottomX;                // and its bottom, the next line's top
     f32 topY;
     f32 bottomY;
-    Rgba unusedColor;           // the same as color
-    Rgba color;                 // black and gray by turns; it goes toward g_scanLineBrightColor by brightness
+    GsColor unusedColor;        // the same as color
+    GsColor color;              // black and gray by turns; it goes toward g_scanLineBrightColor by brightness
     f32 brightness;             // 0 to 1; the brighter, the more static dots on the line
     f32 restBrightness;         // a faint random brightness it settles at
     RampProfileHead ramp;       // how it settles, at random speeds

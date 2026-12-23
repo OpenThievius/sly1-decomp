@@ -476,7 +476,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* no
                          Vu0::Vec::LoadScalar(g_liquidHitBlend));
         f32 duration = g_liquidHitDuration;
         Vu0::Q(self->velocity) = vel.q;
-        Vu0::Q(self->acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(flow), vel), Vu0::Vec::Scalar(duration)).q;
+        Vu0::Q(self->velocityStep.acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(flow), vel), Vu0::Vec::Scalar(duration)).q;
         ShortenEffectLife(self, duration);
         SpawnRippleEffect(point, other, radius * g_liquidHitRippleScale);
         return 1;
@@ -572,9 +572,9 @@ void MoveEffect(Effect* self, f32 dt)
         }
     }
     self->prevPos = self->pos;
-    if (!IsVelocityNegligible(&self->velocity) || !IsAccelerationNegligible(&self->acceleration)) {
+    if (!IsVelocityNegligible(&self->velocity) || !IsAccelerationNegligible(&self->velocityStep.acceleration)) {
         Mat4A step;
-        BuildVelocityStepMatrix((VelocityStep*)&self->drag, dt, &step);
+        BuildVelocityStepMatrix(&self->velocityStep, dt, &step);
         u128 velocity = Vu0::Transform(step, Vu0::Q(self->velocity), 1.0f);
         Vu0::Q(self->velocity) = velocity;
         Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), velocity, Vu0::Scalar(dt));
@@ -690,7 +690,7 @@ void InitDropletEffect(Effect* self, const Vec4* pos, f32 scale, Collider* targe
     InitEffect(self, pos, scale, target);
     self->life = 5.0f;
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_DROPLET_EFFECT];
-    self->acceleration = g_currentWorld->gravity;
+    self->velocityStep.acceleration = g_currentWorld->gravity;
 }
 
 // A droplet back inside its target, the liquid it came from, ends and leaves a ripple where it crossed
@@ -721,8 +721,8 @@ void InitBubbleEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target
 {
     InitDropletEffect(self, pos, scale, target);
     self->sizeCurve.c[0] = 0.33f;
-    Vu0::Q(self->acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Scalar(-0.2f));
-    self->drag = -8.0f;
+    Vu0::Q(self->velocityStep.acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Scalar(-0.2f));
+    self->velocityStep.drag = -8.0f;
 }
 
 // A moving bubble wobbles: in about three frames of ten it is pushed sideways in a random direction, the
@@ -779,7 +779,7 @@ void InitShrinkingFallEffect(Effect* self, const Vec4* pos, f32 scale, Collider*
 {
     InitEffect(self, pos, scale, target);
     self->life = 2.0f;
-    self->acceleration = g_currentWorld->gravity;
+    self->velocityStep.acceleration = g_currentWorld->gravity;
     self->sizeCurve.c[2] = -1.0f;
 }
 
@@ -799,8 +799,8 @@ void UpdateDroppingEffect(Effect* self, f32 dt)
         self->target = (Collider*)self->target->parent;
     }
     if (g_gameClock.time - self->start > 0.15f) {
-        self->drag = -8.0f;
-        Vu0::Q(self->acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Scalar(0.5f));
+        self->velocityStep.drag = -8.0f;
+        Vu0::Q(self->velocityStep.acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Scalar(0.5f));
     }
     UpdateEffect(self, dt);
 }
@@ -871,7 +871,7 @@ void InitTrailSegment(Effect* self, const Vec4* pos, f32 width, Collider* target
 {
     InitEffect(self, pos, width, target);
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT];
-    self->drag = -15.0f;
+    self->velocityStep.drag = -15.0f;
     self->alphaCurve = g_trailSegmentAlphaCurve;
     self->life = 0.35f;
     StoreScaledQuadword(&self->sizeCurve, width, &g_trailSegmentSizeCurve);
@@ -949,7 +949,7 @@ void SplitTrailSegment(Effect* self)
     if (next) {
         next->vt->init(next, &self->pos, 0.0f, NULL);
         next->object = self->object;
-        next->drag = self->drag;
+        next->velocityStep.drag = self->velocityStep.drag;
         next->alphaCurve = self->alphaCurve;
         next->life = self->life;
         // Behind an effect, the new segment's width is this one's times how much the effect has grown
@@ -980,8 +980,8 @@ void SplitTrailSegment(Effect* self)
 // the segment is left fixed; once it is 25 units away the next piece is laid.
 void MoveTrailSegment(Effect* self, f32 dt)
 {
-    Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(self->drag * dt + 1.0f),
-                                          Vu0::Q(self->acceleration), Vu0::Scalar(dt));
+    Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(self->velocityStep.drag * dt + 1.0f),
+                                          Vu0::Q(self->velocityStep.acceleration), Vu0::Scalar(dt));
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(dt));
     Vec4* anchorVel;
     Vec4* anchorPos;
@@ -1103,8 +1103,8 @@ void InitSmokeEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
     self->life = 3.0f;
     self->alphaCurve = g_smokeEffectAlphaCurve;
     self->sizeCurve.c[1] = self->sizeCurve.c[0] * 0.25f;
-    self->acceleration = g_smokeEffectAcceleration;
-    self->drag = -1.0f;
+    self->velocityStep.acceleration = g_smokeEffectAcceleration;
+    self->velocityStep.drag = -1.0f;
 }
 
 // A trail segment that widens first.
@@ -1112,7 +1112,7 @@ void InitWideTrailSegment(Effect* self, const Vec4* pos, f32 size, Collider* tar
 {
     InitTrailSegment(self, pos, size, target);
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_WIDE_TRAIL_EFFECT];
-    self->drag = -15.0f;
+    self->velocityStep.drag = -15.0f;
     self->alphaCurve = g_wideTrailAlphaCurve;
     StoreScaledQuadword(&self->sizeCurve, size, &g_wideTrailSizeCurve);
 }
@@ -1123,7 +1123,7 @@ void InitShortDropletEffect(Effect* self, const Vec4* pos, f32 scale, Collider* 
     InitEffect(self, pos, scale, target);
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_DROPLET_EFFECT];
     self->life = 0.5f;
-    self->acceleration = g_currentWorld->gravity;
+    self->velocityStep.acceleration = g_currentWorld->gravity;
 }
 
 // Something just collected, which flies to its place on the screen: it starts where pos appears on the
@@ -1696,8 +1696,8 @@ void MoveTumblingEffect(Effect* self, f32 dt)
     f32 spinRate = g_tumbleSpinRange.Limit(g_tumbleSpinCurve.Eval(forwardSpeed));
     Mat3 turn;
     TurnEffectAboutSideAxis(self, self->rotation, &turn, spinRate * dt);
-    f32 drag = self->drag;
-    self->drag = 0.0f;
+    f32 drag = self->velocityStep.drag;
+    self->velocityStep.drag = 0.0f;
     Vec4 along;
     Vec4 across;
     SplitVectorAlongAxis(&self->velocity, &self->rotation.r[0], &along, &across);
@@ -1708,7 +1708,7 @@ void MoveTumblingEffect(Effect* self, f32 dt)
                                       + (g_tumbleForwardDrag * dt + 1.0f) * (forwardSpeed - g_tumbleForwardSpeed)),
                      Vu0::Vec::Of(across), Vu0::Vec::Scalar(drag * dt + 1.0f)).q;
     MoveEffect(self, dt);
-    self->drag = drag;
+    self->velocityStep.drag = drag;
 }
 
 // A tumbling piece sticks to what it hits, as a hit mark of its own object.
@@ -1779,7 +1779,7 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
 void ApplyShardEffectSettings(Effect* self, SpawnSettings* settings)
 {
     TransformPointBetweenFrames(settings->shape.target, NULL, &settings->shape.point, &self->pos);
-    self->drag = 0.0f;
+    self->velocityStep.drag = 0.0f;
     self->spinDrag = 0.0f;
     self->bounces = settings->bounces;
     self->strikes = settings->strikes;
@@ -1944,7 +1944,7 @@ void StartKeyFlightEffect(Effect* self)
     ComputeObjectFrameAhead((PlacedObject*)self->object, NULL, self->life, &endPos, &endRot, NULL, NULL);
     // v = (end - start) / life - acceleration * life / 2
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos)), Vu0::Scalar(1.0f / self->life),
-                                     Vu0::Q(self->acceleration), Vu0::Scalar(self->life * -0.5f));
+                                     Vu0::Q(self->velocityStep.acceleration), Vu0::Scalar(self->life * -0.5f));
     ComputeTurnBetweenRotations(&endRot, &self->rotation, &turn);
     ConvertMatrixToAxisAngle(&turn, &self->turnAngle, &self->turnAxis);
     if (self->turnAngle > 0.0f) {
@@ -1978,7 +1978,7 @@ void MoveKeyFlightEffect(Effect* self, f32 dt)
     u128 w1 = Vu0::Scalar(1.5f / timeLeft);
     u128 w2 = Vu0::Scalar(-0.5f);
     u128 w3 = Vu0::Scalar(0.25f);
-    u128 pull = Vu0::MulX(Vu0::Q(self->acceleration), Vu0::Scalar(timeLeft));
+    u128 pull = Vu0::MulX(Vu0::Q(self->velocityStep.acceleration), Vu0::Scalar(timeLeft));
     Vu0::Q(endTangent) = Vu0::MulXSum3(toEnd, w1, Vu0::Q(self->velocity), w2, pull, w3);
     EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->pos, &self->velocity, &endPos, &endTangent, &newPos,
                                  &newVel, NULL);

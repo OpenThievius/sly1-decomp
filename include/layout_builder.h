@@ -21,9 +21,9 @@ struct LayoutBuilder : TextBoxLayout {
         Rgba textColor;
         textColor.word = colorWord;
         TextBoxLayout::Color(&textColor);
-        TextBoxLayout::SetWordAfterColor((s32)(uptr)textLines);
-        TextBoxLayout::SetSecondWordAfterColor(horizontal);
-        SetTextLayoutVerticalPlacement(this, vertical);
+        TextBoxLayout::SetLines(textLines);
+        TextBoxLayout::SetHorizontalAlign(horizontal);
+        TextBoxLayout::SetVerticalAlign(vertical);
     }
 
     LayoutBuilder(f32 x_, f32 y_, f32 w_, f32 h_, s32 colorWord, PalTextLines* textLines, s32 horizontal, s32 vertical)
@@ -38,8 +38,8 @@ struct LayoutBuilder : TextBoxLayout {
         Rgba textColor;
         textColor.word = colorWord;
         TextBoxLayout::Color(&textColor);
-        TextBoxLayout::SetWordAfterColor(horizontal);
-        TextBoxLayout::SetSecondWordAfterColor(vertical);
+        TextBoxLayout::SetHorizontalAlign(horizontal);
+        TextBoxLayout::SetVerticalAlign(vertical);
     }
 
     LayoutBuilder(f32 x_, f32 y_, f32 w_, f32 h_, s32 colorWord, s32 horizontal, s32 vertical)
@@ -52,13 +52,25 @@ struct LayoutBuilder : TextBoxLayout {
     void Color(const Rgba* value) { TextBoxLayout::Color(value); }
     void Color(u32 word) { TextBoxLayout::Color((const Rgba*)&word); }
 #ifdef VERSION_EU
-    void SetLines(PalTextLines* lines) { TextBoxLayout::SetWordAfterColor((s32)(uptr)lines); }
-    void SetHorizontalAlign(s32 value) { TextBoxLayout::SetSecondWordAfterColor(value); }
-    void SetVerticalAlign(s32 value) { SetTextLayoutVerticalPlacement(this, value); }
-#else
-    void SetHorizontalAlign(s32 value) { TextBoxLayout::SetWordAfterColor(value); }
-    void SetVerticalAlign(s32 value) { TextBoxLayout::SetSecondWordAfterColor(value); }
+    void SetLines(PalTextLines* value) { TextBoxLayout::SetLines(value); }
 #endif
+    void SetHorizontalAlign(s32 value) { TextBoxLayout::SetHorizontalAlign(value); }
+    void SetVerticalAlign(s32 value) { TextBoxLayout::SetVerticalAlign(value); }
 };
+
+// Sets a layout up for a text of one line or for a box, aligned to its top left, and returns it.
+inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y, f32 w, f32 h, s32 colorWord)
+{
+    layout->Pos(x, y);
+    layout->Size(w, h);
+    ConstructedRgba color = colorWord;
+    layout->Color(&color);
+#ifdef VERSION_EU
+    layout->SetLines(NULL);
+#endif
+    layout->SetHorizontalAlign(TEXT_ALIGN_START);
+    layout->SetVerticalAlign(TEXT_ALIGN_START);
+    return layout;
+}
 
 #endif

@@ -123,6 +123,9 @@ struct FaceStripRef {
 // The smallest z of a surface's normal that still counts as floor: a slope of about 45 degrees.
 #define FLOOR_MIN_NORMAL_Z 0.7f
 
+// How deep a one-sided contact may be pressed in before it has to be solved.
+#define MAX_CONTACT_PENETRATION 2.0f
+
 // One end of a contact.
 struct ContactEnd {
     Collider* body;
@@ -342,8 +345,8 @@ enum ColliderCameraClass {
 
 // Collider::ledgeClass: whether Sly can hang from its ledges.
 enum ColliderLedgeClass {
-    LEDGE_CLASS_AS_PARENT = 0,
-    LEDGE_CLASS_NO_HANG = 2,
+    LEDGE_CLASS_AS_PARENT = 0,  // as from its parent's
+    LEDGE_CLASS_NO_HANG = 2,    // he cannot; with any other value he can
 };
 
 struct Collider : PlacedObject {
@@ -398,8 +401,6 @@ struct Collider : PlacedObject {
     CollisionMesh cameraMesh;   // the mesh the camera keeps out of, as loaded
     CollisionMesh cameraMeshCopy; // the same in the world
     MeshTree cameraTree;        // cameraMeshCopy's
-    // "Locked" is moving only with the parent (both anchors ANCHOR_LOCKED); a fixed body is one all of whose
-    // parts are locked.
     u64 cameraClass : 4;        // a ColliderCameraClass
     u64 ledgeClass : 4;         // a ColliderLedgeClass
     u64 isSphere : 1;           // a sphere of sphereRadius, not a mesh (Sly while rolling)
@@ -409,6 +410,8 @@ struct Collider : PlacedObject {
     u64 sweepDisabled : 1;      // its fast motions are not swept for contacts
     u64 isActiveControllable : 1; // what the player controls now (ActivateControllable)
     u64 : 1;
+    // "Locked" is moving only with the parent (both anchors ANCHOR_LOCKED); a fixed body is one all of whose
+    // parts are locked.
     u64 ignoresLocked : 1;      // passes through fixed bodies and locked parts
     u64 unusedFlag : 1;         // unused (SetColliderUnusedFlag)
     u64 : 1;
@@ -419,7 +422,7 @@ struct Collider : PlacedObject {
     u64 anchorsLocked : 1;      // locked
     u64 treeLocked : 1;         // locked, and so are all its descendants
     u64 lockedToBody : 1;       // locked, and so is every parent up to the body
-    u64 isInGroup : 1;          // already in a group of connected bodies (SolveColliderGroups)
+    u64 groupVisited : 1;       // found by the search for connected bodies (CollectConnectedColliders)
     u64 contactsTaken : 1;      // its contacts are left out of the gathering under way (CollectGroupContacts)
     u64 inLiquidBefore : 1;     // floated in the liquid being updated last frame
     u64 inLiquidAfter : 1;      // floats in it this frame
@@ -431,6 +434,9 @@ struct Collider : PlacedObject {
 
     const ColliderDescriptor* descriptor() const { return (const ColliderDescriptor*)desc; }
     Collider* body() const { return (Collider*)root; }
+    // The parts of a body: for (part = body->firstPart(); part; part = part->nextPart())
+    Collider* firstPart() const { return (Collider*)parts.head; }
+    Collider* nextPart() const { return (Collider*)partLink.next; }
 };
 
 typedef char check_Collider[sizeof(Collider) == 0x550 ? 1 : -1];
@@ -445,6 +451,36 @@ inline s32 GetContactEndOf(const BodyContact* contact, const Collider* body)
 {
     return contact->end[0].body != body;
 }
+
+// Calls of the contact methods on a handler FindContactHandler found.
+inline void CallComputeContactMaterial(Collider* self, BodyContact* contact, s32 end)
+{
+    if (self->descriptor()->computeContactMaterial) {
+        self->descriptor()->computeContactMaterial(self, contact, end);
+    }
+}
+
+inline void CallResolveContact(Collider* self, BodyContact* contact, s32 end)
+{
+    if (self->descriptor()->resolveContact) {
+        self->descriptor()->resolveContact(self, contact, end);
+    }
+}
+
+inline void CallClampContactLimit(Collider* self, s32 flags, ActiveSetItem* item, s32 end, f32 dt)
+{
+    if (self->descriptor()->clampContactLimit) {
+        self->descriptor()->clampContactLimit(self, flags, item, end, dt);
+    }
+}
+
+inline void CallHandleContact(Collider* self, BodyContact* contact, s32 end)
+{
+    if (self->descriptor()->handleContact) {
+        self->descriptor()->handleContact(self, contact, end);
+    }
+}
+
 typedef char check_BodyContactTable[sizeof(BodyContactTable) == 0x10 ? 1 : -1];
 typedef char check_ObjectIdList[sizeof(ObjectIdList) == 0x14 ? 1 : -1];
 

@@ -68,7 +68,7 @@
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "math_constants.h"
 #include "pickup.h"
 #include "scalar_math.h"

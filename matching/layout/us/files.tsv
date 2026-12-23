@@ -67,7 +67,7 @@ src/game/arrival_point.cpp	001F3C38	001F4378	-	-	-	-
 src/game/level_exit.cpp	001F4378	001F4E18	0024E860	-	-	-
 src/game/camera_shot.cpp	001F4E18	001F4F70	-	-	-	-
 src/game/contact_hazard.cpp	001F4F70	001F59C4	-	-	-	-
-src/game/screen_element.cpp	001AA268	001AECB0	0024CBD0	002743A0	-	-
+src/game/screen_element.cpp	001AA268	001AECB0	0024CBD0	0026C3E0	-	-
 src/game/dart.cpp	0014EE40	001504E0	00249FE0	00261CC8	-	-
 src/game/step_sequence.cpp	001504E0	00151A58	0024A020	00261D08	-	-
 src/game/assist_controller.cpp	00151A58	00152438	-	00261D40	-	-
@@ -153,7 +153,7 @@ src/game/object_properties.cpp	001C14C0	001C2430	0024D3C0	-	-	-
 src/game/spr_transfer.cpp	001C2430	001C29E8	-	002748F0	-	-
 src/game/object_pool.cpp	001A7FE8	001A98F8	0024CBC4	-	-	-
 src/game/panda_king_boss.cpp	001A98F8	001A9C68	-	-	-	-
-src/game/screen_element_set.cpp	001A9C68	001AA268	-	0026C3E0	-	-
+src/game/screen_element_set.cpp	001A9C68	001AA268	-	-	-	-
 src/game/draw_requests.cpp	0019D410	0019E040	-	0026ABF0	-	-
 src/game/collectible.cpp	00198980	0019A148	-	0026A910	-	-
 src/game/vault.cpp	0019A148	0019AF00	0024C870	0026A9E0	-	-

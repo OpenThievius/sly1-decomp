@@ -9,6 +9,7 @@
 
 #include "common.h"
 #include "placed_object.h"   // Vec4
+#include "value_range.h"
 
 struct Collider;   // collider.h
 struct Camera;     // camera.h
@@ -60,11 +61,10 @@ struct TargetCameraController : CameraController {
     f32 yawSpeed;
     f32 pitch;
     f32 pitchSpeed;
-    f32 zoomFraction;       // 0 not zoomed (fieldOfViewMax), 1 fully zoomed in (fieldOfViewMin)
+    f32 zoomFraction;       // 0 not zoomed (fieldOfViewRange.hi), 1 fully zoomed in (its lo)
     f32 zoomSpeed;
-    f32 maxMagnification;   // fieldOfViewMax over fieldOfViewMin
-    f32 fieldOfViewMin;
-    f32 fieldOfViewMax;     // the camera's own field of view, restored at the end
+    f32 maxMagnification;   // fieldOfViewRange.hi over its lo
+    ValueRange fieldOfViewRange; // its hi is the camera's own field of view, restored at the end
     f32 savedNearDistance;  // the camera's own near distance, restored at the end
     s32 modes[TARGET_CAMERA_MODE_CAPACITY]; // a stack of TargetCameraMode; the last one runs
     s32 modeCount;

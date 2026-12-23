@@ -19,6 +19,7 @@
 #include "object_link.h"
 #include "pad_record.h"
 #include "faded_transform.h"
+#include "font_frame.h"
 #include "screen_fade.h"
 #include "screen_to_gs.h"
 #include "sound_effect.h"

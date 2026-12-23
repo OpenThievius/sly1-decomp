@@ -10,6 +10,7 @@
 #include "common.h"
 #include "placed_object.h"
 #include "shapes.h"
+#include "velocity_step.h"
 
 struct Camera;
 struct Collider;
@@ -109,15 +110,7 @@ struct Effect {
     Vec4 pos;
     Vec4 prevPos;                   // last frame's; a fixed trail segment's far end
     Vec4 velocity;
-    // A VelocityStep:
-    f32 drag;
-    u8 dragPadding[12];
-    Vec4 acceleration;
-    f32 swirlRate;                  // the turn of the velocity about swirlAxis, in radians a second
-    u8 swirlRatePadding[12];
-    Vec4 swirlAxis;
-    s32 swirlMode;                  // 1 takes swirlAxis in swirlFrame's axes
-    BaseObject* swirlFrame;
+    VelocityStep velocityStep;      // how the velocity changes
     Vec4 spin;
     f32 spinDrag;
     Oscillator* oscillator;         // moves it with what it lies on (a ripple's liquid)

@@ -37,7 +37,7 @@
 #include "functions/object_finder.h"
 #include "functions/memory_set.h"
 #include "functions/object_list.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "math_constants.h"
 #include "object_link.h"
 #include "level_data_ids.h"

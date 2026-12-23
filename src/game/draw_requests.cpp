@@ -29,7 +29,7 @@
 #include "functions/display.h"
 #include "functions/draw_requests.h"
 #include "functions/object_list.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/world.h"
 #include "shared_buffers.h"
 #include "vu_programs.h"

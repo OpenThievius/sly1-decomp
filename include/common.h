@@ -29,7 +29,4 @@ typedef u32 uptr;
 
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
-// The priority of a file's static initializers when none is set.
-#define STATIC_INIT_DEFAULT_PRIORITY 0xFFFF
-
 #endif

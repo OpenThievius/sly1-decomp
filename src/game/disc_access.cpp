@@ -19,7 +19,7 @@
 #include "functions/cdvd.h"
 #include "functions/disc_access.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "functions/switch.h"
 
 // The sector the disc check reads.

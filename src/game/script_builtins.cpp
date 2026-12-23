@@ -207,45 +207,52 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { SetScriptLevelMusicParam, 2, 0 }
 };
 
-// matrix += operand and matrix -= operand, element by element.
-static inline void AddMatrixElements(f32* matrix, const f32* operand)
+// Adds one row of operand to that of matrix.
+static inline void AddMatrixRow(Mat4A* matrix, const Mat4A* operand, s32 row)
 {
-    matrix[0] += operand[0];
-    matrix[1] += operand[1];
-    matrix[2] += operand[2];
-    matrix[3] += operand[3];
-    matrix[4] += operand[4];
-    matrix[5] += operand[5];
-    matrix[6] += operand[6];
-    matrix[7] += operand[7];
-    matrix[8] += operand[8];
-    matrix[9] += operand[9];
-    matrix[10] += operand[10];
-    matrix[11] += operand[11];
-    matrix[12] += operand[12];
-    matrix[13] += operand[13];
-    matrix[14] += operand[14];
-    matrix[15] += operand[15];
+    matrix->m[row][0] += operand->m[row][0];
+    matrix->m[row][1] += operand->m[row][1];
+    matrix->m[row][2] += operand->m[row][2];
+    matrix->m[row][3] += operand->m[row][3];
 }
 
-static inline void SubtractMatrixElements(f32* matrix, const f32* operand)
+// matrix += operand, element by element.
+static inline void AddMatrixElements(Mat4A* matrix, const Mat4A* operand)
 {
-    matrix[0] -= operand[0];
-    matrix[1] -= operand[1];
-    matrix[2] -= operand[2];
-    matrix[3] -= operand[3];
-    matrix[4] -= operand[4];
-    matrix[5] -= operand[5];
-    matrix[6] -= operand[6];
-    matrix[7] -= operand[7];
-    matrix[8] -= operand[8];
-    matrix[9] -= operand[9];
-    matrix[10] -= operand[10];
-    matrix[11] -= operand[11];
-    matrix[12] -= operand[12];
-    matrix[13] -= operand[13];
-    matrix[14] -= operand[14];
-    matrix[15] -= operand[15];
+    AddMatrixRow(matrix, operand, 0);
+    AddMatrixRow(matrix, operand, 1);
+    AddMatrixRow(matrix, operand, 2);
+    AddMatrixRow(matrix, operand, 3);
+}
+
+// Subtracts one row of operand from that of matrix.
+static inline void SubtractMatrixRow(Mat4A* matrix, const Mat4A* operand, s32 row)
+{
+    matrix->m[row][0] -= operand->m[row][0];
+    matrix->m[row][1] -= operand->m[row][1];
+    matrix->m[row][2] -= operand->m[row][2];
+    matrix->m[row][3] -= operand->m[row][3];
+}
+
+// matrix -= operand, element by element.
+static inline void SubtractMatrixElements(Mat4A* matrix, const Mat4A* operand)
+{
+    SubtractMatrixRow(matrix, operand, 0);
+    SubtractMatrixRow(matrix, operand, 1);
+    SubtractMatrixRow(matrix, operand, 2);
+    SubtractMatrixRow(matrix, operand, 3);
+}
+
+// Reads the first two arguments, ints or floats, as floats.
+static inline void ReadTwoNumbers(ScriptValue* args, f32* numbers)
+{
+    for (s32 i = 0; i < 2; i++) {
+        if (args[i].tag == SCRIPT_TAG_FLOAT) {
+            numbers[i] = args[i].f;
+        } else {
+            numbers[i] = (f32)args[i].i;
+        }
+    }
 }
 
 // The operands after the first: the cells of the rest list, or null when there are none.
@@ -305,7 +312,7 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
         Mat4A* sum = AcquireMatrixPayload();
         *sum = *args[0].matrix;
         for (; operand; operand = operand->next) {
-            AddMatrixElements((f32*)sum, operand->value.floats);
+            AddMatrixElements(sum, operand->value.matrix);
         }
         SetScriptValueMatrix(&result, sum);
         break;
@@ -360,7 +367,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
         Mat4A* difference = AcquireMatrixPayload();
         *difference = *args[0].matrix;
         for (; operand; operand = operand->next) {
-            SubtractMatrixElements((f32*)difference, operand->value.floats);
+            SubtractMatrixElements(difference, operand->value.matrix);
         }
         SetScriptValueMatrix(&result, difference);
         break;
@@ -386,9 +393,15 @@ struct ScriptMatrix {
 // matrix scaled by the x of scale.
 static inline ScriptMatrix ScaledMatrix(const ScriptMatrix* matrix, u128 scale)
 {
-    ScriptMatrix result;
-    ScaleMatrix((Mat4A*)&result, (const Mat4A*)matrix, scale);
-    return result;
+    Mat4A result = ScaleMatrix((const Mat4A&)*matrix, scale);
+    return (const ScriptMatrix&)result;
+}
+
+// Scales both floats of a pair.
+static inline void ScalePair(ScriptFloatPair* pair, f32 scale)
+{
+    pair->v[0] *= scale;
+    pair->v[1] *= scale;
 }
 
 // (* a b...): multiplies the operands from left to right. A number scales a vector, a quadratic, a
@@ -517,18 +530,12 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
             break;
         case SCRIPT_TAG_FLOAT_PAIR:
             switch (operand->value.tag) {
-            case SCRIPT_TAG_INT: {
-                f32 scale = (f32)operand->value.i;
-                pair->v[0] *= scale;
-                pair->v[1] *= scale;
+            case SCRIPT_TAG_INT:
+                ScalePair(pair, (f32)operand->value.i);
                 break;
-            }
-            case SCRIPT_TAG_FLOAT: {
-                f32 scale = operand->value.f;
-                pair->v[0] *= scale;
-                pair->v[1] *= scale;
+            case SCRIPT_TAG_FLOAT:
+                ScalePair(pair, operand->value.f);
                 break;
-            }
             }
             break;
         }
@@ -645,18 +652,12 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
             break;
         case SCRIPT_TAG_FLOAT_PAIR:
             switch (operand->value.tag) {
-            case SCRIPT_TAG_INT: {
-                f32 reciprocal = 1.0f / (f32)operand->value.i;
-                pair->v[0] *= reciprocal;
-                pair->v[1] *= reciprocal;
+            case SCRIPT_TAG_INT:
+                ScalePair(pair, 1.0f / (f32)operand->value.i);
                 break;
-            }
-            case SCRIPT_TAG_FLOAT: {
-                f32 reciprocal = 1.0f / operand->value.f;
-                pair->v[0] *= reciprocal;
-                pair->v[1] *= reciprocal;
+            case SCRIPT_TAG_FLOAT:
+                ScalePair(pair, 1.0f / operand->value.f);
                 break;
-            }
             }
             break;
         }
@@ -731,13 +732,7 @@ ScriptValue CompareScriptNumbers(ScriptValue* args, s32 comparison)
 {
     f32 numbers[2];
     ScriptValue result;
-    for (s32 i = 0; i < 2; i++) {
-        if (args[i].tag == SCRIPT_TAG_FLOAT) {
-            numbers[i] = args[i].f;
-        } else {
-            numbers[i] = (f32)args[i].i;
-        }
-    }
+    ReadTwoNumbers(args, numbers);
     switch (comparison) {
     case SCRIPT_COMPARE_LESS:
         SetScriptValueBool(&result, numbers[0] < numbers[1]);
@@ -1200,10 +1195,37 @@ ScriptValue AppendScriptLists(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
+// Makes a cell the quote operator of an operand.
+static inline void SetQuote(ScriptCell* quote, ScriptCell* operand)
+{
+    quote->value.tag = SCRIPT_FORM_QUOTE;
+    quote->next = operand;
+}
+
 // map, filter and for-each call a function on each item of a list by evaluating the expression
-// ((quote function) (quote item)), built once from the cells of `call` and two from the pool:
-// call[0] is the expression, call[1] and call[2] its items, call[3] and call[4] their quote
-// operators, and `operands` holds the function and the item, replaced for each call.
+// ((quote function) (quote item)). This builds it from the five cells of `call`, call[0] being the expression,
+// and two from the pool: operands[0] holds the function, and operands[1] the item, set before each evaluation.
+static inline void BuildQuotedCall(ScriptCell* call, ScriptCell** operands, const ScriptValue& function)
+{
+    u32 made = 0;
+    ScriptCell* expression = &call[0];
+    ScriptCell* functionItem = &call[1];
+    ScriptCell* functionQuote = &call[3];
+    ScriptCell* argumentItem = &call[2];
+    ScriptCell* argumentQuote = &call[4];
+    while (made < 2) {
+        operands[made++] = NewScriptCell();
+    }
+    SetScriptValueList(&expression->value, functionItem);
+    call[0].next = NULL;
+    SetScriptValueList(&functionItem->value, functionQuote);
+    call[1].next = argumentItem;
+    SetScriptValueList(&argumentItem->value, argumentQuote);
+    call[2].next = NULL;
+    SetQuote(&call[3], operands[0]);
+    operands[0]->value = function;
+    SetQuote(&call[4], operands[1]);
+}
 
 // (map function list): the list of the function's results.
 ScriptValue MapScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
@@ -1217,20 +1239,7 @@ ScriptValue MapScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
         ScriptCell* last;
         ScriptCell* results = NewScriptCell();
         results->value.tag = SCRIPT_TAG_LIST;
-        for (u32 i = 0; i < 2; i++) {
-            operands[i] = NewScriptCell();
-        }
-        SetScriptValueList(&call[0].value, &call[1]);
-        call[0].next = NULL;
-        SetScriptValueList(&call[1].value, &call[3]);
-        call[1].next = &call[2];
-        SetScriptValueList(&call[2].value, &call[4]);
-        call[2].next = NULL;
-        call[3].value.tag = SCRIPT_FORM_QUOTE;
-        call[3].next = operands[0];
-        operands[0]->value = args[0];
-        call[4].value.tag = SCRIPT_FORM_QUOTE;
-        call[4].next = operands[1];
+        BuildQuotedCall(call, operands, args[0]);
         ScriptValue* list = &args[1];
         for (ScriptCell* item = list->list; item; item = item->next) {
             ScriptCell* cell = NewScriptCell();
@@ -1260,20 +1269,7 @@ ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
     } else {
         ScriptCell* kept = NULL;
         ScriptCell* last;
-        for (u32 i = 0; i < 2; i++) {
-            operands[i] = NewScriptCell();
-        }
-        SetScriptValueList(&call[0].value, &call[1]);
-        call[0].next = NULL;
-        SetScriptValueList(&call[1].value, &call[3]);
-        call[1].next = &call[2];
-        SetScriptValueList(&call[2].value, &call[4]);
-        call[2].next = NULL;
-        call[3].value.tag = SCRIPT_FORM_QUOTE;
-        call[3].next = operands[0];
-        operands[0]->value = args[0];
-        call[4].value.tag = SCRIPT_FORM_QUOTE;
-        call[4].next = operands[1];
+        BuildQuotedCall(call, operands, args[0]);
         ScriptValue* list = &args[1];
         for (ScriptCell* item = list->list; item; item = item->next) {
             operands[1]->value = item->value;
@@ -1308,20 +1304,7 @@ ScriptValue ForEachScriptListItem(s32 count, ScriptValue* args, ScriptScope* sco
     ScriptCell call[5];
     if (args[1].tag == SCRIPT_TAG_LIST) {
         ScriptCell* operands[2];
-        for (u32 i = 0; i < 2; i++) {
-            operands[i] = NewScriptCell();
-        }
-        SetScriptValueList(&call[0].value, &call[1]);
-        call[0].next = NULL;
-        SetScriptValueList(&call[1].value, &call[3]);
-        call[1].next = &call[2];
-        SetScriptValueList(&call[2].value, &call[4]);
-        call[2].next = NULL;
-        call[3].value.tag = SCRIPT_FORM_QUOTE;
-        call[3].next = operands[0];
-        operands[0]->value = args[0];
-        call[4].value.tag = SCRIPT_FORM_QUOTE;
-        call[4].next = operands[1];
+        BuildQuotedCall(call, operands, args[0]);
         ScriptValue* list = &args[1];
         for (ScriptCell* item = list->list; item; item = item->next) {
             operands[1]->value = item->value;
@@ -1580,13 +1563,7 @@ ScriptValue GetScriptArctangentOfRatio(s32 count, ScriptValue* args, ScriptScope
 {
     ScriptValue result;
     f32 numbers[2];
-    for (s32 i = 0; i < 2; i++) {
-        if (args[i].tag == SCRIPT_TAG_FLOAT) {
-            numbers[i] = args[i].f;
-        } else {
-            numbers[i] = (f32)args[i].i;
-        }
-    }
+    ReadTwoNumbers(args, numbers);
     SetScriptValueFloat(&result, ArctangentOfRatio(numbers[0], numbers[1]));
     return result;
 }
@@ -1857,8 +1834,8 @@ ScriptValue EvalScriptClampedQuadratic(s32 count, ScriptValue* args, ScriptScope
 {
     ScriptValue result;
     PaddedQuadratic* quadratic = args[0].quadratic;
-    ScriptFloatPair* range = args[1].pair;
-    SetScriptValueFloat(&result, ClampBetween(quadratic->Eval(ConvertScriptValueToFloat(&args[2]).f), range->v[0], range->v[1]));
+    ValueRange* range = args[1].range;
+    SetScriptValueFloat(&result, ClampBetween(quadratic->Eval(ConvertScriptValueToFloat(&args[2]).f), range->lo, range->hi));
     return result;
 }
 
@@ -1943,10 +1920,7 @@ ScriptValue GetScriptAbsoluteValue(s32 count, ScriptValue* args, ScriptScope* sc
         SetScriptValueInt(&result, value < 0 ? -value : value);
     } else {
         f32 value = args[0].f;
-        if (value < 0.0f) {
-            value = -value;
-        }
-        SetScriptValueFloat(&result, value);
+        SetScriptValueFloat(&result, value < 0.0f ? -value : value);
     }
     return result;
 }
@@ -2017,6 +1991,14 @@ ScriptValue GetScriptGameTime(s32 count, ScriptValue* args, ScriptScope* scope)
     return result;
 }
 
+// Makes the item the expression (quote value).
+static inline void SetQuotedItem(ScriptCell* item, ScriptCell* quote, ScriptCell* value)
+{
+    SetScriptValueList(&item->value, quote);
+    SetScriptValueTag(&quote->value, SCRIPT_FORM_QUOTE);
+    quote->next = value;
+}
+
 // (schedule-call delay function argument...): calls a closure with the arguments once `delay`
 // seconds have passed. Adds (delay ((quote function) (quote argument)...)) to the world's list of
 // scheduled calls, which RunDueDelayedScriptCalls counts down. The result is left unset.
@@ -2034,9 +2016,7 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
     SetScriptValueFloat(&delay->value, ConvertScriptValueToFloat(&args[0]).f);
     delay->next = call;
     SetScriptValueList(&call->value, quoted);
-    SetScriptValueList(&quoted->value, quote);
-    SetScriptValueTag(&quote->value, SCRIPT_FORM_QUOTE);
-    quote->next = function;
+    SetQuotedItem(quoted, quote, function);
     SetScriptValueClosure(&function->value, args[1].closure);
     s32 fixedCount = g_scriptBuiltins[SCRIPT_BUILTIN_SCHEDULE_CALL].argCount;
     if (fixedCount < count) {
@@ -2045,9 +2025,7 @@ ScriptValue ScheduleScriptCall(s32 count, ScriptValue* args, ScriptScope* scope)
         while (argument) {
             quoted = NewScriptCell();
             quote = NewScriptCell();
-            SetScriptValueList(&quoted->value, quote);
-            SetScriptValueTag(&quote->value, SCRIPT_FORM_QUOTE);
-            quote->next = argument;
+            SetQuotedItem(quoted, quote, argument);
             previous->next = quoted;
             ScriptCell* following = argument->next;
             argument->next = NULL;
@@ -2544,9 +2522,9 @@ u128* StoreFloatAsQuadword(u128* dst, f32 value)
     return dst;
 }
 
-u128* CopyQuadword(u128* dst, void* src)
+u128* CopyQuadword(u128* dst, const void* src)
 {
-    *dst = *(u128*)src;
+    *dst = *(const u128*)src;
     return dst;
 }
 

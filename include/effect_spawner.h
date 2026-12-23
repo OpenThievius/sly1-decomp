@@ -8,7 +8,7 @@
 #include "placed_object.h"
 #include "path_curve.h"
 #include "transform_object.h"
-#include "shapes.h"   // Quad16
+#include "shapes.h"
 #include "functions/memory_set.h"
 
 // A moving frame points are spawned in (SpawnShape::frame).
@@ -72,7 +72,6 @@ struct SpawnSegment {
 struct SpawnEffectParams {
     s32 kind;               // their EffectKind; -1 for none, else an effect spawner spawns effects whatever its mode
     s32 trailKind;          // the kind of effect that trails each one, -1 for none
-    u8 trailKindPadding[8];
     Quadratic16 sizeCurve;  // each effect's size over its life: x is replaced by a scale from scaleRange, and y and
                             // z replace the kind's own unless both are 0
     ParticleRange scaleRange;
@@ -81,7 +80,6 @@ struct SpawnEffectParams {
     Collider* collider;     // the collider a droplet ends in, or a bubble leaves (Effect::target)
     s32 exclusiveSystem;    // set, they go in an effect system of their own, which collides them with the world
     f32 boundsMargin;       // EffectSystem::boundsMargin
-    u8 boundsMarginPadding[4];
 };
 
 typedef char check_SpawnEffectParams[sizeof(SpawnEffectParams) == 0x40 ? 1 : -1];
@@ -163,7 +161,7 @@ struct SpawnShape {
     SpawnFrame* frame;      // a moving frame around the points, or null
     PlacedObject* target;   // the object whose frame the points (and the swirl axis) are in, or null for the world's
     s32 anchorMotionMode;   // how much of the target's motion a spawn takes (AnchorMotionMode)
-    u8 anchorMotionModePadding[28];
+    Vec4 reserved;
 };
 
 typedef char check_SpawnShape[sizeof(SpawnShape) == 0x90 ? 1 : -1];
@@ -173,12 +171,10 @@ typedef char check_SpawnShape[sizeof(SpawnShape) == 0x90 ? 1 : -1];
 struct SpawnMotion {
     ParticleRange speed;
     f32 flatten;            // scales the velocity along the direction
-    u8 flattenPadding[4];
     Vec4 acceleration;      // a second
     f32 drag;               // the velocity's change a second as a share of it, negative to slow down
     f32 swirlRate;          // the turn of the velocity about swirlAxis, in radians a second
-    u8 swirlRatePadding[8];
-    Quad16 swirlAxis;
+    Vec4 swirlAxis;
     s32 swirlMode;          // 1 takes swirlAxis in the target's frame
     ParticleRange ringSpan; // the angles from the direction the rings spread over
     s32 ringSize;           // the spawns of one ring; 0 puts all in one
@@ -186,7 +182,6 @@ struct SpawnMotion {
     f32 life;               // in seconds
     ParticleRange travelTime; // how long a spawn has already moved when it appears
     ParticleRange age;      // how much of its life is already gone when it appears, in seconds
-    u8 agePadding[8];
     Quadratic16 opacityCurve; // over the fraction of life gone
 };
 
@@ -216,7 +211,6 @@ struct SpawnParticleParams {
     s32 fixedTurnDirection; // clear, a spinning sprite that moves up the screen turns the other way
     ParticleRange turnRateRange; // a spinning sprite's, in radians a second
     s32 randomAngle;        // set, each spinning sprite starts at a random angle
-    u8 randomAnglePadding[8];
 };
 
 typedef char check_SpawnParticleParams[sizeof(SpawnParticleParams) == 0x80 ? 1 : -1];
@@ -224,7 +218,6 @@ typedef char check_SpawnParticleParams[sizeof(SpawnParticleParams) == 0x80 ? 1 :
 // What is spawned.
 struct SpawnOutput {
     s32 effectMode;         // SpawnEffectMode
-    u8 effectModePadding[12];
     SpawnParticleParams particles;
     SpawnEffectParams effects;
 };

@@ -21,7 +21,6 @@
 #include "functions/world_builtins.h"
 #include "functions/element_stack.h"
 #include "functions/raleigh_boss.h"
-#include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "object_finder.h"

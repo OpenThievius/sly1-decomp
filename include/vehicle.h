@@ -82,6 +82,12 @@ struct VehiclePace {
     u8 reserved[8];
 };
 
+// The two paces a race's own pace is blended from, by the level's assist level.
+struct VehicleBasePaces {
+    VehiclePace hard;       // with no assist
+    VehiclePace easy;       // with full assist
+};
+
 // Vehicle::wheels.
 enum VehicleWheelIndex {
     VEHICLE_WHEEL_FRONT_RIGHT = 0,
@@ -102,9 +108,8 @@ struct Vehicle : Controllable {
     f32 rearWheelRadius;
     f32 maxSpeed;
     f32 sideLimit;          // the furthest it goes from the path's center line
-    PaddedQuadratic assistCurve; // easyPace's weight, as a quadratic of the level's assist level
-    VehiclePace hardPace;   // its pace with no assist
-    VehiclePace easyPace;   // its pace with full assist
+    PaddedQuadratic assistCurve; // the easy pace's weight, as a quadratic of the level's assist level
+    VehicleBasePaces basePaces;
     VehiclePace racePace;   // the two blended, for this race
     PlacedObject* shadow;   // kept upright however the vehicle tilts
     f32 targetHeading;      // the heading it steers to
@@ -168,6 +173,12 @@ struct Vehicle : Controllable {
     f32 soundSpeed;         // the speed the engine sounds follow, eased, as a share of g_engineSoundFullSpeed
     u8 reserved4[12];
 };
+
+// Whether a wheel (VehicleWheelIndex) is one of the front pair.
+inline s32 IsFrontWheel(s32 wheel)
+{
+    return wheel < VEHICLE_WHEEL_REAR_RIGHT;
+}
 
 typedef char check_PathMarker[sizeof(PathMarker) == 0x28 ? 1 : -1];
 typedef char check_VehicleWheel[sizeof(VehicleWheel) == 0x60 ? 1 : -1];

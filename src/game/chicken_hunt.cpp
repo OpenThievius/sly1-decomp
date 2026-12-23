@@ -46,7 +46,6 @@
 #include "functions/game_progress.h"
 #include "functions/global_tables.h"
 #include "functions/render_frame.h"
-#include "functions/screen_element_set.h"
 #include "heading_direction.h"
 #include "agent_state.h"
 #include "math_constants.h"

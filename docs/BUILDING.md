@@ -67,8 +67,7 @@ The Makefile's variables:
   `.gcc_except_table` and `.bss`, each object's sections in the list's order. Nothing else has a
   fixed address. The script sets the names the program entry uses (`_bss_start`, `_stack`,
   `_stack_size`, `_end`), the heap's start and `_gp`'s value. `link/aliases.ld` gives the names
-  the compiler's runtime goes by and two fields that some functions read as variables of their
-  own.
+  the compiler's runtime goes by.
 - **Start-up lists.** The compiler emits no `.ctors` section: a file with static objects gets a
   static initializer (`_GLOBAL_$I$...`), one with exception handlers its frame information.
   `tools/constructors.py` writes the lists the start-up code walks (`g_constructorList`, the

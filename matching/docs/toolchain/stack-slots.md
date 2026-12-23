@@ -366,6 +366,9 @@ retail's frame offsets and registers:
   register means the source named the address before the call: `Mat4A* result = &scaled;`
   above the MultiplyMatrices line, then `ScaleMatrix(result, ...)`. Placed after the call, the
   same pointer is propagated away (one use) and changes nothing.
+- **What the pointer stood for (2026-12-23): ScaleMatrix returns its matrix by value**, as MultiplyMatrices does. A
+  call's return slot is taken before its arguments are expanded, so `term = ScaleMatrix(MultiplyMatrices(turn, change),
+  scale);` gives the slots, the early address and the copy with no pointer and no named temporary.
 
 ### Ramp copies live through a tail: a goto over function-scope locals (func_001C54D0, near miss)
 

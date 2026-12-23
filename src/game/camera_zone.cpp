@@ -44,7 +44,7 @@
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
 #include "functions/player.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "libm.h"
 #include "scalar_math.h"
 #include "normalize.h"

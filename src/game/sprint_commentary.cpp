@@ -45,7 +45,6 @@
 #include "functions/global_tables.h"
 #include "functions/power.h"
 #include "functions/render_frame.h"
-#include "functions/screen_element_set.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 

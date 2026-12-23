@@ -50,7 +50,6 @@
 #include "functions/memory_set.h"
 #include "functions/player.h"
 #include "functions/player_hurt.h"
-#include "functions/screen_element_set.h"
 #include "quadratic_curve.h"
 #include "scalar_math.h"
 #include "agent_state.h"

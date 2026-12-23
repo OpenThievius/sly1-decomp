@@ -3,6 +3,7 @@ address	size	align	before
 002491F4	12	16	src/game/script_machine.cpp .rodata
 002492E4	12	16	src/game/script_value.cpp .rodata
 00249424	4	8	src/game/iop_commands.cpp .rodata
+00249865	11	16	src/game/object_loading.cpp .rodata
 00249968	8	16	src/game/anim_curve.cpp .rodata
 00249984	12	16	src/game/pose_source.cpp .rodata
 002499E4	12	16	src/game/placed_object.cpp .rodata
@@ -112,7 +113,6 @@ address	size	align	before
 00269BB4	12	16	src/game/controllable.cpp .data
 0026A908	8	16	src/game/collectible.cpp .data
 0026B8AC	4	8	src/game/pad_pattern.cpp .data
-00274398	8	16	src/game/screen_element.cpp .data
 002744B4	4	8	src/game/security_device.cpp .data
 002744F4	4	8	src/game/material.cpp .data
 00274994	4	8	src/game/trail_ribbon.cpp .data

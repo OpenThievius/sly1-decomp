@@ -23,7 +23,6 @@
 #include "functions/animation.h"
 #include "functions/player.h"
 #include "functions/screen_element.h"
-#include "functions/screen_element_set.h"
 #include "functions/world_builtins.h"
 
 void StartPandaKingBoss(PandaKingBoss* self)

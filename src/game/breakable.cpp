@@ -507,8 +507,8 @@ void HandleDebrisNotification(Debris* self, s32 kind, ObjectNotice* notice)
     }
 }
 
-// Whether a piece of debris passes through another collider: through everything but bodies of
-// Collider::treeLocked and, unless it or its breakable says otherwise, other debris.
+// Whether a piece of debris passes through another collider: through everything but fixed bodies
+// (Collider::treeLocked) and, unless it or its breakable says otherwise, other debris.
 s32 TestDebrisIgnoresContact(Debris* self, Collider* other)
 {
     if (other->treeLocked) {
@@ -570,15 +570,7 @@ void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact,
     if (!CanObjectBreak(self, other)) {
         return;
     }
-    if (self->linearAnchorPreset != -1) {
-        SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
-    }
-    if (self->angularAnchorPreset != -1) {
-        SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
-    }
-    self->breakPending = 1;
-    self->toucher = other;
-    self->mass *= self->touchedMassScale;
+    TouchContactBreakable(self, other);
 }
 
 // The land mine's contact handler: the contact breakable's, which also marks the controllable

@@ -111,31 +111,69 @@ void InitSavingIconElement(SavingIconElement* self);
 void SetSavingIconElementMode(SavingIconElement* self, s32 mode);
 void DrawSavingIconElement(SavingIconElement* self);
 GlyphChar GetSavingIconGlyph(void);
-void ConstructScreenTextStyles(s32 initialize, s32 priority);
-void ConstructScreenTextStylesAtStartup(void);
 
-#include <font_frame.h>
+#include <aim_reticle.h>
+#include <binocucom.h>
+#include <hideout.h>
+#include <opening_credits.h>
+#include <pause_menu.h>
+#include <portrait_window.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
+#include <sprint_caption.h>
+#include <warp_page.h>
 
+extern ElementPlace g_elementPlaces[SCREEN_ELEMENT_COUNT];
+extern CounterCaption g_livesCaption;
+extern CounterCaption g_clueBottleCaption;
+extern CounterCaption g_keyCountCaption;
+extern CounterCaption g_coinCountCaption;
+extern CounterCaption g_chestCountCaption;
+extern CounterCaption g_minigameCountCaption;
+extern CounterCaption g_raceLapCaption;
+extern CounterCaption g_nitroCountCaption;
+extern CounterCaption g_racePlaceCaption;
+extern CounterCaption g_hackingCodeCaption;
+extern CounterCaption g_hackingHitsCaption;
+extern BossGauge g_bossGauge;
+extern CounterCaption g_piranhaCountCaption;
+extern TimerElement g_timerElement;
+extern SprintCaption g_sprintCaption;
+extern FramedCaption g_buttonHintElement;
+extern SlidingCaption g_slidingCaption;
+extern LocationCaption g_locationCaption;
+extern ReplayPromptElement g_replayPromptElement;
+extern WarpMenu g_warpMenu;
+extern HideoutCaption g_hideoutCaptionText;
+extern MovieSelector g_movieSelector;
+extern PauseMenu g_pauseMenuElement;
+extern BinocucomScreen g_binocucomScreen;
+extern AimReticle g_aimReticle;
+extern PortraitWindow g_leftPortrait;
+extern PortraitWindow g_rightPortrait;
+extern LetterboxElement g_letterboxElement;
+extern CounterCaption g_vanTallyCaption;
+extern CounterCaption g_fireSlugTallyCaption;
+extern TitleElement g_titleElement;
+extern TitlePromptElement g_titlePromptElement;
+extern OpeningCredits g_openingCredits;
+extern BeatGlyphElement g_mzRubyCallGlyphElement;
+extern BeatGlyphElement g_mzRubyResponseGlyphElement;
+extern SavingIconElement g_savingIconElement;
+extern CounterCaption g_completionPercentCaption;
 extern PaddedQuadratic g_slideEaseOutCoefficients;
 extern f32 g_bossGaugeBarX;
 extern f32 g_bossGaugeBarY;
 extern f32 g_bossGaugeBarWidth;
 extern f32 g_bossGaugeBarHeight;
 extern RampProfile g_bossGaugeFillRamp;
-extern FrameStyle g_framedCaptionStyle;
-extern FrameStyle g_slidingCaptionStyle;
-extern FrameStyle g_locationCaptionStyle;
 extern const char* g_episodeTitles[];
 extern f32 g_titleFontScaleX;
 extern f32 g_titleFontScaleY;
-extern FrameStyle g_titleStyle;
 extern f32 g_titlePromptFontScaleX;
 extern f32 g_titlePromptFontScaleY;
 extern const char* g_titlePromptLines[];
 extern const char* g_noControllerText;
-extern FrameStyle g_titlePromptStyle;
 extern f32 g_beatGlyphSettleTime;
 extern f32 g_beatGlyphPeakScale;
 extern f32 g_savingIconScale;

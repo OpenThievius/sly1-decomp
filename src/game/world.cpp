@@ -71,7 +71,6 @@
 #include "functions/draw_requests.h"
 #include "functions/memory_set.h"
 #include "functions/player.h"
-#include "functions/screen_element_set.h"
 #include "functions/step_sequence.h"
 #include "functions/script_value.h"
 #include "functions/world.h"
@@ -571,9 +570,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
     s32 size = world->colliderCount * sizeof(Collider*);
     ListWalk walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
-    if (!skip
-        || (!skip->partUntouchable
-            && !skip->body()->bodyUntouchable)) {
+    if (!skip || (!skip->partUntouchable && !skip->body()->bodyUntouchable)) {
         Vec4 lo;
         Vec4 hi;
         ScopeMarker scope;
@@ -596,7 +593,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                          || body->descriptor()->ignoresContact(body, skip) != 0)) {
                 continue;
             }
-            for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+            for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
                 if (filter) {
                     if (filter(arg, part) == 0) {
                         continue;
@@ -618,9 +615,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
     s32 size = world->colliderCount * sizeof(Collider*);
     ListWalk walk(&world->updatedObjects);
     Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
-    if (!skip
-        || (!skip->partUntouchable
-            && !skip->body()->bodyUntouchable)) {
+    if (!skip || (!skip->partUntouchable && !skip->body()->bodyUntouchable)) {
         Collider* body;
         while ((body = NextInList<Collider>(&walk))) {
             if (body == skip) {
@@ -641,7 +636,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
                          || body->descriptor()->ignoresContact(body, skip) != 0)) {
                 continue;
             }
-            for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+            for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
                 if (filter) {
                     if (filter(arg, part) == 0) {
                         continue;

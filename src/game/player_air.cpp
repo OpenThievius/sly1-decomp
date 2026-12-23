@@ -127,6 +127,9 @@ ValueRange g_doubleJumpRiseRange = { -F32_MAX, 682.0f };
 #define LEAP_SEARCH_RADIUS 600.0f    // on the ground plane
 #define LEAP_MAX_COST 1500.0f        // the worst ScorePlayerLanding score taken
 #define LEAP_LOOKAHEAD_TIME 0.25f    // how far ahead Sly's own motion is followed
+#define LEAP_BARREL_RADIUS 100.0f    // how near he must soon pass to a barrel
+// The share of a target's radius within which a fall that gets no nearer still counts.
+#define LEAP_FALLING_RADIUS_SCALE 0.25f
 
 // Steers the player in the air each frame, by sub-state.
 void StepPlayerInAir(Player* self)
@@ -287,7 +290,6 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             if (bestCost < cost) {
                 continue;
             }
-            // Only one that he will soon pass within 100 of or, while he falls, within 25 of.
             Vec4 relPos;
             Vec4 relVel;
             Vec4 relEnd;
@@ -298,7 +300,9 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             Vu0::Q(relEnd) = Vu0::MulAddX(Vu0::Q(relPos), Vu0::Q(relVel), Vu0::Scalar(MinF(LEAP_LOOKAHEAD_TIME, time)));
             relPos.z = relEnd.z = 0.0f;
             MeasurePointToSegment(&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
-            if ((distance > 100.0f || segmentParam == 0.0f) && (distance > 25.0f || self->velocity.z > 0.0f)) {
+            // Only one that he will soon pass near or, while he falls, one that is very near already.
+            if ((distance > LEAP_BARREL_RADIUS || segmentParam == 0.0f)
+                && (distance > LEAP_BARREL_RADIUS * LEAP_FALLING_RADIUS_SCALE || self->velocity.z > 0.0f)) {
                 continue;
             }
             bestBarrel = barrel;
@@ -333,7 +337,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             relPos.z = relEnd.z = 0.0f;
             MeasurePointToSegment(&g_zeroVector, &relPos, &relEnd, &segmentParam, &distance);
             if ((distance > point->radius || segmentParam == 0.0f)
-                && (point->radius * 0.25f < distance || self->velocity.z > 0.0f)) {
+                && (point->radius * LEAP_FALLING_RADIUS_SCALE < distance || self->velocity.z > 0.0f)) {
                 continue;
             }
             bestPoint = point;
@@ -434,7 +438,7 @@ s32 IsLedgeUsable(Collider* self, Vec4* point, Vec4* facing)
             if (other->bodyUntouchable) {
                 continue;
             }
-            for (Collider* part = (Collider*)other->parts.head; part; part = (Collider*)part->partLink.next) {
+            for (Collider* part = other->firstPart(); part; part = part->nextPart()) {
                 if (part->partUntouchable) {
                     continue;
                 }
@@ -526,6 +530,15 @@ s32 ComputeLedgeFacing(Collider* self, Collider* part, Vec4* point, s32 kind, Me
 
 #define LEDGE_GRAB_DELAY 0.15f       // no grab this soon after entering the state
 
+// The feature of the other body's mesh that the player touches; side is his own end of the contact.
+static inline MeshFeature GetTouchedFeature(const BodyContact* contact, s32 side)
+{
+    if (side == 0) {
+        return contact->featureEnd1;
+    }
+    return contact->featureEnd0;
+}
+
 // Returns the highest contact whose ledge the player can grab, with the side of it he is on and the way the
 // ledge faces, or null when there is none and for a moment after he leaves the ground.
 BodyContact* FindPlayerLedgeContact(Player* self, s32* outSide, Vec4* outFacing)
@@ -557,11 +570,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outSide, Vec4* outFacing)
                 feature = contact->featureEnd0;
                 break;
             case CONTACT_KIND_EDGE_EDGE:
-                if (side == 0) {
-                    feature = contact->featureEnd1;
-                } else {
-                    feature = contact->featureEnd0;
-                }
+                feature = GetTouchedFeature(contact, side);
                 break;
             case CONTACT_KIND_EDGE_FACE:
                 if (side == 1) {
@@ -621,6 +630,14 @@ s32 ChoosePlayerGroundState(Player* self)
 
 #define DIVE_HIT_MAX 32  // mesh hits read per collider
 
+// Sets the velocity of Dive Collection's push on something at pos, away from where he lands.
+static inline void SetDivePush(ObjectEvent& ev, const Vec4& pos, const Vec4& landingPoint)
+{
+    Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(landingPoint));
+    Vu0::Set(ev.velocity, Vu0::MulX(Vu0::NormalizeOr(away, Vu0::Vec::Of(g_unitXVector)),
+                                    Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
+}
+
 // Dive Collection's landing: hits everything near the ground under the player, and pushes it away from him.
 void SendDiveLandingEvents(Player* self)
 {
@@ -643,8 +660,6 @@ void SendDiveLandingEvents(Player* self)
     for (AimSpot* spot = NextInList<AimSpot>(&walk); spot; spot = NextInList<AimSpot>(&walk)) {
         ObjectEvent ev;
         Vec4 pos;
-        s32 far;
-        Vu0::Vec away;
         f32 range = g_diveLandingRadius;
         // A spot of a gathered collider is left to it. Coins are reached from farther off.
         for (PlacedObject* ancestor = spot->parent; ancestor; ancestor = ancestor->parent) {
@@ -656,9 +671,8 @@ void SendDiveLandingEvents(Player* self)
             }
         }
         GetObjectWorldPosition(spot, &pos);
-        far = range < Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->groundContactPoint))))
-            - spot->radius;
-        if (far) {
+        if (range < Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint))))
+            - spot->radius) {
             continue;
         }
         if (pos.z + spot->radius < band.lo || band.hi < pos.z - spot->radius) {
@@ -668,9 +682,7 @@ void SendDiveLandingEvents(Player* self)
         ev.source = self;
         ev.target = spot;
         ev.pos = pos;
-        away = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->groundContactPoint));
-        Vu0::Set(ev.velocity, Vu0::MulX(Vu0::NormalizeOr(away, Vu0::Vec::Of(g_unitXVector)),
-                                        Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
+        SetDivePush(ev, pos, self->groundContactPoint);
         ev.strength = self->mass * g_diveLandingStrengthPerMass;
         ev.attackMask = ATTACK_KIND_DIVE_LANDING;
         DeliverObjectEvent(&ev, 0, NULL);
@@ -683,10 +695,9 @@ void SendDiveLandingEvents(Player* self)
             continue;
         }
         if (collider->isSphere) {
-            s32 outside =
-                g_diveLandingRadius < Vu0::Distance(collider->worldPos, self->groundContactPoint)
+            bool outside = g_diveLandingRadius < Vu0::Distance(collider->worldPos, self->groundContactPoint)
                 || collider->worldPos.z + collider->sphereRadius < band.lo
-                    || band.hi < collider->worldPos.z - collider->sphereRadius;
+                || band.hi < collider->worldPos.z - collider->sphereRadius;
             if (outside) {
                 continue;
             }
@@ -713,9 +724,7 @@ void SendDiveLandingEvents(Player* self)
         } else {
             ev.pos = collider->worldPos;
         }
-        Vu0::Vec away = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(self->groundContactPoint));
-        Vu0::Set(ev.velocity, Vu0::MulX(Vu0::NormalizeOr(away, Vu0::Vec::Of(g_unitXVector)),
-                                        Vu0::Vec::LoadScalar(g_diveLandingPushSpeed)).q);
+        SetDivePush(ev, collider->worldPos, self->groundContactPoint);
         ev.strength = self->mass;
         ev.strength *= g_diveLandingStrengthPerMass;
         ev.attackMask = ATTACK_KIND_DIVE_LANDING;
@@ -818,11 +827,11 @@ static inline void RetargetPlayerLeap(Player* player, const Vec4& targetPos, con
         player->velocity.z + (player->landingPoseSource->endTime - g_gameClock.time) * player->gravity.z;
 }
 
-// Updates the player in the air: his facing, a ledge to grab, and how each sub-state ends.
-void UpdatePlayerInAir(Player* self)
+// Turns the player in the air. With the cane in use: to what he aims at, else the way the stick is pushed. Otherwise by
+// sub-state: to the heading he takes at the sneak target he leaps to, the way of the stick, or the way he moves when that
+// is fast.
+static inline void TurnPlayerInAir(Player* self)
 {
-    Vec4 ledgeFacing;
-    s32 side;
     if (self->caneMode == PLAYER_CANE_MODE_NONE) {
         switch (self->subState) {
         case PLAYER_SUBSTATE_LEAP_TO_POINT:
@@ -846,7 +855,11 @@ void UpdatePlayerInAir(Player* self)
     } else if (!AimPlayerAtTarget(self)) {
         self->heading = self->stickHeading;
     }
-    // A stick that is not pushed at once, or only tapped, lets go of the momentum.
+}
+
+// Lets go of the jump's momentum (ControlPlayerInAir) when the stick is not pushed at once, or only tapped.
+static inline void UpdateAirMomentum(Player* self)
+{
     switch (self->jumpStickPhase) {
     case JUMP_STICK_WAITING:
         if (self->stickLevel == 1.0f) {
@@ -871,6 +884,32 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     }
+}
+
+// Takes up a Circle move, a PlayerContextMode, where a leap ends.
+static inline void StartPlayerContextMode(Player* self, s32 mode)
+{
+    self->contextMode = mode;
+    SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+}
+
+// Keeps the leap in flight aimed at targetPos, a place in the frame of the target's parent, which may move. targetPos is
+// overwritten.
+static inline void FollowLeapTarget(Player* self, BaseObject* target, Vec4* targetPos)
+{
+    Vec4 targetVel = g_zeroVector;
+    TransformStateAhead(target->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time, targetPos, NULL, &targetVel,
+                        NULL);
+    RetargetPlayerLeap(self, *targetPos, targetVel);
+}
+
+// Updates the player in the air: his facing, a ledge to grab, and how each sub-state ends.
+void UpdatePlayerInAir(Player* self)
+{
+    Vec4 ledgeFacing;
+    s32 side;
+    TurnPlayerInAir(self);
+    UpdateAirMomentum(self);
     BodyContact* hit = FindPlayerLedgeContact(self, &side, &ledgeFacing);
     if (hit) {
         ContactEnd* hitEnd = &hit->end[1 - side];
@@ -878,13 +917,7 @@ void UpdatePlayerInAir(Player* self)
         self->ledgeCollider = part;
         TransformPointBetweenFrames(NULL, part, &hitEnd->point, &self->ledgeLocalPoint);
         self->ledgeKind = hit->kind;
-        MeshFeature feature;
-        if (side == 0) {
-            feature = hit->featureEnd1;
-        } else {
-            feature = hit->featureEnd0;
-        }
-        self->ledgeFeature = feature;
+        self->ledgeFeature = GetTouchedFeature(hit, side);
         self->ledgeFacing = ledgeFacing;
         SetPlayerState(self, PLAYER_STATE_LEDGE_HANG, PLAYER_SUBSTATE_NONE);
         return;
@@ -915,11 +948,8 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     case PLAYER_SUBSTATE_LAUNCHED:
-        if (self->groundContact != 0) {
-            f32 minAirTime = AIR_LAND_DELAY;
-            if (minAirTime < g_gameClock.time - self->stateStartTime) {
-                SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
-            }
+        if (self->groundContact != 0 && g_gameClock.time - self->stateStartTime > AIR_LAND_DELAY) {
+            SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
         }
         break;
     case PLAYER_SUBSTATE_FALL:
@@ -928,20 +958,19 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     case PLAYER_SUBSTATE_LEAP_INTO_BARREL: {
-        Vec4 targetPos;
-        Vec4 targetVel;
         if (g_gameClock.time > self->landingPoseSource->endTime) {
-            self->contextMode = PLAYER_CONTEXT_MODE_BARREL;
-            SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+            StartPlayerContextMode(self, PLAYER_CONTEXT_MODE_BARREL);
             break;
         }
+        Vec4 targetPos;
+        Vec4 targetVel;
         ComputeObjectFrameAhead(self->barrel, NULL, self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL,
                                 &targetVel, NULL);
         RetargetPlayerLeap(self, targetPos, targetVel);
         break;
     }
     case PLAYER_SUBSTATE_JUMP_ATTACK:
-        if (self->groundContact != 0 && g_jumpAttackLandDelay < g_gameClock.time - self->subStateStartTime) {
+        if (self->groundContact != 0 && g_gameClock.time - self->subStateStartTime > g_jumpAttackLandDelay) {
             SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
         }
         break;
@@ -955,41 +984,29 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
-        Vec4 targetPos;
-        Vec4 targetVel;
         if (g_gameClock.time > self->landingPoseSource->endTime) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
             break;
         }
-        targetPos = self->leapTarget->pos;
-        targetVel = g_zeroVector;
-        TransformStateAhead(self->leapTarget->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time, &targetPos,
-                             NULL, &targetVel, NULL);
-        RetargetPlayerLeap(self, targetPos, targetVel);
+        Vec4 targetPos = self->leapTarget->pos;
+        FollowLeapTarget(self, self->leapTarget, &targetPos);
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_SPIRE: {
-        Vec4 targetPos;
-        Vec4 targetVel;
         if (g_gameClock.time > self->landingPoseSource->endTime) {
-            self->contextMode = PLAYER_CONTEXT_MODE_SPIRE;
-            SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+            StartPlayerContextMode(self, PLAYER_CONTEXT_MODE_SPIRE);
             break;
         }
-        targetPos = self->spire->pos;
-        targetVel = g_zeroVector;
-        TransformStateAhead(self->spire->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time, &targetPos,
-                             NULL, &targetVel, NULL);
-        RetargetPlayerLeap(self, targetPos, targetVel);
+        Vec4 targetPos = self->spire->pos;
+        FollowLeapTarget(self, self->spire, &targetPos);
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_RAIL: {
-        Vec4 targetPos;
         if (g_gameClock.time > self->landingPoseSource->endTime) {
-            self->contextMode = PLAYER_CONTEXT_MODE_RAIL;
-            SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+            StartPlayerContextMode(self, PLAYER_CONTEXT_MODE_RAIL);
             break;
         }
+        Vec4 targetPos;
         PathCurve* curve = self->rail->curve;
         if (curve->vt->sampleAtTime) {
             curve->vt->sampleAtTime(curve, self->railTime, &targetPos, NULL);
@@ -1001,37 +1018,25 @@ void UpdatePlayerInAir(Player* self)
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_POINT: {
-        Vec4 targetPos;
-        Vec4 targetVel;
         if (g_gameClock.time > self->landingPoseSource->endTime) {
-            self->contextMode = self->sneakPoint->sneakMode;
-            SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+            StartPlayerContextMode(self, self->sneakPoint->sneakMode);
             break;
         }
+        Vec4 targetPos;
         ComputePlaceOnSneakPoint(self->sneakPoint, &targetPos, NULL, self->sneakPointPlace);
         TransformPointBetweenFrames(NULL, self->sneakPoint->parent, &targetPos, &targetPos);
-        targetVel = g_zeroVector;
-        TransformStateAhead(self->sneakPoint->parent, NULL,
-                             self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL, &targetVel,
-                             NULL);
-        RetargetPlayerLeap(self, targetPos, targetVel);
+        FollowLeapTarget(self, self->sneakPoint, &targetPos);
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_CURVE: {
-        Vec4 targetPos;
-        Vec4 targetVel;
         if (g_gameClock.time > self->landingPoseSource->endTime) {
-            self->contextMode = self->sneakCurve->sneakMode;
-            SetPlayerState(self, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+            StartPlayerContextMode(self, self->sneakCurve->sneakMode);
             break;
         }
+        Vec4 targetPos;
         ComputePlaceOnSneakCurve(self->sneakCurve, &targetPos, NULL, self->sneakCurvePos);
         TransformPointBetweenFrames(NULL, self->sneakCurve->parent, &targetPos, &targetPos);
-        targetVel = g_zeroVector;
-        TransformStateAhead(self->sneakCurve->parent, NULL,
-                             self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL, &targetVel,
-                             NULL);
-        RetargetPlayerLeap(self, targetPos, targetVel);
+        FollowLeapTarget(self, self->sneakCurve, &targetPos);
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_HOOK: {
@@ -1055,24 +1060,31 @@ void UpdatePlayerInAir(Player* self)
         }
         break;
     }
-    // A leap whose arc now needs too great a change of velocity is abandoned for a fall.
-    if (self->subState <= PLAYER_SUBSTATE_LEAP_TO_CLIMB) {
-        if (self->subState >= PLAYER_SUBSTATE_LEAP_TO_TARGET) {
-            Vec4 startAccel;
-            Vec4 endAccel;
-            f32 remaining = self->landingPoseSource->endTime - g_gameClock.time + g_gameClock.dt;
-            EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity,
-                                         &self->landingPoseSource->pos, &self->landingPoseSource->velocity,
-                                         NULL, NULL, &startAccel);
-            EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity,
-                                         &self->landingPoseSource->pos, &self->landingPoseSource->velocity,
-                                         NULL, NULL, &endAccel);
-            if (g_leapMaxVelocityChange < (Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(startAccel)))
-                                           + Vu0::ToFloat(Vu0::Length(Vu0::Q(endAccel))))
-                * (remaining * 0.5f)) {
-                SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-            }
+    // A leap to a target whose arc now needs too great a change of velocity is abandoned for a fall.
+    switch (self->subState) {
+    case PLAYER_SUBSTATE_LEAP_TO_TARGET:
+    case PLAYER_SUBSTATE_LEAP_TO_SPIRE:
+    case PLAYER_SUBSTATE_LEAP_TO_RAIL:
+    case PLAYER_SUBSTATE_LEAP_TO_CURVE:
+    case PLAYER_SUBSTATE_LEAP_TO_POINT:
+    case PLAYER_SUBSTATE_LEAP_TO_HOOK:
+    case PLAYER_SUBSTATE_LEAP_TO_CLIMB: {
+        Vec4 startAccel;
+        Vec4 endAccel;
+        f32 remaining = self->landingPoseSource->endTime - g_gameClock.time + g_gameClock.dt;
+        EvaluateHermiteVectorSegment(remaining, 0.0f, 1.0f, &self->pos, &self->velocity,
+                                     &self->landingPoseSource->pos, &self->landingPoseSource->velocity,
+                                     NULL, NULL, &startAccel);
+        EvaluateHermiteVectorSegment(remaining, remaining, 1.0f, &self->pos, &self->velocity,
+                                     &self->landingPoseSource->pos, &self->landingPoseSource->velocity,
+                                     NULL, NULL, &endAccel);
+        if (g_leapMaxVelocityChange < (Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(startAccel)))
+                                       + Vu0::ToFloat(Vu0::Length(Vu0::Q(endAccel))))
+            * (remaining * 0.5f)) {
+            SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         }
+        break;
+    }
     }
 }
 

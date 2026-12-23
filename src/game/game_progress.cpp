@@ -39,7 +39,7 @@
 #include "functions/memory_card.h"
 #include "functions/memory_set.h"
 #include "functions/pad_input.h"
-#include "functions/screen_element_set.h"
+#include "functions/screen_element.h"
 #include "level_data_ids.h"
 #include "unaligned_word.h"
 #include "power_up.h"

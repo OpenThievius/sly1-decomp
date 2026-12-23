@@ -26,7 +26,6 @@
 #include "functions/pause_menu.h"
 #include "functions/light_groups.h"
 #include "functions/render_frame.h"
-#include "functions/screen_element_set.h"
 #include "functions/world.h"
 #include "functions/world_builtins.h"
 

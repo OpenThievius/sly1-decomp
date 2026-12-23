@@ -16,10 +16,9 @@ struct PadRecord;
 struct PlacedObject;
 struct Player;
 struct Vec4;
-struct VectorComponents;
 
 void CreateSwingBlend(Collider* owner, BlendItemSlot* clips, BlendAnimation** out);
-void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const VectorComponents* target, ImpulseRow* out);
+void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, Vec4* point, const Vec4* target, ImpulseRow* out);
 void ComputePlayerSwingAcceleration(Player* self);
 void StepPlayerOnHook(Player* self);
 void ApplySwingToHookBody(Player* self);

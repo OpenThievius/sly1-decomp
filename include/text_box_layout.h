@@ -3,10 +3,7 @@
 // which takes its first four words as the rectangle): the rectangle, the text's color and
 // where the text sits in the rectangle on each axis. Its setters are defined in src/game/binocucom.cpp.
 //
-// PAL's layout is a word longer: its text's line breaks (lines) come before the two alignments. The
-// setters write the same words in both versions: the two after the color are the two alignments in US, and
-// the lines and the horizontal alignment in PAL, where SetTextLayoutVerticalPlacement sets the vertical one.
-// LayoutBuilder (layout_builder.h) names each setter by what it sets.
+// PAL's layout is a word longer: its text's line breaks (lines) come before the two alignments.
 #ifndef TEXT_BOX_LAYOUT_H
 #define TEXT_BOX_LAYOUT_H
 
@@ -38,13 +35,11 @@ struct TextBoxLayout {
     void Pos(f32 x_, f32 y_);
     void Size(f32 w_, f32 h_);
     void Color(const Rgba* value);
-    void SetWordAfterColor(s32 value);
-    void SetSecondWordAfterColor(s32 value);
-};
-
 #ifdef VERSION_EU
-// Sets PAL's vertical alignment.
-void SetTextLayoutVerticalPlacement(TextBoxLayout* self, s32 v);
+    void SetLines(PalTextLines* value);
 #endif
+    void SetHorizontalAlign(s32 value);
+    void SetVerticalAlign(s32 value);
+};
 
 #endif

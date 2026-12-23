@@ -181,9 +181,9 @@ where US has `SetTitlePromptElementMode`.
 A global PAL holds differently (another value, a string id where US has a pointer, a table with
 other rows) is written the way a function is: its whole definition under `#ifdef VERSION_EU` with
 US's under `#else` (`g_binocucomCompassPoints`, PAL's string ids), or one per-version name for the value that differs (`g_binocucomBottomEdgeParabola`'s
-`LENS_BOTTOM_Y`). Its type is the US definition's and its initial values are what PAL's bytes show,
-as a US global's are what retail's show: PAL's string ids are `(const char*)0x47`, a word PAL fills
-where US has a zero is written there, and where PAL's table has one more row than US's the extra
+`LENS_BOTTOM_Y`). Its type is the US definition's, unless PAL holds another kind of value (string ids,
+s32, where US has strings), and its initial values are what PAL's bytes show, as a US global's are what
+retail's show: a word PAL fills where US has a zero is written there, and where PAL's table has one more row than US's the extra
 row's words are written into the globals that follow (the declarations stay US's). A comment says
 what differs. No global, padding or type is invented for PAL: every size and value comes from PAL's
 code and labels.
@@ -214,8 +214,8 @@ Where PAL lays a type out differently, the shared header says so under `#ifdef V
 text and a line record, 0x310 bytes more; `include/level_definition.h`, `include/level_bonus.h`:
 PAL's five keys per level, one per language, and its records without a key). A shared definition then builds PAL's size in PAL's unit
 by itself, and `matching/tools/data_check.py` records the size PAL's C builds: a whole file's section counts
-at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`, 66,272 bytes against
-US's 32,696; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`
+at PAL's size when every byte of it matches (`screen_element.cpp`'s `.data`, 66,548 bytes against
+US's 32,980; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`
 credits the padding after it at that size. What US has and PAL lacks (a string, a global, a
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
 shared file, with a comment saying what PAL has instead: `SetTitlePromptElementMode` and three
@@ -272,8 +272,8 @@ lets them outrank them, so the bytes around a hand pair are placed from it as we
 
 A function only PAL has (a `matching/layout/eu/map.tsv` row with `-` as its US name) is written under
 `#ifdef VERSION_EU` in the shared file whose code it sits among (the file of the closest function
-before it that both versions have), where PAL has it: SetTextLayoutVerticalPlacement
-(func_eu_001374E0) at the end of binocucom.cpp, after the inline setters g++ writes out there.
+before it that both versions have), where PAL has it: SetTextLayoutLines
+(func_eu_001374D0) at the end of binocucom.cpp, after the inline setters g++ writes out there.
 `c_status.tsv` has a row for it under that name, noted
 `only in PAL`.
 
@@ -284,7 +284,7 @@ functions between the PAL copies of a US function's paired neighbors are scored 
 similarity and shared callees, and a clear one-to-one match is paired. Such a counterpart is
 PAL's own text of the US function, written as any other (PAL's func_eu_001AD800, 780 bytes, is US
 DrawSlidingCaption, func_001ACAA8, 760 bytes, with the fields 0x310 further on and
-func_eu_001374E0 called on the frame's layout). A function the step still leaves unpaired and that
+func_eu_001374D0 called on the frame's layout). A function the step still leaves unpaired and that
 PAL has no counterpart for stays `func_eu_`.
 
 One gap of the tools, found on 2026-11-08: `version_src.py todo` lists game code only, so the
@@ -293,7 +293,7 @@ bytes are one of US's original-assembly functions (func_001F7738, US func_002017
 a second time) is classified as that by matching/tools/classify_asm.py, as US's is.
 
     python3 matching/tools/version_src.py todo      # the functions only PAL has, not yet defined: size, tags, file
-    python3 matching/tools/check.py src/game/binocucom.cpp func_eu_001374E0 --version eu
+    python3 matching/tools/check.py src/game/binocucom.cpp func_eu_001374D0 --version eu
 
 A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US.
 

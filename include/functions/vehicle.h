@@ -37,7 +37,7 @@ extern ValueRange g_nitroGripRange;
 extern PaddedQuadratic g_nitroAccelCurve;
 extern ValueRange g_nitroAccelRange;
 extern PaddedQuadratic g_nitroEffectFadeCurve;
-extern VehiclePace g_vehicleDefaultPaces[];
+extern VehicleBasePaces g_vehicleDefaultPaces;
 extern PaddedQuadratic g_vehicleDefaultAssistCurve;
 extern ObjectLink g_vehicleLinks[];
 extern f32 g_uprightSteerDelay;

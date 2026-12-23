@@ -361,8 +361,8 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* handler = FindContactHandler(bestContact->end[endIndex].part,
                                                    offsetof(ColliderDescriptor, clampContactLimit));
-            if (handler && handler->descriptor()->clampContactLimit) {
-                handler->descriptor()->clampContactLimit(handler, passFlags | SOLVE_ITEM_FRICTION, frictionItem, endIndex, dt);
+            if (handler) {
+                CallClampContactLimit(handler, passFlags | SOLVE_ITEM_FRICTION, frictionItem, endIndex, dt);
             }
         }
         AddActiveSetItem(self, frictionItem);

@@ -124,7 +124,4 @@ enum PadSelectFlag {
     PAD_SELECT_NONE_MASK = PAD_SELECT_PLAYER_COMMANDS | PAD_SELECT_LEVEL_LOAD, // no reader sees the pad
 };
 
-// g_padRecord.connectionMode under a name of its own (link/aliases.ld).
-extern s32 g_padConnectionMode;
-
 #endif

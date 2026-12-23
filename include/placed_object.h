@@ -32,6 +32,9 @@ struct Camera;              // camera.h
 // A vector (a position, a velocity, a matrix row), aligned to be moved whole.
 struct __attribute__((aligned(16))) Vec4 {
     f32 x, y, z, w;
+
+    // The component along an axis, 0 to 2 for x to z.
+    const f32& operator[](s32 axis) const { return (&x)[axis]; }
 };
 
 // A rotation. Row i is the object's axis i in its parent's frame; a vector turns as a row vector, v M
@@ -39,6 +42,8 @@ struct __attribute__((aligned(16))) Vec4 {
 struct Mat3 {
     Vec4 r[3];
 };
+
+inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
 
 // A spring's gains, copied as one quadword. For a distance d the pull is gains[2] * d + gains[1] +
 // gains[0] / d (ComputePositionSpringAcceleration); for a rotation by an angle a,

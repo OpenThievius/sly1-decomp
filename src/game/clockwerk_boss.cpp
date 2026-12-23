@@ -59,7 +59,6 @@
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/screen_element_set.h"
 #include "math_constants.h"
 #include "scalar_math.h"
 #include "libm.h"

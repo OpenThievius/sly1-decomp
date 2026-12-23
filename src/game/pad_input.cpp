@@ -33,7 +33,6 @@
 #include "functions/memory_set.h"
 #include "functions/pad.h"
 #include "functions/pad_input.h"
-#include "functions/screen_element_set.h"
 
 // The pad library's buffer for a pad.
 #define PAD_BUFFER_SIZE 256

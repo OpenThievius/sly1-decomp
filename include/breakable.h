@@ -11,6 +11,7 @@
 #include "collider.h"
 #include "ramp_profile.h"
 #include "common.h"
+#include "functions/collider.h"
 
 struct StateGraph;      // state_graph.h
 struct TriggeredEffect; // triggered_effect.h
@@ -186,6 +187,20 @@ struct ContactBreakable : Breakable {
 };
 
 typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
+
+// Has a contact breakable that is touched change its anchors and mass, and break on its next update.
+inline void TouchContactBreakable(ContactBreakable* self, Collider* toucher)
+{
+    if (self->linearAnchorPreset != -1) {
+        SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
+    }
+    if (self->angularAnchorPreset != -1) {
+        SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
+    }
+    self->breakPending = 1;
+    self->toucher = toucher;
+    self->mass *= self->touchedMassScale;
+}
 
 // The land mines of A Hazardous Path, which hit the controllable (the van) that sets them off.
 struct LandMine : ContactBreakable {

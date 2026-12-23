@@ -3961,10 +3961,10 @@ void RegisterObjectProperties()
         SET_FIELD(Vehicle, nitroEffect));
     FIELD_PROPERTY(ARG_FLOAT, Vehicle, grip);
     FIELD_PROPERTY(ARG_INT, Vehicle, nitros);
-    FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, hardPace.curve);
-    FIELD_PROPERTY(ARG_PAIR, Vehicle, hardPace.range);
-    FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, easyPace.curve);
-    FIELD_PROPERTY(ARG_PAIR, Vehicle, easyPace.range);
+    FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, basePaces.hard.curve);
+    FIELD_PROPERTY(ARG_PAIR, Vehicle, basePaces.hard.range);
+    FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, basePaces.easy.curve);
+    FIELD_PROPERTY(ARG_PAIR, Vehicle, basePaces.easy.range);
 
     // CLASS_ZONE_SHAPE
     CALLABLE_PROPERTY(ARG_BOOL, IsPointInsideZoneShapeFromScript, 1);

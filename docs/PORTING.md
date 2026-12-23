@@ -109,10 +109,9 @@ change:
 - **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,
   `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
   `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_window.cpp.
-- **Functions defined `inline` in one file and called from others**: the text layout's five
-  setters (`TextBoxLayout::Pos` to `SetSecondWordAfterColor`, written out by src/game/binocucom.cpp under
-  `#pragma implementation`) and PAL's SetTextLayoutVerticalPlacement
-  (src/game/binocucom.cpp, under `VERSION_EU`). g++ 2.95 writes them out after the file's static
+- **Functions defined `inline` in one file and called from others**: the text layout's
+  setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, and PAL's `SetLines`), written out by
+  src/game/binocucom.cpp under `#pragma implementation`. g++ 2.95 writes them out after the file's static
   initializer, where retail has them, and the other files call that copy. Standard C++ requires an
   inline function's definition in every file that uses it, so a modern compiler may inline every
   call in the defining file, emit no copy, and leave the other files' calls unresolved. A port
