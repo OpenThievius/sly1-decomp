@@ -11,6 +11,7 @@ struct Collider;
 struct ExplosiveHat;
 struct HitRequest;
 struct ObjectNotice;
+struct PlacedObject;
 struct Player;
 
 void DropPlayerExplosiveHat(Player* self);
@@ -18,7 +19,7 @@ s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* other);
 void StepExplosiveHat(ExplosiveHat* self, f32 dt);
 void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end);
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* notice);
-void InitHitRequest(HitRequest* self, s32 kind, void* source);
+void InitHitRequest(HitRequest* self, s32 kind, PlacedObject* source);
 extern f32 g_explosiveHatSpinRate;
 extern f32 g_explosiveHatPushSpeed;
 extern f32 g_explosiveHatUprightGain[];

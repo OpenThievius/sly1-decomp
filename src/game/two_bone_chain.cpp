@@ -2,6 +2,7 @@
 // The solver of two-bone chains, which bends an arm or a leg so that its end reaches a point, and the few
 // methods of the hook spot and of two classes that only draw.
 #include "common.h"
+#include "object_motion.h"
 #include "mul_rotation.h"
 #include "attack_kind.h"
 #include "transform_object.h"
@@ -102,9 +103,7 @@ void SolveTwoBoneChain(PlacedObject* self)
         Mat3* lowerRot = &lowerBone->rot;
         *lowerRot = g_identityMatrix;
     }
-    if (upperBone->desc->recomputeFrame) {
-        upperBone->desc->recomputeFrame(upperBone);
-    }
+    RecomputeObjectFrame(upperBone);
     // The target, and the end, the elbow and the shoulder (pos[0] to pos[2]) in top's frame
     Vec4 target = record->chainTarget;
     Vec4 vel = g_zeroVector;
@@ -158,9 +157,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     lowerBone->rot = ComputeRotationInFrame(rot[2], lower);
     upper = MulRotation(swing, rot[2]);
     upperBone->rot = ComputeRotationInFrame(rot[3], upper);
-    if (upperBone->desc->recomputeFrame) {
-        upperBone->desc->recomputeFrame(upperBone);
-    }
+    RecomputeObjectFrame(upperBone);
     // The spins that follow the target's motion: the elbow's from the speed the target comes closer at, the
     // shoulder's from the rest of its motion and the twist. The elbow's angle t has
     // cos(t) = (L^2 - a^2 - b^2) / (2ab), so dt = -L dL / (ab sin t)

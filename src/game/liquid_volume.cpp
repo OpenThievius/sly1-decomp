@@ -194,7 +194,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (speed < 0.0f) {
             StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].point[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].point[0]), Vu0::Vec::Of(waveOffset)).q;
-            SpawnSplashAtPoint(&spans[0], self, size * strength);
+            SpawnSplashAtPoint(&spans[0].point[0], self, size * strength);
         }
     }
     for (link = self->floaters; link; link = link->nextOwn) {

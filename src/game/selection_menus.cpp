@@ -3,6 +3,7 @@
 // caption that runs it from the pad, Bentley's movie selector, and the souvenirs each episode's
 // levels leave in the hideout.
 #include "common.h"
+#include "gs_color.h"
 #include "pose_source.h"
 #include "element_stack.h"
 #include "font.h"
@@ -93,12 +94,6 @@ union ChoiceKeys {
 extern ChoiceKeys g_hideoutChoiceKeys[6];
 extern BuiltFrameStyle g_hideoutCaptionStyle;
 extern BuiltFrameStyle g_movieSelectorStyle;
-
-// Fades a color by a blend: scales its alpha.
-inline void FadeColorAlpha(Rgba* color, f32 blend)
-{
-    color->a = (u8)((f32)color->a * blend);
-}
 
 // The souvenir display's start method. The hideout's five displays, one an episode, show the
 // souvenirs of the levels done (the key found, or for a level without a key, visited) and, last,
@@ -371,12 +366,6 @@ void MoveHideoutChoice(Hideout* self, PadRecord* pad)
     SetHideoutChoice(self, choice, CHOICE_KEY_BROWSE);
 }
 
-// Returns whether a level's key names a world on the disc: its size is not 0.
-static inline s32 HasWorld(const DiscFileKey* key)
-{
-    return key && key->maskedSize != key->sizeMask;
-}
-
 // Confirms the current choice. An episode not yet entered starts: its start animation plays, and its
 // movie is unlocked. On Murray's choice Murray does his act. The camera then goes on to every other
 // choice's confirm state, where HandleHideoutCaptionInput opens the movie selector or the episode's
@@ -397,7 +386,7 @@ void ConfirmHideoutChoice(Hideout* self)
             // An animation with a screen fade of its own leads into the episode by itself.
             if (!animation || !HasAnimationScreenFade(animation)) {
                 const DiscFileKey* introLevel = GetLevelFileKey(LEVEL_ID(self->choice, LEVEL_INDEX_INTRO));
-                if (HasWorld(introLevel)) {
+                if (HasDiscFile(introLevel)) {
                     StartLevelFade(introLevel, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
                 } else {
                     popCaption = 0;
@@ -617,7 +606,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     FrameStyle* frame = self->frame;
     if (frame) {
         Rgba color = frame->color;
-        frame->color.a = (u8)((f32)frame->color.a * self->blend);
+        FadeColorAlpha(&frame->color, self->blend);
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         self->frame->color = color;
     }
@@ -775,7 +764,7 @@ void DrawMovieSelector(MovieSelector* self)
     FrameStyle* frame = self->frame;
     if (frame) {
         Rgba color = frame->color;
-        frame->color.a = (u8)((f32)frame->color.a * self->blend);
+        FadeColorAlpha(&frame->color, self->blend);
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         self->frame->color = color;
     }

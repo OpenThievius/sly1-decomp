@@ -5,6 +5,7 @@
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "button_code.h"
+#include "outline_pulse.h"
 #include "pause_menu_page.h"
 #include "caption_speaker.h"
 #include "vu0.h"
@@ -192,7 +193,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         } else {
             stateAge = 0.0f;
         }
-        f32 pulse = Cosine((g_gameClock.time - self->hitTime) * 10.0f);
+        f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
         f32 fade = g_unitRange.Limit(g_hackingAvatarHitFadeCurve.Eval(stateAge));
         f32 pulseLevel = g_unitRange.Limit(g_hackingAvatarHitPulseCurve.Eval(pulse));
         f32 hit = fade * pulseLevel;
@@ -386,7 +387,7 @@ void PushHackingAvatarAway(void* hitter, void* avatar)
 void KnockBackHackingAvatar(HackingAvatar* self, BaseObject* hitter)
 {
     HitRequest request;
-    InitHitRequest(&request, HIT_KIND_KNOCKBACK, hitter);
+    InitHitRequest(&request, HIT_KIND_KNOCKBACK, (PlacedObject*)hitter);
     request.context = hitter;
     request.onHit = PushHackingAvatarAway;
     self->descriptor()->applyHit(self, &request);
@@ -487,7 +488,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
                 best = point;
             }
         }
-        FadeInPlacedObject((Collider*)item, 1.0f);
+        FadeInPlacedObject((PlacedObject*)item, 1.0f);
         best.z = item->pos.z;
         item->descriptor()->setPosition(item, &best);
         if (IsObjectOfKind(item, CLASS_STRIKE_BREAKABLE)) {

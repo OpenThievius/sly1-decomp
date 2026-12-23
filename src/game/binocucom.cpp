@@ -1135,7 +1135,7 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
         self->state = state;
         break;
     }
-    self->stateSince = g_gameTime;
+    self->stateSince = g_gameClock.time;
 }
 
 // What a kind of object with markers supplies: a function that finds an object's position and radius, and
@@ -1473,7 +1473,7 @@ s32 IsBinocucomTextTyped(BinocucomScreen* self)
     }
     GameTextReader reader(self->text, self->font);
     s32 length = CountTextChars(&reader);
-    s32 typed = (s32)((g_gameTime - self->textSince) * self->charsPerSecond);
+    s32 typed = (s32)((g_gameClock.time - self->textSince) * self->charsPerSecond);
     return typed >= length;
 }
 
@@ -1721,7 +1721,7 @@ void DrawBinocucomScreen(BinocucomScreen* self)
     // The button a step waits for, pulsing in size.
     if (self->buttonGlyph != 0) {
         char glyph[2] = { self->buttonGlyph, 0 };
-        f32 pulse = Cosine(WrapAngle(g_gameTime * 10.0f)) * 0.5f + 0.5f;
+        f32 pulse = Cosine(WrapAngle(g_gameClock.time * 10.0f)) * 0.5f + 0.5f;
         f32 size = (1.0f - pulse) * 0.3f + pulse * 0.4f;
         Font* font = GetFontById(FONT_ID_BUTTON_ICONS);
         f32 x;

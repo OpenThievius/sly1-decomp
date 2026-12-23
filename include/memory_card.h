@@ -81,11 +81,14 @@ struct CardFileInfo {
 typedef char check_CardFileInfo[sizeof(CardFileInfo) == 0x5C ? 1 : -1];
 
 struct CardSlot {
-    GameProgress data;      // empty while its totalTime is 0
+    GameProgress data;      // of the saved game, if there is one (IS_CARD_SLOT_EMPTY)
     CardFileInfo info;      // of the slot's file
 };
 
 typedef char check_CardSlot[sizeof(CardSlot) == 0x1A5C ? 1 : -1];
+
+// Whether no game is saved in a slot: every saved one has been played for some time.
+#define IS_CARD_SLOT_EMPTY(slot) ((slot)->data.totalTime == 0.0f)
 
 #define MEMORY_CARD_SLOT_COUNT 3
 

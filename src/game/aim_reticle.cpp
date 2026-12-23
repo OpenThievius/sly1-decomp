@@ -118,7 +118,7 @@ void DrawAimReticle(AimReticle* self)
     Rgba color;
     color.word = RETICLE_OPAQUE_WHITE;
     Mat3 spin;
-    BuildAxisAngleMatrix(&g_unitZVector, g_gameTime * g_aimReticleSpinRate, &spin);
+    BuildAxisAngleMatrix(&g_unitZVector, g_gameClock.time * g_aimReticleSpinRate, &spin);
     BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
     color.a = (u8)(s32)(self->alphaScale * color.a);
     for (u32 i = 0; i < 4; i++) {

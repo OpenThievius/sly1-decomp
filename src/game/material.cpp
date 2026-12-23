@@ -15,6 +15,7 @@
 #include "texture_set.h"
 #include "texture_upload_packet.h"
 #include "bump_allocator.h"
+#include "functions/game_clock.h"
 #include "functions/material.h"
 #include "functions/buffered_stream.h"
 #include "functions/font.h"
@@ -957,8 +958,8 @@ void BindAnimatorMaterial(MaterialAnimator* self)
 // True the first time it is called in a game tick, so an animator is stepped only once per tick.
 s32 ClaimAnimatorStep(MaterialAnimator* animator)
 {
-    if (animator->lastStepTime != g_gameTime) {
-        animator->lastStepTime = g_gameTime;
+    if (animator->lastStepTime != g_gameClock.time) {
+        animator->lastStepTime = g_gameClock.time;
         return 1;
     }
     return 0;
@@ -1239,7 +1240,7 @@ void StepCircleAnimator(CircleAnimator* self, f32 dt)
 {
     if (self->cursor.material) {
         f32 coords[2];
-        f32 angle = WrapAngle(g_gameTime * self->angularSpeed);
+        f32 angle = WrapAngle(g_gameClock.time * self->angularSpeed);
         ComputeSinCos(angle, &coords[0], &coords[1]);
         coords[0] = coords[0] * self->radius + self->centerU;
         coords[1] = coords[1] * self->radius + self->centerV;
@@ -1249,7 +1250,7 @@ void StepCircleAnimator(CircleAnimator* self, f32 dt)
 
 f32 GetCircleProgress(CircleAnimator* self)
 {
-    f32 angle = WrapModulo(g_gameTime * self->angularSpeed, TWO_PI);
+    f32 angle = WrapModulo(g_gameClock.time * self->angularSpeed, TWO_PI);
     return angle * (1.0f / TWO_PI);
 }
 

@@ -15,6 +15,7 @@
 #include "object_finder.h"
 #include "functions/agent.h"
 #include "functions/collider.h"
+#include "functions/game_clock.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
@@ -72,7 +73,7 @@ void UnregisterObjectPool(ObjectPool* self)
 }
 
 // Returns the pool's share record, made when first asked for.
-void* GetObjectPoolShare(ObjectPool* self)
+ObjectPoolShare* GetObjectPoolShare(ObjectPool* self)
 {
     if (!self->share) {
         ObjectPoolShare* share = (ObjectPoolShare*)AllocateZeroedFrontMemory(sizeof(ObjectPoolShare));
@@ -560,7 +561,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
     }
 
     if (self->launch.lifetime > 0.0f && IsObjectOfKind(obj, CLASS_EXPLOSIVE)) {
-        ((Explosive*)obj)->blastTime = g_gameTime + self->launch.lifetime;
+        ((Explosive*)obj)->blastTime = g_gameClock.time + self->launch.lifetime;
     }
 
     // Tell a shot where it is going.

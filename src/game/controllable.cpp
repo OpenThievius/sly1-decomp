@@ -3,6 +3,7 @@
 // and the methods they share: the Lucky Charms they wear and lose, the treasure keys they take and
 // the step sequences shown over them.
 #include "common.h"
+#include "object_motion.h"
 #include "game_clock.h"
 #include "button_code.h"
 #include "controllable.h"
@@ -387,10 +388,10 @@ PickupCollector* GetActivePickupCollector()
 }
 
 // Any sequence may start, and have its replay offered.
-void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* permissions)
+void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, SequencePermissions* permissions)
 {
-    permissions[1] = 1;
-    permissions[0] = 1;
+    permissions->canStart = 1;
+    permissions->canOfferReplay = 1;
 }
 
 // Raises the Binocucom screen with the sequence's text.
@@ -458,10 +459,7 @@ void FinishControllableHit(Controllable* self)
         lossObject->desc->addToParent(lossObject);
         lossObject->desc->reparent(lossObject, NULL);
         RotateMatrixUpright(&self->collector.charmAnchor->worldRot, NULL, &upright);
-        lossObject->descriptor()->setPosition(lossObject, &self->collector.charmAnchor->worldPos);
-        lossObject->descriptor()->setRotation(lossObject, &upright);
-        lossObject->descriptor()->setVelocity(lossObject, &g_zeroVector);
-        lossObject->descriptor()->setSpin(lossObject, &g_zeroVector);
+        PlaceObjectAtRest(lossObject, &self->collector.charmAnchor->worldPos, &upright);
         Animation* animation = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS,
                                                                CHARM_LOSS_ANIMATION_ID, lossObject);
         if (animation) {

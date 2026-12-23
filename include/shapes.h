@@ -71,6 +71,9 @@ struct ConstructedRgba : AlignedRgba {
 // The outlines' color unless a model has its own (placed_object_model.cpp).
 extern ConstructedRgba g_defaultOutlineColor;
 
+// Opaque and untinted: every channel at the GS's 1.0, so that a texture keeps its own colors.
+#define COLOR_UNTINTED 0x80808080
+
 // Three floats: a point or a direction without the fourth word.
 struct Vec3 {
     f32 x;

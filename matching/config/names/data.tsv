@@ -461,7 +461,7 @@ D_002483D0	g_identityMatrix	identity matrix (1 on the diagonal, 3 rows) copied b
 D_00248400	g_identityMatrix4	the 4x4 identity (rows 1 0 0 0, 0 1 0 0, 0 0 1 0, 0 0 0 1; 0x70 bytes label): BuildVelocityStepMatrix, QueueModelPartDraws, DrawParticleSystem and ReparentPathCurveObject copy it as a starting 4-row matrix (g_identityMatrix is the 3-row one)
 D_00248470	g_memoryCardIconKey	disc file key of the data WriteMemoryCardIcon writes under the name sly.ico and GetDiscFileSize measures
 D_00248490	g_logoMovieKey	the key of the logo movie that plays at boot: PlayMovie lets the pad skip a movie with this key (IsSameDiscFile) once g_logoMovieWatched is set. Seen at boot through PCSX2's PINE: the first movie queued, its index in g_movieKeys -1 (not one of the sixteen), playing for about 14 s before the opening. Its words 0 ^ 5 and 1 ^ 7 give sector 0xF6A14 and 0xAB4004 bytes (PAL: sector 0x113035), an MPEG program stream on the disc
-D_002484B0	g_movieKeys	16 disc file keys of 32 bytes, one per Movie; FindMovieIndex looks an argument up in them and QueueMovieByIndex queues the movie's key by its index; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's KeyedFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
+D_002484B0	g_movieKeys	16 disc file keys of 32 bytes, one per Movie; FindMovieIndex looks an argument up in them and QueueMovieByIndex queues the movie's key by its index; each key's words 0 ^ 5 and 1 ^ 7 are the movie's first sector and length on the disc (PlayMovie's DiscFileRange), where every one is an MPEG program stream (US movie 0: sector 0x4FFF, 0x5530004 bytes)
 D_002486B0	g_screenElements	array of the 37 screen element objects InstallScreenElements, SetUpScreenElements and the teardown call slots on in turn
 D_00248748	g_levelBonuses	the 33 LevelBonus records FindLevelBonus searches by their first word
 D_00248D00	g_unitXVector	constant quad (1,0,0,0) copied into object axis fields (InitClimbable and others)
@@ -1102,7 +1102,7 @@ D_00263E88	g_highJumpRiseSpeed	900: ComputePlayerJumpVelocity's upward speed, ti
 D_00263E8C	g_ledgeJumpRiseSpeed	800: ComputePlayerJumpVelocity's upward speed, times sqrt(gravityScale), for PLAYER_JUMP_KIND_FROM_LEDGE (off a ledge hang)
 D_00263E90	g_launchedVelocityGain	(0, 5, 0): StepPlayerInAir in PLAYER_SUBSTATE_LAUNCHED passes it as the velocity gain of SteerColliderTowardPosition toward steerDirection plus the stick's offset
 D_00263EA0	g_diveCollectionVelocityGain	(0, 10, 0): StepPlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION passes it as the velocity gain of SteerColliderTowardPosition toward zero (then straight down after marker 0x1BA)
-D_00263EB0	g_doubleJumpLeapDelay	0.4: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameTime - subStateStartTime passes it
+D_00263EB0	g_doubleJumpLeapDelay	0.4: ControlPlayerInAir in PLAYER_SUBSTATE_DOUBLE_JUMP looks for a leap target only once g_gameClock.time - subStateStartTime passes it
 D_00263EC0	g_ledgeProbeSegments	22 points (11 pairs) IsLedgeUsable transforms by the probe matrix two at a time (player_air.cpp 467)
 D_00264020	g_ledgeClearanceBack	60: FindPlayerLedgeContact skips a ledge when the contact point moved back by it times the ledge offset and up by g_ledgeClearanceHeight is inside the other tree (FindFaceTreeNodeForPoint)
 D_00264024	g_ledgeClearanceHeight	70: the height along g_unitZVector of that test point in FindPlayerLedgeContact
@@ -1111,8 +1111,8 @@ D_0026402C	g_diveLandingCoinRadius	the larger range used in place of g_diveLandi
 D_00264030	g_diveLandingPushSpeed	1000: SendDiveLandingEvents gives each event the direction away from the ground contact point times it as its velocity
 D_00264034	g_diveLandingStrengthPerMass	3000: SendDiveLandingEvents gives each event the player's mass times it as its strength
 D_00264038	g_diveLandingHeightBand	{-150, 150}: SendDiveLandingEvents takes only what overlaps the ground contact point's z plus [0] to plus [1]
-D_00264040	g_jumpAttackLandDelay	0.35: UpdatePlayerInAir leaves PLAYER_SUBSTATE_JUMP_ATTACK on ground contact only once g_gameTime - subStateStartTime exceeds it
-D_00264044	g_diveLandingDelay	0.35: UpdatePlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION sends the dive landing events (SendDiveLandingEvents) on ground contact only once g_gameTime - subStateStartTime exceeds it
+D_00264040	g_jumpAttackLandDelay	0.35: UpdatePlayerInAir leaves PLAYER_SUBSTATE_JUMP_ATTACK on ground contact only once g_gameClock.time - subStateStartTime exceeds it
+D_00264044	g_diveLandingDelay	0.35: UpdatePlayerInAir in PLAYER_SUBSTATE_DIVE_COLLECTION sends the dive landing events (SendDiveLandingEvents) on ground contact only once g_gameClock.time - subStateStartTime exceeds it
 D_00264048	g_leapMaxVelocityChange	[inference] {10000, 0}: UpdatePlayerInAir drops a leap (sub-states 9 to 15) to PLAYER_SUBSTATE_FALL when the Hermite path's mean acceleration (now and at the end) times the time left exceeds [0]
 D_00264050	g_leapLaunchRiseCurve	(682, 0.5, 0): ComputeLeapLaunchVelocity's quadratic of the velocity's z, clamped to g_leapLaunchRiseRange and never below the current z: the upward speed of the Circle leaps to a spire or a rail
 D_00264060	g_leapLaunchRiseRange	{-FLT_MAX, 682}: the clamp of g_leapLaunchRiseCurve in ComputeLeapLaunchVelocity
@@ -1123,7 +1123,7 @@ D_00264098	g_logoGray	the color (0xBF, 0xBF, 0xBF, 0x7F) DrawRaccoonLogo gives t
 D_002640A0	g_logoBlue	the color (0x00, 0x87, 0xFF, 0x7F) DrawRaccoonLogo gives the other groups
 D_002640A4	g_raccoonLogo	the single object InitRaccoonLogo (class 0x8E) stores itself in; DrawScreenFade passes it to DrawRaccoonLogoWipe with its opacity and the teardown code clears it; the lists draw a raccoon's head, Sly's calling card
 D_002640B0	g_turretVanLinks	the ten-entry ObjectLink table StartTurretVan passes to ResolveObjectLinks
-D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameTime - recoverPressTime is under it
+D_00264128	g_turretVanRecoverPressWindow	0.15: Cross ends the hit while g_gameClock.time - recoverPressTime is under it
 D_00264130	g_turretVanRotationRamp	RampProfile for ApproachRotationWithRamp on the turret mount's rotation
 D_0026413C	g_turretVanAimShare	0.5: ControlTurretVan gives riderPose this fraction of the gun's turned offset (turnedOffset minus restOffset) and of its rotation's angle (BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle))
 D_00264140	g_turretVanSpringRampCurve	(0, 2, 0): UpdateTurretVan evaluates it at the time since pulseStartTime, clamped to g_unitRange, and scales riderBody's position and rotation springs by it
@@ -1137,7 +1137,7 @@ D_00264198	g_turretVanAimRateRamp	RampProfileHead that SteerTurretVanReticle pas
 D_002641A4	g_turretVanAimRateScale	1.5: aimRate.x and aimRate.y times dt times it are added to aim.x and subtracted from aim.y
 D_002641A8	g_turretVanAimDistanceRamp	RampProfile that moves aim[2] toward the farther of the far plane and the nearest hit
 D_002641B8	g_aimReticleAlphaRamp	RampProfile that moves alphaScale toward its target
-D_002641C4	g_aimReticleSpinRate	3.0: g_gameTime times it is the angle of the matrix that turns the reticle's corners
+D_002641C4	g_aimReticleSpinRate	3.0: g_gameClock.time times it is the angle of the matrix that turns the reticle's corners
 D_002641C8	g_aimReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
 D_002641F0	g_aimReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_roboFalconLinks	the two ObjectLink entries StartRoboFalcon passes to ResolveObjectLinks
@@ -1645,7 +1645,7 @@ D_0027506C	g_ringFillAngleStep	DrawRingAroundAnchors divides the angle between t
 D_00275070	g_ringSevenPoints	7 unit-circle points (x, y pairs) every DrawRingAroundAnchors call with count 7 uses: the player, the world 2 boss and the world 3 boss rings
 D_002750A8	g_ringSeventeenPoints	17 unit-circle points DrawRingAroundAnchors takes with count 17, for the electric roll's ring (DrawPlayerElectricRollRing)
 D_00275140	g_charmPulseFadeCurve	the quadratic (1, 0, -0.75) QueuePlayerEffectRingDraw evaluates at the fraction of Player::pulseFadeDuration gone (0 while hurt), clamped to g_unitRange: the red pulse after a Lucky Charm takes a hit fades out with it
-D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's outline toward red (CHARM_PULSE_COLOR)
+D_00275150	g_charmPulseWaveCurve	the quadratic (0.7, 0.3, 0) QueuePlayerEffectRingDraw evaluates at cosine(10 * time), clamped to g_unitRange; times the fade weight it blends the player's outline toward red (OUTLINE_PULSE_COLOR)
 D_00275160	g_hitRecoverHopSpeed	650: the least upward speed RecoverPlayerFromHit gives the player when he recovers from a hit with no callback of the hit's own, before putting him in PLAYER_SUBSTATE_LAUNCHED: the hop out of a survived hit
 D_00275164	g_waterProbeTop	100.0: ProbeColliderSurfaceAtPlayer's segment starts this far above the player's position (the liquid volume's plane tree is searched for its surface between the two ends)
 D_00275168	g_waterProbeBottom	-100.0: and ends this far below it

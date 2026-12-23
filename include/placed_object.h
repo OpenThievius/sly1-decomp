@@ -29,7 +29,6 @@ struct RampProfile;         // ramp_profile.h
 struct FaceTreeNode;        // collider.h
 struct FadedTransform;      // faded_transform.h
 struct Camera;              // camera.h
-struct ParentFrame;         // model_build.h
 
 // A vector (a position, a velocity, a matrix row), aligned to be moved whole.
 struct __attribute__((aligned(16))) Vec4 {
@@ -110,7 +109,7 @@ typedef void (*PlacedObjectPairFn)(PlacedObject* self, PlacedObject* other);
 typedef void (*PlacedObjectPositionAheadFn)(PlacedObject* self, f32 lead, Vec4* pos, Vec4* vel);
 typedef void (*PlacedObjectRotationAheadFn)(PlacedObject* self, f32 lead, Mat3* rot, Vec4* spin);
 typedef void (*PlacedObjectDrawFn)(PlacedObject* self, Camera* camera, FadedTransform* transform);
-typedef void (*PlacedObjectBoneMatricesFn)(PlacedObject* self, ParentFrame* frame);
+typedef void (*PlacedObjectBoneMatricesFn)(PlacedObject* self, FadedTransform* transform);
 typedef void (*PlacedObjectPoseFn)(PlacedObject* self, Vec4* pos, Vec4* vec);
 typedef void (*PlacedObjectOffsetPoseFn)(PlacedObject* self, Mat3* rot, Vec4* v);
 typedef void (*PlacedObjectMatrixFn)(PlacedObject* self, Mat3* rot);

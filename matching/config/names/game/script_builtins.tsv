@@ -100,7 +100,7 @@ func_001172C8	GetScriptAbsoluteValue	built-in 92: the absolute value of an int o
 func_00117360	GetScriptMaximum	built-in: keeps the largest of args[0] and every element of the list args[1], comparing ints and floats across types
 func_00117478	GetScriptMinimum	built-in: keeps the smallest of args[0] and every element of the list args[1], comparing ints and floats across types
 func_00117598	GetScriptRemainder	built-in: returns the int args[0].i % args[1].i
-func_00117610	GetScriptGameTime	built-in 96: returns the float g_gameTime, the clock other functions stamp their state changes with
+func_00117610	GetScriptGameTime	built-in 96: returns the float g_gameClock.time, the clock other functions stamp their state changes with
 func_00117668	ScheduleScriptCall	built-in 97: builds an entry of a delay (the float argument) and a call of the closure args[1] on its quoted remaining arguments, and puts it at the head of the list in the world's scope variable g_currentWorld->scheduledCallsKey, which RunDueDelayedScriptCalls counts down each frame and evaluates when due
 func_00117880	SetScriptObjectEventTimer	built-in: stores its second argument, as a float, in the object argument's eventTimer (the timer SuppressScriptEvent drops events by)
 func_00117910	DispatchScriptObjectProperty	the body of built-ins SCRIPT_BUILTIN_ADD_OBJECT_PROPERTY to SCRIPT_BUILTIN_GET_OBJECT_PROPERTY, each of which passes its own index: AddCustomObjectProperty, SetCustomObjectProperty, UpdateObjectProperty or GetObjectProperty on the object args[0] and the id args[1]

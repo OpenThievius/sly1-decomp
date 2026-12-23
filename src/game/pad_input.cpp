@@ -2,6 +2,7 @@
 // The pads (pad_record.h): connecting to a controller, reading its sticks and buttons, and stepping
 // through menus with it. Then the button codes, the debug codes entered during play (button_code.h).
 #include "common.h"
+#include "current_level.h"
 #include "pad_pattern.h"
 #include "button_code.h"
 #include "value_range.h"
@@ -845,7 +846,7 @@ void ShowPasswordMessage(s32)
     char text[64];
     PasswordLetter password[16];
 
-    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == PASSWORD_LEVEL) {
+    if (GetCurrentLevelId() == PASSWORD_LEVEL) {
         if ((ComputeCompletedGoals() & PASSWORD_GOALS) == PASSWORD_GOALS) {
             if (g_saveData->coins == PASSWORD_COINS && g_saveData->lives == PASSWORD_LIVES) {
                 PasswordLetter* letter = password;

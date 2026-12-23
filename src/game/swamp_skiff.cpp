@@ -2,6 +2,7 @@
 // The object groups (ObjectGroup), then Piranha Lake: the swamp skiff (SwampSkiff), its piranhas
 // (Piranha) and the tiki torches (TikiTorch).
 #include "common.h"
+#include "object_motion.h"
 #include "ramp_profile.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -168,9 +169,7 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
     s32 memberCount = ReadStreamU8(stream);
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     for (i = 0; i < memberCount; i++) {
         id = ReadStreamS16(stream);
         if (id == OBJECT_ID_NONE) {
@@ -670,8 +669,7 @@ void SpawnPiranhaAtRandomPoint(SwampSkiff* self)
     piranha->desc->addToParent(piranha);
     piranha->descriptor()->setPosition(piranha, &point->worldPos);
     piranha->descriptor()->setRotation(piranha, &point->worldRot);
-    piranha->descriptor()->setVelocity(piranha, &g_zeroVector);
-    piranha->descriptor()->setSpin(piranha, &g_zeroVector);
+    StopObject(piranha);
     ChangeAgentState(piranha, PIRANHA_STATE_ENTERING, NULL);
     piranha->spawnPoint = point;
     SetSpawnPointState(point, SPAWN_POINT_ACTIVE);

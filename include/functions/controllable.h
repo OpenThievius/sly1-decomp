@@ -12,6 +12,7 @@ struct HitRequest;
 struct PadRecord;
 struct PickupCollector;
 struct PlacedObject;
+struct SequencePermissions;
 struct StepSequence;
 
 void InitControllable(Controllable* self);
@@ -38,7 +39,7 @@ void ActivateControllableByIndex(s32 index);
 void SetControllableEnabled(Controllable* self, s32 enabled);
 void ActivateControllable(Controllable* self);
 PickupCollector* GetActivePickupCollector();
-void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, s32* permissions);
+void GetControllableSequencePermissions(Controllable* self, StepSequence* sequence, SequencePermissions* permissions);
 void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence);
 void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad);
 void UpdateControllable(Controllable* self, f32 dt);

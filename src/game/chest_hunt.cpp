@@ -7,10 +7,12 @@
 // free tube; a crab shot on the way drops its chest. Opening every chest wins (the treasure key's
 // holder opens); a single chest carried into a tube loses, and the try-again page opens.
 #include "common.h"
+#include "object_motion.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "screen_fade.h"
 #include "pause_menu_page.h"
+#include "tuning_blend.h"
 #include "vu0.h"
 #include "list_iter.h"
 #include "effect_spawner.h"
@@ -705,13 +707,7 @@ void StartChestHuntManager(ChestHuntManager* self)
     f32 assist = g_currentLevel->assistLevel;
     f32 value = curve->x + assist * (curve->y + assist * curve->z);
     f32 assistWeight = g_unitRange.Limit(value);
-    f32 baseWeight = 1.0f - assistWeight;
-    f32* base = (f32*)&self->tunings[0];
-    f32* assisted = (f32*)&self->tunings[1];
-    f32* blended = (f32*)&self->tuning;
-    for (u32 i = 0; i < CHEST_HUNT_TUNING_FLOAT_COUNT; i++) {
-        *blended++ = baseWeight * *base++ + assistWeight * *assisted++;
-    }
+    BlendTunings(&self->tuning, self->tunings, assistWeight);
     UpdateChestHuntTuning(self, 0.0f);
     SetChestHuntState(self, CHEST_HUNT_STATE_WAIT_SUBMARINE);
 }
@@ -960,14 +956,13 @@ void DropTreasureChest(ChestHuntManager* self)
         f32 heading = RandomFloatInRange(0.0f, TWO_PI);
         BuildAxisAngleMatrix(&g_unitZVector, heading, &turn);
         chest->descriptor()->setRotation(chest, &turn);
-        chest->descriptor()->setVelocity(chest, &g_zeroVector);
-        chest->descriptor()->setSpin(chest, &g_zeroVector);
+        StopObject(chest);
         SetColliderAnchors(chest, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
         SetTreasureChestState(chest, TREASURE_CHEST_UNTOUCHED);
         RemoveFromList(&self->spareChests, chest);
         AppendToList(&self->waitingChests, chest);
         PairChestWithNearestCrab(self, chest);
-        self->nextChestTime = g_gameTime + self->chestDelay.Random();
+        self->nextChestTime = g_gameClock.time + self->chestDelay.Random();
     }
 }
 
@@ -986,7 +981,7 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
         SpawnPoint* tube;
         s32 pick = RandomIntInRange(0, count - 1);
         while (pick-- >= 0) {
-            tube = (SpawnPoint*)walk.Next();
+            tube = NextInList<SpawnPoint>(&walk);
         }
         RemoveFromList(&self->freeTubes, tube);
         AppendToList(&self->usedTubes, tube);
@@ -1103,8 +1098,7 @@ void DropChestFromCrab(ChestHuntManager* self, Crab* crab)
 {
     TreasureChest* chest = crab->chest;
     chest->desc->reparent(chest, NULL);
-    chest->descriptor()->setVelocity(chest, &g_zeroVector);
-    chest->descriptor()->setSpin(chest, &g_zeroVector);
+    StopObject(chest);
     SetColliderAnchors(chest, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
 }
 
@@ -1291,7 +1285,7 @@ void ChooseCrabRoamPoint(ChestHuntManager* self, Crab* crab)
 }
 
 // Returns the tuning the level's tuning properties set: at no assist or at full assist (editedTuning).
-void* GetChestHuntTuning(ChestHuntManager* self)
+ChestHuntTuning* GetChestHuntTuning(ChestHuntManager* self)
 {
     return &self->tunings[self->editedTuning];
 }
@@ -1363,8 +1357,7 @@ void UpdateCrab(Crab* self, f32 dt)
     case CRAB_HUNT_WON:
     case CRAB_HIT:
     case CRAB_GONE:
-        self->descriptor()->setVelocity(self, &g_zeroVector);
-        self->descriptor()->setSpin(self, &g_zeroVector);
+        StopObject(self);
         break;
     }
 }
@@ -1859,7 +1852,7 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
         return;
     }
     self->key = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
-                                       CLASS_TREASURE_KEY, self->children.head);
+                                       CLASS_TREASURE_KEY, (BaseObject*)self->children.head);
     SetChestHuntKeyHolderState(self, KEY_HOLDER_WAITING);
 }
 

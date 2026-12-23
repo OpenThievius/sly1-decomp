@@ -106,7 +106,7 @@ enum LevelMusicState {
 #define MUSIC_PARAM_COUNT 8         // the parameters ClearMusicParams resets
 
 // Returns how far the listener is from a position (ChooseListenerDistanceFunction picks one).
-typedef f32 (*ListenerDistanceFn)(void* listener, void* position);
+typedef f32 (*ListenerDistanceFn)(const Vec4* listener, const Vec4* position);
 
 // The sneaking notes (StepSneakNotePitch): each note is a step in semitones from the last one,
 // picked at random from the row of steps for the last one's pitch, which stays within an octave of
@@ -193,22 +193,11 @@ void UnloadLevelMusic(void)
     g_levelMusicVoice = 0;
 }
 
-// Unmasks a key's place on the disc into location and returns the file's size, 0 when the key names no
-// file.
-static inline s32 LocateDiscFile(DiscFileRange* location, const DiscFileKey* key)
-{
-    s32 size = key->maskedSize ^ key->sizeMask;
-    location->size = size;
-    location->sector = key->maskedSector ^ key->sectorMask;
-    return size;
-}
-
 // Loads a sound bank unless it is loaded and returns its handle, 0 on failure. Bank 0 stays loaded for
 // good; any other replaces the one loaded before it, and the level music's. The first load of a bank
 // records which of its sounds loop.
 s32 EnsureSoundBankLoaded(s32 bank)
 {
-    DiscFileRange location;
     s32 handle;
     if (bank == g_loadedSoundBank) {
         return g_soundBankHandles[bank];
@@ -230,15 +219,8 @@ s32 EnsureSoundBankLoaded(s32 bank)
         g_loadedSoundBank = bank;
     }
     // The bank's disc location; read it once the disc is free.
-    ClearDiscFileRange(&location);
-    const DiscFileKey* key = &g_soundBankKeys[bank];
-    s32 hasLocation;
-    if (!key) {
-        hasLocation = 0;
-    } else {
-        hasLocation = LocateDiscFile(&location, key) != 0;
-    }
-    if (hasLocation) {
+    DiscFileRange location;
+    if (LocateDiscFile(&location, &g_soundBankKeys[bank])) {
         while (WaitDiscReady(0) != DISC_READY) {
         }
         SyncDiscRead(DISC_SYNC_WAIT);
@@ -316,16 +298,14 @@ void StartLockedStreamVoice(DiscFileKey* key)
     if (HasStreamVoice()) {
         StopStreamVoice();
     }
-    DiscFileRange range;
-    DiscFileRange* location = &range;
-    ClearDiscFileRange(location);
-    if (LocateDiscFile(location, key) == 0) {
+    DiscFileRange location;
+    if (!LocateDiscFile(&location, key)) {
         return;
     }
 #ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(location->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 0);
+    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 0);
 #else
-    s32 voice = StartStreamedVoice(location->sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0);
+    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0);
 #endif
     if (voice == 0) {
         return;
@@ -358,13 +338,7 @@ void StartStreamVoice(const DiscFileKey* key)
         StopStreamVoice();
     }
     DiscFileRange range;
-    DiscFileRange* location = &range;
-    ClearDiscFileRange(location);
-    s32 hasLocation = 0;
-    if (key) {
-        hasLocation = LocateDiscFile(location, key) != 0;
-    }
-    if (hasLocation == 0) {
+    if (!LocateDiscFile(&range, key)) {
         return;
     }
 #ifdef VERSION_EU
@@ -511,7 +485,6 @@ static inline void WaitForLevelMusicLoad(void)
 // loading already. Null stops the music.
 void LoadLevelMusic(DiscFileKey* key)
 {
-    s32 hasLocation;
 
     if (!key) {
         StopLevelMusic();
@@ -524,13 +497,7 @@ void LoadLevelMusic(DiscFileKey* key)
     UnloadLevelMusic();
     g_levelMusicKey = key;
     DiscFileRange location;
-    ClearDiscFileRange(&location);
-    if (!key) {
-        hasLocation = 0;
-    } else {
-        hasLocation = LocateDiscFile(&location, key) != 0;
-    }
-    if (hasLocation != 0) {
+    if (LocateDiscFile(&location, key)) {
         g_levelMusicPlayState = LEVEL_MUSIC_LOADING;
         SyncDiscRead(DISC_SYNC_WAIT);
         StartSoundBankLoad(location.sector, 0, StoreLevelMusicBank, 0);
@@ -719,7 +686,7 @@ s32 IsSoundUpdateDisabled(void) { return g_soundUpdateDisabled; }
 // Works out the volume and pan of a sound at a distance: the full base volume up to the near range, fading
 // linearly to 0 at the far range with the pan following the direction to the camera's side (0.7 at
 // most), and 0 beyond the far range. Without a position it is the base volume with no pan.
-void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange,
+void ComputeSoundVolumeAndPan(f32 distance, const Vec4* pos, f32* volume, f32* pan, f32 baseVolume, f32 farRange,
                               f32 nearRange)
 {
     if (pos) {
@@ -733,7 +700,7 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
             Vec4 toSound;
             f32 fadeBand = farRange - nearRange;
             f32 insideFar = farRange - distance;
-            Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*(Vec4*)pos), Vu0::Q(camera->position));
+            Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(camera->position));
             Vu0::Q(toSound) = Vu0::DivX(Vu0::Q(toSound), Vu0::Length(Vu0::Q(toSound)));
             f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(camera->left)));
             f32 fade = insideFar / fadeBand;
@@ -749,13 +716,13 @@ void ComputeSoundVolumeAndPan(f32 distance, void* pos, f32* volume, f32* pan, f3
 // Returns the distance from the listener to a position as heard through the camera: the part along the
 // camera's axis is divided by 1 at no zoom up to 10 at full zoom, so that a zoomed-in view hears things
 // along its axis as nearer.
-f32 MeasureCameraWeightedDistance(void* listener, void* position)
+f32 MeasureCameraWeightedDistance(const Vec4* listener, const Vec4* position)
 {
     Vec4 offset;
     Vec4 weighted;
     Vec4 alongScale;
     Camera* camera = g_camera;
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*(Vec4*)position), Vu0::Q(*(Vec4*)listener));
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*position), Vu0::Q(*listener));
     f32 zoom = camera->targetController.zoomFraction;
     u128 side = Vu0::Sub(Vu0::Q(offset),
                          Vu0::MulX(Vu0::Q(camera->forward), Vu0::Dot(Vu0::Q(offset), Vu0::Q(camera->forward))));
@@ -766,9 +733,9 @@ f32 MeasureCameraWeightedDistance(void* listener, void* position)
 }
 
 // Returns the plain distance from the listener to a position.
-f32 MeasureListenerDistance(void* listener, void* position)
+f32 MeasureListenerDistance(const Vec4* listener, const Vec4* position)
 {
-    return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*(Vec4*)listener), Vu0::Q(*(Vec4*)position))));
+    return Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(*listener), Vu0::Q(*position))));
 }
 
 // Returns where sounds are heard from: the active controllable while the camera is free, otherwise the
@@ -834,15 +801,15 @@ ListenerDistanceFn ChooseListenerDistanceFunction(void)
 
 // Returns the distance from the listener to a position, by the function ChooseListenerDistanceFunction
 // picks.
-f32 MeasureSoundListenerDistance(void* position)
+f32 MeasureSoundListenerDistance(const Vec4* position)
 {
-    void* listener = GetSoundListenerPosition();
+    Vec4* listener = GetSoundListenerPosition();
     return ChooseListenerDistanceFunction()(listener, position);
 }
 
 // Works out the volume and pan of a sound at a position for the listener of the moment: the base volume
 // and no pan when there is no position, otherwise ComputeSoundVolumeAndPan on the distance.
-void ComputeSoundAttenuation(void* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
+void ComputeSoundAttenuation(const Vec4* position, f32* volume, f32* pan, f32 baseVolume, f32 farRange, f32 nearRange)
 {
     if (position) {
         f32 distance = MeasureSoundListenerDistance(position);
@@ -1088,7 +1055,7 @@ void StartSoundEffect(s32 id, PlayingSound** out, PlacedObject* object, Vec4* po
         if (sound) {
             if (sound->interval.lo >= 0.0f) {
                 ScheduleNextAmbientPlay(sound);
-                sound->nextTime = g_gameTime + RandomFloatInRange(0.0f, sound->interval.lo);
+                sound->nextTime = g_gameClock.time + RandomFloatInRange(0.0f, sound->interval.lo);
             }
             StartPlayingSoundVoice(sound, id);
         }
@@ -1136,7 +1103,7 @@ void UpdateSoundSystem(void)
     if (IsSoundUpdateDisabled()) {
         return;
     }
-    void* listener = GetSoundListenerPosition();
+    Vec4* listener = GetSoundListenerPosition();
     ListenerDistanceFn measureDistance = ChooseListenerDistanceFunction();
     BeginListWalk(&it, &g_currentWorld->playingSounds);
     // A stream voice that has ended: let it go, and undo a locked one's ducking.
@@ -1186,7 +1153,7 @@ void UpdateSoundSystem(void)
     }
     PlayingSound* sound;
     while ((sound = NextInList<PlayingSound>(&it))) {
-        void* soundPos;
+        Vec4* soundPos;
         f32 distance;
         // A sound whose object has left the world stops.
         if (sound->object && !IsObjectAttached(sound->object)) {
@@ -1518,7 +1485,7 @@ void PlaySneakNote(void)
 void InitCaptionSpeaker(CaptionSpeaker* self)
 {
     InitPlacedObject(self);
-    self->color.word = 0x80808080;
+    self->color.word = COLOR_UNTINTED;
     self->portraitFieldOfView = 0.5f;
     self->portraitDistance = 400.0f;
     self->portraitPlace.x = 0.5f;

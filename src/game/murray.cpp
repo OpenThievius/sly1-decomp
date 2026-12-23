@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Murray on foot (Murray, an agent), whom Sly covers from a turret.
 #include "common.h"
+#include "agent_facing.h"
 #include "vu0.h"
 #include "object_message.h"
 #include "class_id.h"
@@ -164,35 +165,27 @@ void UpdateMurrayState(Murray* self)
             break;
         }
         if (self->walkTarget) {
-            Mat3 facing;
-            GetObjectWorldRotation(self->walkTarget, &facing);
-            SetAgentFacingAngles(self, ArctangentOfRatio(facing.r[0].y, facing.r[0].x), 0.0f);
+            FaceAgentAlongObject(self, self->walkTarget);
         } else {
             Controllable* other = GetActiveControllable();
             if (!other || other == self) {
                 break;
             }
-            Vec4 toOther;
-            Vu0::Q(toOther) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
-            SetAgentFacingAngles(self, ArctangentOfRatio(toOther.y, toOther.x), 0.0f);
+            FaceAgentTowardPoint(self, other->worldPos);
         }
         break;
     case AGENT_STATE_FACE_TARGET: {
         if (!self->coverSpot) {
             break;
         }
-        Mat3 facing;
-        GetObjectWorldRotation(self->coverSpot, &facing);
-        SetAgentFacingAngles(self, ArctangentOfRatio(facing.r[0].y, facing.r[0].x), 0.0f);
+        FaceAgentAlongObject(self, self->coverSpot);
         break;
     }
     case AGENT_STATE_LOSE_TARGET: {
         if (self->statePlayer->anim != self->collector.keyAnimation) {
             break;
         }
-        Vec4 toCamera;
-        Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->worldPos));
-        SetAgentFacingAngles(self, ArctangentOfRatio(toCamera.y, toCamera.x), 0.0f);
+        FaceAgentTowardPoint(self, g_camera->position);
         break;
     }
     case AGENT_STATE_DEFEATED:

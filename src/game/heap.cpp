@@ -15,8 +15,7 @@
 #include "functions/text_format.h"
 #include "functions/memory_set.h"
 #include "link_symbols.h"
-
-typedef u64 Quadword __attribute__((mode(TI)));
+#include "u128.h"
 
 #define HEAP_TOP 0x2000000          // the end of the EE's 32 MB
 #define HEAP_ALIGNMENT 16           // every block starts and ends on a quadword
@@ -181,8 +180,8 @@ void FreeObjectMemory(void* object)
 // Copies count quadwords, four at a time after the odd ones.
 void CopyQuadwords(void* dst, const void* src, s32 count)
 {
-    Quadword* to = (Quadword*)dst;
-    const Quadword* from = (const Quadword*)src;
+    u128* to = (u128*)dst;
+    const u128* from = (const u128*)src;
     s32 leftover = count & 3;
     s32 blockTotal = count - leftover;
     s32 done;
@@ -193,10 +192,10 @@ void CopyQuadwords(void* dst, const void* src, s32 count)
         } while (--done != 0);
     }
     for (done = 0; done < blockTotal; done += 4) {
-        Quadword q0 = from[0];
-        Quadword q1 = from[1];
-        Quadword q2 = from[2];
-        Quadword q3 = from[3];
+        u128 q0 = from[0];
+        u128 q1 = from[1];
+        u128 q2 = from[2];
+        u128 q3 = from[3];
         from += 4;
         to[0] = q0;
         to[1] = q1;

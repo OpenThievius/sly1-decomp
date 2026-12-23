@@ -13,7 +13,7 @@ inline void BeginListWalk(ListFrame* it, ObjectList* list)
 {
     it->list = list;
     it->link = (u8*)list;
-    it->offset = list->offset;
+    it->offset = it->list->offset;
     it->prev = g_activeListFrames;
     g_activeListFrames = it;
 }
@@ -31,29 +31,10 @@ inline void EndListWalk(ListFrame* it)
     g_activeListFrames = it->prev;
 }
 
-// A walk that lasts as long as its scope.
+// A walk that lasts as long as its scope (NextInList).
 struct ListWalk : ListFrame {
-    ListWalk(ObjectList* l)
-    {
-        list = l;
-        link = (u8*)l;
-        offset = l->offset;
-        prev = g_activeListFrames;
-        g_activeListFrames = this;
-    }
-    ~ListWalk() { g_activeListFrames = prev; }
-    void* First()
-    {
-        void* item = *(void**)list;
-        link = (u8*)item + offset;
-        return item;
-    }
-    void* Next()
-    {
-        void* item = *(void**)link;
-        link = (u8*)item + offset;
-        return item;
-    }
+    ListWalk(ObjectList* l) { BeginListWalk(this, l); }
+    ~ListWalk() { EndListWalk(this); }
 };
 
 #endif

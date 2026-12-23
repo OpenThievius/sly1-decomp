@@ -195,7 +195,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
         } else {
             part->oscillated = NULL;
         }
-        ReadStreamVector3(stream, part);
+        ReadStreamVector3(stream, &part->pos);
         part->radius = ReadStreamFloat(stream);
         ReadStreamS16(stream); // unused
         part->cameraFacing = ReadStreamU8(stream);
@@ -221,7 +221,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 MorphTargetIndices* morphTargets;
                 Vec3* morphPositions;
                 PushBackMemoryMark();
-                ReadStreamVector3(stream, strip);
+                ReadStreamVector3(stream, &strip->pos);
                 strip->radius = ReadStreamFloat(stream);
                 s32 positionCount = ReadStreamU8(stream);
                 s32 normalCount = ReadStreamU8(stream);
@@ -1189,20 +1189,20 @@ void UpdateLinkConstraint(PlacedObject* self)
 }
 
 // The updateBoneMatrices method: works out each bone's matrix from the pose the model was bound in to
-// where its object is now.
-void UpdateModelBoneMatrices(PlacedObject* self, ParentFrame* parent)
+// where its object is now, in the frame the model is drawn in (transform, or null for the object's own).
+void UpdateModelBoneMatrices(PlacedObject* self, FadedTransform* transform)
 {
     Mat4A toObject;
-    Mat4A toParent;
+    Mat4A toDrawn;
     Mat4A boneFrame;
     PlacedObjectModel* model = &self->model;
 
     if (model->boneCount > 0) {
         InvertRigidTransform(&self->worldPos, &self->worldRot, &toObject);
-        if (parent) {
-            InvertRigidTransform(&parent->pos, &parent->rot, &toParent);
+        if (transform) {
+            InvertRigidTransform((const Vec4*)transform->matrix.m[3], (const Mat3*)&transform->matrix, &toDrawn);
         } else {
-            toParent = toObject;
+            toDrawn = toObject;
         }
         for (s32 i = 0; i < model->boneCount; i++) {
             ModelBone* bone = &model->bones[i];
@@ -1212,7 +1212,7 @@ void UpdateModelBoneMatrices(PlacedObject* self, ParentFrame* parent)
                 Mat4A inObjectSpace;
                 if (link && (link->flags & LINK_OWN_DRAW_MATRIX) && link->hasDrawMatrix != 0) {
                     boneFrame = link->drawMatrix;
-                    inObjectSpace = MultiplyMatrices(toParent, boneFrame);
+                    inObjectSpace = MultiplyMatrices(toDrawn, boneFrame);
                 } else {
                     BuildMatrixFromRotationAndTranslation(&bone->object->worldPos, &bone->object->worldRot, &boneFrame);
                     inObjectSpace = MultiplyMatrices(toObject, boneFrame);
@@ -1670,7 +1670,7 @@ drawStrips:
 
         // The projectors that reach the strip's sphere are queued after it.
         if (useCachedProjectors) {
-            if (stripCache->projectorTime == g_gameTime) {
+            if (stripCache->projectorTime == g_gameClock.time) {
                 projectorCount = stripCache->projectorCount;
             } else {
                 projectorCount = 0;

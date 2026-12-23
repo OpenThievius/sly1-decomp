@@ -11,6 +11,7 @@ struct Controllable;
 struct ObjectNotice;
 struct PadRecord;
 struct PlacedObject;
+struct SequencePermissions;
 struct StepSequence;
 struct Turret;
 
@@ -26,7 +27,7 @@ void FireTurret(Turret* self);
 void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* notice);
 s32 TestTurretIgnoresContact(Turret* self, Collider* other);
 void StartTurretKeyScene(Turret* self, s32 mode, PlacedObject* other);
-void GetTurretSequencePermissions(Turret* self, StepSequence* sequence, s32* permissions);
+void GetTurretSequencePermissions(Turret* self, StepSequence* sequence, SequencePermissions* permissions);
 Controllable* GetTurretEnemyTarget(Turret* self);
 
 #include <object_link.h>

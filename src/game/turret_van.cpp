@@ -2,6 +2,8 @@
 // The Cooper Van with its roof turret, in A Hazardous Path: Sly aims and fires the turret while the van drives
 // itself, and is thrown off when he is hit without a lucky charm.
 #include "common.h"
+#include "outline_pulse.h"
+#include "press_window.h"
 #include "unaligned_word.h"
 #include "pad_record.h"
 #include "game_clock.h"
@@ -62,8 +64,6 @@ enum TurretVanMode {
 
 #define TURRET_VAN_FIRE_BUTTON PAD_BUTTON_SQUARE
 #define TURRET_VAN_RECOVER_BUTTON PAD_BUTTON_CROSS
-
-#define TURRET_VAN_TINT_COLOR 0x800000A0 // red, as an Rgba word
 
 ObjectLink g_turretVanLinks[] = {
     { 0, TURRET_VAN_GRAPH_ID, offsetof(TurretVan, stateGraph) },
@@ -139,9 +139,9 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
         } else {
             if ((pad->pressed & TURRET_VAN_RECOVER_BUTTON) != 0) {
                 ClearPadPressedBits(pad, TURRET_VAN_RECOVER_BUTTON);
-                self->recoverPressTime = g_gameTime;
+                self->recoverPressTime = g_gameClock.time;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->recoverPressTime < g_turretVanRecoverPressWindow) {
+            if (self->pressArmed != 0 && g_gameClock.time - self->recoverPressTime < g_turretVanRecoverPressWindow) {
                 self->descriptor()->finishHit(self);
                 TeleportStateWalker(self->stateWalker, TURRET_VAN_KEY_READY);
                 GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
@@ -194,7 +194,7 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
     UpdateVehicle(self, dt);
     if (self->hittingPartContacts) {
         for (BodyContact* contact = self->hittingPartContacts; contact; contact = contact->next) {
-            s32 selfIsSecond = (contact->end[0].body != self);
+            s32 selfIsSecond = GetContactEndOf(contact, self);
             Collider* part = contact->end[1 - selfIsSecond].part;
             while (part && part->partMode == PART_MODE_NONE) {
                 part = (Collider*)part->parent;
@@ -264,7 +264,7 @@ void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transfor
 {
     Rgba color;
     Rgba tint;
-    tint.word = TURRET_VAN_TINT_COLOR;
+    tint.word = OUTLINE_PULSE_COLOR;
     if (self->pulseActive) {
         f32 fade;
         if (self->turretMode != TURRET_VAN_MODE_HIT) {
@@ -272,15 +272,11 @@ void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transfor
         } else {
             fade = 0.0f;
         }
-        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fadeWeight = g_unitRange.Limit(g_turretVanTintFadeCurve.Eval(fade));
         f32 waveWeight = g_unitRange.Limit(g_turretVanTintPulseCurve.Eval(wave));
         f32 tintWeight = fadeWeight * waveWeight;
-        f32 baseWeight = 1.0f - tintWeight;
-        color.r = (u8)(baseWeight * g_defaultOutlineColor.r + tintWeight * tint.r);
-        color.g = (u8)(baseWeight * g_defaultOutlineColor.g + tintWeight * tint.g);
-        color.b = (u8)(baseWeight * g_defaultOutlineColor.b + tintWeight * tint.b);
-        color.a = g_defaultOutlineColor.a;
+        BlendOutlineColor(&color, tint, tintWeight);
     } else {
         color = g_defaultOutlineColor;
     }
@@ -341,7 +337,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
     if (HasLuckyCharm()) {
         self->pulseActive = 1;
     }
-    self->pulseStartTime = g_gameTime;
+    self->pulseStartTime = g_gameClock.time;
     if (HasLuckyCharm() || !g_player) {
         SetTurretVanMode(self, TURRET_VAN_MODE_HIT);
     } else {
@@ -366,18 +362,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
 void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* notice)
 {
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
-        StateWalker* walker = self->stateWalker;
-        AnimationPlayer* source = notice->player;
-        if (walker && source == walker->animationPlayer) {
-            switch (notice->code) {
-            case ANIMATION_MARKER_PRESS_ARM:
-                self->pressArmed = 1;
-                break;
-            case ANIMATION_MARKER_PRESS_DISARM:
-                self->pressArmed = 0;
-                break;
-            }
-        }
+        TrackPressWindow(&self->pressArmed, self->stateWalker, notice);
     }
     HandleVehicleNotification(self, kind, notice);
 }

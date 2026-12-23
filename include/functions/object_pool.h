@@ -12,13 +12,14 @@ struct ObjectPool;
 struct ObjectPoolEntry;
 struct ObjectPoolHeading;
 struct ObjectPoolLaunch;
+struct ObjectPoolShare;
 struct ObjectPoolTarget;
 struct PlacedObject;
 struct Vec4;
 
 void InitObjectPool(ObjectPool* self);
 void UnregisterObjectPool(ObjectPool* self);
-void* GetObjectPoolShare(ObjectPool* self);
+ObjectPoolShare* GetObjectPoolShare(ObjectPool* self);
 void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s32 enabled);
 void SpawnObjectPoolCopies(ObjectPool* self);
 void CopyObjectPool(ObjectPool* self, ObjectPool* other);

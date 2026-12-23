@@ -33,10 +33,6 @@
 // give an object (BaseObject::customProperties).
 #define PROPERTY_CUSTOM_ID_FIRST 0x495
 
-// PropertyDescriptor::target's second argument: whether the object is wanted for a read or a write.
-#define PROPERTY_TARGET_READ 0
-#define PROPERTY_TARGET_WRITE 1
-
 // The case labels of the ScriptArgKinds that are read and written as an int; no property has kind 8, 16 or 17.
 #define CASE_INT_ARG_KINDS \
     case ARG_INT: case ARG_ID: case ARG_CLASS_KIND: case 8: \
@@ -44,9 +40,6 @@
 
 // A property's getter, a function or a method slot: fills `out` with the value of `obj`.
 typedef void (*PropertyGetterFn)(void* obj, void* out);
-// A property's setter, a function or a method slot: stores `value` into `obj`.
-typedef void (*PropertySetterFn)(void* obj, s32 value);
-typedef void (*PropertyPayloadSetterFn)(void* obj, void* payload);  // of the kinds with a payload, and of ARG_OBJECT
 
 // Transfer `index`: its tags, read uncached, and its half of the scratchpad.
 static inline SprTransfer MakeSprTransfer(s32 index)

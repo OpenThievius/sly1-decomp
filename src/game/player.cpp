@@ -2,6 +2,8 @@
 // Sly as the player: his physics, his answer to the pad, his states and their animations, and what
 // his attacks strike (struct Player in include/controllable.h).
 #include "common.h"
+#include "collider.h"
+#include "player_animation.h"
 #include "world_load_request.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
@@ -681,12 +683,7 @@ void ApplyPlayerDefaultSteering(Player* self)
     Vu0::Q(torque) = Vu0::MulXSum(Vu0::Q(spin), Vu0::Scalar(1.0f / dt), Vu0::Q(self->spin), Vu0::Scalar(-1.0f / dt));
     AddColliderTorque(self, &torque);
     // The forces that keep the pivot still while he turns about it.
-    Vec4* pivot;
-    if (self->groundContact) {
-        pivot = &self->groundContactPoint;
-    } else {
-        pivot = self->probeVertex;
-    }
+    Vec4* pivot = GetStancePoint(self);
     Vec4 arm;
     Vec4 force;
     Vec4 armVelocity;
@@ -1704,7 +1701,7 @@ void PrunePlayerContacts(Player* self)
         link = &row->head;
         contact = row->head;
         while (contact) {
-            s32 side = contact->end[0].body != self;
+            s32 side = GetContactEndOf(contact, self);
             if (contact->end[side].part == self->barrel) {
                 Collider* other = contact->end[1 - side].body;
                 if (!other || !IsObjectOfKind(other, CLASS_DART)) {
@@ -2680,19 +2677,6 @@ jumpChosen:
     ApplyPlayerAttackHits(self);
 }
 
-// Which end of a contact a body is: 0 when it is end 0's, else 1.
-static inline s32 ContactEndOf(BodyContact* contact, Collider* body)
-{
-    return contact->end[0].body != body;
-}
-
-// How far through its clip the state's animation is (0 to 1), read g_phaseTimeOffset ahead.
-static inline f32 StateAnimationPhase(Player* self)
-{
-    AnimationPlayer* animPlayer = self->stateAnimPlayer;
-    return WrapModulo((animPlayer->time + g_phaseTimeOffset * animPlayer->speed) / animPlayer->anim->length, 1.0f);
-}
-
 // Turns Sly to the lock his key goes to, or to the camera.
 static inline void FaceKeySceneFocus(Player* self)
 {
@@ -2721,13 +2705,13 @@ void UpdatePlayer(Player* self, f32 dt)
     switch (self->state) {
     case PLAYER_STATE_RUN: {
         UpdateGaitBlendWeights(self, self->runClips, self->runBlend, self->stateAnimPlayer);
-        f32 phase = StateAnimationPhase(self);
+        f32 phase = GetStateAnimationPhase(self);
         PlayFootstepSound(self, &self->footstepCues[FOOTSTEP_GAIT_RUN], phase);
         break;
     }
     case PLAYER_STATE_STRAFE: {
         UpdateStrafeBlendWeights(self, self->strafeClips, self->strafeBlend);
-        f32 phase = StateAnimationPhase(self);
+        f32 phase = GetStateAnimationPhase(self);
         PlayFootstepSound(self, &self->footstepCues[FOOTSTEP_GAIT_STRAFE], phase);
         break;
     }
@@ -2824,7 +2808,7 @@ void UpdatePlayer(Player* self, f32 dt)
     // What struck him knocks him back, in the way the part of it that struck him says.
     if (self->hittingPartContacts) {
         for (BodyContact* contact = self->hittingPartContacts; contact; contact = contact->next) {
-            Collider* part = contact->end[1 - ContactEndOf(contact, self)].part;
+            Collider* part = contact->end[1 - GetContactEndOf(contact, self)].part;
             while (part && part->partMode == PART_MODE_NONE) {
                 part = (Collider*)part->parent;
             }
@@ -4422,17 +4406,16 @@ void StartPlayerKeyScene(Player* self, s32 start, PlacedObject* other)
     }
 }
 
-// Sets whether a sequence may have its replay offered (permissions[0]) and whether it may start
-// (permissions[1]) in the state Sly is in. While he is busy only a framed caption may start, which does
-// not stop him.
-void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, s32* permissions)
+// Sets whether a sequence may have its replay offered and whether it may start in the state Sly is in.
+// While he is busy only a framed caption may start, which does not stop him.
+void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, SequencePermissions* permissions)
 {
     switch (self->state) {
     case PLAYER_STATE_STAND:
     case PLAYER_STATE_RUN:
     case PLAYER_STATE_STRAFE:
-        permissions[0] = 1;
-        permissions[1] = 1;
+        permissions->canOfferReplay = 1;
+        permissions->canStart = 1;
         break;
     case PLAYER_STATE_AIR:
     case PLAYER_STATE_LEDGE_HANG:
@@ -4441,30 +4424,30 @@ void GetPlayerSequencePermissions(Player* self, StepSequence* sequence, s32* per
     case PLAYER_STATE_DECOY:
     case PLAYER_STATE_STUN:
     case PLAYER_STATE_MINE:
-        permissions[0] = 1;
-        permissions[1] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
+        permissions->canOfferReplay = 1;
+        permissions->canStart = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_SWING:
     case PLAYER_STATE_CONTEXT:
     case PLAYER_STATE_CLIMB:
-        permissions[1] = permissions[0] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
+        permissions->canStart = permissions->canOfferReplay = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_BINOCUCOM:
-        permissions[0] = 0;
-        permissions[1] = self->pendingConversation == sequence;
+        permissions->canOfferReplay = 0;
+        permissions->canStart = self->pendingConversation == sequence;
         break;
     case PLAYER_STATE_HURT:
     case PLAYER_STATE_KEY_SCENE:
-        permissions[0] = 0;
-        permissions[1] = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
+        permissions->canOfferReplay = 0;
+        permissions->canStart = sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION;
         break;
     case PLAYER_STATE_SCRIPTED:
-        permissions[0] = 0;
-        permissions[1] = 1;
+        permissions->canOfferReplay = 0;
+        permissions->canStart = 1;
         break;
     }
     if (g_elementStack.state != ELEMENT_STACK_PLAY) {
-        permissions[0] = 0;
+        permissions->canOfferReplay = 0;
     }
 }
 

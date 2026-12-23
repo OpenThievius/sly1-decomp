@@ -457,6 +457,12 @@ typedef char check_ColliderSpan[sizeof(ColliderSpan) == 0x70 ? 1 : -1];
 typedef char check_ColliderDescriptor[sizeof(ColliderDescriptor) == 0x130 ? 1 : -1];
 typedef char check_CollisionMesh[sizeof(CollisionMesh) == 0x24 ? 1 : -1];
 typedef char check_BodyContact[sizeof(BodyContact) == 0xE0 ? 1 : -1];
+
+// Returns which end of a contact a body is: 0 or 1.
+inline s32 GetContactEndOf(const BodyContact* contact, const Collider* body)
+{
+    return contact->end[0].body != body;
+}
 typedef char check_BodyContactTable[sizeof(BodyContactTable) == 0x10 ? 1 : -1];
 typedef char check_ObjectIdList[sizeof(ObjectIdList) == 0x14 ? 1 : -1];
 

@@ -68,7 +68,7 @@ enum TrailAnchor {
 
 // The methods of an effect kind.
 struct EffectMethods {
-    void (*init)(Effect* self, void* pos, f32 scale, Collider* target);     // sets it up, right after CreateEffect
+    void (*init)(Effect* self, const Vec4* pos, f32 scale, Collider* target);     // sets it up, right after CreateEffect
     void (*applySpawnSettings)(Effect* self, SpawnSettings* settings);      // takes what a spawner's settings hold for the kind
     void (*release)(Effect* self);                                          // when the last use of it goes
     void (*move)(Effect* self, f32 dt);

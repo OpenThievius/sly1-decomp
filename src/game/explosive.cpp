@@ -24,6 +24,7 @@
 #include "functions/collider.h"
 #include "functions/collider_span.h"
 #include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
@@ -112,13 +113,13 @@ void StartExplosive(Explosive* self)
 {
     StartPlacedObject(self);
     ListWalk walk(&self->children);
-    for (void* child = walk.Next(); child; child = walk.Next()) {
-        if (IsObjectOfKind((BaseObject*)child, CLASS_DEBRIS)) {
+    for (Collider* child = NextInList<Collider>(&walk); child; child = NextInList<Collider>(&walk)) {
+        if (IsObjectOfKind(child, CLASS_DEBRIS)) {
             s32 count = self->debrisCount;
             if ((u32)count < EXPLOSIVE_DEBRIS_CAPACITY) {
-                self->debris[count] = (Collider*)child;
+                self->debris[count] = child;
                 self->debrisCount = count + 1;
-                StartAndDetachObject((BaseObject*)child);
+                StartAndDetachObject(child);
             }
         }
     }
@@ -147,7 +148,7 @@ static inline s32 HasExplosiveSettled(Explosive* self)
 // It blows when its time has come or once it has all but stopped.
 void UpdateExplosive(Explosive* self, f32 dt)
 {
-    if (self->blastTime <= g_gameTime || HasExplosiveSettled(self)) {
+    if (self->blastTime <= g_gameClock.time || HasExplosiveSettled(self)) {
         DetonateExplosive(self);
     } else {
         UpdateCollider(self, dt);
@@ -319,7 +320,7 @@ void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* dire
 
 void StartExplosiveCountdown(Explosive* self, f32 delay)
 {
-    self->blastTime = g_gameTime + delay;
+    self->blastTime = g_gameClock.time + delay;
 }
 
 // The hit callback of the blast: throws the receiver up and away from the explosive, or along the flight

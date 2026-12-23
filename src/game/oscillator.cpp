@@ -2,6 +2,7 @@
 // Objects of the level that are not visible themselves: oscillators, places (transform objects), arrival points,
 // level exits, camera shots and hazards.
 #include "common.h"
+#include "object_motion.h"
 #include "animation.h"
 #include "camera.h"
 #include "camera_shot.h"
@@ -90,7 +91,7 @@ void InitOscillator(Oscillator* self)
 }
 
 // Has an oscillator move a model part: its strips' packets take the oscillator's frames from then on.
-void AttachPartToOscillator(Oscillator* self, void* object, ModelPart* part)
+void AttachPartToOscillator(Oscillator* self, PlacedObject* object, ModelPart* part)
 {
     OscillatedPart* link = part->oscillated;
     link->oscillatorNext = self->partList;
@@ -367,7 +368,7 @@ f32 HashToUnitFloat(s32 seed)
 // and so the more regular the swing.
 f32 SampleSmoothNoise(f32 frequency, f32 offset, f32 damping)
 {
-    f32 t = (2.0f * frequency) * g_gameTime + offset;
+    f32 t = (2.0f * frequency) * g_gameClock.time + offset;
     s32 below = (s32)t;
     f32 low = HashToUnitFloat(below);
     f32 high = HashToUnitFloat(below + 1);
@@ -525,9 +526,9 @@ OscillatorEntry* GetCurrentOscillatorWave(Oscillator* self, s32 forWrite)
     return GetCurrentOscillatorEntry(self, forWrite, OSC_ENTRY_KIND_WAVE);
 }
 
-OscillatorEntry* GetCurrentOscillatorWobble(void* self, s32 forWrite)
+OscillatorEntry* GetCurrentOscillatorWobble(Oscillator* self, s32 forWrite)
 {
-    return GetCurrentOscillatorEntry((Oscillator*)self, forWrite, OSC_ENTRY_KIND_WOBBLE);
+    return GetCurrentOscillatorEntry(self, forWrite, OSC_ENTRY_KIND_WOBBLE);
 }
 
 void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
@@ -564,13 +565,13 @@ void AppendNoiseOctave(NoiseBlend* blend, f32 weight, f32 frequency, f32 offset,
     }
 }
 
-void AddWobbleTurnOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
+void AddWobbleTurnOctave(Oscillator* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
     OscillatorEntry* entry = GetCurrentOscillatorWobble(self, 1);
     AppendNoiseOctave(&entry->angleNoise, weight, frequency, offset, damping);
 }
 
-void AddWobbleTiltOctave(void* self, f32 weight, f32 frequency, f32 offset, f32 damping)
+void AddWobbleTiltOctave(Oscillator* self, f32 weight, f32 frequency, f32 offset, f32 damping)
 {
     OscillatorEntry* entry = GetCurrentOscillatorWobble(self, 1);
     AppendNoiseOctave(&entry->tiltNoise, weight, frequency, offset, damping);
@@ -607,7 +608,7 @@ void ReframeTransformObject(TransformObject* self, PlacedObject* frame)
 }
 
 // Converts a point in the world to the object's frame.
-void ConvertPointIntoObjectFrame(TransformObject* self, Vec4* point, Vec4* out)
+void ConvertPointIntoObjectFrame(TransformObject* self, const Vec4* point, Vec4* out)
 {
     Vec4 inParent;
     TransformPointBetweenFrames(NULL, self->parent, point, &inParent);
@@ -862,9 +863,7 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     ReadOptionalDiscFileKey(stream, &self->keyFoundDestinationKey);
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
     ReadVolumeTree(stream, &self->facePlaneCount, &self->facePlanes, &self->faceTreeNodeCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
@@ -915,7 +914,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
         } else {
             self->state = state;
         }
-        self->stateStartTime = g_gameTime;
+        self->stateStartTime = g_gameClock.time;
     }
 }
 
@@ -951,11 +950,11 @@ void TakeLevelExit(LevelExit* self)
         }
         if (animationFades == 0) {
             if (self->fadeDelay > 0.0f) {
-                self->fadeTime = g_gameTime + self->fadeDelay;
+                self->fadeTime = g_gameClock.time + self->fadeDelay;
             } else if (self->animationCount > 0) {
-                self->fadeTime = g_gameTime + self->animations[0]->length;
+                self->fadeTime = g_gameClock.time + self->animations[0]->length;
             } else {
-                self->fadeTime = g_gameTime;
+                self->fadeTime = g_gameClock.time;
             }
         }
     }
@@ -1185,9 +1184,9 @@ int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer
     return 1;
 }
 
-void* GetHazardReturnPoints(void* self)
+HazardReturnPoints* GetHazardReturnPoints(ContactHazard* self)
 {
-    return &((ContactHazard*)self)->returnPoints;
+    return &self->returnPoints;
 }
 
 void ClearHazardReturnPoints(ContactHazard* self)
@@ -1342,8 +1341,7 @@ void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player)
     if (self->dropsPlayer != 0) {
         ComputeTargetArc(player, &target, 0.0f, NULL, &landing, NULL);
         player->descriptor()->setPosition(player, &landing);
-        player->descriptor()->setVelocity(player, &g_zeroVector);
-        player->descriptor()->setSpin(player, &g_zeroVector);
+        StopObject(player);
         BuildAxisAngleMatrix(&g_unitZVector, player->heading, &rotation);
         player->descriptor()->setRotation(player, &rotation);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);

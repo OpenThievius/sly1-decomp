@@ -10,8 +10,9 @@ struct Agent;
 struct Alarm;
 struct GuardSquad;
 struct PlacedObject;
+struct World;
 
-GuardSquad* CreateGuardSquad(void* world);
+GuardSquad* CreateGuardSquad(World* world);
 void InitGuardSquad(GuardSquad* self);
 void AddGuardSquadMember(GuardSquad* self, Agent* member);
 void AddGuardSquadMemberId(GuardSquad* self, s32 id);

@@ -163,10 +163,10 @@ void SetEffectSystemBoundsMargin(EffectSystem* self, SpawnSettings* settings)
 void UnregisterEffectSystem(EffectSystem* self)
 {
     ListWalk walk(&self->effects);
-    Effect* effect = (Effect*)walk.First();
+    Effect* effect = NextInList<Effect>(&walk);
     while (effect) {
         RemoveEffect(effect);
-        effect = (Effect*)walk.Next();
+        effect = NextInList<Effect>(&walk);
     }
     self->nextFree = self->world->freeEffectSystems;
     self->world->freeEffectSystems = self;
@@ -184,14 +184,14 @@ void MoveEffectSystem(EffectSystem* self, f32 dt)
     // Move each started effect and take the box of its path this frame.
     self->boundsMin.x = self->boundsMin.y = self->boundsMin.z = F32_MAX;
     self->boundsMax.x = self->boundsMax.y = self->boundsMax.z = -F32_MAX;
-    Effect* effect = (Effect*)walk.First();
+    Effect* effect = NextInList<Effect>(&walk);
     while (effect) {
         if (effect->start <= g_gameClock.time) {
             effect->vt->move(effect, dt);
         }
         Vu0::Q(self->boundsMin) = Vu0::Min(Vu0::Q(self->boundsMin), Vu0::Min(Vu0::Q(effect->pos), Vu0::Q(effect->prevPos)));
         Vu0::Q(self->boundsMax) = Vu0::Max(Vu0::Q(self->boundsMax), Vu0::Max(Vu0::Q(effect->pos), Vu0::Q(effect->prevPos)));
-        effect = (Effect*)walk.Next();
+        effect = NextInList<Effect>(&walk);
     }
     if (self->boundsMargin != 0.0f) {
         Vec4 margin;
@@ -314,7 +314,7 @@ void CollideEffects(EffectSystem* self)
 }
 
 // The effect system's draw method: draws every effect that has started.
-void DrawEffectSystem(EffectSystem* self, Camera* camera, void* matrix)
+void DrawEffectSystem(EffectSystem* self, Camera* camera, FadedTransform* transform)
 {
     ListFrame walk;
     BeginListWalk(&walk, &self->effects);
@@ -387,14 +387,14 @@ Effect* CreateEffect(s32 kind, EffectSystem* system)
 
 // The init method of every kind: starts the effect at pos with a life of 1 s, and grows the system's
 // spheres to reach it.
-void InitEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
-    self->start = g_gameTime;
+    self->start = g_gameClock.time;
     self->life = 1.0f;
     self->target = target;
     self->sizeCurve.x = scale;
     self->alphaCurve = g_defaultEffectAlphaCurve;
-    self->prevPos = self->pos = *(Vec4*)pos;
+    self->prevPos = self->pos = *pos;
     Mat3* rot = &self->rotation;
     *rot = g_identityMatrix;
     EffectSystem* system = self->system;
@@ -484,7 +484,7 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* no
         radius = ((PlacedObject*)self->object)->boundRadius;
         friction = 0.8f;
     }
-    f32 lifeFraction = (g_gameTime - self->start) / self->life;
+    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     radius *= ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
     if (other->desc->flags & CLASS_FLAG_LIQUID_VOLUME) {
         // Carried by the liquid: drawn toward its flow at the contact.
@@ -610,7 +610,7 @@ void MoveEffect(Effect* self, f32 dt)
 // does not collide its effects, it tells the kind whether the effect is inside its target.
 void UpdateEffect(Effect* self, f32 dt)
 {
-    f32 age = g_gameTime - self->start;
+    f32 age = g_gameClock.time - self->start;
     if (self->life < age) {
         RemoveEffect(self);
         return;
@@ -644,7 +644,7 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
         return 0;
     }
     // Alpha and size at this point of its life; skip it when outside the view or faded out.
-    f32 lifeFraction = (g_gameTime - self->start) / self->life;
+    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     f32 alpha;
     ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
     f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
@@ -726,7 +726,7 @@ void RemoveEffectCallback(Effect* effect, NotificationFn fn, void* payload)
 }
 
 // A drop of water, which falls for up to 5 s.
-void InitDropletEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitDropletEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 5.0f;
@@ -747,7 +747,7 @@ void EndDropletInTarget(Effect* self, s32 inside)
         }
         Effect* ripple = CreateEffect(EFFECT_KIND_RIPPLE, NULL);
         if (ripple) {
-            ripple->vt->init(ripple, crossings, 40.0f, NULL);
+            ripple->vt->init(ripple, &crossings[0].point[0], 40.0f, NULL);
             ripple->life = 0.75f;
             ripple->sizeCurve.y = 30.0f;
             if (self->target->model.oscillatedParts) {
@@ -759,7 +759,7 @@ void EndDropletInTarget(Effect* self, s32 inside)
 }
 
 // A bubble: like a droplet, smaller, rising gently against a strong drag.
-void InitBubbleEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitBubbleEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitDropletEffect(self, pos, scale, target);
     self->sizeCurve.x = 0.33f;
@@ -810,7 +810,7 @@ void EndBubbleOutsideTarget(Effect* self, s32 inside)
 }
 
 // A ripple, which grows from its size, at most 200, by 0.6 of it over its life.
-void InitRippleEffect(Effect* self, void* pos, f32 size, Collider* target)
+void InitRippleEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     f32 maxSize = 200.0f;
@@ -821,7 +821,7 @@ void InitRippleEffect(Effect* self, void* pos, f32 size, Collider* target)
 }
 
 // An effect that grows for 3 s.
-void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitGrowingEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 3.0f;
@@ -831,7 +831,7 @@ void InitGrowingEffect(Effect* self, void* pos, f32 scale, Collider* target)
 }
 
 // An effect that falls and shrinks for 2 s.
-void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitShrinkingFallEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 2.0f;
@@ -840,7 +840,7 @@ void InitShrinkingFallEffect(Effect* self, void* pos, f32 scale, Collider* targe
 }
 
 // An effect that hangs for a moment and then drops, 0.5 s in all.
-void InitDroppingEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitDroppingEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_DROPPING_EFFECT];
@@ -870,7 +870,7 @@ void DrawDroppingEffect(Effect* self, Camera* camera)
     DrawEffect(self, camera);
     u128 step = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->prevPos));
     if (Vu0::ToFloat(Vu0::Dot(step, step)) > 10.0f * 10.0f) {
-        f32 lifeFraction = (g_gameTime - self->start) / self->life;
+        f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
         f32 alpha;
         ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
         DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT], camera, &self->prevPos,
@@ -887,7 +887,7 @@ void EndDroppingEffectInTarget(Effect* self, s32 inside)
 }
 
 // A spark, a short beam along its velocity for 0.25 s.
-void InitSparkEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitSparkEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 0.25f;
@@ -900,7 +900,7 @@ void InitSparkEffect(Effect* self, void* pos, f32 scale, Collider* target)
 // width has come down to 0 is removed.
 void DrawSparkEffect(Effect* self, Camera* camera)
 {
-    f32 age = g_gameTime - self->start;
+    f32 age = g_gameClock.time - self->start;
     f32 tailTime = self->tailTime;
     if (age < tailTime) {
         tailTime = age;
@@ -919,7 +919,7 @@ void DrawSparkEffect(Effect* self, Camera* camera)
 }
 
 // An effect that grows from half its size and shrinks away over 0.5 s.
-void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
+void InitScaledEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     self->life = 0.5f;
@@ -928,7 +928,7 @@ void InitScaledEffect(Effect* self, void* pos, f32 size, Collider* target)
 }
 
 // A trail segment, a beam that narrows and fades out over 0.35 s.
-void InitTrailSegment(Effect* self, void* pos, f32 width, Collider* target)
+void InitTrailSegment(Effect* self, const Vec4* pos, f32 width, Collider* target)
 {
     InitEffect(self, pos, width, target);
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT];
@@ -1022,7 +1022,7 @@ void SplitTrailSegment(Effect* self)
             anchor = self->anchorEffect;
             f32 fraction = (self->start - anchor->start) / anchor->life;
             f32 width = self->sizeCurve.x / ClampedQuadratic::Eval(&anchor->sizeCurve, fraction);
-            fraction = (g_gameTime - anchor->start) / anchor->life;
+            fraction = (g_gameClock.time - anchor->start) / anchor->life;
             width *= ClampedQuadratic::Eval(&anchor->sizeCurve, fraction);
             next->sizeCurve.x = width;
             next->sizeCurve.y = -width;
@@ -1099,12 +1099,12 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     if (visible == 0) {
         return;
     }
-    f32 lifeFraction = (g_gameTime - self->start) / self->life;
+    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     f32 alpha;
     ClampedQuadratic::Get(alpha, &self->alphaCurve, lifeFraction);
     f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
     if (alpha > 0.0001f && size > 0.0001f) {
-        void* farEnd;
+        Vec4* farEnd;
         switch (self->anchor) {
         case TRAIL_ANCHOR_EFFECT:
         case TRAIL_ANCHOR_NEXT_SEGMENT:
@@ -1117,7 +1117,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
             farEnd = &self->prevPos;
             break;
         }
-        DrawBeamBetweenPoints((PlacedObject*)self->object, cam, &self->pos, (Vec4*)farEnd, size * 100.0f, alpha * fade);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, cam, &self->pos, farEnd, size * 100.0f, alpha * fade);
         return;
     }
     RemoveEffect(self);
@@ -1140,7 +1140,7 @@ void OnTrailAnchorEnded(Effect* self, s32 kind, void* arg)
 }
 
 // A blast, a flash that grows for 0.25 s.
-void InitBlastEffect(Effect* self, void* pos, f32 size, Collider* target)
+void InitBlastEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_BLAST_EFFECT];
@@ -1154,7 +1154,7 @@ void InitBlastEffect(Effect* self, void* pos, f32 size, Collider* target)
 void UpdateBlastEffect(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
-    f32 sinceSpawn = g_gameTime - self->start - 0.15f;
+    f32 sinceSpawn = g_gameClock.time - self->start - 0.15f;
     if (sinceSpawn >= 0.0f && sinceSpawn < dt) {
         f32 size = -self->sizeCurve.z;
         Effect* smoke = CreateEffect(EFFECT_KIND_SMOKE, NULL);
@@ -1165,7 +1165,7 @@ void UpdateBlastEffect(Effect* self, f32 dt)
 }
 
 // A puff of smoke, which rises slowly and grows for 3 s.
-void InitSmokeEffect(Effect* self, void* pos, f32 size, Collider* target)
+void InitSmokeEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_SMOKE_PUFF];
@@ -1177,7 +1177,7 @@ void InitSmokeEffect(Effect* self, void* pos, f32 size, Collider* target)
 }
 
 // A trail segment that widens first.
-void InitWideTrailSegment(Effect* self, void* pos, f32 size, Collider* target)
+void InitWideTrailSegment(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitTrailSegment(self, pos, size, target);
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_WIDE_TRAIL_EFFECT];
@@ -1188,7 +1188,7 @@ void InitWideTrailSegment(Effect* self, void* pos, f32 size, Collider* target)
 }
 
 // A droplet that lasts 0.5 s.
-void InitShortDropletEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitShortDropletEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     World* world = g_currentWorld;
@@ -1200,11 +1200,11 @@ void InitShortDropletEffect(Effect* self, void* pos, f32 scale, Collider* target
 
 // Something just collected, which flies to its place on the screen: it starts where pos appears on the
 // screen, with a random velocity.
-void InitCollectFlightEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitCollectFlightEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     const CollectFlightParams* params = self->params;
-    ProjectPointToCamera(g_camera, (Vec4*)pos, &self->cameraPoint);
+    ProjectPointToCamera(g_camera, pos, &self->cameraPoint);
     f32 x = RandomFloatInRange(params->minStartVelocity.x, params->maxStartVelocity.x);
     f32 y = RandomFloatInRange(params->minStartVelocity.y, params->maxStartVelocity.y);
     f32 z = RandomFloatInRange(params->minStartVelocity.z, params->maxStartVelocity.z);
@@ -1218,7 +1218,7 @@ void InitCollectFlightEffect(Effect* self, void* pos, f32 scale, Collider* targe
 void MoveCollectFlightEffect(Effect* self, f32 dt)
 {
     Vec4 newPoint;
-    f32 timeLeft = self->start + self->life - g_gameTime;
+    f32 timeLeft = self->start + self->life - g_gameClock.time;
     timeLeft = MaxF(timeLeft, dt);
     Vec4 newVelocity;
     EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->cameraPoint, &self->velocity, &self->params->endPoint,
@@ -1245,7 +1245,7 @@ void DrawCollectFlightEffect(Effect* self, Camera* cam)
     ComputeTurnBetweenRotations(rotation, &cam->rotationMatrix, &toCamera);
     f32 angle;
     ConvertMatrixToAxisAngle(&toCamera, &angle, &axis);
-    f32 lifeFraction = (g_gameTime - self->start) / self->life;
+    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     BuildAxisAngleMatrix(&axis, angle * lifeFraction, &follow);
     BuildAxisAngleMatrix(&self->params->spinAxis, (2.0f * lifeFraction) * PI, &spin);
     Mat3 turnAndSpin;
@@ -1258,14 +1258,14 @@ void DrawCollectFlightEffect(Effect* self, Camera* cam)
 // At the end of the flight the player gets what was collected (onArrive).
 void UpdateCollectFlightEffect(Effect* self, f32 dt)
 {
-    if (self->life < g_gameTime - self->start) {
+    if (self->life < g_gameClock.time - self->start) {
         RemoveEffect(self);
         self->params->onArrive(self->source);
     }
 }
 
 // A flash emitter, which goes around its host for 2 s and flashes as it passes the camera's view.
-void InitFlashEmitterEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitFlashEmitterEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->alphaCurve = g_constantOneCurve;
@@ -1279,7 +1279,7 @@ void MoveFlashEmitterEffect(Effect* self, f32 dt)
     Vec4 toPoint, toRate, motion, targetPoint, targetRate;
     Quadratic16 pointCurve = { 125.0f, -25.0f, 0.0f };
     Quadratic16 rateCurve = { 20.0f, 20.0f, 0.0f };
-    f32 lifeFraction = (g_gameTime - self->start) / self->life;
+    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     f32 u = ClampBetween(lifeFraction, 0.0f, 1.0f);
     Vu0::Q(targetPoint) = Vu0::FromFloats(pointCurve.x + u * (pointCurve.y + u * pointCurve.z), 0.0f, 0.0f);
     Vu0::Q(targetRate) = Vu0::FromFloats(0.0f, rateCurve.x + u * (rateCurve.y + u * rateCurve.z), 0.0f);
@@ -1304,7 +1304,7 @@ void UpdateFlashEmitterEffect(Effect* self, f32 dt)
     MulRotationInto(&turned, turn, self->rotation);
     Vec4* view = &g_camera->forward;
     s32 flash = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) > 0.0f
-        && Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && g_gameTime - self->start > 0.5f;
+        && Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && g_gameClock.time - self->start > 0.5f;
     if (flash) {
         u128 offset = Vu0::Rotate(turned, Vu0::Q(self->pos));
         Vec4 pos;
@@ -1336,7 +1336,7 @@ void DrawFlashEmitterEffect(Effect* self, Camera* camera)
 }
 
 // A spark with a longer tail.
-void InitLongSparkEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitLongSparkEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitSparkEffect(self, pos, scale, target);
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_OUTLINE_DASH];
@@ -1345,7 +1345,7 @@ void InitLongSparkEffect(Effect* self, void* pos, f32 scale, Collider* target)
 }
 
 // A dashed outline, a loop of dashes around an object that marks it in the Binocucom.
-void InitDashedOutlineEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitDashedOutlineEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     BaseObject* object = g_currentWorld->keyedObjects[WORLD_KEYED_OUTLINE_DASH];
@@ -1363,7 +1363,7 @@ void MoveDashedOutlineEffect(Effect* self, f32 dt)
 // the outline ends.
 void UpdateDashedOutlineEffect(Effect* self, f32 dt)
 {
-    f32 lifeFraction = (g_gameTime - self->start) / self->life;
+    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     f32 speed;
     switch (self->outlinePhase) {
     case DASHED_OUTLINE_FADE_IN: speed = g_dashedOutlineFadeInSpeedCurve.Eval(lifeFraction); break;
@@ -1411,7 +1411,7 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
     Mat3 headingTurn;
     Mat3 rot;
     // How far outside the outline the dashes lie, by the phase and the time into it.
-    f32 t = ClampBetween((g_gameTime - self->start) / self->life, 0.0f, 1.0f);
+    f32 t = ClampBetween((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
     f32 height;
     switch (self->outlinePhase) {
     case DASHED_OUTLINE_FADE_IN:
@@ -1699,7 +1699,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             Vec4 angles;
             TransformPointBetweenFrames(NULL, other, point, &local);
             // A random size around the hitting effect's current one, fading out over 5 seconds.
-            f32 lifeFraction = (g_gameTime - self->start) / self->life;
+            f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
             f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
             size *= RandomFloatInRange(0.8f, 1.4f);
             mark->vt->init(mark, &local, size, NULL);
@@ -1991,7 +1991,7 @@ void DrawDebrisEffect(Effect* self, Camera* camera)
 }
 
 // A glint, a sprite that flares up for 0.5 s.
-void InitGlintEffect(Effect* self, void* pos, f32 scale, Collider* target)
+void InitGlintEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
     InitEffect(self, pos, scale, target);
     self->life = 0.5f;
@@ -2027,7 +2027,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
         // thousands of units).
         Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(pos));
         BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
-        f32 lifeFraction = (g_gameTime - self->start) / self->life;
+        f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
         f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
         f32 size = ClampedQuadratic::Eval(&self->sizeCurve, lifeFraction);
         f32 sizeByDistance;
@@ -2048,7 +2048,7 @@ void DrawGlintEffect(Effect* self, Camera* cam)
 
 // The flight of a key between Sly and the lock it opens, or back: an object flies from where the source
 // object is to its own place, growing from size to its full size.
-void InitKeyFlightEffect(Effect* self, void* pos, f32 size, Collider* target)
+void InitKeyFlightEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
     self->alphaCurve = g_constantOneCurve;
@@ -2132,7 +2132,7 @@ void UpdateKeyFlightEffect(Effect* self, f32 dt)
 // Draws a flight that has started.
 void DrawKeyFlightEffect(Effect* self, Camera* camera)
 {
-    if (g_gameTime < self->start) {
+    if (g_gameClock.time < self->start) {
         return;
     }
     DrawEffect(self, camera);

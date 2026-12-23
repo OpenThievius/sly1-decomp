@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The raccoon logo (raccoon_logo.h), and two methods of the leap target point (point_object.h).
 #include "common.h"
+#include "gs_color.h"
 #include "point_object.h"
 #include "raccoon_logo.h"
 #include "controllable.h"
@@ -30,8 +31,7 @@
 #define FRAME_STRIP_REGISTERS \
     (GIF_REGS10(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, \
                 GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2) | (u64)GIF_REG_XYZF2 << 40)
-// The color of a part without a material, and the one the screen around the logo darkens to.
-#define LOGO_DEFAULT_COLOR 0x80808080
+// The color the screen around the logo darkens to.
 #define LOGO_BLACK 0x80000000
 
 // Returns the primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
@@ -114,7 +114,7 @@ void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
             }
         } else {
             LogoColor gray;
-            gray.word = LOGO_DEFAULT_COLOR;
+            gray.word = COLOR_UNTINTED;
             list->color = gray;
         }
         list->count = ReadStreamU16(reader);
@@ -146,7 +146,7 @@ void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32
             s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
             color = *(part == LOGO_PART_EYES || part == LOGO_PART_MUZZLE ? &g_logoGray : &g_logoBlue);
-            color.a = (u8)(s32)((f32)color.a * alpha);
+            FadeColorAlpha(&color, alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, color.word);
             BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE, color.a), 1, GIF_REG_XYZF2);
             for (i = 0; i < list->count; i++) {

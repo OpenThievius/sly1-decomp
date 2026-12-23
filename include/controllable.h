@@ -65,6 +65,7 @@ struct ObjectPool;          // object_pool.h
 struct Animation;           // animation.h
 struct StateGraph;          // state_graph.h
 struct StepSequence;        // step_sequence.h
+struct SequencePermissions; // step_sequence.h
 struct FlashlightBeam;      // flashlight_beam.h
 struct SpawnPoint;          // spawn_point.h
 struct EffectSource;        // transform_object.h
@@ -239,7 +240,7 @@ typedef s32 (*ControllableTestFn)(Controllable* self);
 typedef s32 (*ControllableHitKindFn)(Controllable* self, s32 kind);
 typedef s32 (*ControllableHitFn)(Controllable* self, HitRequest* request);
 typedef void (*ControllableKeySceneFn)(Controllable* self, s32 mode, PlacedObject* other);
-typedef void (*ControllableSequencePermissionFn)(Controllable* self, StepSequence* sequence, s32* permissions);
+typedef void (*ControllableSequencePermissionFn)(Controllable* self, StepSequence* sequence, SequencePermissions* permissions);
 typedef void (*ControllableSequenceFn)(Controllable* self, StepSequence* sequence);
 typedef Controllable* (*ControllableTargetFn)(Controllable* self);
 
@@ -275,7 +276,7 @@ enum KeySceneMode {
     ControllableKeySceneFn startKeyScene; /* start a key scene for a KeySceneStart */ \
     ControllableModeFn setKeySceneMode; /* enter a KeySceneMode */ \
     ControllableFn finishHit;           /* recover from a hit: a Lucky Charm is lost */ \
-    ControllableSequencePermissionFn getSequencePermissions; /* what a step sequence may do now: permissions[0], have its replay offered; permissions[1], start */ \
+    ControllableSequencePermissionFn getSequencePermissions; /* what a step sequence may do now */ \
     ControllableSequenceFn showSequence; /* show a step sequence's text */ \
     ControllableTargetFn getEnemyTarget; /* what enemies hunt while it is active: itself, or the character a turret covers */
 
@@ -406,6 +407,15 @@ struct Character : Controllable {
 
     const CharacterDescriptor* descriptor() const { return (const CharacterDescriptor*)desc; }
 };
+
+// Returns the point a character turns about: where it stands on the ground, or in the air its probe vertex.
+inline Vec4* GetStancePoint(Character* self)
+{
+    if (self->groundContact) {
+        return &self->groundContactPoint;
+    }
+    return self->probeVertex;
+}
 
 // One clip of the climbing blend (CreatePlayerClimbBlend).
 struct ClimbClip {
@@ -761,7 +771,7 @@ struct Player : Character {
     Vec4 cameraLookPoint;   // what the camera looks at in CAMERA_SPRING_LOOK_POINT (FillPlayerSneakPose)
     f32 sneakPeakWeight;    // the most that sneakClips' clip of this SneakPhase's side has weighed in it
     SoundLevelEntry* soundLevelEntry; // the lowered sound level of a sneak, a barrel or the vault
-    s32 ringCount;
+    s32 ringAnchorCount;
     RingAnchor* ringAnchors; // the parts the shock and burn rings go around (ResolvePlayerRingAnchors)
     void (*hurtCallback)(Player* self); // what follows the hurt sub-state, called once (RunPlayerHurtCallback)
     HitRequest lastHit;     // the last hit taken; its callback is called once

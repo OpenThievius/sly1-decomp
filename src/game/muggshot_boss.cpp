@@ -20,6 +20,7 @@
 #include "pose_source.h"
 #include "ring_params.h"
 #include "object_finder.h"
+#include "functions/game_clock.h"
 #include "functions/material.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
@@ -100,12 +101,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     for (s32 phase = 0; phase < MUGGSHOT_PHASE_COUNT; phase++) {
         self->phaseEndClips[phase] = ResolveAgentClip(self, g_muggshotBossPhaseEndClipIds[phase]);
     }
-    self->ringAnchorCount = ARRAY_COUNT(g_muggshotBossRingAnchors);
-    self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);
-    for (s32 i = 0; i < self->ringAnchorCount; i++) {
-        RingAnchor* anchor = &self->ringAnchors[i];
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
-    }
+    CreateRingAnchors(self, ARRAY_COUNT(g_muggshotBossRingAnchors), g_muggshotBossRingAnchors);
 }
 
 // Draws the ring of fire around Muggshot as his own mirrors burn him: DrawMuggshotBoss's deferred
@@ -238,7 +234,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     Vec4 aheadPos;
     s32 stage;
 
-    if (g_gameTime < self->nextAttackTime) {
+    if (g_gameClock.time < self->nextAttackTime) {
         return 0;
     }
     Controllable* target = (Controllable*)self->descriptor()->selectTarget(self);

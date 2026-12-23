@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The rat (rat.h) and the rat holes it hides in (RatHole).
 #include "common.h"
+#include "object_motion.h"
 #include "ramp_profile.h"
 #include "assist_controller.h"
 #include "attack_kind.h"
@@ -280,8 +281,7 @@ void UpdateRat(Rat* self, f32 dt)
                 }
                 EndListWalk(&frame);
             } else {
-                self->descriptor()->setVelocity(self, &g_zeroVector);
-                self->descriptor()->setSpin(self, &g_zeroVector);
+                StopObject(self);
             }
             break;
         }
@@ -464,13 +464,12 @@ void SetRatHidden(Rat* self, s32 hidden)
     }
     SetColliderPartListed(self, hidden == 0);
     ListWalk parts(&self->parts);
-    void* part = parts.Next();
+    Collider* part = NextInList<Collider>(&parts);
     while (part) {
-        SetColliderPartListed((Collider*)part, hidden == 0);
-        part = parts.Next();
+        SetColliderPartListed(part, hidden == 0);
+        part = NextInList<Collider>(&parts);
     }
-    self->descriptor()->setVelocity(self, &g_zeroVector);
-    self->descriptor()->setSpin(self, &g_zeroVector);
+    StopObject(self);
 }
 
 void SetRatState(Rat* self, s32 state)

@@ -207,7 +207,7 @@ void UnregisterParticleSystem(ParticleSystem* self)
 {
     ListWalk walk(&self->chunks);
     ParticleChunk* chunk;
-    while ((chunk = (ParticleChunk*)walk.Next())) {
+    while ((chunk = NextInList<ParticleChunk>(&walk))) {
         DetachParticleChunk(chunk);
     }
     RemoveFromList(&self->world->activeParticleSystems, self);
@@ -363,7 +363,7 @@ s32 StepParticlesVu0(const Mat4A* stepMatrix, u128 dtBits, Vec4* pos, Vec4* vel,
 {
     s32 last = -1;
     s32 dropped = 0;
-    f32 now = g_gameTime;
+    f32 now = g_gameClock.time;
     Vu0::ParticleStep::Start(Vu0::Q(stepMatrix->m[0]), Vu0::Q(stepMatrix->m[1]), Vu0::Q(stepMatrix->m[2]),
                                Vu0::Q(stepMatrix->m[3]), dtBits, *(u128*)lowBound, *(u128*)highBound, Vu0::Q(*vel), Vu0::Q(*pos));
     for (s32 i = 0; i < count; i++) {
@@ -413,7 +413,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
     Mat4A stepMatrix;
     ListWalk walk(&self->chunks);
     BuildVelocityStepMatrix(&self->velocityStep, dt, &stepMatrix);
-    ParticleChunk* chunk = (ParticleChunk*)walk.Next();
+    ParticleChunk* chunk = NextInList<ParticleChunk>(&walk);
     ParticleBank* bank = &chunk->banks[chunk->bank];
     SendBankToScratchpad(bank, chunk->count);
     while (chunk) {
@@ -423,7 +423,7 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
         transfer->state = SPR_TRANSFER_WORKING;
-        ParticleChunk* next = (ParticleChunk*)walk.Next();
+        ParticleChunk* next = NextInList<ParticleChunk>(&walk);
         if (next) {
             bank = &next->banks[next->bank];
             SendBankToScratchpad(bank, next->count);
@@ -461,7 +461,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
     Quadratic16 lo = { F32_MAX, F32_MAX, F32_MAX, 0.0f };
     Quadratic16 hi = { -F32_MAX, -F32_MAX, -F32_MAX, 0.0f };
     ListWalk walk(&self->chunks);
-    ParticleChunk* chunk = (ParticleChunk*)walk.Next();
+    ParticleChunk* chunk = NextInList<ParticleChunk>(&walk);
     while (chunk) {
         ParticleBank* from = &chunk->banks[chunk->bank];
         s32 kept = 0;
@@ -514,7 +514,7 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
         } else {
             chunk->bank = otherBank;
         }
-        chunk = (ParticleChunk*)walk.Next();
+        chunk = NextInList<ParticleChunk>(&walk);
     }
     Vec4 center;
     FitParticleSystemToBounds(self, lo, hi, center);
@@ -561,7 +561,7 @@ void DrawParticleSystem(DeferredRequest* request)
             (ParticlePlacement*)AllocateBackMemory(CountListItems(&self->spawner->instances) * sizeof(ParticlePlacement));
         ParticlePlacement* placement = placements;
         EffectSpawner* instance;
-        while ((instance = (EffectSpawner*)walk.Next())) {
+        while ((instance = NextInList<EffectSpawner>(&walk))) {
             if ((instance->visibilityMask & g_camera->areaMask) == g_camera->areaMask && IsObjectAttached(instance)) {
                 Vec4 pos;
                 Mat3 rot;
@@ -605,7 +605,7 @@ void DrawParticleSystem(DeferredRequest* request)
     BeginDmaTag(&g_vifPacketWriter);
     ListWalk walk(&self->chunks);
     ParticleChunk* chunk;
-    while ((chunk = (ParticleChunk*)walk.Next())) {
+    while ((chunk = NextInList<ParticleChunk>(&walk))) {
         SwitchVu1Buffer();
         // The first chunk in each of VU1's two buffers also brings what all chunks share.
         if (sentChunks++ < 2) {

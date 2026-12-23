@@ -19,6 +19,15 @@ struct DiscFileKey {
 
 typedef char check_DiscFileKey[sizeof(DiscFileKey) == 0x20 ? 1 : -1];
 
+// Returns whether a key, which may be null, names a file.
+inline s32 HasDiscFile(const DiscFileKey* key)
+{
+    if (!key) {
+        return 0;
+    }
+    return key->maskedSize != key->sizeMask;
+}
+
 // Whether two keys name the same file: they are one key, or both exist and hold the same id.
 inline s32 IsSameDiscFile(const DiscFileKey* a, const DiscFileKey* b)
 {

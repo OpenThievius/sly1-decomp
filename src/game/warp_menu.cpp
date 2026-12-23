@@ -4,6 +4,7 @@
 #include "common.h"
 #include "animation.h"
 #include "camera.h"
+#include "current_level.h"
 #include "element_stack.h"
 #include "game_clock.h"
 #include "game_progress.h"
@@ -398,7 +399,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     // The letterbox (for a shorter time in the hideout) and the level's title caption.
     SetScreenElementHoldTime(
         &g_letterboxElement,
-        LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_THE_HIDEOUT ? 0.5f : 2.0f);
+        GetCurrentLevelId() == LEVEL_THE_HIDEOUT ? 0.5f : 2.0f);
     g_letterboxElement.vt->setMode(&g_letterboxElement, SCREEN_ELEMENT_MODE_SHOWN);
     g_locationCaption.pending = 0;
     g_locationCaption.vt->setMode(&g_locationCaption, SCREEN_ELEMENT_MODE_HIDDEN);
@@ -921,7 +922,7 @@ void SetWarpMenuOpen(WarpMenu* self, s32 open)
         if (animation) {
             SetScreenElementSlideInTime(self, animation->length);
         }
-        if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_DEADLY_DANCE) {
+        if (GetCurrentLevelId() == LEVEL_A_DEADLY_DANCE) {
             PauseLevelMusic();
         }
         self->vt->show(self);
@@ -938,7 +939,7 @@ void SetWarpMenuOpen(WarpMenu* self, s32 open)
             }
             ClearPadSelectFlags(PAD_SELECT_MENU);
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
-            if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_DEADLY_DANCE) {
+            if (GetCurrentLevelId() == LEVEL_A_DEADLY_DANCE) {
                 ResumeLevelMusic();
             }
         }

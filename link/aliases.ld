@@ -40,8 +40,7 @@ PROVIDE(__check_eh_spec = CheckExceptionSpecification__FiPPv);
 PROVIDE(__terminate = InvokeTerminateHandler__Fv);
 PROVIDE(terminate__Fv = InvokeTerminateHandler__Fv);
 
-/* Three fields that some functions read as variables of their own: read as members, the compiler
+/* Two fields that some functions read as variables of their own: read as members, the compiler
    schedules their loads against the stores around them otherwise. */
-g_gameTime = g_gameClock + 0x4;                 /* GameClock::time */
 g_padConnectionMode = g_padRecord + 0x14;       /* PadRecord::connectionMode */
 g_memoryCardNewestSlot = g_memoryCard + 0x4F48; /* MemoryCard::newestSlot */

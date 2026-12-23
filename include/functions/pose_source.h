@@ -39,7 +39,7 @@ struct WeightBlendScalarCurve;
 struct World;
 
 void InitObjectProperties(void);
-BaseObject* CreateObject(s32 classIndex, void* world, PlacedObject* parent, s32 id, s32 scriptId);
+BaseObject* CreateObject(s32 classIndex, World* world, PlacedObject* parent, s32 id, s32 scriptId);
 void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream);
 void ReadPropertyRecords(void* self, BufferedStream* stream);
 s32 GetKeyedObjectIndex(s32 id);

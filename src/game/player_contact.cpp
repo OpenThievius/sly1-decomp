@@ -6,6 +6,7 @@
 #include "oscillator.h"
 #include "game_clock.h"
 #include "hit_kind.h"
+#include "outline_pulse.h"
 #include "player_state.h"
 #include "deferred_request.h"
 #include "draw_requests.h"
@@ -38,10 +39,8 @@
 #include "object_message.h"
 #include "scalar_math.h"
 
-// The charm's pulse: its strength over its fade, times that of a wave of CHARM_PULSE_RATE radians a
-// second, blends his outline toward CHARM_PULSE_COLOR.
-#define CHARM_PULSE_COLOR 0x800000A0
-#define CHARM_PULSE_RATE 10.0f
+// The charm's pulse: its strength over its fade, times that of a wave of OUTLINE_PULSE_RATE radians a
+// second, blends his outline toward OUTLINE_PULSE_COLOR.
 PaddedQuadratic g_charmPulseFadeCurve = { { 1.0f, 0.0f, -0.75f } };
 PaddedQuadratic g_charmPulseWaveCurve = { { 0.7f, 0.3f, 0.0f } };
 f32 g_hitRecoverHopSpeed = 650.0f;
@@ -79,7 +78,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* tra
     }
     Rgba outline;
     AlignedRgba pulseColor;
-    pulseColor.word = CHARM_PULSE_COLOR;
+    pulseColor.word = OUTLINE_PULSE_COLOR;
     if (self->pulseActive) {
         f32 fade;
         if (self->state != PLAYER_STATE_HURT) {
@@ -87,15 +86,11 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* tra
         } else {
             fade = 0.0f;
         }
-        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * CHARM_PULSE_RATE);
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fadeWeight = ClampBetween(g_charmPulseFadeCurve.Eval(fade), g_unitRange.lo, g_unitRange.hi);
         f32 waveWeight = ClampBetween(g_charmPulseWaveCurve.Eval(wave), g_unitRange.lo, g_unitRange.hi);
         f32 pulse = fadeWeight * waveWeight;
-        f32 rest = 1.0f - pulse;
-        outline.r = (u8)(rest * g_defaultOutlineColor.r + pulse * pulseColor.r);
-        outline.g = (u8)(rest * g_defaultOutlineColor.g + pulse * pulseColor.g);
-        outline.b = (u8)(rest * g_defaultOutlineColor.b + pulse * pulseColor.b);
-        outline.a = g_defaultOutlineColor.a;
+        BlendOutlineColor(&outline, pulseColor, pulse);
     } else {
         outline = g_defaultOutlineColor;
     }

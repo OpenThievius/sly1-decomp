@@ -2,6 +2,7 @@
 // The rest of the vehicle (vehicle.cpp has its start), then the world: its set-up and
 // teardown, its load from the level file, its queued calls and records, the searches of its
 // colliders, and the built-ins scripts call on it.
+#include "collider_wake.h"
 #include "common.h"
 #include "unaligned_word.h"
 #include "sound_volume_channel.h"
@@ -276,7 +277,7 @@ void UpdateVehicle(Vehicle* self, f32 dt)
     PushVehicleContacts(self);
     // Upright: its up axis within 60 degrees of the vertical.
     if (self->rot.r[2].z > 0.5f) {
-        self->uprightTime = g_gameTime;
+        self->uprightTime = g_gameClock.time;
     }
     if (self->mode != VEHICLE_MODE_IDLE) {
         ResetRootRestFrames(self);
@@ -307,7 +308,7 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
             switch (self->kind) {
             case VEHICLE_KIND_RACE:
                 // A nitro, or a refusal sound with none left or too soon after the last.
-                if (self->nitros > 0 && g_nitroCooldown < g_gameTime - self->nitroTime) {
+                if (self->nitros > 0 && g_nitroCooldown < g_gameClock.time - self->nitroTime) {
                     UseNitro(self);
                     StartSoundEffect(SOUND_EFFECT_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
                 } else {
@@ -540,9 +541,9 @@ void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 end)
 
 // Updates the model's bones, then places the wheels: each on the ground it touches, or eased back to
 // its rest position, turned by its roll and, in front, by the steering.
-void UpdateVehicleBoneMatrices(Vehicle* self, ParentFrame* frame)
+void UpdateVehicleBoneMatrices(Vehicle* self, FadedTransform* transform)
 {
-    UpdateModelBoneMatrices(self, frame);
+    UpdateModelBoneMatrices(self, transform);
     for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];
         Mat3 world;
@@ -1279,7 +1280,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
         Vu0::Q(lo) = Vu0::Min(Vu0::Q(*corner), Vu0::Q(*otherCorner));
         Vu0::Q(hi) = Vu0::Max(Vu0::Q(*corner), Vu0::Q(*otherCorner));
         Collider* body;
-        while ((body = (Collider*)walk.Next())) {
+        while ((body = NextInList<Collider>(&walk))) {
             if (body == skip) {
                 continue;
             }
@@ -1325,7 +1326,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
         || ((skip->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) == 0
             && (skip->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) == 0)) {
         Collider* body;
-        while ((body = (Collider*)walk.Next())) {
+        while ((body = NextInList<Collider>(&walk))) {
             if (body == skip) {
                 continue;
             }
@@ -1425,12 +1426,8 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
             ContactRow* mirror = UnlinkContactRow(world, &row->other->contacts->head, table);
             if (row->head) {
                 FreePooledContactChain(world, row->head);
-                if (!(row->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                    ResetRootRestFrames(row->other);
-                }
-                if (!(mirror->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                    ResetRootRestFrames(mirror->other);
-                }
+                WakeUnlockedTree(row->other);
+                WakeUnlockedTree(mirror->other);
             }
             mirror->head = NULL;
             row->head = NULL;
@@ -1878,11 +1875,11 @@ s32 GetSaveCompletionPercent(void* unused)
 }
 
 // Script built-in: scatters a random number of coins around a point.
-void ScatterRandomCoins(void* unused, s32 minCount, s32 maxCount, void* center)
+void ScatterRandomCoins(void* unused, s32 minCount, s32 maxCount, Vec4* center)
 {
     s32 count = RandomIntInRange(minCount, maxCount);
     if (count != 0) {
-        ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, (Vec4*)center, count, NULL);
+        ScatterPickups(g_currentWorld, CLASS_COIN_PICKUP, center, count, NULL);
     }
 }
 
@@ -1965,10 +1962,10 @@ void PopActiveSequenceElement(World* world)
 }
 
 // Script built-in: shows a page of the pause menu whose answer goes to a state walker.
-void ShowPauseMenuPageForWalker(void* unused, s32 page, s32 walker)
+void ShowPauseMenuPageForWalker(void* unused, s32 page, StateWalker* walker)
 {
     PauseMenu* menu = &g_pauseMenuElement;
-    STORE_WORD(&menu->walker, walker);
+    STORE_POINTER(&menu->walker, walker);
     SetPauseMenuLayerPage(menu, PAUSE_MENU_LAYER_MENU, page);
 }
 

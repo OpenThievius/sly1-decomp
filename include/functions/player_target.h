@@ -17,7 +17,7 @@ struct Rail;
 struct StoredPoseSource;
 struct Vec4;
 
-s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode);
+s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode);
 void ScorePlayerLanding(Player* self, Vec4* launchVel, PlacedObject* frame, Vec4* targetPos, Vec4* targetStep, f32* outTime, f32* outCost, Vec4* outPoint, Vec4* outVel);
 void PlaceOnRail(Player* self, Rail* rail, Vec4* outPoint, Vec4* outStep, f32 time);
 f32 ScoreRailAt(void* context, f32 time);
@@ -27,7 +27,7 @@ void ScorePlayerGrabLeap(Player* self, PlacedObject* frame, f32 time, Vec4* poin
 f32 ScoreGrabLeapTime(void* context, f32 time);
 f32 ScoreClimbableAt(void* context, f32 length);
 s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void* filterContext, Vec4* start, Vec4* startVel, Vec4* end, Vec4* endVel, Vec4* afterPoint);
-f32 BiasLeapTargetCost(Player* self, void* target, f32 cost, f32 bias);
+f32 BiasLeapTargetCost(Player* self, BaseObject* target, f32 cost, f32 bias);
 s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target);
 void ControlPlayerInContext(Player* self, PadRecord* pad);
 void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footPart);

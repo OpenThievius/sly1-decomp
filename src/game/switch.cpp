@@ -3,6 +3,8 @@
 // BSP tree, FaceTreeNode), and the triggers with the two colliders built on them, the switch (switch.h)
 // and the trigger volume (trigger_volume.h).
 #include "common.h"
+#include "collider.h"
+#include "object_motion.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "list_iter.h"
@@ -325,8 +327,7 @@ void BreakOpen(Breakable* self)
             // Stop what is let go at rest; stand a flung clue bottle or pickup upright.
             if (object->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 if (IsReleasedAtRest(content->kind)) {
-                    object->descriptor()->setVelocity(object, &g_zeroVector);
-                    object->descriptor()->setSpin(object, &g_zeroVector);
+                    StopObject(object);
                 } else if (IsObjectOfKind(object, CLASS_CLUE_BOTTLE) || IsObjectOfKind(object, CLASS_PICKUP)) {
                     Mat3 upright;
                     RotateMatrixUpright(&object->rot, NULL, &upright);
@@ -494,7 +495,7 @@ void AddBreakableAttackerKind(Breakable* self, s32 kind)
 }
 
 // Returns the breakable's own break sound, made on first use.
-void* GetBreakSoundParams(Breakable* self)
+SoundParams* GetBreakSoundParams(Breakable* self)
 {
     if (!self->breakSound) InitSoundParams(&self->breakSound);
     return self->breakSound;
@@ -536,7 +537,7 @@ void UpdateDebris(Debris* self, f32 dt)
     s32 next = self->state;
     if (next != DEBRIS_STATE_HELD) {
         if (next == DEBRIS_STATE_FLYING
-            && (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameTime - self->stateStartTime)) {
+            && (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameClock.time - self->stateStartTime)) {
             next = DEBRIS_STATE_FADING;
         }
     }
@@ -1038,7 +1039,7 @@ s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32
 }
 
 // Sends the walkers of a table to their on states or off states.
-void SendWalkersToTargets(World* self, s32 count, WalkerTarget* targets, void* context, s32 isOn)
+void SendWalkersToTargets(World* self, s32 count, WalkerTarget* targets, BaseObject* context, s32 isOn)
 {
     PlacedObject* found;
     for (s32 i = 0; i < count; i++) {
@@ -1209,7 +1210,7 @@ void StartSwitch(Switch* self)
     StartTrigger(&self->trigger);
     SetSwitchMode(self, TRIGGER_MODE_OFF);
     s32 kind = self->kind;
-    for (PlacedObject* child = (PlacedObject*)frame.Next(); child; child = (PlacedObject*)frame.Next()) {
+    for (PlacedObject* child = NextInList<PlacedObject>(&frame); child; child = NextInList<PlacedObject>(&frame)) {
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
             TransformPointBetweenFrames(self, self->parent, &((TransformObject*)child)->pos, &work);
             AddSwitchSlidePoint(self, child, &work);
@@ -1505,10 +1506,10 @@ void UpdateSwitch(Switch* self, f32 dt)
     case TRIGGER_MODE_DONE: {
         Player* player = g_player;
         if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
-            self->trigger.modeStartTime = g_gameTime;
+            self->trigger.modeStartTime = g_gameClock.time;
         }
         f32 duration = self->trigger.duration;
-        if (duration >= 0.0f && duration < g_gameTime - self->trigger.modeStartTime) {
+        if (duration >= 0.0f && duration < g_gameClock.time - self->trigger.modeStartTime) {
             SetSwitchMode(self, TRIGGER_MODE_RESETTING);
         }
         break;
@@ -1563,7 +1564,7 @@ void UpdateSwitch(Switch* self, f32 dt)
             for (; row; row = row->next) {
                 BodyContact* contact = row->head;
                 for (; contact; contact = contact->next) {
-                    s32 side = contact->end[0].body != root;
+                    s32 side = GetContactEndOf(contact, root);
                     if (contact->end[side].part == self && PassesSwitchFilters(self, contact->end[1 - side].body)) {
                         nextMode = TRIGGER_MODE_ON;
                         goto setMode;
@@ -1680,7 +1681,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     UpdateCollider(self, dt);
     switch (self->trigger.mode) {
     case TRIGGER_MODE_DONE:
-        if (self->trigger.duration >= 0.0f && self->trigger.duration < g_gameTime - self->trigger.modeStartTime) {
+        if (self->trigger.duration >= 0.0f && self->trigger.duration < g_gameClock.time - self->trigger.modeStartTime) {
             if (self->turnsOnAgain != 0) {
                 SetTriggerVolumeMode(self, TRIGGER_MODE_ON);
             } else {

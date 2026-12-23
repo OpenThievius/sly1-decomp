@@ -21,6 +21,4 @@ struct StripOscillation {
     u8* vertexTerms[STRIP_OSCILLATION_FRAME_CAPACITY]; // a quadword a vertex (RefreshOscillatorVertexTerms)
 };
 
-struct ParentFrame { Mat3 rot; Vec4 pos; };
-
 #endif

@@ -4,6 +4,7 @@
 // that lay the notes out on her beat (MzRubyTimeline).
 #include "common.h"
 #include "sound_effect.h"
+#include "agent_facing.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "agent_state.h"
@@ -415,12 +416,7 @@ void StartMzRubyBoss(MzRubyBoss* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyBossStartLinks), g_mzRubyBossStartLinks);
     self->walker = CreateStateWalker(self->walkerGraph, NULL, STATE_WALKER_KEY_NONE, 0);
     AddStateWalkerListener(self->walker, self);
-    self->ringAnchorCount = ARRAY_COUNT(g_mzRubyBossRingAnchors);
-    self->ringAnchors = (RingAnchor*)CopyToFrontMemory(sizeof(g_mzRubyBossRingAnchors), g_mzRubyBossRingAnchors);
-    for (s32 i = 0; i < self->ringAnchorCount; i++) {
-        RingAnchor* anchor = &self->ringAnchors[i];
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
-    }
+    CreateRingAnchors(self, ARRAY_COUNT(g_mzRubyBossRingAnchors), g_mzRubyBossRingAnchors);
 }
 
 void UnregisterMzRubyBoss(MzRubyBoss* self)
@@ -762,7 +758,7 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
 // Sets the speed of each clip kept on the beat so that it reaches its next beat with the clock.
 void SyncMzRubyBossPlayersToBeat(MzRubyBoss* self)
 {
-    f32 timeToBeat = self->nextBeatTime - g_gameTime;
+    f32 timeToBeat = self->nextBeatTime - g_gameClock.time;
     for (s32 i = 0; i < self->syncedPlayerCount; i++) {
         BeatSyncedPlayer* synced = &self->syncedPlayers[i];
         AnimationPlayer* player = synced->player;
@@ -884,8 +880,6 @@ void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 onEntry)
 // faces.
 void UpdateMzRubyBossState(MzRubyBoss* self)
 {
-    Vec4 toFace;
-    Mat3 rotation;
     s32 stage;
     Controllable* target;
     GetStateWalkerCurrentKey(self->walker, &stage);
@@ -895,8 +889,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
         target = GetActiveControllable();
-        Vu0::Q(toFace) = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->worldPos));
-        SetAgentFacingAngles(self, ArctangentOfRatio(toFace.y, toFace.x), 0.0f);
+        FaceAgentTowardPoint(self, target->worldPos);
         return;
     case MZ_RUBY_STAGE_INTRO:
     case MZ_RUBY_STAGE_AFTER_HIT_1:
@@ -906,8 +899,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         case AGENT_STATE_FACE_TARGET:
         case AGENT_STATE_ATTACK:
             if (self->standPoint) {
-                GetObjectWorldRotation(self->standPoint, &rotation);
-                SetAgentFacingAngles(self, ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x), 0.0f);
+                FaceAgentAlongObject(self, self->standPoint);
                 return;
             }
             break;
@@ -921,6 +913,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         case AGENT_STATE_FACE_TARGET:
         case AGENT_STATE_ATTACK:
             target = GetActiveControllable();
+            Vec4 toFace;
             Vu0::Q(toFace) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
             SetAgentFacingAngles(self, ArctangentOfRatio(toFace.y, toFace.x), 0.0f);
             return;

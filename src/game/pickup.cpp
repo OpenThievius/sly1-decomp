@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The conveyor belt (conveyor_belt.h) and the pickups (pickup.h).
 #include "common.h"
+#include "object_motion.h"
+#include "current_level.h"
 #include "unaligned_word.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
@@ -232,7 +234,7 @@ void StartPickup(Pickup* self)
     if (self->aimSpot) {
         self->aimSpot->desc->removeFromParent(self->aimSpot);
     }
-    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) != LEVEL_A_DEADLY_DANCE
+    if (GetCurrentLevelId() != LEVEL_A_DEADLY_DANCE
         && TestFlagTableBit(&g_flagTable, self->collectedFlagIndex)) {
         self->initialState = PICKUP_STATE_GONE;
     }
@@ -304,7 +306,8 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         Mat3 targetRot;
         Mat3 turn;
         PickupCollector* collector = GetActivePickupCollector();
-        f32 timeLeft = self->stateSince + g_pickupArriveTime - g_gameTime;
+        const f32& now = g_gameClock.time;
+        f32 timeLeft = self->stateSince + g_pickupArriveTime - now;
         ComputeObjectFrameAhead(collector->charmDisplays[1], NULL, timeLeft, &targetPos, &targetRot, NULL, NULL);
         ComputeTurnBetweenRotations(&self->rot, &targetRot, &turn);
         f32 angle;
@@ -319,7 +322,8 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
     // Close in on where the cane's tip will be when the cane move ends.
     case PICKUP_STATE_PULLED: {
         Vec4 tipPos;
-        f32 timeLeft = g_player->caneModeEndTime - g_gameTime;
+        const f32& now = g_gameClock.time;
+        f32 timeLeft = g_player->caneModeEndTime - now;
         timeLeft = MaxF(timeLeft, 0.0f);
         f32 fraction = dt / (timeLeft + dt);
         ComputeObjectFrameAhead(g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
@@ -368,17 +372,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
             Vu0::Q(self->spin) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
         }
     }
-    ListWalk frame(&self->children);
-    PlacedObject* child = (PlacedObject*)frame.First();
-    while (child) {
-        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            child->descriptor()->move(child, dt, 1);
-        }
-        child = (PlacedObject*)frame.Next();
-    }
-    if (parentMoved == 0 && self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    MoveChildrenOfObject(self, dt, parentMoved);
 }
 
 // Whether a pickup bounces off a collider: not off characters, debris, explosives, bees, clue bottles
@@ -607,7 +601,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                                             Vu0::Rotate(reachObject->rot, Vu0::Vec::Of(g_charmPushOffVelocity))).q;
             self->descriptor()->setVelocity(self, &pushVelocity);
             self->descriptor()->setState(self, PICKUP_STATE_FALLING);
-        } else if (g_pickupArriveTime < g_gameTime - self->stateSince) {
+        } else if (g_pickupArriveTime < g_gameClock.time - self->stateSince) {
             g_saveData->luckyCharms++;
             self->descriptor()->setState(self, PICKUP_STATE_GONE);
             RemoveLuckyCharmPickups(g_currentWorld);
@@ -615,7 +609,7 @@ void UpdatePickup(Pickup* self, f32 dt)
         break;
     }
     case PICKUP_STATE_PULLED:
-        if (g_player->caneModeEndTime <= g_gameTime) {
+        if (g_player->caneModeEndTime <= g_gameClock.time) {
             self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
         }
         break;
@@ -628,7 +622,7 @@ void UpdatePickup(Pickup* self, f32 dt)
 template <f32* Duration, f32* Curve>
 static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 {
-    f32 progress = (g_gameTime - self->stateSince) / *Duration;
+    f32 progress = (g_gameClock.time - self->stateSince) / *Duration;
     f32 x = ClampBetween(progress, 0.0f, 1.0f);
     Vu0::Q(*scale) = Vu0::Splat(Curve[0] + x * (Curve[1] + x * Curve[2]));
 }
@@ -1042,7 +1036,7 @@ void UpdateSprintHourglass(SprintHourglass* self, f32 dt)
 {
     UpdatePickup(self, dt);
     if (self->state != PICKUP_STATE_IDLE) return;
-    if (self->world->hourglassVanishTime <= g_gameTime) self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
+    if (self->world->hourglassVanishTime <= g_gameClock.time) self->descriptor()->setState(self, PICKUP_STATE_VANISHING);
 }
 
 // The hourglass's setState method: collecting it starts the Master Thief Sprint.
@@ -1133,10 +1127,7 @@ s32 ScatterPickups(World* self, s32 classId, Vec4* point, s32 n, Pickup** out)
         pickup->desc->addToParent(pickup);
         Vec4* motionVel = &pickup->motionVel;
         pickup->desc->reparent(pickup, NULL);
-        pickup->descriptor()->setPosition(pickup, point);
-        pickup->descriptor()->setRotation(pickup, &g_identityMatrix);
-        pickup->descriptor()->setVelocity(pickup, &g_zeroVector);
-        pickup->descriptor()->setSpin(pickup, &g_zeroVector);
+        PlaceObjectAtRest(pickup, point, &g_identityMatrix);
         pickup->walkerTimeOffset = (f32)i * g_scatterStagger;
         pickup->landed = 0;
         pickup->descriptor()->setState(pickup, PICKUP_STATE_FALLING);
@@ -1154,7 +1145,7 @@ s32 ScatterPickups(World* self, s32 classId, Vec4* point, s32 n, Pickup** out)
 // A Deadly Dance keeps them.
 void RemoveLuckyCharmPickups(World* world)
 {
-    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_DEADLY_DANCE) {
+    if (GetCurrentLevelId() == LEVEL_A_DEADLY_DANCE) {
         return;
     }
     if (g_saveData->luckyCharms < GetMaxLuckyCharms() && g_sprintCaption.state < SPRINT_CAPTION_STATE_RUNNING) {

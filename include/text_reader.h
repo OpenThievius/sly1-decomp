@@ -13,6 +13,13 @@
 #include "shapes.h"
 #include "font.h"
 
+// A text's color with no tint: opaque, every channel at the GS's 1.0.
+#define TEXT_COLOR_NO_TINT 0xFF808080
+// The same, slightly translucent.
+#define TEXT_COLOR_TRANSLUCENT 0xDF7F7F7F
+// The code that makes the text after it gold.
+#define TEXT_GOLD "~b2a83d"
+
 struct TextReader {
     TextReader(char* string, Font* font);
 

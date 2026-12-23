@@ -10,6 +10,7 @@
 #include "shapes.h"
 #include "list_iter.h"
 #include "placed_object.h"
+#include "u128.h"
 #include "world.h"
 #include "base_object.h"
 #include "packet_writer.h"
@@ -44,8 +45,6 @@
 #include "kernel_calls.h"
 #include "link_symbols.h"
 #include "vu_programs.h"
-
-typedef u64 UQuadword128 __attribute__((mode(TI)));
 
 // A color as the lighting microprograms leave it in VU1 memory: red, green, blue and alpha, 0 to 255 each.
 struct __attribute__((aligned(16))) Vu1Color {
@@ -168,7 +167,7 @@ void AddDmaRefTagIfChanged(PacketWriter* writer, void* start, void* end)
 // for the next frame.
 void EndVifFramePacket(VifWriter* self, s32* outCount, u8** outBegin)
 {
-    UQuadword128 mem[8];
+    u128 mem[8];
     GifWriter gif;
     UsePacketBufferMemory(&gif, ARRAY_COUNT(mem), mem);
     BeginGifTag(&gif, 0, 1, GIF_REG_AD);
@@ -232,10 +231,7 @@ void VerifyCodeChecksum(void)
         u32 word = *cursor;
         remaining -= sizeof(*cursor);
         cursor++;
-        crc = Crc32AddByte(table, crc, word);
-        crc = Crc32AddByte(table, crc, word >> 8);
-        crc = Crc32AddByte(table, crc, word >> 16);
-        crc = Crc32AddByte(table, crc, word >> 24);
+        Crc32AddWord(table, crc, word);
     }
     if (crc != 0) {
         g_codeChecksumFailed = 1;

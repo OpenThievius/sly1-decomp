@@ -2,6 +2,7 @@
 // Which bodies touch which. The ends of the bodies' boxes are kept sorted along three axes, and a
 // pair of bodies whose boxes overlap on all of them gets a contact row in each body's contact table
 // (the broad phase); UpdateWorldContacts then finds the contacts of each pair that has rows.
+#include "collider_wake.h"
 #include "common.h"
 #include "world.h"
 #include "placed_object.h"
@@ -45,12 +46,8 @@ void SetContactPairFlags(World* self, BodyContactTable* a, BodyContactTable* b, 
         rowB = UnlinkContactRow(self, &b->head, a);
         if (rowA->head) {
             FreePooledContactChain(self, rowA->head);
-            if (!(rowA->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                ResetRootRestFrames(rowA->other);
-            }
-            if (!(rowB->other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                ResetRootRestFrames(rowB->other);
-            }
+            WakeUnlockedTree(rowA->other);
+            WakeUnlockedTree(rowB->other);
         }
         PushFreeSlot(&self->contactRowPool, rowA);
         PushFreeSlot(&self->contactRowPool, rowB);
@@ -70,7 +67,7 @@ ContactRow* PushContactRow(World* self, BodyContactTable* table, BodyContactTabl
 
 // Takes the row about the other table's body out of the rows at *head. Returns the row, or null when there is
 // none.
-ContactRow* UnlinkContactRow(void* unused, ContactRow** head, BodyContactTable* other)
+ContactRow* UnlinkContactRow(World* unused, ContactRow** head, BodyContactTable* other)
 {
     ContactRow* row = *head;
     Collider* wanted = other->owner;
@@ -209,7 +206,7 @@ void SortSweepAxes(World* self)
 
 // Clears ContactStateBit bits of a collider's body, so that the next contact pass redoes what they
 // stand for: the collider has moved or changed.
-void InvalidateContactState(void* unused, Collider* collider, u32 bits)
+void InvalidateContactState(World* unused, Collider* collider, u32 bits)
 {
     Collider* body = collider->body();
     if (body) {
@@ -267,12 +264,8 @@ void UpdateWorldContacts(World* self, s32 sweep)
                 }
                 *row->mirrorHead = row->head = BuildObjectPairContacts(self, pair, sweep);
                 if ((oldContacts == NULL) != (row->head == NULL)) {
-                    if (!(pair[0]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                        ResetRootRestFrames(pair[0]);
-                    }
-                    if (!(pair[1]->colliderFlags & COLLIDER_FLAG_TREE_LOCKED)) {
-                        ResetRootRestFrames(pair[1]);
-                    }
+                    WakeUnlockedTree(pair[0]);
+                    WakeUnlockedTree(pair[1]);
                 }
             } else {
                 ContactCursor cursor;

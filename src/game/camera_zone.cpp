@@ -2,6 +2,7 @@
 // The camera zones and the follow camera that takes its settings from them, the face trees of volumes, and
 // the world load.
 #include "common.h"
+#include "object_motion.h"
 #include "mesh_hit_entry.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
@@ -179,9 +180,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
 {
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     ReadVolumeTree(stream, &self->planeCount, &self->planes, &self->nodeCount, &self->volumeTree);
     s32 curveIndex = ReadStreamS8(stream);
     if (curveIndex != -1) {
@@ -901,7 +900,7 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
     Camera* cam = self->owner;
     Collider* target = cam->controllers[0].target;
     if (g_padSelectFlags & PAD_SELECT_SCENE) {
-        self->lastSeenTime = g_gameTime;
+        self->lastSeenTime = g_gameClock.time;
         return;
     }
     if ((self->zone && self->zone->skipsGeometryPush != 0) || g_followCameraPushDisabled != 0) {
@@ -944,7 +943,7 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
 }
 
 // The clearance of a hit of a camera that stands still (MeshHitClearanceFn): how far the sphere is from the mesh.
-f32 GetHitDepth(void* context, void* center, void* value, MeshHitEntry* hit)
+f32 GetHitDepth(void* context, Vec4* center, Vec4* value, MeshHitEntry* hit)
 {
     return hit->depth;
 }
@@ -1095,18 +1094,14 @@ void QueueWorldLoad(WorldLoadRequest* self, const DiscFileKey* key, s32 arrivalP
 // load reports to a loading bar, which is never shown (load_progress.h).
 void RunPendingWorldLoad(WorldLoadRequest* self)
 {
-    DiscFileRange file;
-    DiscFileKey requested;
-    LoadProgress progress;
-    Rgba green, gray, yellow, red;
     SetScreenOwner(SCREEN_OWNER_WORLD_LOAD);
     if (self->key) {
-        ClearDiscFileRange(&file);
-        requested = *self->key;
+        DiscFileRange file;
+        DiscFileKey requested = *self->key;
+        LoadProgress progress;
+        Rgba green, gray, yellow, red;
         self->key = NULL;
-        file.size = requested.maskedSize ^ requested.sizeMask;
-        file.sector = requested.maskedSector ^ requested.sectorMask;
-        if (file.size == 0) {
+        if (!LocateDiscFile(&file, &requested)) {
             goto end;
         }
         DiscFileKey* currentKey = &self->current;

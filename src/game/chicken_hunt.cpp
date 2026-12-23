@@ -3,11 +3,13 @@
 // manager that lets them out and counts the whacked ones (ChickenHuntManager).
 #include "point_graph_object.h"
 #include "common.h"
+#include "object_motion.h"
 #include "scalar_math.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "controllable.h"
+#include "tuning_blend.h"
 #include "world.h"
 #include "game_progress.h"
 #include "screen_element.h"
@@ -55,7 +57,6 @@
 #define CHICKEN_FLEE_PROBE_DISTANCE 3000.0f     // how far ahead it looks along each
 #define CHICKEN_FLEE_LOOKAHEAD 3.0f             // how many seconds of the others' motion it keeps clear of
 #define CHICKEN_SEE_FACING_COS 0.3f             // the cosine within which Sly must be heading toward it
-#define CHICKEN_HUNT_TUNING_FLOAT_COUNT 44      // the floats of a ChickenHuntTuning
 #define CHICKEN_HUNT_MAX_BOMB_ROOSTERS 2        // roosters out at once
 #define CHICKEN_HUNT_GATHER_MAX 32              // the most bomb roosters the end of the hunt blows up
 
@@ -364,13 +365,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
         spawn->exitPoint = FindDescendantById(object->world, CHICKEN_SPAWN_EXIT_POINT_ID, object);
     }
     f32 assistWeight = g_unitRange.Limit(self->assistCurve.Eval(g_currentLevel->assistLevel));
-    f32 baseWeight = 1.0f - assistWeight;
-    f32* base = (f32*)&self->tunings[0];
-    f32* assisted = (f32*)&self->tunings[1];
-    f32* blended = (f32*)&self->tuning;
-    for (u32 i = 0; i < CHICKEN_HUNT_TUNING_FLOAT_COUNT; i++) {
-        *blended++ = baseWeight * *base++ + assistWeight * *assisted++;
-    }
+    BlendTunings(&self->tuning, self->tunings, assistWeight);
     self->maxChickens = (s32)self->tuning.maxChickens.from;
     ComputeChickenHuntRates(self);
 }
@@ -461,7 +456,7 @@ void ShowChickenHuntDisplays(ChickenHuntManager* self)
 }
 
 // Returns the tuning that the level's tuning properties set.
-void* GetChickenHuntTuning(ChickenHuntManager* self)
+ChickenHuntTuning* GetChickenHuntTuning(ChickenHuntManager* self)
 {
     return &self->tunings[self->editedTuning];
 }
@@ -531,10 +526,7 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         LaunchChosenPoolObject(self->bombRoosterPool, 0);
         GetObjectWorldPosition(spawn->exitPoint, &pos);
         GetObjectWorldRotation(spawn->exitPoint, &rot);
-        rooster->descriptor()->setPosition(rooster, &pos);
-        rooster->descriptor()->setRotation(rooster, &rot);
-        rooster->descriptor()->setVelocity(rooster, &g_zeroVector);
-        rooster->descriptor()->setSpin(rooster, &g_zeroVector);
+        PlaceObjectAtRest(rooster, &pos, &rot);
         if (released == 0) {
             firstSpawnPos = pos;
         }
@@ -580,14 +572,11 @@ void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
     LaunchChosenPoolObject(self->chickenPool, 0);
     GetObjectWorldPosition(spawn->exitPoint, &position);
     GetObjectWorldRotation(spawn->exitPoint, &rotation);
-    chicken->descriptor()->setPosition(chicken, &position);
-    chicken->descriptor()->setRotation(chicken, &rotation);
-    chicken->descriptor()->setVelocity(chicken, &g_zeroVector);
-    chicken->descriptor()->setSpin(chicken, &g_zeroVector);
+    PlaceObjectAtRest(chicken, &position, &rotation);
     CreateAnimationPlayerForObject(spawn->animation, spawn->object, 0.0f, 1.0f, 0, &spawn->animationPlayer);
     AddAnimationPlayerListener(spawn->animationPlayer, self);
     self->chickensOut++;
-    self->nextChickenTime = g_gameTime + self->chickenDelay.Random();
+    self->nextChickenTime = g_gameClock.time + self->chickenDelay.Random();
     chicken->spawn = spawn;
     spawn->taken = 1;
 }

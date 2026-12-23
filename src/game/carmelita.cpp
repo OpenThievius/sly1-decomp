@@ -2,6 +2,7 @@
 // Inspector Carmelita Fox (Carmelita), chasing Sly from perch to perch, with the attack patterns
 // (CarmelitaAttackPattern) and the zones (CarmelitaPerchZone) that direct her.
 #include "common.h"
+#include "object_motion.h"
 #include "controllable.h"
 #include "carmelita_attack_pattern.h"
 #include "trigger_volume.h"
@@ -221,7 +222,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
                 mode = CARMELITA_MODE_IDLE;
             }
         }
-        if (player && mode == CARMELITA_MODE_ATTACK && self->nextShotTime < g_gameTime) {
+        if (player && mode == CARMELITA_MODE_ATTACK && self->nextShotTime < g_gameClock.time) {
             if (self->shotPool && EnsureObjectPoolChoice(self->shotPool)) {
                 TransformObject* target = ChooseAttackPatternTarget(self->perchZone->attackPattern);
                 if (target) {
@@ -234,7 +235,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         break;
     }
     case CARMELITA_MODE_LEAP:
-        if (self->arrivalTime <= g_gameTime) {
+        if (self->arrivalTime <= g_gameClock.time) {
             mode = CARMELITA_MODE_IDLE;
             if (self->perchZone->attackPattern) {
                 mode = CARMELITA_MODE_ATTACK;
@@ -242,7 +243,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         }
         break;
     case CARMELITA_MODE_TURN:
-        if (self->leapStartTime <= g_gameTime) {
+        if (self->leapStartTime <= g_gameClock.time) {
             mode = CARMELITA_MODE_LEAP;
         }
         break;
@@ -342,7 +343,7 @@ void FireCarmelitaShot(Carmelita* self)
     launch->lifetime = pattern->flightTime * g_carmelitaShotLifetimeScale[0];
     poolTarget->point = targetPos;
     if (LaunchChosenPoolObject(self->shotPool, 0) != 0) {
-        self->nextShotTime = g_gameTime + self->perchZone->attackPattern->shotInterval;
+        self->nextShotTime = g_gameClock.time + self->perchZone->attackPattern->shotInterval;
     }
 }
 
@@ -351,8 +352,7 @@ void PlaceCarmelitaOnPerch(Carmelita* self)
 {
     Vec4 perchPos;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-    self->descriptor()->setVelocity(self, &g_zeroVector);
-    self->descriptor()->setSpin(self, &g_zeroVector);
+    StopObject(self);
     ConvertPositionToWorld(self->perchZone->perch, &perchPos);
     perchPos.z += self->heightOffset;
     self->descriptor()->setPosition(self, &perchPos);
@@ -372,7 +372,7 @@ void LeapCarmelitaToPerch(Carmelita* self)
     Vu0::Q(toPerch) = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
     f32 groundDistance = Vu0::ToFpuFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toPerch), Vu0::Q(toPerch))));
     f32 groundSpeed = Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(velocity), Vu0::Q(velocity))));
-    f32 arrival = g_gameTime + groundDistance / groundSpeed;
+    f32 arrival = g_gameClock.time + groundDistance / groundSpeed;
     self->arrivalTime = arrival;
     self->leapStartTime = arrival - self->leapLeadTime;
 }

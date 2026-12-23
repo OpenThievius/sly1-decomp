@@ -4,6 +4,7 @@
 // Electric Roll (DrawRingAroundAnchors, which the bosses' burn rings use too).
 #include "common.h"
 #include "sound_effect.h"
+#include "object_motion.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "hit_kind.h"
@@ -103,12 +104,7 @@ Point2 g_ringSeventeenPoints[] = {
 // Finds the parts of Sly his rings go around.
 void ResolvePlayerRingAnchors(Player* self)
 {
-    self->ringCount = PLAYER_RING_ANCHOR_COUNT;
-    self->ringAnchors = (RingAnchor*)CopyToFrontMemory(PLAYER_RING_ANCHOR_COUNT * sizeof(RingAnchor), g_playerRingAnchors);
-    for (s32 i = 0; i < self->ringCount; i++) {
-        RingAnchor* anchor = &self->ringAnchors[i];
-        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
-    }
+    CreateRingAnchors(self, PLAYER_RING_ANCHOR_COUNT, g_playerRingAnchors);
 }
 
 // The step of PLAYER_STATE_HURT: shocked, burned or in a pit, Sly hangs still, but for the fall the
@@ -293,8 +289,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
             self->savedVelocity = self->velocity;
             self->savedSpin = self->spin;
         }
-        self->descriptor()->setVelocity(self, &g_zeroVector);
-        self->descriptor()->setSpin(self, &g_zeroVector);
+        StopObject(self);
         switch (hit->kind) {
         case HIT_KIND_SHOCK:
             subState = PLAYER_SUBSTATE_HURT_SHOCKED;
@@ -690,7 +685,7 @@ void DrawPlayerShockRing(DeferredRequest* request)
     };
     params.textures[0] = NULL;
     params.textures[1] = FindMaterial(RING_TEXTURE_ELECTRIC);
-    DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
+    DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringAnchorCount,
                           player->ringAnchors, &params, request);
 }
 
@@ -709,7 +704,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     Material* texture = FindMaterial(RING_TEXTURE_FIRE);
     params.textures[1] = texture;
     params.textures[0] = texture;
-    DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringCount,
+    DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringAnchorCount,
                           player->ringAnchors, &params, request);
 }
 

@@ -17,6 +17,7 @@
 #include "background_job.h"
 #include "chest_hunt_manager.h"
 #include "class_id.h"
+#include "current_level.h"
 #include "element_stack.h"
 #include "font.h"
 #include "font_frame.h"
@@ -625,7 +626,7 @@ u16* GetMenuChoiceLabel(s32 page, s32 choice)
     case 0: {
         s32 slotIndex = choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0;
         CardSlot* slot = &g_memoryCard.slots[slotIndex];
-        if (slot->data.totalTime != 0.0f) {
+        if (!IS_CARD_SLOT_EMPTY(slot)) {
             label = g_wideSaveSlotLabels[slotIndex];
             FormatGameSummary(&slot->data, label);
         } else {
@@ -659,7 +660,7 @@ char* GetMenuChoiceLabel(s32 choice)
 void FormatGameSummary(GameProgress* self, char* dst)
 {
     s32 percent = ComputeCompletionPercent(self);
-    void* levelName = GetLevelName(LEVEL_ID(self->episodeIndex, self->levelIndex));
+    char* levelName = GetLevelName(LEVEL_ID(self->episodeIndex, self->levelIndex));
     s32 minutes = (s32)(self->totalTime * (1.0f / 60.0f));
     s32 shownMinutes = minutes > 0 ? minutes : 1;
     FormatToString(dst, "%d%% - %s - %d:%02d", percent, levelName, shownMinutes / 60, shownMinutes % 60);
@@ -718,7 +719,7 @@ static inline void RefreshChoiceLabels(s32 page)
         case PAUSE_MENU_CHOICE_SAVE_SLOT_2: {
             s32 slotIndex = choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0;
             CardSlot* slot = &g_memoryCard.slots[slotIndex];
-            if (slot->data.totalTime != 0.0f) {
+            if (!IS_CARD_SLOT_EMPTY(slot)) {
                 FormatGameSummary(&slot->data, label);
             } else {
                 switch (page) {
@@ -762,7 +763,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 break;
             // In the two race levels, until the race is lost.
             case PAUSE_MENU_CHOICE_RESTART_RACE: {
-                s32 levelId = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+                s32 levelId = GetCurrentLevelId();
                 if (levelId != LEVEL_AT_THE_DOG_TRACK && levelId != LEVEL_A_DESPERATE_RACE) {
                     show = 0;
                     break;
@@ -782,7 +783,7 @@ void BuildPauseMenuPage(PauseMenu* self)
                 show = g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING;
                 break;
             case PAUSE_MENU_CHOICE_RESTART_LEVEL: {
-                s32 levelId = LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
+                s32 levelId = GetCurrentLevelId();
                 show = levelId == LEVEL_PIRANHA_LAKE || levelId == LEVEL_DOWN_HOME_COOKING
                     || levelId == LEVEL_BURNING_RUBBER;
                 break;
@@ -846,7 +847,7 @@ void BuildPauseMenuPage(PauseMenu* self)
     switch (page) {
     case PAUSE_MENU_PAGE_NEW_GAME:
         for (self->cursor = 0; self->cursor < (s32)ARRAY_COUNT(g_memoryCard.slots) &&
-             (g_memoryCard.slots + self->cursor)->data.totalTime != 0.0f;
+             !IS_CARD_SLOT_EMPTY(g_memoryCard.slots + self->cursor);
              self->cursor++) {
         }
         break;
@@ -1021,7 +1022,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         return;
     }
     if (open != 0) {
-        if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_DEADLY_DANCE) {
+        if (GetCurrentLevelId() == LEVEL_A_DEADLY_DANCE) {
             PauseLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PAUSED);
         } else if (g_binocucomScreen.sequence) {
@@ -1036,7 +1037,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
         SetPadSelectFlags(PAD_SELECT_MENU);
         ResetPadStepRepeat(&g_padRecord);
     } else {
-        if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_DEADLY_DANCE) {
+        if (GetCurrentLevelId() == LEVEL_A_DEADLY_DANCE) {
             ResumeLevelMusic();
             SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         } else if (g_binocucomScreen.sequence) {
@@ -1069,7 +1070,7 @@ static inline void ReloadLevelWithFade(s32 showLives, s32 fadeStyle)
 void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
 {
     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_TREASURE_IN_THE_DEPTHS) {
+    if (GetCurrentLevelId() == LEVEL_TREASURE_IN_THE_DEPTHS) {
         if (restart != 0) {
             ReloadLevelWithFade(0, fadeStyle);
         } else {
@@ -1126,7 +1127,7 @@ void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
 
     // The main page shows the counters, except in the levels that do not use them.
     s32 showCounters = 0;
-    switch (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex)) {
+    switch (GetCurrentLevelId()) {
     case LEVEL_TREASURE_IN_THE_DEPTHS:
     case LEVEL_AT_THE_DOG_TRACK:
     case LEVEL_PIRANHA_LAKE:
@@ -1202,7 +1203,7 @@ void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
         if (self->page == PAUSE_MENU_PAGE_SAVE_GAME || self->page == PAUSE_MENU_PAGE_NEW_GAME) {
             // Bug: with the cursor on Back this reads past the three slots, and may ask to erase what is there.
             CardSlot* slot = &g_memoryCard.slots[menu->items[self->cursor] - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
-            if (slot->data.totalTime != 0.0f) {
+            if (!IS_CARD_SLOT_EMPTY(slot)) {
                 g_memoryCard.pickedSlot = slot;
                 SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_ERASE);
             }
@@ -1255,18 +1256,18 @@ void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
             && choice < PAUSE_MENU_CHOICE_SAVE_SLOT_0 + ARRAY_COUNT(g_memoryCard.slots)) {
             CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
             if (self->page == PAUSE_MENU_PAGE_NEW_GAME) {
-                if (slot->data.totalTime != 0.0f) {
+                if (!IS_CARD_SLOT_EMPTY(slot)) {
                     g_buttonHintElement.vt->setText(&g_buttonHintElement, HINT_ERASE);
                 } else {
                     g_buttonHintElement.vt->setText(&g_buttonHintElement, HINT_NEW);
                 }
             } else if (self->page == PAUSE_MENU_PAGE_LOAD_GAME) {
-                if (slot->data.totalTime != 0.0f) {
+                if (!IS_CARD_SLOT_EMPTY(slot)) {
                     g_buttonHintElement.vt->setText(&g_buttonHintElement, HINT_LOAD);
                 } else {
                     g_buttonHintElement.vt->setText(&g_buttonHintElement, HINT_NEW);
                 }
-            } else if (slot->data.totalTime != 0.0f) {
+            } else if (!IS_CARD_SLOT_EMPTY(slot)) {
                 g_buttonHintElement.vt->setText(&g_buttonHintElement, HINT_OVERWRITE);
             } else {
                 g_buttonHintElement.vt->setText(&g_buttonHintElement, HINT_SAVE);
@@ -1854,7 +1855,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // Only a free slot takes a new game.
     case PAUSE_MENU_PAGE_NEW_GAME: {
         CardSlot* slot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
-        if (slot->data.totalTime == 0.0f) {
+        if (IS_CARD_SLOT_EMPTY(slot)) {
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
             g_memoryCard.saveSlot = slot;
             LoadGameFromMemoryCardSlot(&g_memoryCard);
@@ -1873,7 +1874,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
     // A free slot is saved to at once.
     case PAUSE_MENU_PAGE_SAVE_GAME:
         g_memoryCard.pickedSlot = &g_memoryCard.slots[choice - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
-        if (g_memoryCard.pickedSlot->data.totalTime == 0.0f) {
+        if (IS_CARD_SLOT_EMPTY(g_memoryCard.pickedSlot)) {
         saveToPickedSlot:
             g_memoryCard.saveSlot = g_memoryCard.pickedSlot;
             self->savePage = PAUSE_MENU_PAGE_SAVE_GAME;

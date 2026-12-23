@@ -2,6 +2,7 @@
 // The places Sly moves to and hides at with Circle: the sneak curves and sneak points he sneaks along
 // and around, and the barrels he hides in, with the darts stuck in them.
 #include "common.h"
+#include "object_motion.h"
 #include "list_walk.h"
 #include "game_clock.h"
 #include "player_state.h"
@@ -324,8 +325,7 @@ void SetBarrelOccupied(Barrel* self, s32 occupied)
     }
     if (occupied == 1) {
         self->desc->reparent(self, g_player);
-        self->descriptor()->setVelocity(self, &g_zeroVector);
-        self->descriptor()->setSpin(self, &g_zeroVector);
+        StopObject(self);
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         RotateMatrixUpright(&g_player->worldRot, NULL, &playerUpright);
         RotateMatrixUpright(&self->worldRot, &barrelTilt, &barrelUpright);
@@ -342,7 +342,7 @@ s32 CountDartsInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
     s32 count = 0;
-    for (BaseObject* child = (BaseObject*)walk.Next(); child; child = (BaseObject*)walk.Next()) {
+    for (BaseObject* child = NextInList<BaseObject>(&walk); child; child = NextInList<BaseObject>(&walk)) {
         if (IsObjectOfKind(child, CLASS_DART)) {
             s32 state = ((Dart*)child)->state;
             if (state == DART_STATE_SETTLING || state == DART_STATE_LANDED) {
@@ -359,7 +359,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
     ListWalk walk(&self->children);
     Dart* earliest = NULL;
     f32 earliestTime = F32_MAX;
-    for (BaseObject* child = (BaseObject*)walk.Next(); child; child = (BaseObject*)walk.Next()) {
+    for (BaseObject* child = NextInList<BaseObject>(&walk); child; child = NextInList<BaseObject>(&walk)) {
         if (IsObjectOfKind(child, CLASS_DART)) {
             Dart* dart = (Dart*)child;
             if (dart->state == DART_STATE_LANDED && dart->stateStart < earliestTime) {

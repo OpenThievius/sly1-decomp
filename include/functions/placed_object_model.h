@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BufferedStream;
+struct FadedTransform;
 struct Material;
 struct MeshUv;
 struct ModelOutline;
@@ -16,7 +17,6 @@ struct ModelPartState;
 struct ModelStrip;
 struct MorphTargetIndices;
 struct OutlineEdge;
-struct ParentFrame;
 struct PlacedObject;
 struct PlacedObjectModel;
 struct StripDrawCache;
@@ -38,7 +38,7 @@ void CopyPlacedObjectModel(PlacedObjectModel* self, PlacedObject* owner, PlacedO
 void CopyModelPart(PlacedObjectModel* owner, void* partArg, void* stateArg);
 void UpdateModelAnimators(PlacedObjectModel* self, PlacedObject* object, f32 dt);
 void UpdateLinkConstraint(PlacedObject* self);
-void UpdateModelBoneMatrices(PlacedObject* self, ParentFrame* parent);
+void UpdateModelBoneMatrices(PlacedObject* self, FadedTransform* transform);
 void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPartState* state, PlacedObject*);
 void SwitchVu1Buffer(void);
 void DrawModelPart(ModelPartRequest* self);

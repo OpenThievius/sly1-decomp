@@ -2,10 +2,14 @@
 // The chains that swing under gravity (ChainLink), and the hover blaster Sly rides in A Ghastly Voyage
 // and Rapid Fire Assault (HoverBlaster).
 #include "common.h"
+#include "collider.h"
+#include "object_motion.h"
 #include "level_data_ids.h"
 #include "class_id.h"
 #include "game_clock.h"
 #include "hit_kind.h"
+#include "outline_pulse.h"
+#include "press_window.h"
 #include "vu0.h"
 #include "controllable.h"
 #include "shapes.h"
@@ -49,8 +53,6 @@
 #include "libm.h"
 #include "mul_rotation.h"
 
-// The outline it flashes while it recovers from a hit, a red.
-#define HOVER_BLASTER_HIT_COLOR 0x800000A0
 // How far the right stick must be pushed to turn it.
 #define HOVER_BLASTER_AIM_STICK_THRESHOLD 0.7f
 // How near its heading it must face to fire, in radians.
@@ -297,9 +299,7 @@ void SimulateChain(ChainLink* self)
         frameRot = linkRot;
     }
     PlacedObject* firstTurned = self->steps[first - 1].node;
-    if (firstTurned->desc->recomputeFrame) {
-        firstTurned->desc->recomputeFrame(firstTurned);
-    }
+    RecomputeObjectFrame(firstTurned);
 }
 
 // Has the chain start again from where its objects are when its head is moved.
@@ -364,7 +364,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     if (head) {
         contact = head;
         do {
-            selfEnd = (contact->end[0].body != self);
+            selfEnd = GetContactEndOf(contact, self);
             owner = contact->end[1 - selfEnd].part;
             while (owner && owner->partMode == PART_MODE_NONE) {
                 owner = (Collider*)owner->parent;
@@ -523,22 +523,18 @@ void DrawHoverBlasterTree(HoverBlaster* self, Camera* camera, FadedTransform* tr
     Rgba hitColor;
     f32 stateAge;
     if (!(self->flags & PLACED_FLAG_HIDDEN)) {
-        hitColor.word = HOVER_BLASTER_HIT_COLOR;
+        hitColor.word = OUTLINE_PULSE_COLOR;
         if (self->recovering != 0) {
             if (self->state != HOVER_BLASTER_STATE_HIT) {
                 stateAge = (g_gameClock.time - self->hitEndTime) / HOVER_BLASTER_RECOVER_DURATION;
             } else {
                 stateAge = 0.0f;
             }
-            f32 pulse = Cosine((g_gameClock.time - self->hitTime) * 10.0f);
+            f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
             f32 fade = g_unitRange.Limit(g_hoverBlasterHitFadeCurve.Eval(stateAge));
             f32 pulseLevel = g_unitRange.Limit(g_hoverBlasterHitPulseCurve.Eval(pulse));
             f32 hit = fade * pulseLevel;
-            f32 normal = 1.0f - hit;
-            color.r = (s32)(normal * g_defaultOutlineColor.r + hit * hitColor.r);
-            color.g = (s32)(normal * g_defaultOutlineColor.g + hit * hitColor.g);
-            color.b = (s32)(normal * g_defaultOutlineColor.b + hit * hitColor.b);
-            color.a = g_defaultOutlineColor.a;
+            BlendOutlineColor(&color, hitColor, hit);
         } else {
             color = g_defaultOutlineColor;
         }
@@ -660,7 +656,7 @@ void CollectHoverBlasterContacts(HoverBlaster* self)
 void ComputeHoverBlasterContactMaterial(HoverBlaster* self, BodyContact* contact, s32 end)
 {
     if (self->descriptor()->isGroundContact(self, contact, end)) {
-        f32 sinceHit = g_gameTime - self->hitTime;
+        f32 sinceHit = g_gameClock.time - self->hitTime;
         f32 grip = g_unitRange.Limit(g_hoverBlasterGripCurve.Eval(sinceHit));
         contact->friction = grip * g_hoverBlasterGripScale;
         contact->bounce = 0.0f;
@@ -683,21 +679,9 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 kind, ObjectNotice* 
             GetStateWalkerTargetKey(self->walker, &targetKey);
         }
         break;
-    case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        StateWalker* walker = self->walker;
-        AnimationPlayer* player = notice->player;
-        if (walker && player == walker->animationPlayer) {
-            switch (notice->code) {
-            case ANIMATION_MARKER_PRESS_ARM:
-                self->pressArmed = 1;
-                break;
-            case ANIMATION_MARKER_PRESS_DISARM:
-                self->pressArmed = 0;
-                break;
-            }
-        }
+    case OBJECT_NOTIFY_ANIMATION_MARKER:
+        TrackPressWindow(&self->pressArmed, self->walker, notice);
         break;
-    }
     }
     HandleControllableNotification(self, kind, notice);
 }

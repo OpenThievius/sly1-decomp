@@ -13,6 +13,7 @@
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
 #include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/placed_object.h"
@@ -349,7 +350,7 @@ s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
         return AGENT_SEARCH_DONE;
     }
     if (self->state == AGENT_STATE_SEARCH && self->searchLoopCount > 0) {
-        if (g_gameTime - self->stateTime > 5.0f) {
+        if (g_gameClock.time - self->stateTime > 5.0f) {
             return AGENT_SEARCH_OVER_NOW;
         }
         return AGENT_SEARCH_DONE;

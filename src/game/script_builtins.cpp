@@ -16,6 +16,7 @@
 #include "object_finder.h"
 #include "pad_record.h"
 #include "functions/effect_spawner.h"
+#include "functions/game_clock.h"
 #include "functions/heap.h"
 #include "functions/pad_input.h"
 #include "functions/placed_object.h"
@@ -2031,7 +2032,7 @@ ScriptValue GetScriptRemainder(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue GetScriptGameTime(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    SetScriptValueFloat(&result, g_gameTime);
+    SetScriptValueFloat(&result, g_gameClock.time);
     return result;
 }
 
@@ -2172,7 +2173,7 @@ ScriptValue FindScriptObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].i ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
-    void* found = FindFirstObjectById(g_currentWorld, flags, args[0].i, args[1].p);
+    BaseObject* found = FindFirstObjectById(g_currentWorld, flags, args[0].i, args[1].placed);
     SetScriptValueObject(&result, found);
     return result;
 }
@@ -2183,7 +2184,7 @@ ScriptValue FindScriptObjects(s32 count, ScriptValue* args, ScriptScope* scope)
     ScriptValue result;
     void* found[SCRIPT_FOUND_BY_ID_MAX];
     s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].i ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
-    s32 foundCount = GatherObjectsWithId(g_currentWorld, flags, args[0].i, args[1].p, SCRIPT_FOUND_BY_ID_MAX, found);
+    s32 foundCount = GatherObjectsWithId(g_currentWorld, flags, args[0].i, args[1].placed, SCRIPT_FOUND_BY_ID_MAX, found);
     result = MakeScriptObjectList(foundCount, found);
     return result;
 }
@@ -2192,8 +2193,8 @@ ScriptValue FindScriptObjects(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue FindScriptNearestObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    void* found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i,
-                                      args[1].p);
+    BaseObject* found = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i,
+                                      args[1].placed);
     SetScriptValueObject(&result, found);
     return result;
 }
@@ -2204,7 +2205,7 @@ ScriptValue FindScriptNearestObjects(s32 count, ScriptValue* args, ScriptScope* 
     ScriptValue result;
     void* found[SCRIPT_FOUND_BY_ID_MAX];
     s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, args[0].i,
-                                         args[1].p, SCRIPT_FOUND_BY_ID_MAX, found);
+                                         args[1].placed, SCRIPT_FOUND_BY_ID_MAX, found);
     result = MakeScriptObjectList(foundCount, found);
     return result;
 }
@@ -2240,7 +2241,7 @@ ScriptValue FindScriptObjectsOfClass(s32 count, ScriptValue* args, ScriptScope* 
     ScriptValue result;
     void* found[SCRIPT_FOUND_BY_CLASS_MAX];
     s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].i ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
-    s32 foundCount = GatherObjectsOfClass(g_currentWorld, flags, args[0].i, args[1].p, SCRIPT_FOUND_BY_CLASS_MAX, found);
+    s32 foundCount = GatherObjectsOfClass(g_currentWorld, flags, args[0].i, args[1].placed, SCRIPT_FOUND_BY_CLASS_MAX, found);
     result = MakeScriptObjectList(foundCount, found);
     return result;
 }

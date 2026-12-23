@@ -23,6 +23,7 @@
 #include "pause_menu_page.h"   // PAUSE_MENU_LAYER_COUNT
 #include "game_progress.h"     // EPISODE_COUNT
 #include "placed_object.h"     // Vec4
+#include "text_reader.h"       // TEXT_COLOR_NO_TINT, TEXT_GOLD
 #ifdef VERSION_EU
 #include "pal_text_lines.h"
 #endif
@@ -177,11 +178,6 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 
 // The characters an element's text holds, its terminator included (ScreenElement::text).
 #define SCREEN_ELEMENT_TEXT_CAPACITY 512
-
-// A text's color with no tint: opaque, every channel at the GS's 1.0.
-#define TEXT_COLOR_NO_TINT 0xFF808080
-// The same, slightly translucent.
-#define TEXT_COLOR_TRANSLUCENT 0xDF7F7F7F
 
 // The base element: a line or more of text that slides in from an edge of the screen.
 struct ScreenElement {

@@ -5,7 +5,7 @@ func_00181078	ControlTurretVan	TurretVan's control method, the method ControlPla
 func_00181448	UpdateTurretVan	TurretVan's update method: after the base update walks the contact list hittingPartContacts, frees it with FreePooledContactChain and fits a clamped ramp from the clock into two calls on riderBody (SetScaledPositionSpring, SetScaledRotationSpring)
 func_00181658	RecomputeTurretVanFrame	original assembly: TurretVan's recomputeFrame method
 func_00181780	HandleTurretVanActivation	TurretVan's handleActivation method, the method HandleControllableActivation fills for Controllable: runs HandleVehicleActivation, then updates g_aimReticle through its setMode method by the activation
-func_00181818	DrawTurretVanTree	TurretVan's drawTree method: blends g_defaultOutlineColor with TURRET_VAN_TINT_COLOR by two clamped ramps while pulseActive is set, passes it to SetObjectTreeOutlineColor and runs DrawPlacedObjectTree
+func_00181818	DrawTurretVanTree	TurretVan's drawTree method: blends g_defaultOutlineColor with OUTLINE_PULSE_COLOR by two clamped ramps while pulseActive is set, passes it to SetObjectTreeOutlineColor and runs DrawPlacedObjectTree
 func_00181A58	CaptureTurretVanPose	TurretVan's capturePose method: runs CaptureVehiclePose and copies the worldPos of its gun to the output pose's position
 func_00181A98	IsTurretVanImmuneToHit	TurretVan's isImmuneToHit method (as IsJetpackImmuneToHit for the jetpack): 1 unless its turretMode is TURRET_VAN_MODE_READY, its pulseActive is clear and IsPadSelectFlagHeld does not hold for the world
 func_00181AE0	GetTurretVanHitPhase	TurretVan's getHitPhase method: whether pulseActive is set

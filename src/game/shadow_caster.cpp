@@ -126,7 +126,7 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
 void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform)
 {
     if (self->targetProjector) {
-        self->descriptor()->updateBoneMatrices(self, (ParentFrame*)transform);
+        self->descriptor()->updateBoneMatrices(self, transform);
         DeferredRequest request;
         FillMemory(&request, 0, sizeof(request));
         request.callback = DrawPlacedObjectParts;

@@ -2,6 +2,7 @@
 // The dart (Dart, dart.h) and the dart shooter that fires it (DartShooter, breakable.h).
 #include "barrel.h"
 #include "common.h"
+#include "object_motion.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "player_state.h"
@@ -184,8 +185,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
                 }
             }
             self->desc->reparent(self, touched);
-            self->descriptor()->setVelocity(self, &g_zeroVector);
-            self->descriptor()->setSpin(self, &g_zeroVector);
+            StopObject(self);
             SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
             SetDartState(self, DART_STATE_LANDED);
             if (self->landingClip) {
@@ -491,8 +491,7 @@ s32 AcquireDart(DartShooter* self)
     SetColliderAnchors(dart, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     dart->descriptor()->setPosition(dart, &self->heldPos);
     dart->descriptor()->setRotation(dart, &self->heldRot);
-    dart->descriptor()->setVelocity(dart, &g_zeroVector);
-    dart->descriptor()->setSpin(dart, &g_zeroVector);
+    StopObject(dart);
     SetDartState(dart, DART_STATE_HELD);
     self->heldDart = dart;
     self->lastAcquireTime = g_gameClock.time;

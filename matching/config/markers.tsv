@@ -26,7 +26,7 @@ src/game/sprint_commentary.cpp	}	52		\n// The static initializer that builds the
 src/game/disc_access.cpp	}	33		\nLINKER_REMNANT(func_00140D88);\n	
 src/game/effect.cpp	}	146	void MoveFlashEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
 src/game/effect.cpp	}	245		\nLINKER_REMNANT(func_001A3AC8);\n	
-src/game/effect_spawner.cpp	}	188	void SpawnSplashAtPoint(void* point, void* liquid, f32 rippleSize)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
+src/game/effect_spawner.cpp	}	188	void SpawnSplashAtPoint(const Vec4* point, LiquidVolume* liquid, f32 rippleSize)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
 src/game/effect_spawner.cpp	}	279	void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)	\nLINKER_REMNANT(func_00159668);\n\n	\n
 src/game/effect_spawner.cpp	}	373	void InitFlashlightBeam(FlashlightBeam* self)	\nLINKER_REMNANT(func_0015A8B0);\n\n	\n
 src/game/explosive_hat.cpp	}	15		\nLINKER_REMNANT(func_001D70E8);\n	

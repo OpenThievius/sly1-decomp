@@ -17,6 +17,6 @@ struct MeshHitEntry {
 
 // What ComputeConstrainedPushOut asks of a hit: how much room value has along the hit's normal. Where that is
 // negative, value is pushed until it is 0. context, center and value are the function's own arguments.
-typedef f32 (*MeshHitClearanceFn)(void* context, void* center, void* value, MeshHitEntry* hit);
+typedef f32 (*MeshHitClearanceFn)(void* context, Vec4* center, Vec4* value, MeshHitEntry* hit);
 
 #endif

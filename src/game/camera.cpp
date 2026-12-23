@@ -551,7 +551,7 @@ void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
 }
 
 // Computes where a world point is on the screen: x to the right and y up, from -1 to 1, and its depth in z.
-void ProjectPointToCamera(Camera* camera, Vec4* point, Vec4* out)
+void ProjectPointToCamera(Camera* camera, const Vec4* point, Vec4* out)
 {
     Vec4 local;
     Vu0::Q(local) = Vu0::RotateTransposed(camera->rotationMatrix, Vu0::Sub(Vu0::Q(*point), Vu0::Q(camera->position)));
@@ -868,7 +868,7 @@ static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraContr
 }
 
 // Adds a controller to the camera, after those of the same priority or a higher one. The first moves the camera.
-void PushCameraController(Camera* self, s32 priority, CameraController* controller, void* target, void* argument)
+void PushCameraController(Camera* self, s32 priority, CameraController* controller, Collider* target, void* argument)
 {
     s32 i;
     for (i = 0; i < self->controllerCount; i++) {
@@ -881,7 +881,7 @@ void PushCameraController(Camera* self, s32 priority, CameraController* controll
                           (self->controllerCount - i) * sizeof(CameraControllerEntry));
     self->controllers[i].priority = priority;
     self->controllers[i].controller = controller;
-    self->controllers[i].target = (Collider*)target;
+    self->controllers[i].target = target;
     self->controllers[i].argument = argument;
     self->controllerCount++;
     if (controller->vt->pushed) {
@@ -903,7 +903,7 @@ void PushCameraController(Camera* self, s32 priority, CameraController* controll
 
 // Removes the controllers that match all of the arguments that flags (CameraControllerMatch) select. When the
 // first one goes, the next takes over.
-void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraController* controller, void* target, void* argument)
+void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraController* controller, Collider* target, void* argument)
 {
     void* topArgument = NULL;
     CameraController* topController = NULL;
@@ -931,7 +931,7 @@ void RemoveCameraControllers(Camera* self, s32 flags, s32 priority, CameraContro
             topController->vt->deactivate(topController, topArgument);
         }
         if (self->controllerCount > 0) {
-            self->controllerSwitchTime = g_gameTime;
+            self->controllerSwitchTime = g_gameClock.time;
             CameraController* newTop = self->controllers[0].controller;
             if (newTop->vt->activate) {
                 newTop->vt->activate(newTop, self->controllers[0].argument);
@@ -1147,7 +1147,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
 // little as leaves no hit with a negative clearance (getClearance), and no farther than limit. context and center
 // go to getClearance.
 void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, MeshHitClearanceFn getClearance, f32 radius,
-                               f32 limit, void* center, Vec4* value, Vec4* out)
+                               f32 limit, Vec4* center, Vec4* value, Vec4* out)
 {
     MeshHitEntry hits[64];
     Vec4 sum;
@@ -1157,7 +1157,7 @@ void ComputeConstrainedPushOut(void* context, s32 count, Collider** colliders, M
     for (s32 k = 0; k < count; k++) {
         Collider* collider = colliders[k];
         if (collider->cameraTree.nodes) {
-            total += CollectSphereMeshHits((Vec4*)center, radius, collider->cameraTree.cutNodeCapacity,
+            total += CollectSphereMeshHits(center, radius, collider->cameraTree.cutNodeCapacity,
                                            collider->cameraTree.nodes, NULL, &collider->cameraMeshCopy,
                                            ARRAY_COUNT(hits) - total, &hits[total]);
         }
@@ -1201,7 +1201,7 @@ s32 HasCameraTree(void* context, Collider* collider)
 
 // The clearance of a hit of the moving camera (MeshHitClearanceFn): how much faster its velocity leaves the hit
 // than the speed that eases it out to its near clearance.
-f32 ComputeCameraHitClearance(Camera* self, void* center, Vec4* velocity, MeshHitEntry* hit)
+f32 ComputeCameraHitClearance(Camera* self, Vec4* center, Vec4* velocity, MeshHitEntry* hit)
 {
     f32 wantedSpeed;
     ApproachValueWithRamp(hit->depth, self->nearClearance - g_cameraProbeRadius, g_gameClock.step,

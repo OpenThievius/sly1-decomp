@@ -220,7 +220,7 @@ void StepPlayerInAir(Player* self)
 // as gravity has made him by then.
 static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& landPoint, const Vec4& landVel)
 {
-    player->landingPoseSource->endTime = g_gameTime + flightTime;
+    player->landingPoseSource->endTime = g_gameClock.time + flightTime;
     player->landingPoseSource->pos = landPoint;
     player->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
     player->landingPoseSource->velocity = landVel;
@@ -272,7 +272,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     // Leap by himself into a barrel or to a leap target point that he is about to pass.
     switch (self->subState) {
     case PLAYER_SUBSTATE_DOUBLE_JUMP:
-        if (!(g_doubleJumpLeapDelay[0] < g_gameTime - self->subStateStartTime)) {
+        if (!(g_doubleJumpLeapDelay[0] < g_gameClock.time - self->subStateStartTime)) {
             return;
         }
         // fall through
@@ -560,7 +560,7 @@ BodyContact* FindPlayerLedgeContact(Player* self, s32* outSide, Vec4* outFacing)
     Vec4 facing;
     Vec4 clearPoint;
     BodyContact* contact;
-    if (g_gameTime - self->stateStartTime < LEDGE_GRAB_DELAY) {
+    if (g_gameClock.time - self->stateStartTime < LEDGE_GRAB_DELAY) {
         return NULL;
     }
     BodyContact* best = NULL;
@@ -645,16 +645,6 @@ s32 ChoosePlayerGroundState(Player* self)
     return next;
 }
 
-// Begins a walk of a list, as BeginListWalk does (list_walk.h).
-static inline void BeginListWalkFromFrame(ListFrame* it, ObjectList* list)
-{
-    it->list = list;
-    it->link = (u8*)list;
-    it->offset = it->list->offset;
-    it->prev = g_activeListFrames;
-    g_activeListFrames = it;
-}
-
 #define DIVE_HIT_MAX 32  // mesh hits read per collider
 
 // Dive Collection's landing: hits everything near the ground under the player, and pushes it away from him.
@@ -677,7 +667,7 @@ void SendDiveLandingEvents(Player* self)
     }
     band.lo = self->groundContactPoint.z + g_diveLandingHeightBand.lo;
     band.hi = self->groundContactPoint.z + g_diveLandingHeightBand.hi;
-    BeginListWalkFromFrame(&frame, &g_aimSpotList.list);
+    BeginListWalk(&frame, &g_aimSpotList.list);
     for (AimSpot* spot = NextInList<AimSpot>(&frame); spot; spot = NextInList<AimSpot>(&frame)) {
         ObjectEvent ev;
         Vec4 pos;
@@ -802,7 +792,7 @@ s32 IsPlayerStuckInAir(Player* self)
     ContactRow* row;
     BodyContact* contact;
     s32 contactCount = 0;
-    f32 now = g_gameTime;
+    f32 now = g_gameClock.time;
     if (now - self->subStateStartTime < STUCK_CHECK_INTERVAL) {
         return 0;
     }
@@ -911,8 +901,8 @@ void UpdatePlayerInAir(Player* self)
     case JUMP_STICK_WAITING:
         if (self->stickLevel == 1.0f) {
             self->jumpStickPhase = JUMP_STICK_HELD_FULL;
-            self->stickFullTime = g_gameTime;
-        } else if (g_jumpStickFullWindow < g_gameTime - self->jumpStartTime) {
+            self->stickFullTime = g_gameClock.time;
+        } else if (g_jumpStickFullWindow < g_gameClock.time - self->jumpStartTime) {
             self->airMomentumReleased = 1;
         }
         break;
@@ -959,7 +949,7 @@ void UpdatePlayerInAir(Player* self)
     case PLAYER_SUBSTATE_JUMP:
         if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-        } else if (g_jumpSubStateDuration < g_gameTime - self->subStateStartTime) {
+        } else if (g_jumpSubStateDuration < g_gameClock.time - self->subStateStartTime) {
             if (!(g_padRecord.buttons & PAD_BUTTON_CROSS) && self->jumpStickPhase != JUMP_STICK_NONE) {
                 self->airMomentumReleased = 1;
             }
@@ -968,7 +958,7 @@ void UpdatePlayerInAir(Player* self)
         break;
     case PLAYER_SUBSTATE_JUMP_RISE:
     case PLAYER_SUBSTATE_BARREL_EXIT:
-        if (self->groundContact != 0 && g_gameTime - self->stateStartTime > AIR_LAND_DELAY) {
+        if (self->groundContact != 0 && g_gameClock.time - self->stateStartTime > AIR_LAND_DELAY) {
             SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
         } else if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
@@ -977,7 +967,7 @@ void UpdatePlayerInAir(Player* self)
     case PLAYER_SUBSTATE_LAUNCHED:
         if (self->groundContact != 0) {
             f32 minAirTime = AIR_LAND_DELAY;
-            if (minAirTime < g_gameTime - self->stateStartTime) {
+            if (minAirTime < g_gameClock.time - self->stateStartTime) {
                 SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
             }
         }
@@ -1000,12 +990,12 @@ void UpdatePlayerInAir(Player* self)
         break;
     }
     case PLAYER_SUBSTATE_JUMP_ATTACK:
-        if (self->groundContact != 0 && g_jumpAttackLandDelay < g_gameTime - self->subStateStartTime) {
+        if (self->groundContact != 0 && g_jumpAttackLandDelay < g_gameClock.time - self->subStateStartTime) {
             SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
         }
         break;
     case PLAYER_SUBSTATE_DIVE_COLLECTION:
-        if (self->groundContact != 0 && g_diveLandingDelay < g_gameTime - self->subStateStartTime) {
+        if (self->groundContact != 0 && g_diveLandingDelay < g_gameClock.time - self->subStateStartTime) {
             f32 markerTime = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_LIFT);
             if (self->stateAnimPlayer->time < markerTime) {
                 SendDiveLandingEvents(self);
@@ -1095,16 +1085,16 @@ void UpdatePlayerInAir(Player* self)
     }
     case PLAYER_SUBSTATE_LEAP_TO_HOOK: {
         StoredPoseSource* landing = self->landingPoseSource;
-        if (landing->endTime < g_gameTime) {
+        if (landing->endTime < g_gameClock.time) {
             SetPlayerState(self, PLAYER_STATE_SWING, PLAYER_SUBSTATE_SWING);
         } else {
-            ScorePlayerGrabLeap(self, self->swingHook->parent, landing->endTime - g_gameTime,
+            ScorePlayerGrabLeap(self, self->swingHook->parent, landing->endTime - g_gameClock.time,
                                 &self->swingHook->pos, NULL, &landing->pos, &landing->velocity);
         }
         break;
     }
     case PLAYER_SUBSTATE_LEAP_TO_CLIMB:
-        if (self->landingPoseSource->endTime < g_gameTime) {
+        if (self->landingPoseSource->endTime < g_gameClock.time) {
             SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_GRAB);
         }
         break;

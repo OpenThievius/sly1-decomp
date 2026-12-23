@@ -234,7 +234,7 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 // voice or a fade-out calls off one that has not begun.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    s32 permissions[2]; // whether Sly can be offered a replay, and whether the sequence can start
+    SequencePermissions permissions;
 
     UpdatePlacedObject(self, dt);
     if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0 || IsStreamVoiceLocked()
@@ -247,34 +247,34 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             return;
         }
     }
-    FillMemory(permissions, 0, sizeof(permissions));
+    FillMemory(&permissions, 0, sizeof(permissions));
     Controllable* host = GetActiveControllable();
     if (IsTopCameraController(&g_camera->idleController)) {
-        permissions[1] = 0;
-        permissions[0] = 0;
+        permissions.canStart = 0;
+        permissions.canOfferReplay = 0;
     } else if (host) {
-        host->descriptor()->getSequencePermissions(host, self, permissions);
+        host->descriptor()->getSequencePermissions(host, self, &permissions);
     } else {
-        permissions[1] = 1;
+        permissions.canStart = 1;
     }
     s32 nextState = self->state;
     switch (nextState) {
     case SEQUENCE_STATE_IDLE:
-        if (self->startPending != 0 && g_screenFade.mode == SCREEN_FADE_MODE_IDLE && permissions[1] != 0) {
+        if (self->startPending != 0 && g_screenFade.mode == SCREEN_FADE_MODE_IDLE && permissions.canStart != 0) {
             self->startPending = 0;
             TriggerStepSequence(self);
             nextState = self->state;
         }
         break;
     case SEQUENCE_STATE_REPLAY_OFFERED:
-        if (permissions[0] == 0) {
+        if (permissions.canOfferReplay == 0) {
             nextState = SEQUENCE_STATE_REPLAY_HIDDEN;
         } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
             nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     case SEQUENCE_STATE_REPLAY_HIDDEN:
-        if (permissions[0] != 0) {
+        if (permissions.canOfferReplay != 0) {
             nextState = SEQUENCE_STATE_REPLAY_OFFERED;
         } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
             nextState = SEQUENCE_STATE_IDLE;
@@ -282,7 +282,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
         break;
     case SEQUENCE_STATE_WAITING:
         // A sequence already running is cut short, unless it blocks that.
-        if (permissions[1] != 0) {
+        if (permissions.canStart != 0) {
             StepSequence* active = g_binocucomScreen.sequence;
             if (!active) {
                 ShowStepSequenceText(self, host);
@@ -330,7 +330,6 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
 // How far a stick must be pushed for a wait on it.
 #define STEP_KEY_STICK_THRESHOLD 0.8f
 
-#define CAPTION_DEFAULT_COLOR 0x80808080
 #define CAPTION_DEFAULT_CHARS_PER_SECOND 15.0f
 // How many characters before the end of its line a caption is fully typed.
 #define CAPTION_TYPING_SLACK 10
@@ -422,7 +421,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
             if (speaker) {
                 g_binocucomScreen.textColor = speaker->color;
             } else {
-                g_binocucomScreen.textColor.word = CAPTION_DEFAULT_COLOR;
+                g_binocucomScreen.textColor.word = COLOR_UNTINTED;
             }
             if (self->animationPlayer) {
                 if (step->animationId == OBJECT_ID_NONE) {

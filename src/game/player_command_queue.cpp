@@ -2,6 +2,7 @@
 // The player's command queue (player_command_queue.h): starts each command, drives the player while it runs
 // and tells when it is done, and the functions scripts add the commands with.
 #include "common.h"
+#include "object_motion.h"
 #include "game_clock.h"
 #include "player_state.h"
 #include "controllable.h"
@@ -181,8 +182,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         player->heading = heading;
         BuildAxisAngleMatrix(&g_unitZVector, heading, &rot);
         player->descriptor()->setRotation(player, &rot);
-        player->descriptor()->setVelocity(player, &g_zeroVector);
-        player->descriptor()->setSpin(player, &g_zeroVector);
+        StopObject(player);
         SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         player->groundContact = 0;
         self->pendingCommand = NULL;
@@ -356,7 +356,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         SetGameClockScale(command->valueF);
         break;
     }
-    self->commandStartTime = g_gameTime;
+    self->commandStartTime = g_gameClock.time;
 }
 
 // Whether a command that has started is done; the kinds that take no time are done at once.
@@ -372,7 +372,7 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
         break;
     // Waiting: the command's time has passed.
     case PLAYER_COMMAND_WAIT:
-        done = command->valueF < g_gameTime - self->commandStartTime;
+        done = command->valueF < g_gameClock.time - self->commandStartTime;
         break;
     // Jumping: the player has left the air.
     case PLAYER_COMMAND_JUMP:
@@ -498,9 +498,9 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     case PLAYER_COMMAND_JUMP:
         if (player->state == PLAYER_STATE_AIR && node) {
             if ((player->subState == PLAYER_SUBSTATE_FALL
-                 && g_commandFallLeapDelay < g_gameTime - player->subStateStartTime)
+                 && g_commandFallLeapDelay < g_gameClock.time - player->subStateStartTime)
                 || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP
-                    && g_commandDoubleJumpLeapDelay < g_gameTime - player->subStateStartTime)) {
+                    && g_commandDoubleJumpLeapDelay < g_gameClock.time - player->subStateStartTime)) {
                 if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
                     || IsObjectOfKind(node, CLASS_SNEAK_CURVE) || IsObjectOfKind(node, CLASS_SNEAK_POINT)
                     || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {

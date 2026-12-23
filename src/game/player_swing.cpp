@@ -225,7 +225,7 @@ void ComputePlayerSwingAcceleration(Player* self)
     Vu0::Q(turnRate) = Vu0::MulXSum(Vu0::Q(turnAlong), Vu0::Scalar(g_swingDrag * dt + 1.0f), Vu0::Q(turnAcross),
                                     Vu0::Scalar(acrossDrag * dt + 1.0f));
     if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY) {
-        if (ClockTime(&g_gameClock) - self->subStateStartTime < g_swingPushDuration) {
+        if (g_gameClock.time - self->subStateStartTime < g_swingPushDuration) {
             f32 push = dt * g_swingPushAcceleration[0];
             if (self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD) {
                 push = -push;
@@ -348,10 +348,10 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         f32 stickAngle = fabsf(stickOffset);
         if (stickAngle < SWING_STICK_TOWARD_ANGLE) {
             toward = 1;
-            self->swingPushTime = g_gameTime;
+            self->swingPushTime = g_gameClock.time;
         } else if (stickAngle > SWING_STICK_AWAY_ANGLE) {
             away = 1;
-            self->swingPushTime = g_gameTime;
+            self->swingPushTime = g_gameClock.time;
         }
     } else {
         self->swingSpentPush = PLAYER_SUBSTATE_NONE;
@@ -369,11 +369,11 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         if (away) {
             subState = PLAYER_SUBSTATE_SWING_PUSH_AWAY;
         } else if (toward) {
-            if (g_swingTowardPushMaxTime < g_gameTime - self->subStateStartTime) {
+            if (g_swingTowardPushMaxTime < g_gameClock.time - self->subStateStartTime) {
                 self->swingSpentPush = subState;
                 subState = PLAYER_SUBSTATE_SWING;
             }
-        } else if (g_swingPushReleaseDelay < g_gameTime - self->swingPushTime) {
+        } else if (g_swingPushReleaseDelay < g_gameClock.time - self->swingPushTime) {
             subState = PLAYER_SUBSTATE_SWING;
         }
         break;
@@ -381,11 +381,11 @@ void ControlPlayerOnHook(Player* self, PadRecord* pad)
         if (toward) {
             subState = PLAYER_SUBSTATE_SWING_PUSH_TOWARD;
         } else if (away) {
-            if (g_swingAwayPushMaxTime < g_gameTime - self->subStateStartTime) {
+            if (g_swingAwayPushMaxTime < g_gameClock.time - self->subStateStartTime) {
                 self->swingSpentPush = subState;
                 subState = PLAYER_SUBSTATE_SWING;
             }
-        } else if (g_swingPushReleaseDelay < g_gameTime - self->swingPushTime) {
+        } else if (g_swingPushReleaseDelay < g_gameClock.time - self->swingPushTime) {
             subState = PLAYER_SUBSTATE_SWING;
         }
         break;

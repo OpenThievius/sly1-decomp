@@ -7,8 +7,11 @@
 // finishing exit before the timer runs out. The time left is the score: the caption shows the best one
 // so far, and a page of the pause menu tells the outcome.
 #include "common.h"
+#include "current_level.h"
 #include "disc_file_key.h"
+#include "frame_style_box.h"
 #include "game_clock.h"
+#include "gs_color.h"
 #include "pause_menu_page.h"
 #include "world.h"
 #include "screen_element.h"
@@ -19,6 +22,7 @@
 #include "layout_builder.h"
 #include "font_frame.h"
 #include "text_reader.h"
+#include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
 #include "functions/pad_input.h"
@@ -48,12 +52,6 @@
 #define COMMENTARY_CREDITS_DURATION 15.0f
 // How long it says that the sprint begins.
 #define SPRINT_BEGINNING_DURATION 5.0f
-
-// Returns the id of the level being played.
-static inline s32 GetCurrentLevelId()
-{
-    return LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex);
-}
 
 extern const char g_levelCreditsAStealthyApproach[] = "Nate Fox\nHokyo Lim";
 extern const char g_levelCreditsHighClassHeist[] = "Rob McDaniel\nSuzanne Kaufmann";
@@ -112,15 +110,6 @@ const LevelBonus* FindLevelBonus(s32 levelId)
     return NULL;
 }
 
-// Returns whether a commentary's key names a file that is not empty.
-static inline s32 HasCommentaryVoice(const DiscFileKey* key)
-{
-    if (!key) {
-        return 0;
-    }
-    return key->maskedSize != key->sizeMask;
-}
-
 // Sets the caption up as a level starts. A level whose sprint is beaten offers its commentary, if it has one.
 void InitSprintCaption(SprintCaption* self)
 {
@@ -131,7 +120,7 @@ void InitSprintCaption(SprintCaption* self)
             g_currentWorld->sprintDuration = entry->sprintDuration;
         }
 #ifndef VERSION_EU
-        if (!HasCommentaryVoice(g_currentWorld->commentaryKey)) {
+        if (!HasDiscFile(g_currentWorld->commentaryKey)) {
             g_currentWorld->commentaryKey = (DiscFileKey*)&entry->commentary;
         }
 #endif
@@ -152,7 +141,7 @@ void InitSprintCaption(SprintCaption* self)
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_OFF);
     }
     if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
-        if (HasCommentaryVoice(g_currentWorld->commentaryKey)) {
+        if (HasDiscFile(g_currentWorld->commentaryKey)) {
 #ifdef VERSION_EU
             self->vt->setText(self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else
@@ -193,7 +182,7 @@ void UpdateSprintCaption(SprintCaption* self)
                 self->vt->hide(self);
             }
             self->commentaryPrompt = 0;
-        } else if (g_gameTime >= COMMENTARY_PROMPT_DURATION) {
+        } else if (g_gameClock.time >= COMMENTARY_PROMPT_DURATION) {
             self->vt->hide(self);
             self->commentaryPrompt = 0;
         }
@@ -340,19 +329,6 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
     self->active = self->state != SPRINT_CAPTION_STATE_OFF;
 }
 
-static inline void DrawFrameStyleBox(FrameStyle* style, LayoutBuilder* layout, GifWriter* packet)
-{
-    if (style->font) {
-        style->font->DrawFrame(style, layout, packet);
-    }
-}
-
-static inline void FadeAlpha(Rgba* color, f32 blend)
-{
-    u8* alpha = &color->a;
-    *alpha = (u8)((f32)*alpha * blend);
-}
-
 #ifdef VERSION_EU
 void DrawSprintCaption(SprintCaption* self)
 {
@@ -364,7 +340,7 @@ void DrawSprintCaption(SprintCaption* self)
         PalTextLines* lines = &self->lines;
         PushFontScale(self->font, self->scale, self->scale);
         color = self->color;
-        FadeAlpha(&color, self->blend);
+        FadeColorAlpha(&color, self->blend);
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.word;
@@ -379,7 +355,7 @@ void DrawSprintCaption(SprintCaption* self)
         FrameStyle* frame = self->frame;
         if (frame) {
             savedColor = frame->color;
-            FadeAlpha(&frame->color, self->blend);
+            FadeColorAlpha(&frame->color, self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = savedColor;
         }
@@ -398,7 +374,7 @@ void DrawSprintCaption(SprintCaption* self)
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
         color = self->color;
-        FadeAlpha(&color, self->blend);
+        FadeColorAlpha(&color, self->blend);
         f32 width = self->w;
         f32 height = self->h;
         s32 fadedColor = color.word;
@@ -413,7 +389,7 @@ void DrawSprintCaption(SprintCaption* self)
         FrameStyle* frame = self->frame;
         if (frame != NULL) {
             savedColor = frame->color;
-            FadeAlpha(&frame->color, self->blend);
+            FadeColorAlpha(&frame->color, self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = savedColor;
         }

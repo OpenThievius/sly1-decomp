@@ -3,6 +3,7 @@
 // hurt, defeated and the states between), its paths and leaps, the clips that play its states and the
 // markers in them, and its attacks. The squad it shares an alert with is in guard_squad.cpp.
 #include "common.h"
+#include "collider.h"
 #include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
@@ -791,7 +792,7 @@ static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
 void BuildAgentPath(Agent* self)
 {
     if (self->pathValid != 0) {
-        if (!(g_agentPathRebuildInterval < ClockTime(&g_gameClock) - self->pathBuiltTime)) {
+        if (!(g_agentPathRebuildInterval < g_gameClock.time - self->pathBuiltTime)) {
             return;
         }
     }
@@ -859,7 +860,7 @@ void BuildAgentPath(Agent* self)
     }
     self->pathIndex = 0;
     self->pathValid = 1;
-    self->pathBuiltTime = ClockTime(&g_gameClock);
+    self->pathBuiltTime = g_gameClock.time;
 }
 
 // Turns the agent toward the next point of its path, or on past the last one. A flying agent also pitches up
@@ -2112,7 +2113,7 @@ static inline void HitAttackContacts(Agent* self, PlacedObject* target)
         }
     }
     for (BodyContact* contact = head; contact; contact = contact->next) {
-        s32 side = (contact->end[0].body != self);
+        s32 side = GetContactEndOf(contact, self);
         s32 i;
         AgentAttackPart* attackPart;
         for (i = 0; i < self->attackPartCount; i++) {

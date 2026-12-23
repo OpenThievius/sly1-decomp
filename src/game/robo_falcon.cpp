@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The robo-falcon that flies a path and dives at Sly (RoboFalcon, breakable.h).
 #include "common.h"
+#include "object_motion.h"
+#include "current_level.h"
 #include "hit_kind.h"
 #include "vu0.h"
 #include "list_iter.h"
@@ -92,7 +94,7 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         }
         if (done) {
             InitHitRequest(&hit,
-                           LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_A_TEMPORARY_TRUCE
+                           GetCurrentLevelId() == LEVEL_A_TEMPORARY_TRUCE
                                ? HIT_KIND_BURN
                                : HIT_KIND_KNOCKBACK,
                            self);
@@ -140,17 +142,7 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
         self->velocity = vel;
         ApproachRotationWithRamp(&self->rot, &basis, &g_roboFalconRotationRamp.ramp, dt, &self->rot, &self->spin);
     }
-    ListWalk children(&self->children);
-    PlacedObject* child = (PlacedObject*)children.First();
-    while (child) {
-        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            child->descriptor()->move(child, dt, 1);
-        }
-        child = (PlacedObject*)children.Next();
-    }
-    if (parentMoved == 0 && self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    MoveChildrenOfObject(self, dt, parentMoved);
 }
 
 // Sends the falcon along a path in the given time: slower where the path bends and, by its ramp, toward

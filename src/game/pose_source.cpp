@@ -44,12 +44,6 @@
 #include "functions/vector_math.h"
 #include "functions/world.h"
 
-// A property's setter, called as the type of its value wants (ApplyPropertyRecord).
-typedef void (*PropertyMethodFn)(void);
-typedef void (*PropertyIntSetter)(void* target, s32 value);
-typedef void (*PropertyFloatSetter)(void* target, f32 value);
-typedef void (*PropertyPointerSetter)(void* target, void* value);
-
 // The id of the first of the world's keyed objects.
 #define FIRST_KEYED_OBJECT_ID 12
 
@@ -71,19 +65,19 @@ void InitObjectProperties(void)
 // Creates an object of a class: a zeroed record of the class's size, put in the world's lists by id and by
 // class and then set up by the class's init method. scriptId names its script scope. A world is made with
 // itself as its world.
-BaseObject* CreateObject(s32 classIndex, void* world, PlacedObject* parent, s32 id, s32 scriptId)
+BaseObject* CreateObject(s32 classIndex, World* world, PlacedObject* parent, s32 id, s32 scriptId)
 {
     const BaseObjectDescriptor* classDesc = (const BaseObjectDescriptor*)g_classDescriptorTable[classIndex];
     BaseObject* object = (BaseObject*)AllocateZeroedFrontMemory(classDesc->size);
     object->desc = classDesc;
     object->id = id;
     if (classIndex == CLASS_WORLD) {
-        world = object;
-        InitWorldHashLists((World*)object);
+        world = (World*)object;
+        InitWorldHashLists(world);
     }
     object->parent = parent;
-    object->world = (World*)world;
-    object->scriptScope = GetScriptEntryScope(scriptId, (World*)world);
+    object->world = world;
+    object->scriptScope = GetScriptEntryScope(scriptId, world);
     AppendToList(GetObjectHashList(object->world, object->id), object);
     object->nextOfClass = object->world->objectsByClass[classIndex];
     object->world->objectsByClass[classIndex] = object;
@@ -164,7 +158,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
     } else if (flags & PROP_LOAD_FIELD) {
         u8* field;
         if (flags & PROP_IN_TARGET) {
-            field = (u8*)desc->target(obj, 1) + desc->offset;
+            field = (u8*)desc->target(obj, PROPERTY_TARGET_WRITE) + desc->offset;
         } else {
             field = (u8*)obj + desc->offset;
         }
@@ -220,33 +214,33 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
     } else {
         // The setter is given itself, or by its offset among the methods of the object's class.
         void* target;
-        PropertyMethodFn setter;
+        PropertySetterFn setter;
         if (flags & PROP_LOAD_FUNCTION) {
-            setter = (PropertyMethodFn)desc->offset;
+            setter = (PropertySetterFn)desc->offset;
             if (flags & PROP_IN_TARGET) {
-                target = desc->target(obj, 1);
+                target = desc->target(obj, PROPERTY_TARGET_WRITE);
             } else {
                 target = obj;
             }
         } else {
-            setter = *(PropertyMethodFn*)((u8*)((BaseObject*)obj)->desc + desc->offset);
+            setter = *(PropertySetterFn*)((u8*)((BaseObject*)obj)->desc + desc->offset);
             target = obj;
         }
         switch (desc->type) {
         case ARG_BOOL:
-            ((PropertyIntSetter)setter)(target, ReadStreamU8(stream));
+            setter(target, ReadStreamU8(stream));
             break;
         case ARG_INT:
-            ((PropertyIntSetter)setter)(target, ReadStreamS32(stream));
+            setter(target, ReadStreamS32(stream));
             break;
         case ARG_FLOAT:
-            ((PropertyFloatSetter)setter)(target, ReadStreamFloat(stream));
+            ((PropertyFloatSetterFn)setter)(target, ReadStreamFloat(stream));
             break;
         case ARG_PAIR: {
             f32 vec[2];
             vec[0] = ReadStreamFloat(stream);
             vec[1] = ReadStreamFloat(stream);
-            ((PropertyPointerSetter)setter)(target, vec);
+            ((PropertyPayloadSetterFn)setter)(target, vec);
             break;
         }
         case ARG_VECTOR:
@@ -256,7 +250,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             vec[0] = ReadStreamFloat(stream);
             vec[1] = ReadStreamFloat(stream);
             vec[2] = ReadStreamFloat(stream);
-            ((PropertyPointerSetter)setter)(target, vec);
+            ((PropertyPayloadSetterFn)setter)(target, vec);
             break;
         }
         case ARG_VECTOR4:
@@ -266,13 +260,13 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             vec[1] = ReadStreamFloat(stream);
             vec[2] = ReadStreamFloat(stream);
             vec[3] = ReadStreamFloat(stream);
-            ((PropertyPointerSetter)setter)(target, vec);
+            ((PropertyPayloadSetterFn)setter)(target, vec);
             break;
         }
         case ARG_COLOR: {
             u32 word[2];
             word[0] = ReadStreamU32(stream);
-            ((PropertyPointerSetter)setter)(target, word);
+            ((PropertyPayloadSetterFn)setter)(target, word);
             break;
         }
         case ARG_MATRIX: {
@@ -282,7 +276,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             angles.y = ReadStreamFloat(stream);
             angles.z = ReadStreamFloat(stream);
             BuildRotationFromVector(&angles, &rotation);
-            ((PropertyPointerSetter)setter)(target, &rotation);
+            ((PropertyPayloadSetterFn)setter)(target, &rotation);
             break;
         }
         case ARG_ID:
@@ -291,10 +285,10 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_LEVEL:
         case 16:
         case 17:
-            ((PropertyIntSetter)setter)(target, ReadStreamS16(stream));
+            setter(target, ReadStreamS16(stream));
             break;
         default:
-            ((PropertyIntSetter)setter)(target, ReadStreamS16(stream));
+            setter(target, ReadStreamS16(stream));
             break;
         }
     }

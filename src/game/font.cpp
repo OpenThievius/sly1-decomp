@@ -59,8 +59,6 @@ struct FontHeader {
 #define FONT_STRIP_REGS GIF_REGS9(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, \
                                   GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
 
-// The color a text reader starts with: opaque, untinted (0x80 is the GS's 1.0).
-#define TEXT_READER_START_COLOR 0xFF808080
 // The lengths of a "~RRGGBB" color code and of a "^dd" scale code.
 #define TEXT_COLOR_CODE_LENGTH 7
 #define TEXT_SCALE_CODE_LENGTH 3
@@ -655,10 +653,10 @@ PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(PAL_T
 {
     start = string;
     defaultFont = font;
-    inlineFontColor.word = TEXT_READER_START_COLOR;
-    defaultColor.word = TEXT_READER_START_COLOR;
-    baseColor.word = TEXT_READER_START_COLOR;
-    color.word = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_COLOR_NO_TINT;
+    defaultColor.word = TEXT_COLOR_NO_TINT;
+    baseColor.word = TEXT_COLOR_NO_TINT;
+    color.word = TEXT_COLOR_NO_TINT;
     plain = plainText;
     RewindTextReader(this);
 }
@@ -668,10 +666,10 @@ PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
     kind = PAL_TEXT_KIND_WIDE;
     start = (u8*)string;
     defaultFont = font;
-    inlineFontColor.word = TEXT_READER_START_COLOR;
-    defaultColor.word = TEXT_READER_START_COLOR;
-    baseColor.word = TEXT_READER_START_COLOR;
-    color.word = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_COLOR_NO_TINT;
+    defaultColor.word = TEXT_COLOR_NO_TINT;
+    baseColor.word = TEXT_COLOR_NO_TINT;
+    color.word = TEXT_COLOR_NO_TINT;
     plain = plainText;
     RewindTextReader(this);
 }
@@ -681,10 +679,10 @@ PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(PAL_TEXT_
     start = (u8*)GetTextTableEntry(id);
     defaultFont = font;
     plain = plainText;
-    inlineFontColor.word = TEXT_READER_START_COLOR;
-    defaultColor.word = TEXT_READER_START_COLOR;
-    baseColor.word = TEXT_READER_START_COLOR;
-    color.word = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_COLOR_NO_TINT;
+    defaultColor.word = TEXT_COLOR_NO_TINT;
+    baseColor.word = TEXT_COLOR_NO_TINT;
+    color.word = TEXT_COLOR_NO_TINT;
     RewindTextReader(this);
 }
 #else
@@ -692,10 +690,10 @@ TextReader::TextReader(char* string, Font* font)
 {
     text = string;
     defaultFont = font;
-    inlineFontColor.word = TEXT_READER_START_COLOR;
-    defaultColor.word = TEXT_READER_START_COLOR;
-    baseColor.word = TEXT_READER_START_COLOR;
-    color.word = TEXT_READER_START_COLOR;
+    inlineFontColor.word = TEXT_COLOR_NO_TINT;
+    defaultColor.word = TEXT_COLOR_NO_TINT;
+    baseColor.word = TEXT_COLOR_NO_TINT;
+    color.word = TEXT_COLOR_NO_TINT;
     RewindTextReader(this);
 }
 #endif

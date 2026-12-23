@@ -328,14 +328,14 @@ void InitTargetAimPoseSource(TargetAimPoseSource* self, PlacedObject* owner)
 
 // Sets the object to aim at and the point on it, in its own frame. With no object, or the one the player
 // controls, the aim follows whatever the player controls.
-void AssignAimTarget(TargetAimPoseSource* self, void* object, const Vec4* point)
+void AssignAimTarget(TargetAimPoseSource* self, BaseObject* object, const Vec4* point)
 {
     if (!object || object == GetActiveControllable()) {
         self->hasTarget = 0;
         self->target = NULL;
         self->point = g_zeroVector;
     } else {
-        self->target = (BaseObject*)object;
+        self->target = object;
         self->hasTarget = 1;
         self->point = *point;
     }

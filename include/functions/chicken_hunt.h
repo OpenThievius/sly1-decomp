@@ -10,6 +10,7 @@ struct Animation;
 struct BombRooster;
 struct Chicken;
 struct ChickenHuntManager;
+struct ChickenHuntTuning;
 struct ObjectEvent;
 struct TimerElement;
 
@@ -28,7 +29,7 @@ void RaiseAssistForChickenHuntFailure(ChickenHuntManager* self);
 void EndChickenHuntOnTimeout(TimerElement* timer, s32 event);
 void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt);
 void ShowChickenHuntDisplays(ChickenHuntManager* self);
-void* GetChickenHuntTuning(ChickenHuntManager* self);
+ChickenHuntTuning* GetChickenHuntTuning(ChickenHuntManager* self);
 void AddChickenHuntSpawn(ChickenHuntManager* self, s32 id);
 void ReleaseBombRoosterPair(ChickenHuntManager* self);
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);

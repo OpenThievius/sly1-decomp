@@ -10,6 +10,7 @@
 #include "camera_controller.h"
 #include "state_walker.h"
 #include "object_pool.h"
+#include "step_sequence.h"
 #include "vu0.h"
 #include "pad_record.h"
 #include "object_finder.h"
@@ -327,10 +328,10 @@ void StartTurretKeyScene(Turret* self, s32 mode, PlacedObject* other)
 }
 
 // No sequence starts at a turret.
-void GetTurretSequencePermissions(Turret* self, StepSequence* sequence, s32* permissions)
+void GetTurretSequencePermissions(Turret* self, StepSequence* sequence, SequencePermissions* permissions)
 {
-    permissions[0] = 0;
-    permissions[1] = 0;
+    permissions->canOfferReplay = 0;
+    permissions->canStart = 0;
 }
 
 Controllable* GetTurretEnemyTarget(Turret* self)

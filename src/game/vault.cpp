@@ -4,6 +4,7 @@
 // Thievius Raccoonus.
 #include "common.h"
 #include "controllable.h"
+#include "current_level.h"
 #include "world.h"
 #include "switch.h"
 #include "step_sequence.h"
@@ -167,7 +168,7 @@ void StartVault(Vault* self)
     if (zone) {
         zone->desc->addListener(zone, self);
     }
-    if (LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex) == LEVEL_PARIS_FRANCE) {
+    if (GetCurrentLevelId() == LEVEL_PARIS_FRANCE) {
         self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
         GetEpisodeBlueprintsReward((u32*)&self->reward);

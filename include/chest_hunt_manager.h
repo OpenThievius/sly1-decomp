@@ -43,8 +43,6 @@ struct ChestHuntTuning {
     ProgressBlend crabTurn;         // the crabs' top turn rate
 };
 
-// The floats of a ChestHuntTuning, which StartChestHuntManager blends one by one.
-#define CHEST_HUNT_TUNING_FLOAT_COUNT 48
 #define CHEST_HUNT_TUBE_CAPACITY 19
 
 struct ChestHuntManager : PlacedObject {

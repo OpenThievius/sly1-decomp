@@ -100,6 +100,12 @@ enum StepWaitKey {
 
 #define STEP_SEQUENCE_EXTRA_PLAYED_SLOT_CAPACITY 4
 
+// What a controllable lets a step sequence do now (getSequencePermissions).
+struct SequencePermissions {
+    s32 canOfferReplay;     // whether its replay may be offered
+    s32 canStart;           // whether it may start
+};
+
 struct StepSequence : PlacedObject {
     s32 mode;               // StepSequenceMode
     s32 state;              // StepSequenceState

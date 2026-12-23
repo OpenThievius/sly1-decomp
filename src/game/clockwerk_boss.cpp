@@ -3,6 +3,8 @@
 // (ClockwerkBoss) and his head once he is brought down (ClockwerkHead). The level's script runs the
 // fight; these are its pieces.
 #include "common.h"
+#include "object_motion.h"
+#include "outline_pulse.h"
 #include "ramp_profile.h"
 #include "unaligned_word.h"
 #include "game_clock.h"
@@ -214,10 +216,7 @@ void StepJetpack(Jetpack* self, f32 dt)
 void MoveJetpack(Jetpack* self, f32 dt, s32 parentMoved)
 {
     MoveCollider(self, dt, 0);
-    ObjectFn recomputeFrame = self->desc->recomputeFrame;
-    if (recomputeFrame) {
-        recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
 }
 
 // The speeds at which the jetpack leans fully.
@@ -247,7 +246,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     }
     if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT) {
-        if (g_gameTime - self->pulseFadeStart > JETPACK_HURT_FLASH_TIME) {
+        if (g_gameClock.time - self->pulseFadeStart > JETPACK_HURT_FLASH_TIME) {
             self->pulseActive = 0;
         }
     }
@@ -322,9 +321,9 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         } else {
             if (pad->pressed & PAD_BUTTON_CROSS) {
                 ClearPadPressedBits(pad, PAD_BUTTON_CROSS);
-                self->recoverPressTime = g_gameTime;
+                self->recoverPressTime = g_gameClock.time;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->recoverPressTime < g_jetpackRecoverPressWindow) {
+            if (self->pressArmed != 0 && g_gameClock.time - self->recoverPressTime < g_jetpackRecoverPressWindow) {
                 self->descriptor()->finishHit(self);
             }
         }
@@ -397,7 +396,8 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
             goalX = lowX + (pad->stickX + 1.0f) * ((highX - lowX) * 0.5f);
             goalY = lowY + (stickY + 1.0f) * ((highY - lowY) * 0.5f);
         } else {
-            f32 progress = (g_gameTime - self->modeStartTime) / self->modeAnimPlayer->anim->length;
+            const f32& now = g_gameClock.time;
+            f32 progress = (now - self->modeStartTime) / self->modeAnimPlayer->anim->length;
             f32 rampScale = g_jetpackHitSteerCurve.Eval(progress);
             goalX = (lowX + highX) * 0.5f;
             goalY = highY;
@@ -491,9 +491,6 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
     }
 }
 
-#define JETPACK_HURT_COLOR 0x800000A0       // dark red
-#define JETPACK_HURT_PULSE_RATE 10.0f
-
 // Flashes the jetpack red after a hit.
 void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transform)
 {
@@ -503,7 +500,7 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transfo
     if ((self->flags & PLACED_FLAG_HIDDEN) != 0) {
         return;
     }
-    hurtColor.word = JETPACK_HURT_COLOR;
+    hurtColor.word = OUTLINE_PULSE_COLOR;
     if (self->pulseActive != 0) {
         f32 fadeTime;
         if (self->mode != JETPACK_MODE_CHARM_HIT) {
@@ -511,14 +508,11 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transfo
         } else {
             fadeTime = 0.0f;
         }
-        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * JETPACK_HURT_PULSE_RATE);
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fade = g_unitRange.Limit(g_jetpackHurtTintFadeCurve.Eval(fadeTime));
         f32 pulse = g_unitRange.Clamp(g_jetpackHurtTintPulseCurve.Eval(wave));
         f32 mix = fade * pulse;
-        tint.r = (s32)((1.0f - mix) * g_defaultOutlineColor.r + mix * hurtColor.r);
-        tint.g = (s32)((1.0f - mix) * g_defaultOutlineColor.g + mix * hurtColor.g);
-        tint.b = (s32)((1.0f - mix) * g_defaultOutlineColor.b + mix * hurtColor.b);
-        tint.a = g_defaultOutlineColor.a;
+        BlendOutlineColor(&tint, hurtColor, mix);
     } else {
         tint = g_defaultOutlineColor;
     }
@@ -877,7 +871,7 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
     if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
         SetClockwerkHeadState(self, g_clockwerkHeadStateRequest);
     }
-    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameTime - self->stateStartTime) {
+    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameClock.time - self->stateStartTime) {
         if (g_clockwerkHeadEndingStarted == 0) {
             g_clockwerkHeadEndingStarted = 1;
             FadeOutToGoalMovie(LEVEL_FLAG_KEY);

@@ -3,6 +3,7 @@
 // loading, its projector, pose sources, sound and outline pulse), the code checksum, the animations
 // with their players and events, the teleport volume and the stream reader.
 #include "common.h"
+#include "object_motion.h"
 #include "scalar_math.h"
 #include "crc32.h"
 #include "class_id.h"
@@ -563,9 +564,7 @@ void RegisterPlacedObject(PlacedObject* self)
     if (self->projector) {
         AppendToList(&self->world->projectors, self->projector);
     }
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_REGISTERED, 0, NULL);
     ResetRootRestFrames(self);
 }
@@ -1087,8 +1086,8 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
             placed->descriptor()->move(placed, dt, moved);
         }
     }
-    if (moved && !parentMoved && self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
+    if (moved && !parentMoved) {
+        RecomputeObjectFrame(self);
     }
     EndListWalk(&it);
 }
@@ -1504,7 +1503,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
         }
     }
     if (drawn) {
-        self->descriptor()->updateBoneMatrices(self, (ParentFrame*)src);
+        self->descriptor()->updateBoneMatrices(self, src);
         if (self->morphSources) {
             for (s32 index = 0; index < self->model.morphWeightCount; index++) {
                 if (self->morphSources[index]) {
@@ -1611,7 +1610,7 @@ void EnsureObjectFade(PlacedObject* self)
 
 // Fades the object in over time seconds (within a frame for 0), attaching it first when it is out
 // of the tree.
-void FadeInPlacedObject(Collider* self, f32 time)
+void FadeInPlacedObject(PlacedObject* self, f32 time)
 {
     if (!IsObjectAttached(self) || self->objectFade) {
         EnsureObjectFade(self);
@@ -1625,7 +1624,7 @@ void FadeInPlacedObject(Collider* self, f32 time)
 }
 
 // Fades the object out over time seconds (within a frame for 0).
-void FadeOutPlacedObject(Collider* self, f32 time)
+void FadeOutPlacedObject(PlacedObject* self, f32 time)
 {
     if (IsObjectAttached(self)) {
         EnsureObjectFade(self);
@@ -1769,9 +1768,7 @@ void SetPlacedObjectPosition(PlacedObject* self, const Vec4* pos)
     notice.before = self->worldPos;
     notice.object = self;
     self->pos = *pos;
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     if (self->positionSource) {
         UnsettlePoseSource(self->positionSource);
     }
@@ -1782,9 +1779,7 @@ void SetPlacedObjectPosition(PlacedObject* self, const Vec4* pos)
 void SetPlacedObjectRotation(PlacedObject* self, const Mat3* rot)
 {
     self->rot = *rot;
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     if (self->rotationSource) {
         UnsettlePoseSource(self->rotationSource);
     }
@@ -2090,7 +2085,7 @@ void TransformStateToAncestorFrame(PlacedObject* self, PlacedObject* top, Vec4* 
 }
 
 // Converts a point from one object's frame to another's (null: the world).
-void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, Vec4* in, Vec4* out)
+void TransformPointBetweenFrames(PlacedObject* from, PlacedObject* to, const Vec4* in, Vec4* out)
 {
     Vec4 world;
     Vec4 local;
@@ -2372,9 +2367,7 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
     ReadPlacedObjectModel(&self->model, stream, self);
     LoadLinkRecord(self, stream);
-    if (self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
     self->morphPresetCount = ReadStreamU8(stream);
     self->morphPresets = (MorphPreset*)AllocateFrontMemory(self->morphPresetCount * sizeof(MorphPreset));
     for (s32 i = 0; i < self->morphPresetCount; i++) {
@@ -3784,10 +3777,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
             u32 word = *cursor;
             words++;
             bytesLeft -= sizeof(word);
-            crc = Crc32AddByte(table, crc, word);
-            crc = Crc32AddByte(table, crc, word >> 8);
-            crc = Crc32AddByte(table, crc, word >> 16);
-            crc = Crc32AddByte(table, crc, word >> 24);
+            Crc32AddWord(table, crc, word);
             cursor++;
             if (words >= CODE_CHECKSUM_WORDS_PER_FRAME) {
                 break;

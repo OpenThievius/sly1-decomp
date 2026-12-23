@@ -32,7 +32,7 @@ Paths are relative to the repository's root.
 | --- | --- | --- |
 | `Makefile` | `make` (`VERSION=eu` for PAL), `make check`, `make clean` | by hand |
 | `link/us.txt`, `link/eu.txt` | the files each version links, in link order | by hand |
-| `link/sly1.ld`, `link/aliases.ld` | the linker script: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), and the names the compiler's runtime goes by and three fields some functions read as variables of their own (`aliases.ld`) | by hand |
+| `link/sly1.ld`, `link/aliases.ld` | the linker script: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), and the names the compiler's runtime goes by and two fields some functions read as variables of their own (`aliases.ld`) | by hand |
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
 | `config/modern_baseline.tsv` | the port errors each file may still have in the modern compiler's check | `tools/modern_check.py --baseline` |
 | `include/` | headers of our own | by hand |

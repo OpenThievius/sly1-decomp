@@ -3,6 +3,8 @@
 // activation groups that freeze what is far from the camera, collision mesh copies, the GIF writer
 // (packet_writer.h) and the vertex batch (vertex_batch.h).
 #include "common.h"
+#include "object_motion.h"
+#include "current_level.h"
 #include "float_bits.h"
 #include "world_load_request.h"
 #include "class_id.h"
@@ -354,8 +356,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
         if (self->soundParams) {
             EndPlayingSound(self->soundParams->sound, 0);
         }
-        self->descriptor()->setVelocity(self, &g_zeroVector);
-        self->descriptor()->setSpin(self, &g_zeroVector);
+        StopObject(self);
         self->flags |= PLACED_FLAG_FROZEN;
     } else {
         self->flags &= ~PLACED_FLAG_FROZEN;
@@ -856,7 +857,7 @@ void ResetGameSessionAndFade(void)
 // played, play goes on there instead, once no fade is running.
 void ResumeAtSavedLevel(void)
 {
-    const DiscFileKey* key = GetLevelFileKey(LEVEL_ID(g_saveData->episodeIndex, g_saveData->levelIndex));
+    const DiscFileKey* key = GetLevelFileKey(GetCurrentLevelId());
     if (!key) {
 #ifdef VERSION_EU
         key = &g_frontEndLevelKey[g_languageIndex];
@@ -876,8 +877,8 @@ void ResumeAtSavedLevel(void)
                 g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
             if (animation) {
                 ListWalk walk(&animation->players);
-                for (AnimationPlayer* player = (AnimationPlayer*)walk.Next(); player;
-                     player = (AnimationPlayer*)walk.Next()) {
+                for (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk); player;
+                     player = NextInList<AnimationPlayer>(&walk)) {
                     StopAnimationPlayer(player);
                 }
             }

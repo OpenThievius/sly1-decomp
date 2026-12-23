@@ -12,6 +12,7 @@ struct BaseObject;
 struct PlacedObject;    // placed_object.h: the class with children, so every parent is one
 struct World;           // world.h: the level every object lives in
 struct BufferedStream;  // buffered_stream.h
+struct ObjectMessage;   // object_message.h
 
 // A list linked through its elements (object_list.cpp; list_walk.h walks one). The same functions
 // serve lists of every kind of element: SetListLinkOffset gives each list the place of its link in
@@ -66,7 +67,7 @@ typedef void (*ObjectNotificationFn)(BaseObject* self, s32 kind, void* arg);
 typedef void (*ObjectUpdateFn)(BaseObject* self, f32 dt);
 typedef void (*ObjectFlagFn)(BaseObject* self, s32 on);
 typedef void (*ObjectCallbackFn)(BaseObject* self, NotificationFn fn, void* ctx);
-typedef void (*ObjectMessageFn)(BaseObject* self, void* message);
+typedef void (*ObjectMessageFn)(BaseObject* self, ObjectMessage* message);
 
 // The method slots every class has, which every descriptor lists after its head, flags and size.
 #define OBJECT_DESCRIPTOR_SLOTS \

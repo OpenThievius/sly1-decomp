@@ -106,10 +106,10 @@ void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* 
     }
 }
 
-void InitHitRequest(HitRequest* self, s32 kind, void* source)
+void InitHitRequest(HitRequest* self, s32 kind, PlacedObject* source)
 {
     FillMemory(self, 0, sizeof(*self));
-    self->source = (PlacedObject*)source;
+    self->source = source;
     self->kind = kind;
     self->context = source;
 }

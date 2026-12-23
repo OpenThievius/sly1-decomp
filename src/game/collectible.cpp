@@ -94,13 +94,13 @@ void LoadCollectible(Collectible* self, BufferedStream* stream)
     LoadCollider(self, stream);
     FindOrGroupTriggeredEffects(&self->collectEffect, self);
     ListWalk walk(&self->children);
-    BaseObject* child = (BaseObject*)walk.First();
+    BaseObject* child = NextInList<BaseObject>(&walk);
     while (child) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             self->animations[self->animationCount++] = (Animation*)child;
             StartAndDetachObject(child);
         }
-        child = (BaseObject*)walk.Next();
+        child = NextInList<BaseObject>(&walk);
     }
 }
 

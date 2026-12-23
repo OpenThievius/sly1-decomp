@@ -64,7 +64,7 @@ struct PlayerCommandQueue : BaseObject {
     PlayerCommand* commands;        // PLAYER_COMMAND_QUEUE_CAPACITY of them
     Player* player;                 // the player it is bound to, or null
     s32 commandIndex;               // the current command; -1 before the first
-    f32 commandStartTime;           // g_gameTime when it started
+    f32 commandStartTime;           // g_gameClock.time when it started
     PlayerCommand* pendingCommand;  // the command that drives the player until it is done
     BaseObject* lastFoundObject;    // where ids are looked up from (PLAYER_COMMAND_FIND_OBJECT)
     AnimationPlayer* animationPlayer; // plays the animation the queue waits for

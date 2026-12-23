@@ -665,7 +665,7 @@ void ReadOptionalDiscFileKey(BufferedStream* self, DiscFileKey** out)
 {
     DiscFileKey key;
     ReadStreamBytes(self, sizeof(key), &key);
-    if (key.maskedSize != key.sizeMask) {
+    if (HasDiscFile(&key)) {
         *out = (DiscFileKey*)CopyToFrontMemory(sizeof(key), &key);
     } else {
         *out = NULL;

@@ -10,6 +10,14 @@ struct ScriptValue;
 
 // Returns the object that holds a property's field; forWrite is set when the caller will change it.
 typedef void* (*PropertyTargetFn)(void* obj, s32 forWrite);
+#define PROPERTY_TARGET_READ 0
+#define PROPERTY_TARGET_WRITE 1
+
+// A property's setter, a function or a method slot, called as the type of its value wants: stores the value in
+// the object, or in the target its PropertyTargetFn returns.
+typedef void (*PropertySetterFn)(void* obj, s32 value);
+typedef void (*PropertyFloatSetterFn)(void* obj, f32 value);
+typedef void (*PropertyPayloadSetterFn)(void* obj, void* payload);  // of the kinds with a payload, and of ARG_OBJECT
 
 // The kind of a property's value (PropertyDescriptor::type) and of a script function's argument
 // (StoreScriptArguments).

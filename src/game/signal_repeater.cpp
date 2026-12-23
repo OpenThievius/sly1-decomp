@@ -156,10 +156,10 @@ void LoadMeshObject(MeshObject* self, BufferedStream* stream)
 }
 
 // Returns whether a point of the world lies inside the object's shape.
-s32 IsPointInsideObjectShape(PlacedObject* self, void* point)
+s32 IsPointInsideObjectShape(PlacedObject* self, const Vec4* point)
 {
     Vec4 localPoint;
-    ConvertPointIntoObjectFrame((TransformObject*)self, (Vec4*)point, &localPoint);
+    ConvertPointIntoObjectFrame((TransformObject*)self, point, &localPoint);
     return IsPointInsideFaceTree(self->faceTree, &localPoint);
 }
 
@@ -179,7 +179,7 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     ResolveObjectLinks(self, ARRAY_COUNT(g_signalRepeaterLinks), g_signalRepeaterLinks);
 
     ListWalk frame(&self->children);
-    for (BaseObject* node = (BaseObject*)frame.First(); node; node = (BaseObject*)frame.Next()) {
+    for (BaseObject* node = NextInList<BaseObject>(&frame); node; node = NextInList<BaseObject>(&frame)) {
         if (IsObjectOfKind(node, CLASS_ZONE_SHAPE)) {
             self->triggers[self->triggerCount++] = node;
         } else if (IsObjectOfKind(node, CLASS_ANIMATION)) {

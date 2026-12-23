@@ -3,6 +3,7 @@
 // and the moves on a sneak curve or point, in a barrel, invisible, on a spire and on a rail.
 #include "common.h"
 #include "sound_effect.h"
+#include "player_animation.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
 #include "attack_kind.h"
@@ -134,7 +135,7 @@ RampProfileHead g_railSlideSpeedRamp = { 2500.0f, 0.0f, 1.0f };
 // Circle on the ground: chooses the nearest thing the player can sneak along or round, grab or open, or
 // invisibility when there is nothing near and he has it. Only target counts, when given. Takes it up and
 // returns the sub-state to enter, with its PlayerContextMode, or PLAYER_SUBSTATE_NONE for nothing.
-s32 ChooseNearbyPlayerTarget(Player* self, void* target, s32* contextMode)
+s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
 {
     Vec4 localPos;
     Vec4 nearest;
@@ -567,7 +568,7 @@ s32 IsLeapArcBlocked(f32 duration, Collider* self, ColliderFilterFn filter, void
 }
 
 // The cost of a target with the bias of its kind, and a penalty for the one the player has just left.
-f32 BiasLeapTargetCost(Player* self, void* target, f32 cost, f32 bias)
+f32 BiasLeapTargetCost(Player* self, BaseObject* target, f32 cost, f32 bias)
 {
     f32 total = cost + bias;
     if (target == self->penalizedTarget) {
@@ -1273,13 +1274,6 @@ void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footP
     }
 }
 
-// How far through its clip the player's state is, 0 to 1, led by g_phaseTimeOffset.
-static inline f32 StateClipPhase(Player* self)
-{
-    AnimationPlayer* clipPlayer = self->stateAnimPlayer;
-    return WrapModulo((clipPlayer->time + g_phaseTimeOffset * clipPlayer->speed) / clipPlayer->anim->length, 1.0f);
-}
-
 // Animates a Circle move: the blend of its gait and its footsteps, or both feet on a rail when he stands on
 // one.
 void UpdatePlayerContextAnimation(Player* self)
@@ -1307,7 +1301,7 @@ void UpdatePlayerContextAnimation(Player* self)
             break;
         }
         UpdateStrafeBlendWeights(self, clips, blend);
-        f32 phase = StateClipPhase(self);
+        f32 phase = GetStateAnimationPhase(self);
         // With the player's own camera zone forced, keep the peak weight of the clip of the side he
         // sidles to.
         if (self->forcedCameraZone == self->ownCameraZone) {
@@ -1341,7 +1335,7 @@ void UpdatePlayerContextAnimation(Player* self)
             UpdateGaitBlendWeights(self, self->runClips, self->runBlend, self->stateAnimPlayer);
             break;
         }
-        f32 phase = StateClipPhase(self);
+        f32 phase = GetStateAnimationPhase(self);
         PlayFootstepSound(self, &self->footstepCues[FOOTSTEP_GAIT_RUN], phase);
         break;
     }

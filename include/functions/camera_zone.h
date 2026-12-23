@@ -45,7 +45,7 @@ void HandleFollowCameraControllerRemoved(FollowCameraController* self, void* arg
 void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose* targetPose);
 void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center);
-f32 GetHitDepth(void* context, void* center, void* value, MeshHitEntry* hit);
+f32 GetHitDepth(void* context, Vec4* center, Vec4* value, MeshHitEntry* hit);
 void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* wanted, Vec4* out);
 void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** planesOut, s32* nodeCountOut, FaceTreeNode** nodesOut);
 s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point);

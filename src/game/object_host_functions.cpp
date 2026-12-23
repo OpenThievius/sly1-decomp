@@ -944,7 +944,7 @@ ScriptValue ScatterScriptRandomCoins(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_INT, ARG_INT, ARG_VECTOR };
-    Vec4U center;
+    Vec4 center;
     s32 minCount;
     s32 maxCount;
     result = StoreScriptArgumentsVa(3, args, kinds, &minCount, &maxCount, &center);
@@ -1131,7 +1131,7 @@ ScriptValue ShowScriptPauseMenuPageForWalker(World* obj, s32 count, ScriptValue*
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_OBJECT };
     s32 page;
-    s32 walker;
+    StateWalker* walker;
     result = StoreScriptArgumentsVa(2, args, kinds, &page, &walker);
     ShowPauseMenuPageForWalker(obj, page, walker);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -1986,7 +1986,7 @@ ScriptValue ResetScriptVehicle(Vehicle* obj, s32 count, ScriptValue* args)
 ScriptValue IsScriptPointInsideZoneShape(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    Vec4U point;
+    Vec4 point;
     s32 kinds[] = { ARG_VECTOR };
     result = StoreScriptArgumentsVa(1, args, kinds, &point);
     SetScriptValueBool(&result, IsPointInsideObjectShape(obj, &point));
@@ -1996,7 +1996,7 @@ ScriptValue IsScriptPointInsideZoneShape(PlacedObject* obj, s32 count, ScriptVal
 ScriptValue IsScriptPointInFlashlightBeam(FlashlightBeam* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    Vec4U point;
+    Vec4 point;
     s32 kinds[] = { ARG_VECTOR };
     result = StoreScriptArgumentsVa(1, args, kinds, &point);
     SetScriptValueBool(&result, IsPointInFlashlightBeam(obj, &point));

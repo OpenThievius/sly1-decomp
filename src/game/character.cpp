@@ -404,12 +404,7 @@ void ApplyCharacterSteering(Character* self)
     if (!self->targetShape) {
         return;
     }
-    Vec4* pivot;
-    if (self->groundContact != 0) {
-        pivot = &self->groundContactPoint;
-    } else {
-        pivot = self->probeVertex;
-    }
+    Vec4* pivot = GetStancePoint(self);
     Vec4 arm;
     Vec4 force;
     Vec4 spinArm;

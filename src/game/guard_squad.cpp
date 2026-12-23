@@ -43,7 +43,7 @@ ValueRange g_guardSquadSearchAngleJitter = { -0.2f, 0.2f }; // a share of the an
 ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } }; // the second is unused
 
 // Creates a squad for a guard that the level puts in none.
-GuardSquad* CreateGuardSquad(void* world)
+GuardSquad* CreateGuardSquad(World* world)
 {
     GuardSquad* squad = (GuardSquad*)CreateObject(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, OBJECT_ID_NONE);
     AppendQueuedCall(g_currentWorld, (QueuedCallFn)GroupGuardSquadPatrolStops, squad, 0, 0);

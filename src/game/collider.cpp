@@ -2,6 +2,7 @@
 // The collider: its registration, bounds, motion, anchors, attachments, contacts and the solving of
 // collider groups, then the heap sort of records that other files share (HeapSortRecords).
 #include "common.h"
+#include "object_motion.h"
 #include "ramp_profile.h"
 #include "sort_compare_fn.h"
 #include "class_id.h"
@@ -220,8 +221,8 @@ void ApplyColliderPendingMove(Collider* self, s32 parentMoved)
             c->descriptor()->applyPendingMove(c, moved);
         }
     }
-    if (moved && !parentMoved && self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
+    if (moved && !parentMoved) {
+        RecomputeObjectFrame(self);
     }
     EndListWalk(&it);
 }
@@ -293,8 +294,8 @@ void ApplyColliderPendingImpulseHalfStep(Collider* self, s32 parentMoved)
             ((Collider*)c)->descriptor()->applyPendingImpulseHalfStep((Collider*)c, moved);
         }
     }
-    if (moved && !parentMoved && self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
+    if (moved && !parentMoved) {
+        RecomputeObjectFrame(self);
     }
     EndListWalk(&it);
 }
@@ -734,7 +735,7 @@ void DropColliderContacts(Collider* self, s32 mode)
             BodyContact** link = &row->head;
             BodyContact* contact;
             while ((contact = *link)) {
-                s32 nearEnd = contact->end[0].body != body;
+                s32 nearEnd = GetContactEndOf(contact, body);
                 ContactEnd* end = &contact->end[nearEnd];
                 s32 drop;
                 switch (mode) {
@@ -800,9 +801,7 @@ void SetColliderPosition(Collider* self, const Vec4* pos)
     // Every part at or below it takes its new position as its previous one, so that no contact is swept
     // over the jump.
     if (self->root) {
-        if (self->desc->recomputeFrame) {
-            self->desc->recomputeFrame(self);
-        }
+        RecomputeObjectFrame(self);
         DropColliderContacts(self, CONTACT_DROP_TREE);
         Collider* body = self->body();
         for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
@@ -819,9 +818,7 @@ void SetColliderRotation(Collider* self, const Mat3* rotation)
 {
     self->rot = *rotation;
     if (self->root) {
-        if (self->desc->recomputeFrame) {
-            self->desc->recomputeFrame(self);
-        }
+        RecomputeObjectFrame(self);
         DropColliderContacts(self, CONTACT_DROP_TREE);
     }
     self->desc->sendNotification(self, OBJECT_NOTIFY_ROTATED, self);
@@ -1474,7 +1471,7 @@ BodyContact* FindColliderFloorContact(Collider* self, Collider* part, s32* outEn
     f32 lowestZ = F32_MAX;
     for (ContactRow* row = self->contacts->head; row; row = row->next) {
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
-            s32 ownEnd = contact->end[0].body != self;
+            s32 ownEnd = GetContactEndOf(contact, self);
             if (part && contact->end[ownEnd].part != part) {
                 continue;
             }
@@ -1602,16 +1599,16 @@ void UpdateAnchorModeFlags(Collider* self)
 
 // Property getter: adds each part touching this collider to a script list, once. Returns 0 when the list is
 // full.
-s32 CollectContactingPartsToScriptList(Collider* self, void* list)
+s32 CollectContactingPartsToScriptList(Collider* self, ScriptListBuilder* list)
 {
     Collider* body = self->body();
     for (ContactRow* row = body->contacts->head; row; row = row->next) {
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
-            s32 ownEnd = contact->end[0].body != body;
+            s32 ownEnd = GetContactEndOf(contact, body);
             if (contact->end[ownEnd].part == self) {
                 Collider* other = contact->end[1 - ownEnd].part;
-                if (!IsValueInScriptList((ScriptListBuilder*)list, &other)
-                    && !AppendValueToScriptList((ScriptListBuilder*)list, &other)) {
+                if (!IsValueInScriptList(list, &other)
+                    && !AppendValueToScriptList(list, &other)) {
                     return 0;
                 }
             }
@@ -1631,7 +1628,7 @@ s32 CollectContactingParts(Collider* self, s32* outCount, Collider*** outParts)
     // As many parts as contacts, at most
     for (row = body->contacts->head; row; row = row->next) {
         for (contact = row->head; contact; contact = contact->next) {
-            s32 ownEnd = contact->end[0].body != body;
+            s32 ownEnd = GetContactEndOf(contact, body);
             if (IsObjectDescendantOf(contact->end[ownEnd].part, self)) {
                 count++;
             }
@@ -1641,7 +1638,7 @@ s32 CollectContactingParts(Collider* self, s32* outCount, Collider*** outParts)
     Collider** end = parts;
     for (row = body->contacts->head; row; row = row->next) {
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
-            s32 ownEnd = contact->end[0].body != body;
+            s32 ownEnd = GetContactEndOf(contact, body);
             if (IsObjectDescendantOf(contact->end[ownEnd].part, self)) {
                 Collider* other = contact->end[1 - ownEnd].part;
                 Collider** seen;
@@ -1686,7 +1683,7 @@ void UpdateTouchingParts(Collider* self)
     void* args;
     for (row = body->contacts->head; row; row = row->next) {
         for (contact = row->head; contact; contact = contact->next) {
-            s32 ownEnd = contact->end[0].body != body;
+            s32 ownEnd = GetContactEndOf(contact, body);
             if (contact->end[ownEnd].part == self) {
                 other = contact->end[1 - ownEnd].part;
                 if (!IsInTouchingList(self->touching, other)) {
@@ -1700,7 +1697,7 @@ void UpdateTouchingParts(Collider* self)
         s32 found = 0;
         for (row = body->contacts->head; row && !found; row = row->next) {
             for (contact = row->head; contact && !found; contact = contact->next) {
-                s32 ownEnd = contact->end[0].body != body;
+                s32 ownEnd = GetContactEndOf(contact, body);
                 if (contact->end[ownEnd].part == self) {
                     other = contact->end[1 - ownEnd].part;
                     if (other == link->part) {
@@ -1718,7 +1715,7 @@ void UpdateTouchingParts(Collider* self)
     self->touching = NULL;
     for (row = body->contacts->head; row; row = row->next) {
         for (contact = row->head; contact; contact = contact->next) {
-            s32 ownEnd = contact->end[0].body != body;
+            s32 ownEnd = GetContactEndOf(contact, body);
             if (contact->end[ownEnd].part == self) {
                 other = contact->end[1 - ownEnd].part;
                 TouchedPartLink* added = TakeTouchedPartLink(self->world);
@@ -1930,7 +1927,7 @@ void ExtractContactsByPartMode(Collider* self, BodyContact** out)
         BodyContact** at = &row->head;
         BodyContact* contact;
         while ((contact = *at)) {
-            s32 ownEnd = contact->end[0].body != self;
+            s32 ownEnd = GetContactEndOf(contact, self);
             Collider* part = contact->end[1 - ownEnd].part;
             while (part && part->partMode == PART_MODE_NONE) {
                 part = (Collider*)part->parent;

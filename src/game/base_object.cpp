@@ -2,6 +2,7 @@
 // The methods of BaseObject, the root of every object class, with its callbacks, properties and script
 // events; then the lights.
 #include "common.h"
+#include "object_motion.h"
 #include "property_descriptor.h"
 #include "class_id.h"
 #include "light.h"
@@ -595,10 +596,7 @@ void RemoveLightFromWorldList(Light* self)
 void AddLightToWorldList(Light* self)
 {
     AppendToList(&self->world->lights, self);
-    ObjectFn recomputeFrame = self->desc->recomputeFrame;
-    if (recomputeFrame) {
-        recomputeFrame(self);
-    }
+    RecomputeObjectFrame(self);
 }
 
 // The light entered the live tree.

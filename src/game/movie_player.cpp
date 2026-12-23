@@ -3,6 +3,7 @@
 // MPEG-2 movies and plays them from the disc, showing the pictures from a thread of its own and
 // streaming their audio to the IOP.
 #include "common.h"
+#include "object_motion.h"
 #include "class_id.h"
 #include "crc32.h"
 #include "ee_registers.h"
@@ -164,19 +165,6 @@ enum MovieAudioState {
 #define MOVIE_CHECKSUM_START (CODE_START_ADDRESS + 0x10)
 
 u8 g_movieDisplayThreadStack[MOVIE_DISPLAY_THREAD_STACK_SIZE] __attribute__((aligned(16)));
-
-// Finds where on the disc the movie a key names is, and returns whether the key names one.
-static inline s32 LocateMovieFile(DiscFileRange* location, const DiscFileKey* key)
-{
-    ClearDiscFileRange(location);
-    if (!key) {
-        return 0;
-    }
-    u32 size = key->maskedSize ^ key->sizeMask;
-    location->size = size;
-    location->sector = key->maskedSector ^ key->sectorMask;
-    return size != 0;
-}
 
 // Returns a movie's bit in the save data's sets of movies, 0 for a movie that is not one of the sixteen.
 static inline s32 SavedMovieBit(u32 movie)
@@ -340,22 +328,22 @@ void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTra
 
 // Its contact-ignore method: returns whether the shot passes through an object: its launcher, one of its
 // ignored ids or kinds, or whatever any collider ignores.
-s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, void* other)
+s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, Collider* other)
 {
     if (other == self->launcher) {
         return 1;
     }
     for (s32 i = 0; i < self->ignoredIdCount; i++) {
-        if (MatchesObjectId((BaseObject*)other, self->ignoredIds[i]) != 0) {
+        if (MatchesObjectId(other, self->ignoredIds[i]) != 0) {
             return 1;
         }
     }
     for (s32 j = 0; j < self->ignoredKindCount; j++) {
-        if (IsObjectOfKind((BaseObject*)other, self->ignoredKinds[j])) {
+        if (IsObjectOfKind(other, self->ignoredKinds[j])) {
             return 1;
         }
     }
-    return TestCollidersIgnoreContact(self, (Collider*)other);
+    return TestCollidersIgnoreContact(self, other);
 }
 
 // Has the shot pass through the objects of an id (SHOT_IGNORED_ID_CAPACITY ids at most).
@@ -420,7 +408,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
     LaunchExplosiveShot(self, anchor, offset);
     f32 flightTime = self->flightTime;
     if (flightTime > 0.0f) {
-        self->arrivalTime = g_gameTime + flightTime;
+        self->arrivalTime = g_gameClock.time + flightTime;
     } else {
         // Where the anchor point will be a moment from now.
         ComputeObjectFrameAhead(self->anchorObject, NULL, g_homingShotLookahead, &pos, &rot, NULL, NULL);
@@ -434,7 +422,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
         f32 exitTime = hit.time[1];
         f32 rate = 0.25f;
         rate = MaxF(rate, exitTime);
-        self->arrivalTime = g_gameTime + 1.0f / rate;
+        self->arrivalTime = g_gameClock.time + 1.0f / rate;
     }
 }
 
@@ -484,15 +472,7 @@ void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
         Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
         BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
     }
-    ListWalk walk(&self->children);
-    for (PlacedObject* child = (PlacedObject*)walk.First(); child; child = (PlacedObject*)walk.Next()) {
-        if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            child->descriptor()->move(child, dt, 1);
-        }
-    }
-    if (parentMoved == 0 && self->desc->recomputeFrame) {
-        self->desc->recomputeFrame(self);
-    }
+    MoveChildrenOfObject(self, dt, parentMoved);
 }
 
 // Returns the movie (Movie) a key names, or MOVIE_NONE.
@@ -1247,7 +1227,7 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
     self->movieIndex = FindMovieIndex(key);
     StreamReader reader(g_sharedBuffers.movie.streamBuffer);
     DiscFileRange location;
-    if (LocateMovieFile(&location, key) && OpenSectorStreamRange(&reader, &location)) {
+    if (LocateDiscFile(&location, key) && OpenSectorStreamRange(&reader, &location)) {
         InitMoviePlayback(self, &reader);
         while (!IsMpegStreamEnded(&self->decoder)) {
             AdvanceGameClockElapsed(&g_gameClock);

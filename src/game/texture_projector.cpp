@@ -388,14 +388,14 @@ void QueueTextureProjectorPacket(TextureProjector* self)
 }
 
 // Returns whether a point lies outside a sphere.
-static inline s32 IsPointBeyondSphere(const void* point, const Vec4* center, f32 radius)
+static inline s32 IsPointBeyondSphere(const Vec4* point, const Vec4* center, f32 radius)
 {
-    u128 fromCenter = Vu0::Sub(Vu0::Q(*(const Vec4*)point), Vu0::Q(*center));
+    u128 fromCenter = Vu0::Sub(Vu0::Q(*point), Vu0::Q(*center));
     return radius * radius < Vu0::ToFpuFloat(Vu0::Dot(fromCenter, fromCenter));
 }
 
 // Returns whether the image is loaded and the projector's bounds touch the sphere.
-s32 DoesTextureProjectorReachSphere(TextureProjector* self, void* center, f32 radius)
+s32 DoesTextureProjectorReachSphere(TextureProjector* self, const Vec4* center, f32 radius)
 {
     if (!self->image || !IsMaterialInAreas(self->image, g_camera->areaMask)) {
         return 0;
@@ -408,7 +408,7 @@ s32 DoesTextureProjectorReachSphere(TextureProjector* self, void* center, f32 ra
 }
 
 // Collects into out up to max of the world's projectors that reach the sphere, and sets *outCount to how many.
-void CollectTextureProjectorsInReach(World* self, void* center, s32 max, s32* outCount, TextureProjector** out, f32 radius)
+void CollectTextureProjectorsInReach(World* self, const Vec4* center, s32 max, s32* outCount, TextureProjector** out, f32 radius)
 {
     ListFrame frame;
     s32 count = 0;

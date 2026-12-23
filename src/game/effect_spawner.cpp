@@ -230,7 +230,7 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
 }
 
 // Reads count colors, of which the first PARTICLE_COLOR_CAPACITY are kept.
-void ReadParticleColors(SpawnParticleParams* self, s32 count, void* owner, BufferedStream* stream)
+void ReadParticleColors(SpawnParticleParams* self, s32 count, BaseObject* owner, BufferedStream* stream)
 {
     s32 limit = PARTICLE_COLOR_CAPACITY - 1;
     s32 cap = (limit < count) ? PARTICLE_COLOR_CAPACITY : count;
@@ -686,7 +686,7 @@ void InheritAreaVisibilityMask(EffectSpawner* self)
 // Holds the spawner: it spawns nothing for the duration.
 void HoldEffectSpawnerFor(EffectSpawner* self, f32 duration)
 {
-    self->heldUntil = g_gameTime + duration;
+    self->heldUntil = g_gameClock.time + duration;
 }
 
 // Holds the spawner until it is resumed.
@@ -704,7 +704,7 @@ void ResumeEffectSpawner(EffectSpawner* self)
 // Whether the spawner spawns nothing now: it is held or, unless it spawns in bursts, has no spawns left.
 s32 IsEffectSpawnerHeld(EffectSpawner* self)
 {
-    if (g_gameTime < self->heldUntil) {
+    if (g_gameClock.time < self->heldUntil) {
         return 1;
     }
     switch (self->mode) {
@@ -854,9 +854,9 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
         if (!splashNow) {
             f32 period = 1.0f - strength * (1.0f - fastestPeriod);
             if (controllable) {
-                splashNow = period < g_gameTime - controllable->splashTime;
+                splashNow = period < g_gameClock.time - controllable->splashTime;
             } else {
-                f32 now = g_gameTime;
+                f32 now = g_gameClock.time;
                 s32 periodsBefore = (s32)(now / period);
                 s32 periodsAfter = (s32)((now + dt) / period);
                 splashNow = periodsBefore != periodsAfter;
@@ -871,7 +871,7 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
         }
         ripple->vt->init(ripple, contactPoint, effectScale, NULL);
         if (controllable) {
-            controllable->splashTime = g_gameTime;
+            controllable->splashTime = g_gameClock.time;
         }
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
@@ -1458,7 +1458,7 @@ void SpawnEffectsAt(const Vec4* point, const Vec4* direction, s32 count, SpawnEf
 
 // Makes the splash of something that falls into a liquid: triggers the world's splash effects at the point.
 // Their ripples take rippleSize, and their droplets end in the liquid.
-void SpawnSplashAtPoint(void* point, void* liquid, f32 rippleSize)
+void SpawnSplashAtPoint(const Vec4* point, LiquidVolume* liquid, f32 rippleSize)
 {
     TriggeredEffectGroup* group = (TriggeredEffectGroup*)g_currentWorld->keyedObjects[WORLD_KEYED_SPLASH_SPAWNERS];
 
@@ -1469,7 +1469,7 @@ void SpawnSplashAtPoint(void* point, void* liquid, f32 rippleSize)
         EffectSource* burst = (EffectSource*)group->members[i];
         ObjectMessage message;
         message.flags = SPAWN_MESSAGE_POINT;
-        message.point = *(Vec4*)point;
+        message.point = *point;
         if (burst->settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS) {
             switch (burst->settings->output.effects.kind) {
             case EFFECT_KIND_RIPPLE:
@@ -1478,7 +1478,7 @@ void SpawnSplashAtPoint(void* point, void* liquid, f32 rippleSize)
                 break;
             case EFFECT_KIND_DROPLET:
                 message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_LINKED_OBJECT;
-                message.linkedObject = (Collider*)liquid;
+                message.linkedObject = liquid;
                 break;
             }
         }
@@ -1487,7 +1487,7 @@ void SpawnSplashAtPoint(void* point, void* liquid, f32 rippleSize)
 }
 
 // Makes a ripple at a point that rides the oscillator of the object it is on.
-void SpawnRippleEffect(void* pos, PlacedObject* source, f32 size)
+void SpawnRippleEffect(const Vec4* pos, PlacedObject* source, f32 size)
 {
     Effect* effect = CreateEffect(EFFECT_KIND_RIPPLE, NULL);
     if (effect) {
@@ -1505,7 +1505,7 @@ void SpawnRippleEffect(void* pos, PlacedObject* source, f32 size)
 // Adds a segment to a shape, making it one of segments. A negative end radius or density takes the
 // start's.
 void AddSpawnSegment(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 densityStart, f32 radiusEnd,
-                     f32 densityEnd, void* owner)
+                     f32 densityEnd, BaseObject* owner)
 {
     self->kind = SPAWN_SHAPE_SEGMENTS;
     if (!self->segments) {
@@ -1712,7 +1712,7 @@ void ResolveTriggeredEffectGroupLinks(TriggeredEffectGroup* self)
 }
 
 // The group's message method: triggers every member.
-void ReceiveTriggeredEffectGroupMessage(TriggeredEffectGroup* self, void* message)
+void ReceiveTriggeredEffectGroupMessage(TriggeredEffectGroup* self, ObjectMessage* message)
 {
     for (s32 i = 0; i < self->count; i++) {
         TriggeredEffect* member = self->members[i];
@@ -2113,7 +2113,7 @@ void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode)
         self->mode = mode;
         break;
     }
-    self->modeChangeTime = g_gameTime;
+    self->modeChangeTime = g_gameClock.time;
 }
 
 // The crossfade animator's step method: waits, runs forward to the last frame and back to the ratio's
@@ -2127,7 +2127,7 @@ void StepCrossfadeAnimator(CrossfadeAnimator* self, f32 dt)
     s32 mode = self->mode;
     switch (mode) {
     case CROSSFADE_WAITING:
-        if (self->wait <= g_gameTime - self->modeChangeTime) {
+        if (self->wait <= g_gameClock.time - self->modeChangeTime) {
             mode = CROSSFADE_FORWARD;
         }
         break;
@@ -2263,7 +2263,7 @@ void UpdateScreenFlash(ScreenFlash* self)
     AlignedRgba blended;
     Rgba from;
     Rgba to;
-    f32 elapsed = g_gameTime - self->startTime;
+    f32 elapsed = g_gameClock.time - self->startTime;
     f32 span;
     if (elapsed < self->fadeInTime) {
         from = self->startColor;
@@ -2310,8 +2310,8 @@ void UpdateScreenFlash(ScreenFlash* self)
 void StartScreenFlash(ScreenFlash* self)
 {
     if (self->running == 0) {
+        self->startTime = g_gameClock.time;
         self->running = 1;
-        self->startTime = g_gameTime;
         AppendToList(&g_currentWorld->runningScreenFlashes, self);
     }
 }
@@ -2438,7 +2438,7 @@ void CollectObjectInSearchScope(PlacedObject* self, s32 scope, s32 takeUnattache
 // Collects the objects of an id, or the members of a group of that id, that are in a scope around root
 // (ObjectSearchFlags). Returns how many there are, at most max unless the true count is asked for.
 // Without a root the whole world is searched.
-s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, void* found)
+s32 GatherObjectsWithId(World* host, s32 flags, s32 id, BaseObject* root, s32 max, void* found)
 {
     ScopeMarker marker;
     GetObjectHashList(host, id);
@@ -2502,7 +2502,7 @@ s32 GatherObjectsWithId(World* host, s32 flags, s32 id, void* root, s32 max, voi
 }
 
 // Returns the first object of an id in a scope around root, or null.
-BaseObject* FindFirstObjectById(World* self, s32 flags, s32 id, void* root)
+BaseObject* FindFirstObjectById(World* self, s32 flags, s32 id, BaseObject* root)
 {
     BaseObject* out = NULL;
     GatherObjectsWithId(self, flags | OBJECT_SEARCH_TRUE_COUNT, id, root, 1, &out);
@@ -2510,7 +2510,7 @@ BaseObject* FindFirstObjectById(World* self, s32 flags, s32 id, void* root)
 }
 
 // Returns the object of an id nearest to root in the tree, or null.
-BaseObject* FindNearestObjectById(World* self, s32 id, void* root)
+BaseObject* FindNearestObjectById(World* self, s32 id, BaseObject* root)
 {
     BaseObject* out = NULL;
     GatherObjectsWithId(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_NEAREST, id, root, 1, &out);
@@ -2518,7 +2518,7 @@ BaseObject* FindNearestObjectById(World* self, s32 id, void* root)
 }
 
 // Returns the first object of an id among root's descendants, or null.
-BaseObject* FindDescendantById(World* self, s32 id, void* root)
+BaseObject* FindDescendantById(World* self, s32 id, BaseObject* root)
 {
     BaseObject* out = NULL;
     GatherObjectsWithId(self, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS, id, root, 1, &out);
@@ -2541,7 +2541,7 @@ s32 IsClassOfKind(s32 index, s32 classId)
 
 // Collects the objects of a class and those derived from it that are in a scope around root
 // (ObjectSearchFlags). Returns how many there are, at most max unless the true count is asked for.
-s32 GatherObjectsOfClass(World* world, u32 flags, s32 classId, void* rootObject, s32 max, void* foundObjects)
+s32 GatherObjectsOfClass(World* world, u32 flags, s32 classId, BaseObject* rootObject, s32 max, void* foundObjects)
 {
     PlacedObject* root = (PlacedObject*)rootObject;
     PlacedObject** found = (PlacedObject**)foundObjects;
@@ -2627,7 +2627,7 @@ s32 GatherObjectsOfClass(World* world, u32 flags, s32 classId, void* rootObject,
 }
 
 // Returns the first object of a class in a scope around root, or null.
-PlacedObject* FindFirstObjectOfClass(World* self, s32 flags, s32 classId, void* root)
+PlacedObject* FindFirstObjectOfClass(World* self, s32 flags, s32 classId, BaseObject* root)
 {
     PlacedObject* out = NULL;
     GatherObjectsOfClass(self, flags | OBJECT_SEARCH_TRUE_COUNT, classId, root, 1, &out);
@@ -2686,13 +2686,13 @@ void DrawFlashlightBeam(FlashlightBeam* self, Camera* camera, FadedTransform* tr
 }
 
 // Whether a point of the world is in the beam.
-s32 IsPointInFlashlightBeam(FlashlightBeam* self, void* point)
+s32 IsPointInFlashlightBeam(FlashlightBeam* self, const Vec4* point)
 {
     Vec4 localPoint;
     if (self->currentScale < 0.0001f) {
         return 0;
     }
-    TransformPointBetweenFrames(NULL, self, (Vec4*)point, &localPoint);
+    TransformPointBetweenFrames(NULL, self, point, &localPoint);
     Vec4 inverseScale;
     Vu0::Q(inverseScale) = Vu0::FromFloat(1.0f / self->currentScale);
     Vu0::Q(localPoint) = Vu0::MulX(Vu0::Q(localPoint), Vu0::Q(inverseScale));

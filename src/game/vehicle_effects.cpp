@@ -13,6 +13,7 @@
 #include "state_graph.h"
 #include "effect_spawner.h"
 #include "object_message.h"
+#include "functions/game_clock.h"
 #include "functions/signal_repeater.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
@@ -67,7 +68,7 @@ f32 g_tireSlideForwardFactor = 0.75f;
 void EmitVehicleWheelParticles(Vehicle* self)
 {
     if (self->nitroEffect) {
-        f32 boostFraction = (g_gameTime - self->nitroTime) / g_nitroBoostTime;
+        f32 boostFraction = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
         self->nitroEffect->rateScale = g_unitRange.Clamp(g_nitroEffectFadeCurve.Eval(boostFraction));
         EffectSpawner* effect = self->nitroEffect;
         if (effect->rateScale == 0.0f) {
@@ -155,7 +156,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
 
 void UseNitro(Vehicle* self)
 {
-    self->nitroTime = g_gameTime;
+    self->nitroTime = g_gameClock.time;
     self->nitros--;
     BaseObject* effect = self->nitroEffect;
     if (effect) {

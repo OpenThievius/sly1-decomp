@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The bee (bee.h).
 #include "common.h"
+#include "object_motion.h"
 #include "controllable.h"
 #include "path_curve_object.h"
 #include "assist_controller.h"
@@ -292,7 +293,7 @@ void UpdateBee(Bee* self, f32 dt)
 // How far through its state the bee is, 0 to 1.
 static inline f32 GetBeeStateFraction(Bee* self)
 {
-    return (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
+    return (g_gameClock.time - self->stateStart) / (self->stateEnd - self->stateStart);
 }
 
 // Draws the bee as the frame its state shows.
@@ -428,8 +429,7 @@ void SetBeeState(Bee* self, s32 state)
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
         self->descriptor()->setRotation(self, &upright);
-        self->descriptor()->setVelocity(self, &g_zeroVector);
-        self->descriptor()->setSpin(self, &g_zeroVector);
+        StopObject(self);
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
         self->frame = 0;
         self->nextPerchFrameTime = g_gameClock.time + self->perchFrameDelayRange.Random();
@@ -516,7 +516,7 @@ s32 ChooseBeeStateAfterLanding(Bee* self)
         next = BEE_STATE_PERCH;
     } else if (touching) {
         next = BEE_STATE_FLY;
-        self->nextLandingCheckTime = g_gameTime + self->landingCheckDelayRange.Random();
+        self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
     } else {
         SetBeeState(self, BEE_STATE_NONE);
         next = BEE_STATE_LAND;

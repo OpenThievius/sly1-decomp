@@ -6,6 +6,9 @@
 #define RING_PARAMS_H
 
 #include "common.h"
+#include "object_finder.h"
+#include "functions/heap.h"
+#include "functions/effect_spawner.h"
 #include "shapes.h"
 #include "point2.h"
 
@@ -70,5 +73,16 @@ typedef char check_RingParams[sizeof(RingParams) == 0x80 ? 1 : -1];
 // The points of the two outlines around an anchor (g_ringSevenPoints, g_ringSeventeenPoints).
 #define RING_SEVEN_POINT_COUNT 7
 #define RING_SEVENTEEN_POINT_COUNT 17
+
+// Copies an object's table of ring anchors to the object and finds the parts of it that they name.
+template <class Owner> inline void CreateRingAnchors(Owner* self, s32 count, RingAnchor* table)
+{
+    self->ringAnchorCount = count;
+    self->ringAnchors = (RingAnchor*)CopyToFrontMemory(count * sizeof(RingAnchor), table);
+    for (s32 i = 0; i < self->ringAnchorCount; i++) {
+        RingAnchor* anchor = &self->ringAnchors[i];
+        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
+    }
+}
 
 #endif

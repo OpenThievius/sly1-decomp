@@ -17,10 +17,6 @@ struct GameClock {
     s64 lastTick;           // the cycle count at the last step
 };
 
-// Another name for g_gameClock.time (link/aliases.ld). Which of the two a line uses has no meaning.
-extern f32 g_gameTime;
-
 inline const f32& ClockDt(const GameClock* c) { return c->dt; }
-inline f32 ClockTime(const GameClock* c) { return c->time; }
 
 #endif

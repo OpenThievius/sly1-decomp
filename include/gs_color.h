@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A color (Rgba) built from its four channels, and the channel-by-channel blend of two.
+// A color (Rgba) built from its four channels, and the channel-by-channel blend of two; and a fade.
 #ifndef GS_COLOR_H
 #define GS_COLOR_H
 
@@ -30,5 +30,12 @@ struct GsColor : Rgba
         return blended;
     }
 };
+
+// Fades a color: scales its alpha by blend.
+inline void FadeColorAlpha(Rgba* color, f32 blend)
+{
+    u8* alpha = &color->a;
+    *alpha = (u8)((f32)*alpha * blend);
+}
 
 #endif

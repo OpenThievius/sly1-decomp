@@ -3,6 +3,7 @@
 // those of the counters, the timer, the boss gauge, the captions, the replay prompt, the letterbox,
 // the title screen's logo and prompt, Mz. Ruby's beat glyphs and the saving icon.
 #include "common.h"
+#include "gs_color.h"
 #include "world_load_request.h"
 #include "glyph_char.h"
 #include "rounded_lerp.h"
@@ -304,7 +305,7 @@ static inline void AddCounterTextCodes(ScreenElement* self, char* dst, GlyphChar
         }
         if (*src == '/') {
             if ((g_charClassTable + 1)[src[1]] & CHAR_CLASS_DIGIT) {
-                dst += FormatToString(dst, "^05~b2a83d/");
+                dst += FormatToString(dst, "^05" TEXT_GOLD "/");
                 src++;
                 while (*src != 0 && ((g_charClassTable + 1)[*src] & CHAR_CLASS_DIGIT)) {
                     *dst++ = *src++;
@@ -855,7 +856,7 @@ void UpdateTimerElement(TimerElement* self)
         return;
     }
     if (self->state == TIMER_STATE_STOPPED) {
-        s32 stoppedForASecond = g_gameTime - self->stateSince >= 1.0f;
+        s32 stoppedForASecond = g_gameClock.time - self->stateSince >= 1.0f;
         if (IsArrivingOrShown(self->mode) && (self->hideWhenStopped || stoppedForASecond)) {
             self->vt->hide(self);
         }
@@ -1072,7 +1073,7 @@ void SetTimerState(TimerElement* self, s32 state)
 {
     if (self->state != state) {
         self->state = state;
-        self->stateSince = g_gameTime;
+        self->stateSince = g_gameClock.time;
     }
 }
 
@@ -1304,7 +1305,7 @@ void DrawFramedCaption(FramedCaption* self)
 
     if (self->text[0] != 0) {
         color = self->color;
-        color.a = (u8)((f32)color.a * self->blend);
+        FadeColorAlpha(&color, self->blend);
 #ifdef VERSION_EU
         layout.Set(self->x, self->y, self->w, self->h, color.word, &self->lines, TEXT_ALIGN_START,
                    TEXT_ALIGN_START);
@@ -1314,7 +1315,7 @@ void DrawFramedCaption(FramedCaption* self)
         if (self->frame) {
             // The style is shared: its color is put back
             Rgba styleColor = self->frame->color;
-            self->frame->color.a = (u8)((f32)self->frame->color.a * self->blend);
+            FadeColorAlpha(&self->frame->color, self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = styleColor;
         }
@@ -1510,12 +1511,12 @@ void FormatLevelGoalIcons(char* text, const LevelProgress* progress, u32 goals)
         if (done & LEVEL_FLAG_SPRINT) {
             f32 timeLeft = progress->sprintBestTimeLeft;
             if (timeLeft < 1.0f) {
-                FormatToString(text, "^10~b2a83d0.%d~.^.", (s32)(timeLeft * 10.0f));
+                FormatToString(text, "^10" TEXT_GOLD "0.%d~.^.", (s32)(timeLeft * 10.0f));
             } else {
                 s32 seconds = (s32)timeLeft;
                 s32 minutes = seconds / 60;
                 seconds %= 60;
-                FormatToString(text, "^10~b2a83d%d:%02d~.^.", minutes, seconds);
+                FormatToString(text, "^10" TEXT_GOLD "%d:%02d~.^.", minutes, seconds);
             }
         }
         AppendString(text, "&.");
@@ -1606,14 +1607,14 @@ void SetEpisodeSummaryText(ScreenElement* self, s32 episode)
     CopyString(text, g_episodeTitles[episode]);
     char* end = text + GetStringLength(text);
     if (keys) {
-        end += FormatToString(end, " &1%d^10~b2a83d/%d~.^.&.&3k&.", record->keysFound, keys);
+        end += FormatToString(end, " &1%d^10" TEXT_GOLD "/%d~.^.&.&3k&.", record->keysFound, keys);
     }
     if (vaults) {
-        end += FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.&.&3v&.", keys ? " " : "", record->vaultsOpened,
+        end += FormatToString(end, "%s&1%d^10" TEXT_GOLD "/%d~.^.&.&3v&.", keys ? " " : "", record->vaultsOpened,
                               vaults);
     }
     if (sprints) {
-        FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys || vaults) ? " " : "",
+        FormatToString(end, "%s&1%d^10" TEXT_GOLD "/%d~.^.h&.", (keys || vaults) ? " " : "",
                        record->sprintsBeaten, sprints);
     }
     self->vt->setText(self, text);
@@ -1633,14 +1634,14 @@ void SetEpisodeSummaryWideText(ScreenElement* self, s32 episode)
     char* end = counts;
     counts[0] = 0;
     if (keys) {
-        end += FormatToString(end, " &1%d^10~b2a83d/%d~.^.&.&3k&.", record->keysFound, keys);
+        end += FormatToString(end, " &1%d^10" TEXT_GOLD "/%d~.^.&.&3k&.", record->keysFound, keys);
     }
     if (vaults) {
-        end += FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.&.&3v&.", keys ? " " : "", record->vaultsOpened,
+        end += FormatToString(end, "%s&1%d^10" TEXT_GOLD "/%d~.^.&.&3v&.", keys ? " " : "", record->vaultsOpened,
                               vaults);
     }
     if (sprints) {
-        FormatToString(end, "%s&1%d^10~b2a83d/%d~.^.h&.", (keys || vaults) ? " " : "",
+        FormatToString(end, "%s&1%d^10" TEXT_GOLD "/%d~.^.h&.", (keys || vaults) ? " " : "",
                        record->sprintsBeaten, sprints);
     }
     CopyWideString(text, GetTextTableEntry((s32)g_episodeTitles[episode]));
@@ -1713,7 +1714,7 @@ void DrawLocationCaption(LocationCaption* self)
         dropY = 0.0f;
     }
     color = self->color;
-    color.a = (u8)(s32)((f32)color.a * fade);
+    FadeColorAlpha(&color, fade);
 #ifdef VERSION_EU
     layout.Set(self->shownX, self->shownY + dropY, self->w, self->h, color.word, NULL, TEXT_ALIGN_START,
                TEXT_ALIGN_START);
@@ -1921,7 +1922,7 @@ void DrawTitleElement(TitleElement* self)
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX1_1, TITLE_LOGO_TEX1);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_CLAMP_1, TITLE_LOGO_CLAMP);
         AlignedRgba color;
-        color.word = 0x80808080;    // untinted, opaque
+        color.word = COLOR_UNTINTED;
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         // The picture is stored upside down
         AddGifUvEntry(&g_gsPacketWriter, 0, image->height << 4);
@@ -1971,7 +1972,7 @@ void InitTitlePromptElement(TitlePromptElement* self)
     self->offersResume = 0;
     s32& connected = self->controllerConnected;
     connected = g_padConnectionMode == PAD_MODE_READY;
-    self->offersResume = g_memoryCardNewestSlot && g_memoryCardNewestSlot->data.totalTime != 0.0f;
+    self->offersResume = g_memoryCardNewestSlot && !IS_CARD_SLOT_EMPTY(g_memoryCardNewestSlot);
 #ifdef VERSION_EU
     RebuildTitlePromptWideText(self);
 #else
@@ -2064,8 +2065,8 @@ void RebuildTitlePromptWideText(TitlePromptElement* self)
 void UpdateTitlePromptElement(TitlePromptElement* self)
 {
     if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
-        s32 controllerConnected = g_padConnectionMode == PAD_MODE_READY;
-        s32 offersResume = g_memoryCard.newestSlot && g_memoryCard.newestSlot->data.totalTime != 0.0f;
+        s32 controllerConnected = g_padRecord.connectionMode == PAD_MODE_READY;
+        s32 offersResume = g_memoryCard.newestSlot && !IS_CARD_SLOT_EMPTY(g_memoryCard.newestSlot);
         if (!controllerConnected != !self->controllerConnected || !offersResume != !self->offersResume) {
             self->controllerConnected = controllerConnected;
             self->offersResume = offersResume;
@@ -2263,7 +2264,7 @@ void DrawSavingIconElement(SavingIconElement* self)
     MenuLayout layout(self->x, self->y + dropY, self->w, self->h, self->color.word, TEXT_ALIGN_START,
                       TEXT_ALIGN_START);
     char text[32];
-    FormatToString(text, "%c&1^07~b2a83d%d%%&.", GetSavingIconGlyph(), ComputeCompletionPercent(g_saveData));
+    FormatToString(text, "%c&1^07" TEXT_GOLD "%d%%&.", GetSavingIconGlyph(), ComputeCompletionPercent(g_saveData));
     PushFontScale(self->font, self->scale, self->scale);
 #ifdef VERSION_EU
     PalTextReader reader((u8*)text, self->font);

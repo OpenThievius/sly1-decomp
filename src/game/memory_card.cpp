@@ -183,20 +183,6 @@ typedef char check_CardDirEntry[sizeof(CardDirEntry) == 0x40 ? 1 : -1];
 // A card call and its result, or a file and the bytes written to it.
 struct CardCallResult { s32 id; s32 value; };
 
-// The place on the disc of the file a key names.
-struct KeyedFileRange : DiscFileRange {
-    // Takes the place of the key's file. Returns whether the key names one.
-    s32 Set(const DiscFileKey* key)
-    {
-        ClearDiscFileRange(this);
-        if (!key) return 0;
-        s32 unmaskedSize = key->maskedSize ^ key->sizeMask;
-        size = unmaskedSize;
-        sector = key->maskedSector ^ key->sectorMask;
-        return unmaskedSize != 0;
-    }
-};
-
 // The path of a file of the save.
 struct CardFileName {
     char path[80];
@@ -613,7 +599,7 @@ void SetMemoryCardState(MemoryCard* self, s32 state)
         self->newestSlot = &self->slots[0];
         for (s32 i = 0; i < MEMORY_CARD_SLOT_COUNT; i++) {
             CardSlot* slot = &self->slots[i];
-            if (slot->data.totalTime != 0.0f) {
+            if (!IS_CARD_SLOT_EMPTY(slot)) {
                 if (CompareMemoryCardEntryTimes(&self->newestSlot->info, &slot->info) < 0) {
                     self->newestSlot = slot;
                 }
@@ -655,8 +641,8 @@ s32 RunMemoryCardFormatJob(MemoryCard* self)
 // Returns the size of the disc file a key names, or 0.
 s32 GetDiscFileSize(const DiscFileKey* key)
 {
-    KeyedFileRange file;
-    if (file.Set(key)) {
+    DiscFileRange file;
+    if (LocateDiscFile(&file, key)) {
         return GetDiscFileRangeSize(&file);
     }
     return 0;
@@ -929,14 +915,14 @@ s32 CopyDiscFileToMemoryCard(MemoryCard* self, const char* dir, const DiscFileKe
     PushBackMemoryMark();
     s32 fd = -1;
     BufferedStream stream(KEYED_COPY_STREAM_BUFFER_SIZE, (u8*)AllocateBackMemory(KEYED_COPY_STREAM_BUFFER_SIZE), 0);
-    KeyedFileRange file;
-    u8 chunk[KEYED_COPY_CHUNK];
     FormatToString(path, g_pathJoinFormat, dir, name);
     s32 status = OpenMemoryCardFile(self, path, CARD_OPEN_CREATE_WRITE, &fd);
     if (status == MEMORY_CARD_OK) {
-        if (!file.Set(key) || !OpenBufferedDiscFileStream(&stream, &file)) {
+        DiscFileRange file;
+        if (!LocateDiscFile(&file, key) || !OpenBufferedDiscFileStream(&stream, &file)) {
             status = MEMORY_CARD_KEY_NOT_OPENED;
         } else {
+            u8 chunk[KEYED_COPY_CHUNK];
             s32 left = stream.totalSize;
             while (left > 0) {
                 s32 chunkSize = KEYED_COPY_CHUNK;
