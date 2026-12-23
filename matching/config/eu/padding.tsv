@@ -1,4 +1,5 @@
 address	size	align	before
+0024643C	4	16	src/game/global_tables.cpp .rodata
 0024BA14	12	16	src/game/script_machine.cpp .rodata
 0024BB04	12	16	src/game/script_value.cpp .rodata
 0024BC44	4	8	src/game/iop_commands.cpp .rodata

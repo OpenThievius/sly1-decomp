@@ -22,6 +22,7 @@ struct PaddedQuadratic;     // shapes.h
 struct Vec4;                // placed_object.h
 struct Mat3;                // placed_object.h
 struct Mat4A;               // shapes.h
+struct ValueRange;          // value_range.h
 struct ScriptMatrix;        // script_builtins.cpp
 struct BaseObject;          // base_object.h
 struct PlacedObject;        // placed_object.h
@@ -67,7 +68,7 @@ enum ScriptFormKind {
     SCRIPT_FORM_SEQUENCE = 15,
     SCRIPT_FORM_IMPORT = 16,
     SCRIPT_FORM_QUOTE = 17,
-    SCRIPT_FORM_REST = 0x13         // in a parameter list: the next parameter takes the remaining arguments as a list
+    SCRIPT_FORM_REST = 19           // in a parameter list: the next parameter takes the remaining arguments as a list
 };
 
 // The payloads of the pairs (often a range: low, high) and the triples.
@@ -87,6 +88,7 @@ struct ScriptValue {
         Mat3* rotation;         // a matrix's first three rows
         PaddedQuadratic* quadratic;
         ScriptFloatPair* pair;
+        ValueRange* range;      // a pair, as a range
         ScriptFloatTriple* triple;
         ScriptCell* list;       // the first cell of a list
         ScriptClosure* closure;

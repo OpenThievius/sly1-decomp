@@ -60,8 +60,8 @@ void InitPlayerCommandQueue(PlayerCommandQueue* self)
 // player's feet. Either output may be null.
 void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* outAnchor, f32* outHeading)
 {
-    Vec4 anchor;
     Player* player = self->player;
+    Vec4 anchor;
     f32 heading;
 
     // A point: its world position, the player's heading.
@@ -92,8 +92,9 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
     }
     // A placed object: its position and the heading of its world x axis.
     else if (node && IsObjectOfKind(node, CLASS_PLACED_OBJECT)) {
-        anchor = ((PlacedObject*)node)->worldPos;
-        heading = ArctangentOfRatio(((PlacedObject*)node)->worldRot.r[0].y, ((PlacedObject*)node)->worldRot.r[0].x);
+        PlacedObject* placed = (PlacedObject*)node;
+        anchor = placed->worldPos;
+        heading = ArctangentOfRatio(placed->worldRot.r[0].y, placed->worldRot.r[0].x);
     } else {
         anchor = player->pos;
         anchor.z -= PLAYER_FOOT_DEPTH;
@@ -134,7 +135,7 @@ void SetCommandQueueCameraZone(PlayerCommandQueue* self, CameraZone* next)
     if (self->forcedCameraZone) {
         SetCameraZoneForcedState(self->forcedCameraZone, CAMERA_ZONE_NOT_FORCED);
         self->forcedCameraZone->watchedControllable = NULL;
-        if (self->attachedCameraZone != 0) {
+        if (self->attachedCameraZone) {
             self->forcedCameraZone->desc->removeFromParent(self->forcedCameraZone);
         }
         self->forcedCameraZone = NULL;
@@ -237,8 +238,6 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
     case PLAYER_COMMAND_JUMP: {
         Vec4 start;
         Vec4 vel;
-        Vec4 goal;
-        Vec4 drift;
         self->pendingCommand = command;
         s32 airSubState = command->value != COMMAND_JUMP_FALL ? PLAYER_SUBSTATE_JUMP : PLAYER_SUBSTATE_FALL;
         if (!node) {
@@ -273,23 +272,25 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         case COMMAND_JUMP_DOUBLE: {
             ComputePlayerJumpVelocity(player, &vel);
             rise = -vel.z / player->gravity.z;
-            Vu0::Q(goal) = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(player->gravity), Vu0::Scalar(rise));
+            Vec4 topVel;
+            Vec4 savedVel;
+            Vu0::Q(topVel) = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(player->gravity), Vu0::Scalar(rise));
             u128 halfRise = Vu0::Scalar(rise * 0.5f);
-            Vu0::Q(start) = Vu0::MulAddX2(Vu0::Q(start), Vu0::Q(vel), halfRise, Vu0::Q(goal), halfRise);
-            drift = player->velocity;
-            player->velocity = goal;
+            Vu0::Q(start) = Vu0::MulAddX2(Vu0::Q(start), Vu0::Q(vel), halfRise, Vu0::Q(topVel), halfRise);
+            savedVel = player->velocity;
+            player->velocity = topVel;
             ComputeDoubleJumpVelocity(player, &vel);
-            player->velocity = drift;
+            player->velocity = savedVel;
             break;
         }
-        default:
-            break;
         }
         // The node's anchor once the rise is over, carried by its frame's motion; a hook is
         // aimed below its anchor, to be caught with the cane.
+        Vec4 goal;
+        Vec4 drift;
         GetNodeAnchorAndHeading(self, node, &goal, NULL);
         ComputeObjectMotionInFrame(node->parent, NULL, &goal, &drift, NULL, NULL, NULL);
-        Vu0::Q(goal) = Vu0::MulAddX(Vu0::Vec::Of(goal), Vu0::Vec::Of(drift), Vu0::Vec::Scalar(rise)).q;
+        Vu0::V(goal) = Vu0::MulAddX(Vu0::Vec::Of(goal), Vu0::Vec::Of(drift), Vu0::Vec::Scalar(rise));
         if (IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
             goal.z += g_commandHookGoalDrop;
         }
@@ -305,22 +306,19 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
             player->descriptor()->setVelocity(player, &aimVel);
             Vec4 toGoal;
             Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos));
-            f32 heading = ArctangentOfRatio(toGoal.y, toGoal.x);
-            player->heading = heading;
-            player->stickHeading = heading;
+            player->stickHeading = player->heading = ArctangentOfRatio(toGoal.y, toGoal.x);
         }
         player->landHard = command->landHard;
         break;
     }
     // Play the node, an animation, and wait for it unless the command says not to.
     case PLAYER_COMMAND_PLAY_ANIMATION: {
-        AnimationPlayer* animationPlayer;
-        if (!node || !IsObjectOfKind(node, CLASS_ANIMATION)) {
-            break;
-        }
-        CreateAnimationPlayerForObject((Animation*)node, NULL, 0.0f, 1.0f, 0, &animationPlayer);
-        if (command->noWait == 0) {
-            self->animationPlayer = animationPlayer;
+        if (node && IsObjectOfKind(node, CLASS_ANIMATION)) {
+            AnimationPlayer* animationPlayer;
+            CreateAnimationPlayerForObject((Animation*)node, NULL, 0.0f, 1.0f, 0, &animationPlayer);
+            if (command->noWait == 0) {
+                self->animationPlayer = animationPlayer;
+            }
         }
         break;
     }
@@ -386,8 +384,7 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
         }
         Vec4 pos;
         GetNodeAnchorAndHeading(self, node, &pos, NULL);
-        Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(player->worldPos), Vu0::Vec::Of(pos));
-        done = Vu0::ToFloat(Vu0::LengthXY(gap)) < g_commandGoalReachDistance;
+        done = Vu0::DistanceXY(player->worldPos, pos) < g_commandGoalReachDistance;
         break;
     }
     // Along the climb curve: the player is near the goal.
@@ -447,7 +444,7 @@ void AdvancePlayerCommandQueue(PlayerCommandQueue* self)
     }
     while (self->commandIndex < self->commandCount) {
         PlayerCommand* command = &self->commands[self->commandIndex];
-        if (command->noWait == 0 && !IsPlayerCommandDone(self, command)) {
+        if (!command->noWait && !IsPlayerCommandDone(self, command)) {
             break;
         }
         StartNextPlayerCommand(self);
@@ -463,12 +460,6 @@ void AdvancePlayerCommandQueue(PlayerCommandQueue* self)
 // in the air long enough.
 void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
 {
-    Vec4 pos;
-    Vec4 dir;
-    Vec4 worldPos;
-    Vec4 worldDir;
-    Vec4 screenDir;
-    f32 heading;
     PlayerCommand* command = self->pendingCommand;
     Player* player = self->player;
     // Nothing pending: no stick, but keep holding Circle in a context move.
@@ -485,6 +476,7 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     // Waiting: face the node, stand still.
     case PLAYER_COMMAND_WAIT:
         if (node) {
+            f32 heading;
             GetNodeAnchorAndHeading(self, node, NULL, &heading);
             player->stickHeading = player->heading = heading;
         }
@@ -496,17 +488,15 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     // Jumping: once falling or double jumping long enough, leap to a node the player can
     // take; the double jump at the top when asked.
     case PLAYER_COMMAND_JUMP:
-        if (player->state == PLAYER_STATE_AIR && node) {
-            if ((player->subState == PLAYER_SUBSTATE_FALL
+        if (player->state == PLAYER_STATE_AIR && node
+            && ((player->subState == PLAYER_SUBSTATE_FALL
                  && g_commandFallLeapDelay < g_gameClock.time - player->subStateStartTime)
                 || (player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP
-                    && g_commandDoubleJumpLeapDelay < g_gameClock.time - player->subStateStartTime)) {
-                if (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
-                    || IsObjectOfKind(node, CLASS_SNEAK_CURVE) || IsObjectOfKind(node, CLASS_SNEAK_POINT)
-                    || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT)) {
-                    SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerLeapTarget(player, node));
-                }
-            }
+                    && g_commandDoubleJumpLeapDelay < g_gameClock.time - player->subStateStartTime))
+            && (IsObjectOfKind(node, CLASS_SPIRE_POINT) || IsObjectOfKind(node, CLASS_RAIL)
+                || IsObjectOfKind(node, CLASS_SNEAK_CURVE) || IsObjectOfKind(node, CLASS_SNEAK_POINT)
+                || IsObjectOfKind(node, CLASS_CLIMBABLE) || IsObjectOfKind(node, CLASS_HOOK_SPOT))) {
+            SetPlayerState(player, PLAYER_STATE_AIR, ChoosePlayerLeapTarget(player, node));
         }
         if (command->value == COMMAND_JUMP_DOUBLE && player->subState == PLAYER_SUBSTATE_FALL
             && player->canDoubleJump != 0) {
@@ -522,6 +512,10 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
                 Rail* rail = player->rail;
                 PathCurve* curve = rail->curve;
                 PlacedObject* frame = rail->parent;
+                Vec4 pos;
+                Vec4 dir;
+                Vec4 worldPos;
+                Vec4 worldDir;
                 if (curve->vt->sampleAtTime) {
                     curve->vt->sampleAtTime(curve, player->railTime, &pos, &dir);
                 }
@@ -553,9 +547,11 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
                     player->stickHeading = WrapAngle(player->stickHeading + PI);
                 }
             } else {
+                Vec4 pos;
+                Vec4 toNode;
                 GetNodeAnchorAndHeading(self, node, &pos, NULL);
-                Vu0::Q(dir) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
-                player->stickHeading = ArctangentOfRatio(dir.y, dir.x);
+                Vu0::Q(toNode) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
+                player->stickHeading = ArctangentOfRatio(toNode.y, toNode.x);
             }
         }
         player->stickLevel = fabsf(command->valueF);
@@ -567,19 +563,24 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     // Along a climb curve: the stick points the way the curve runs on screen, from a point behind
     // the player to one ahead, or the other way when the goal is behind.
     case PLAYER_COMMAND_FOLLOW_CLIMB_CURVE: {
+        Vec4 ahead;
+        Vec4 behind;
+        Vec4 aheadOnScreen;
+        Vec4 behindOnScreen;
+        Vec4 screenDir;
         PathCurve* curve = player->climbable->curve;
         if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, player->climbPos + g_climbProbeDistance, &pos, NULL);
+            curve->vt->sampleAtLength(curve, player->climbPos + g_climbProbeDistance, &ahead, NULL);
             curve = player->climbable->curve;
             if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, player->climbPos - g_climbProbeDistance, &dir, NULL);
+                curve->vt->sampleAtLength(curve, player->climbPos - g_climbProbeDistance, &behind, NULL);
             }
         }
-        TransformPointBetweenFrames(player->climbable->parent, NULL, &pos, &pos);
-        TransformPointBetweenFrames(player->climbable->parent, NULL, &dir, &dir);
-        ProjectPointToCamera(g_camera, &pos, &worldPos);
-        ProjectPointToCamera(g_camera, &dir, &worldDir);
-        Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(worldPos), Vu0::Q(worldDir));
+        TransformPointBetweenFrames(player->climbable->parent, NULL, &ahead, &ahead);
+        TransformPointBetweenFrames(player->climbable->parent, NULL, &behind, &behind);
+        ProjectPointToCamera(g_camera, &ahead, &aheadOnScreen);
+        ProjectPointToCamera(g_camera, &behind, &behindOnScreen);
+        Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(aheadOnScreen), Vu0::Q(behindOnScreen));
         screenDir.z = 0.0f;
         Vu0::Set(screenDir, Vu0::NormalizeOr(Vu0::Q(screenDir), Vu0::Q(g_unitYVector)));
         player->stickHeading = ArctangentOfRatio(screenDir.y, screenDir.x);
@@ -618,10 +619,7 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
 s32 IsPlayerCommandQueueRunning(PlayerCommandQueue* self)
 {
     AdvancePlayerCommandQueue(self);
-    if (self->commandCount > 0) {
-        return self->commandIndex < self->commandCount;
-    }
-    return 0;
+    return self->commandCount > 0 && self->commandIndex < self->commandCount;
 }
 
 // Unbinds the queue if it is bound, and empties it.
@@ -651,24 +649,25 @@ void BindPlayerCommandQueue(PlayerCommandQueue* self, Player* player)
 // target, the animation and the clock's speed.
 void UnbindPlayerCommandQueue(PlayerCommandQueue* self)
 {
-    if (self->player) {
-        SetCommandQueueCameraZone(self, NULL);
-        SetCommandQueueLookTarget(self, NULL);
-        if (self->animationPlayer) {
-            StopAnimationPlayer(self->animationPlayer);
-            self->animationPlayer = NULL;
-        }
-        SetGameClockScale(1.0f);
-        self->commandIndex = self->commandCount;
-        self->lastFoundObject = NULL;
-        self->pendingCommand = NULL;
-        self->player->commandQueue = NULL;
-        self->player = NULL;
-        TriggerScriptEvent(self, SCRIPT_EVENT_COMMANDS_UNBOUND, 0, NULL);
-        if (self->takesPad != 0) {
-            ClearPadSelectFlags(PAD_SELECT_PLAYER_COMMANDS);
-            ReleasePadSelectFlag(self->world);
-        }
+    if (!self->player) {
+        return;
+    }
+    SetCommandQueueCameraZone(self, NULL);
+    SetCommandQueueLookTarget(self, NULL);
+    if (self->animationPlayer) {
+        StopAnimationPlayer(self->animationPlayer);
+        self->animationPlayer = NULL;
+    }
+    SetGameClockScale(1.0f);
+    self->commandIndex = self->commandCount;
+    self->lastFoundObject = NULL;
+    self->pendingCommand = NULL;
+    self->player->commandQueue = NULL;
+    self->player = NULL;
+    TriggerScriptEvent(self, SCRIPT_EVENT_COMMANDS_UNBOUND, 0, NULL);
+    if (self->takesPad != 0) {
+        ClearPadSelectFlags(PAD_SELECT_PLAYER_COMMANDS);
+        ReleasePadSelectFlag(self->world);
     }
 }
 
@@ -682,9 +681,7 @@ PlayerCommand* AddPlayerCommand(PlayerCommandQueue* queue, s32 kind, s32 id, s32
     if (queue->commandCount >= PLAYER_COMMAND_QUEUE_CAPACITY) {
         return &g_overflowCommand;
     }
-    s32 index = queue->commandCount;
-    PlayerCommand* command = &queue->commands[index];
-    queue->commandCount = index + 1;
+    PlayerCommand* command = &queue->commands[queue->commandCount++];
     FillMemory(command, 0, sizeof(PlayerCommand));
     command->kind = kind;
     command->id = id;
@@ -715,7 +712,7 @@ PlayerCommand* AddLookAtNodeCommand(PlayerCommandQueue* self, s32 id)
 // Sends SCRIPT_EVENT_COMMAND_SIGNAL with the value.
 void AddScriptEventCommand(PlayerCommandQueue* self, s32 value)
 {
-    PlayerCommand* command = AddPlayerCommand(self, PLAYER_COMMAND_SCRIPT_EVENT, -1, 1);
+    PlayerCommand* command = AddPlayerCommand(self, PLAYER_COMMAND_SCRIPT_EVENT, OBJECT_ID_NONE, 1);
     command->value = value;
 }
 
@@ -771,12 +768,12 @@ void AddMoveCommand(PlayerCommandQueue* self, s32 id, s32 move, s32 noWait)
 // Sets the game clock's speed.
 void AddClockScaleCommand(PlayerCommandQueue* self, f32 scale)
 {
-    PlayerCommand* command = AddPlayerCommand(self, PLAYER_COMMAND_CLOCK_SCALE, -1, 1);
+    PlayerCommand* command = AddPlayerCommand(self, PLAYER_COMMAND_CLOCK_SCALE, OBJECT_ID_NONE, 1);
     command->valueF = scale;
 }
 
 // Waits for the player's leap to a curve or a point to end.
 PlayerCommand* AddWaitLeapEndCommand(PlayerCommandQueue* self)
 {
-    return AddPlayerCommand(self, PLAYER_COMMAND_WAIT_LEAP_END, -1, 0);
+    return AddPlayerCommand(self, PLAYER_COMMAND_WAIT_LEAP_END, OBJECT_ID_NONE, 0);
 }

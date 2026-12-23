@@ -201,6 +201,7 @@ void StepJetpack(Jetpack* self, f32 dt)
     case JETPACK_MODE_FLY:
     case JETPACK_MODE_CHARM_HIT:
         ComputeJetpackAnchor(self, &anchor, &anchorVel);
+        // Match only the anchor frame's motion, not that of the place within it.
         anchorVel = g_zeroVector;
         TransformStateToAncestorFrame(self->anchorFrame, NULL, &anchor, NULL, &anchorVel, NULL);
         break;
@@ -245,10 +246,9 @@ void UpdateJetpack(Jetpack* self, f32 dt)
         self->colliderFlags |= COLLIDER_FLAG_BODY_UNTOUCHABLE;
         InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     }
-    if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT) {
-        if (g_gameClock.time - self->pulseFadeStart > JETPACK_HURT_FLASH_TIME) {
-            self->pulseActive = 0;
-        }
+    if (self->pulseActive != 0 && self->mode != JETPACK_MODE_CHARM_HIT
+        && g_gameClock.time - self->pulseFadeStart > JETPACK_HURT_FLASH_TIME) {
+        self->pulseActive = 0;
     }
     if (self == GetActiveControllable() && (g_padSelectFlags & PAD_SELECT_SCENE) == 0) {
         g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_SHOWN);
@@ -263,10 +263,8 @@ void UpdateJetpack(Jetpack* self, f32 dt)
     TransformDirectionBetweenFrames(NULL, self->anchorFrame, &relVel, &relVel);
     f32 leanX = relVel.y * (-1.0f / JETPACK_FULL_LEAN_SIDE_SPEED);
     f32 leanY = relVel.z * (-1.0f / JETPACK_FULL_LEAN_VERTICAL_SPEED);
-    f32 smoothing = g_jetpackLeanSmoothing;
-    f32 keep = 1.0f - smoothing;
-    leanX = smoothing * leanX + keep * self->steerRateX;
-    leanY = smoothing * leanY + keep * self->steerRateY;
+    leanX = g_jetpackLeanSmoothing * leanX + (1.0f - g_jetpackLeanSmoothing) * self->steerRateX;
+    leanY = g_jetpackLeanSmoothing * leanY + (1.0f - g_jetpackLeanSmoothing) * self->steerRateY;
     // When it faces back along the way it flies, its left is the frame's right.
     TransformPointBetweenFrames(NULL, self->anchorFrame, &self->aimFrame->worldPos, &aimLocal);
     if (aimLocal.x < 0.0f) {
@@ -303,16 +301,11 @@ static inline void RotationProductInto(Mat3* product, const Mat3& outer, const M
 
 // Flies the jetpack from the pad: Square fires its launchers in turn, the stick steers it and moves its
 // reticle, and its launchers and Sly's head turn to the reticle. Cross recovers from a hit early.
-void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
+void ControlJetpack(Jetpack* self, PadRecord* pad, f32 dt)
 {
     Mat3 launcherAims[2];
     s32 i;
     Mat3 headAim;
-    s32 key;
-    f32 highX;
-    f32 lowX;
-    f32 highY;
-    f32 lowY;
 
     if (self->mode == JETPACK_MODE_CHARM_HIT && HasLuckyCharm()) {
         AnimationPlayer* clipPlayer = self->modeAnimPlayer;
@@ -329,6 +322,7 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         }
     }
     if (pad->buttons & PAD_BUTTON_SQUARE) {
+        s32 key;
         GetStateWalkerCurrentKey(self->stateWalker, &key);
         switch (key) {
         case JETPACK_KEY_LEFT_READY:
@@ -350,6 +344,10 @@ void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad)
         // hit it goes back to that object.
         Vec4 centerInAim;
         Vec4 reticlePos;
+        f32 highX;
+        f32 lowX;
+        f32 highY;
+        f32 lowY;
         TransformPointBetweenFrames(NULL, self->aimFrame, &self->reticleCenterObject->worldPos, &centerInAim);
         f32 centerX = (centerInAim.y - g_jetpackAimMapY.c[0]) / g_jetpackAimMapY.c[1];
         f32 centerY = (centerInAim.z - g_jetpackAimMapZ.c[0]) / g_jetpackAimMapZ.c[1];
@@ -502,15 +500,14 @@ void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transfo
     if (self->pulseActive != 0) {
         f32 fadeTime;
         if (self->mode != JETPACK_MODE_CHARM_HIT) {
-            fadeTime = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
+            fadeTime = (g_gameClock.time - self->pulseFadeStart) / JETPACK_HURT_FLASH_TIME;
         } else {
             fadeTime = 0.0f;
         }
         f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fade = g_unitRange.Limit(g_jetpackHurtTintFadeCurve.Eval(fadeTime));
         f32 pulse = g_unitRange.Limit(g_jetpackHurtTintPulseCurve.Eval(wave));
-        f32 mix = fade * pulse;
-        BlendOutlineColor(&tint, hurtColor, mix);
+        BlendOutlineColor(&tint, hurtColor, fade * pulse);
     } else {
         tint = g_defaultOutlineColor;
     }
@@ -698,8 +695,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         } else {
             f32 forwardWeight = ClampBetween(localAheadVel.x / g_clockwerkHoverBlendSpeedX, 0.0f, 1.0f);
             f32 sideWeight = ClampBetween(localAheadVel.y / g_clockwerkHoverBlendSpeedY, -1.0f, 1.0f);
-            f32 scale = 1.0f / MaxF(1.0f, fabsf(forwardWeight) + fabsf(sideWeight));
-            scale *= (1.0f - g_clockwerkRestBlendWeight);
+            f32 scale = 1.0f / MaxF(1.0f, fabsf(forwardWeight) + fabsf(sideWeight)) * (1.0f - g_clockwerkRestBlendWeight);
             sideWeight *= scale;
             forwardWeight *= scale;
             self->hoverItems[CLOCKWERK_HOVER_FORWARD].weight = forwardWeight;
@@ -720,8 +716,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         Vec4 toActive;
         Vec4 axis;
         TransformPointBetweenFrames(NULL, self, &active->worldPos, &toActive);
-        f32 angle = ComputeAngleBetweenVectors(&g_unitXVector, &toActive, &axis);
-        angle = MinF(1.0f, angle);
+        f32 angle = MinF(1.0f, ComputeAngleBetweenVectors(&g_unitXVector, &toActive, &axis));
         f32 pitch = -angle * axis.y;
         f32 yaw = angle * axis.z;
         f32 leftWeight = MaxF(yaw, 0.0f);
@@ -794,11 +789,10 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
     switch (mode) {
     case CLOCKWERK_BOSS_MODE_FLY:
     case CLOCKWERK_BOSS_MODE_HOVER: {
-        BossGauge* gauge = &g_bossGauge;
-        gauge->fillTarget = 1.0f;
-        gauge->segmentsLeft = gauge->segmentCount;
-        gauge->cellsLeft = gauge->cellsPerSegment;
-        gauge->fill = 0.0f;
+        g_bossGauge.fillTarget = 1.0f;
+        g_bossGauge.segmentsLeft = g_bossGauge.segmentCount;
+        g_bossGauge.cellsLeft = g_bossGauge.cellsPerSegment;
+        g_bossGauge.fill = 0.0f;
         SetWorldHudOwner(self->world, self);
         break;
     }
@@ -816,11 +810,8 @@ void SetClockwerkBossMode(ClockwerkBoss* self, s32 mode)
 // Sets whether his head follows Sly.
 void SetClockwerkBossLookEnabled(ClockwerkBoss* self, s32 enabled)
 {
-    Animation* animation = NULL;
-    if (enabled != 0) {
-        animation = self->lookBlend;
-    }
-    ReplaceAnimationPlayer(animation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->lookPlayer, 0.0f, 1.0f);
+    ReplaceAnimationPlayer(enabled != 0 ? self->lookBlend : NULL, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->lookPlayer, 0.0f,
+                           1.0f);
 }
 
 void SetClockwerkBossHitAnimation(ClockwerkBoss* self, s32 id)
@@ -869,20 +860,16 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
     if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
         SetClockwerkHeadState(self, g_clockwerkHeadStateRequest);
     }
-    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameClock.time - self->stateStartTime) {
-        if (g_clockwerkHeadEndingStarted == 0) {
-            g_clockwerkHeadEndingStarted = 1;
-            FadeOutToGoalMovie(LEVEL_FLAG_KEY);
-        }
+    if (self->state == CLOCKWERK_HEAD_STATE_DEFEATED && g_clockwerkHeadEndingDelay < g_gameClock.time - self->stateStartTime
+        && g_clockwerkHeadEndingStarted == 0) {
+        g_clockwerkHeadEndingStarted = 1;
+        FadeOutToGoalMovie(LEVEL_FLAG_KEY);
     }
 }
 
 void ShowClockwerkHeadGauge(ClockwerkHead* self)
 {
-    s32 shown = 0;
-    if (self->state == CLOCKWERK_HEAD_STATE_FIGHT && AreMenusAndFadeClear() != 0 && IS_BOSS_GAUGE_UNCOVERED()) {
-        shown = 1;
-    }
+    bool shown = self->state == CLOCKWERK_HEAD_STATE_FIGHT && AreMenusAndFadeClear() != 0 && IS_BOSS_GAUGE_UNCOVERED();
     if (shown) {
         g_bossGauge.vt->show(&g_bossGauge);
     } else {
@@ -903,15 +890,11 @@ s32 HandleClockwerkHeadObjectEvent(ClockwerkHead* self, ObjectEvent* event)
         } else {
             s32 attacks = event->attackMask;
             if (attacks & ATTACK_KIND_CANE) {
-                if (!g_player) {
+                if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND
+                    || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
                     animation = self->hitAnimation;
                 } else {
-                    s32 caneMode = g_player->caneMode;
-                    if (caneMode == PLAYER_CANE_MODE_FOREHAND || caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
-                        animation = self->hitAnimation;
-                    } else {
-                        animation = self->backhandHitAnimation;
-                    }
+                    animation = self->backhandHitAnimation;
                 }
             } else if (attacks & ATTACK_KIND_JUMP_ATTACK) {
                 animation = self->jumpAttackHitAnimation;

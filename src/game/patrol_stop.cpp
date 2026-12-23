@@ -53,22 +53,26 @@ void UpdatePatrolStop(PatrolStop* self, f32 dt)
 // Changes the stop's state, moves its walker targets and tells those who listen to it.
 void SetPatrolStopState(PatrolStop* self, s32 state)
 {
-    if (self->state != state) {
-        if (state != PATROL_STOP_OFF) {
-            if (state == PATROL_STOP_ON) {
-                SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
-            }
-        } else if (self->state == PATROL_STOP_ON) {
+    if (self->state == state) {
+        return;
+    }
+    switch (state) {
+    case PATROL_STOP_ON:
+        SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 1);
+        break;
+    case PATROL_STOP_OFF:
+        if (self->state == PATROL_STOP_ON) {
             SendWalkersToTargets(g_currentWorld, self->targetCount, self->targets, self, 0);
         }
-        ObjectNotice change;
-        change.oldState = self->state;
-        change.stop = self;
-        change.state = state;
-        self->state = state;
-        self->stateTime = g_gameClock.time;
-        self->desc->sendNotification(self, OBJECT_NOTIFY_STATE_CHANGED, &change);
+        break;
     }
+    ObjectNotice change;
+    change.oldState = self->state;
+    change.stop = self;
+    change.state = state;
+    self->state = state;
+    self->stateTime = g_gameClock.time;
+    self->desc->sendNotification(self, OBJECT_NOTIFY_STATE_CHANGED, &change);
 }
 
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* arg)
@@ -88,10 +92,8 @@ PatrolStopGroup* CreatePatrolStopGroup(void)
 
 void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* stop)
 {
-    u32 count = self->count;
-    if (count < PATROL_STOP_GROUP_CAPACITY) {
-        self->stops[count] = stop;
-        self->count = count + 1;
+    if ((u32)self->count < PATROL_STOP_GROUP_CAPACITY) {
+        self->stops[self->count++] = stop;
     }
 }
 
@@ -109,7 +111,7 @@ void RemovePatrolStopFromGroup(PatrolStopGroup* self, PatrolStop* stop)
         }
     }
     if (i < self->count) {
-        MovePatrolStops(&self->stops[i], &self->stops[i + 1], (self->count - i) * sizeof(PatrolStop*) - sizeof(PatrolStop*));
+        MovePatrolStops(&self->stops[i], &self->stops[i + 1], (self->count - i - 1) * sizeof(PatrolStop*));
         self->count--;
     }
 }
@@ -137,14 +139,8 @@ void UpdatePatrolStopGroup(PatrolStopGroup* self)
     }
     for (s32 i = 0; i < self->count; i++) {
         PatrolStop* stop = self->stops[i];
-        if (stop->state != PATROL_STOP_ON) {
-            continue;
-        }
-        if (stop->animation) {
-            continue;
-        }
-        f32 timeOn = g_gameClock.time - stop->stateTime;
-        if (stop->stateDuration < timeOn) {
+        if (stop->state == PATROL_STOP_ON && !stop->animation
+            && stop->stateDuration < g_gameClock.time - stop->stateTime) {
             SetPatrolStopState(stop, PATROL_STOP_OFF);
         }
     }

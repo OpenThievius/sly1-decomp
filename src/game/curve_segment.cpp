@@ -137,8 +137,9 @@ void EvaluateHermiteVectorSegment(f32 duration, f32 time, f32 rateScale, const V
         f32 uvv = uv * v;
         f32 uuv = uu * v;
         f32 vvv = vv * v;
+        f32 uuu = uu * u;
         Vu0::Q(*outPos) = Vu0::MulXSum4(Vu0::Q(*p0), Vu0::Scalar(vvv + uvv * 3.0f), Vu0::Q(*m0), Vu0::Scalar(uvv * duration),
-                                     Vu0::Q(*m1), Vu0::Scalar(-uuv * duration), Vu0::Q(*p1), Vu0::Scalar(uu * u + uuv * 3.0f));
+                                     Vu0::Q(*m1), Vu0::Scalar(-uuv * duration), Vu0::Q(*p1), Vu0::Scalar(uuu + uuv * 3.0f));
     }
     if (outVel) {
         Vu0::Q(chord) = Vu0::Sub(Vu0::Q(*p1), Vu0::Q(*p0));

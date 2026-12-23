@@ -367,7 +367,7 @@ extern const u32 g_crc32Table[] = {
 extern const DiscReadMode g_discReadMode = { 0x7F, 1, 0, 0 };
 // The sector the disc check reads, and the CRC-32 it must have.
 extern const u32 g_discCheckSector = DISC_CHECK_SECTOR;
-extern const u32 g_discCheckExpectedCrc[] = { DISC_CHECK_EXPECTED_CRC, 0 };
+extern const u32 g_discCheckExpectedCrc = DISC_CHECK_EXPECTED_CRC;
 // The world file of the title screen, and that of the hideout. PAL has one for each language.
 #ifdef VERSION_EU
 extern const DiscFileKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT] = {
@@ -783,7 +783,7 @@ extern const DiscFileKey g_carmelitaBarkKeys[] = {
     { 0x3909A2A2, 0xDA5D87C2, 0xC3446569, 0x59D126B9, 0x6943323B, 0x390995E6, 0xC344672C, 0xDA5DAE02 }
 };
 #endif
-extern const char g_scrambledPassword[24] = "@KFWHJGL";
+extern const char g_scrambledPassword[] = "@KFWHJGL";
 extern const Mat3 g_identityMatrix = { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f } } };
 extern const PaddedMat4A g_identityMatrix4 = { { { { 1.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 1.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 1.0f } } } };
 #ifdef VERSION_EU

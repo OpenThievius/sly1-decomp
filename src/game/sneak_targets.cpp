@@ -87,9 +87,8 @@ void UnregisterSneakCurve(SneakCurve* self)
 void PostLoadSneakCurve(SneakCurve* self)
 {
     if (self->cameraZoneId != OBJECT_ID_NONE) {
-        CameraZone* zone = (CameraZone*)FindNearestObjectById(self->world, self->cameraZoneId, self->parent);
-        self->cameraZone = zone;
-        zone->forcedState = CAMERA_ZONE_STATE_OFF;
+        self->cameraZone = (CameraZone*)FindNearestObjectById(self->world, self->cameraZoneId, self->parent);
+        self->cameraZone->forcedState = CAMERA_ZONE_STATE_OFF;
     }
 }
 
@@ -188,9 +187,8 @@ void UnregisterSneakPoint(SneakPoint* self)
 void PostLoadSneakPoint(SneakPoint* self)
 {
     if (self->cameraZoneId != OBJECT_ID_NONE) {
-        CameraZone* zone = (CameraZone*)FindNearestObjectById(self->world, self->cameraZoneId, self->parent);
-        self->cameraZone = zone;
-        zone->forcedState = CAMERA_ZONE_STATE_OFF;
+        self->cameraZone = (CameraZone*)FindNearestObjectById(self->world, self->cameraZoneId, self->parent);
+        self->cameraZone->forcedState = CAMERA_ZONE_STATE_OFF;
     }
 }
 
@@ -206,9 +204,9 @@ void CopySneakPoint(SneakPoint* self, SneakPoint* src)
 // there, as ComputePlaceOnSneakCurve does for a curve.
 void ComputePlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f32 arcLength)
 {
-    Vec4 offset;
     f32 angle = arcLength / self->circleRadius;
     if (outPos) {
+        Vec4 offset;
         f32 radius = self->circleRadius;
         switch (self->sneakMode) {
         case PLAYER_CONTEXT_MODE_SNEAK:
@@ -295,12 +293,11 @@ s32 TestBarrelIgnoresContact(Collider* self, Collider* other)
 // Steps the barrel, and turns it upright while the player is not in it.
 void StepBarrel(Barrel* self, f32 dt)
 {
-    Mat3 upright;
-
     StepCollider(self, dt);
-    if (self->occupied != 0) {
+    if (self->occupied) {
         return;
     }
+    Mat3 upright;
     RotateMatrixUpright(&self->rot, NULL, &upright);
     SteerColliderTowardRotation(self, &upright, self->rotationSpring->gains, &g_zeroVector, self->spinSpring->gains, dt);
 }
@@ -309,12 +306,6 @@ void StepBarrel(Barrel* self, f32 dt)
 // it was when he got in with both upright, and has no motion of its own.
 void SetBarrelOccupied(Barrel* self, s32 occupied)
 {
-    Mat3 playerUpright;
-    Mat3 barrelUpright;
-    Mat3 barrelTilt;
-    Vec4 tiltAxis;
-    f32 tiltAngle;
-
     if (self->occupied == occupied) {
         return;
     }
@@ -324,6 +315,11 @@ void SetBarrelOccupied(Barrel* self, s32 occupied)
         TriggerScriptEvent(self, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
     }
     if (occupied == 1) {
+        Mat3 playerUpright;
+        Mat3 barrelUpright;
+        Mat3 barrelTilt;
+        Vec4 tiltAxis;
+        f32 tiltAngle;
         self->desc->reparent(self, g_player);
         StopObject(self);
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
@@ -342,7 +338,7 @@ s32 CountDartsInBarrel(PlacedObject* self)
 {
     ListWalk walk(&self->children);
     s32 count = 0;
-    for (BaseObject* child = NextInList<BaseObject>(&walk); child; child = NextInList<BaseObject>(&walk)) {
+    while (BaseObject* child = NextInList<BaseObject>(&walk)) {
         if (IsObjectOfKind(child, CLASS_DART)) {
             s32 state = ((Dart*)child)->state;
             if (state == DART_STATE_SETTLING || state == DART_STATE_LANDED) {
@@ -359,7 +355,7 @@ Dart* FindEarliestDartInBarrel(PlacedObject* self)
     ListWalk walk(&self->children);
     Dart* earliest = NULL;
     f32 earliestTime = F32_MAX;
-    for (BaseObject* child = NextInList<BaseObject>(&walk); child; child = NextInList<BaseObject>(&walk)) {
+    while (BaseObject* child = NextInList<BaseObject>(&walk)) {
         if (IsObjectOfKind(child, CLASS_DART)) {
             Dart* dart = (Dart*)child;
             if (dart->state == DART_STATE_LANDED && dart->stateStart < earliestTime) {

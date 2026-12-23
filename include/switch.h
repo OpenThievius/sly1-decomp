@@ -109,8 +109,7 @@ struct Switch : Collider {
     // The two planes that stop a slider at its end points and a lever at its end rotations
     // (RebuildSwitchLimitContacts), their normals facing away from each other.
     Vec4 testPoint;         // the point of a lever tested against them, in its own frame
-    Vec4 firstLimitNormal;
-    Vec4 secondLimitNormal;
+    Vec4 limitNormals[2];
     HookSpot* hook;         // a hook switch's hook
 };
 

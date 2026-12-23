@@ -10,6 +10,7 @@
 #include "shapes.h"
 #include "collider.h"
 #include "mul_rotation.h"
+#include "normalize.h"
 #include "scaled_quadword.h"
 #include "script_value.h"
 #include "script_builtin.h"
@@ -367,7 +368,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
 }
 
 // Declared without its result, which the copies here ignore.
-extern "C" void CopyBytes(void* dst, const void* src, s32 n);
+extern "C" void CopyBytes(void* dst, const void* src, u32 n);
 
 struct __attribute__((aligned(16))) ScriptMatrixRow {
     f32 v[4];
@@ -542,7 +543,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
         SetScriptValueVector(&result, vector);
         // The matrix that transformed the vector was a copy.
         if (matrix) {
-            FreeMatrixPayload(matrix);
+            FreeMatrixPayload((Mat4A*)matrix);
         }
         break;
     case SCRIPT_TAG_MATRIX:
@@ -1210,9 +1211,9 @@ ScriptValue MapScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
         result = args[1];
     } else {
-        ScriptCell* results = NewScriptCell();
         ScriptCell* operands[2];
         ScriptCell* last;
+        ScriptCell* results = NewScriptCell();
         results->value.tag = SCRIPT_TAG_LIST;
         for (u32 i = 0; i < 2; i++) {
             operands[i] = NewScriptCell();
@@ -1631,17 +1632,12 @@ ScriptValue GetScriptDistanceSquared(s32 count, ScriptValue* args, ScriptScope* 
 {
     ScriptValue result;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        u128 difference = Vu0::Sub(Vu0::Q(*args[0].vector), Vu0::Q(g_zeroVector));
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Dot(difference, difference)));
+        SetScriptValueFloat(&result, Vu0::DistanceSquared(*args[0].vector, g_zeroVector));
     } else {
-        u128 difference = Vu0::Sub(Vu0::Q(*args[0].vector), Vu0::Q(*args[1].list->value.vector));
-        SetScriptValueFloat(&result, Vu0::ToFloat(Vu0::Dot(difference, difference)));
+        SetScriptValueFloat(&result, Vu0::DistanceSquared(*args[0].vector, *args[1].list->value.vector));
     }
     return result;
 }
-
-// Shorter vectors than this have no usable direction.
-#define SCRIPT_NORMALIZE_MIN_LENGTH 0.0001f
 
 // (normalize vector [fallback]): the unit vector in the vector's direction. For a vector too
 // short to have one it returns the fallback, or the zero vector.
@@ -1649,24 +1645,11 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
 {
     ScriptValue result;
     Vec4* out = AcquireVectorPayload();
-    u128 vector = Vu0::Q(*args[0].vector);
-    Vu0::Q(*out) = vector;
+    *out = *args[0].vector;
     if (args[1].tag == SCRIPT_TAG_EMPTY_LIST) {
-        const Vec4* fallback = &g_zeroVector;
-        u128 length = Vu0::Length(vector);
-        if (Vu0::ToFpuFloat(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
-            *out = *fallback;
-        } else {
-            Vu0::Q(*out) = Vu0::DivX(vector, length);
-        }
+        NormalizeVector(*out, g_zeroVector);
     } else {
-        Vec4* fallback = args[1].list->value.vector;
-        u128 length = Vu0::Length(vector);
-        if (Vu0::ToFloat(length) < SCRIPT_NORMALIZE_MIN_LENGTH) {
-            *out = *fallback;
-        } else {
-            Vu0::Q(*out) = Vu0::DivX(vector, length);
-        }
+        NormalizeVector(*out, *args[1].list->value.vector);
     }
     SetScriptValueVector(&result, out);
     return result;
@@ -1901,7 +1884,7 @@ ScriptValue FitScriptQuadratic(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue ClampScriptNumberToRange(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    ValueRange* range = (ValueRange*)args[0].pair;
+    ValueRange* range = args[0].range;
     SetScriptValueFloat(&result, ClampToRange(range, ConvertScriptValueToFloat(&args[1]).f));
     return result;
 }
@@ -1910,7 +1893,7 @@ ScriptValue ClampScriptNumberToRange(s32 count, ScriptValue* args, ScriptScope* 
 ScriptValue IsScriptNumberInRange(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    ValueRange* range = (ValueRange*)args[0].pair;
+    ValueRange* range = args[0].range;
     SetScriptValueBool(&result, IsInsideRange(range, ConvertScriptValueToFloat(&args[1]).f));
     return result;
 }
@@ -1984,11 +1967,8 @@ ScriptValue GetScriptMaximum(s32 count, ScriptValue* args, ScriptScope* scope)
             if (best.f < (f32)other->value.i) {
                 best = other->value;
             }
-        } else {
-            f32 number = other->value.f;
-            if (best.f < number) {
-                best = other->value;
-            }
+        } else if (other->value.f > best.f) {
+            best = other->value;
         }
     }
     return best;
@@ -2171,7 +2151,7 @@ ScriptValue MakeScriptObjectList(s32 count, void** objects)
 ScriptValue FindScriptObject(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].i ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
+    s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].placed ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
     BaseObject* found = FindFirstObjectById(g_currentWorld, flags, args[0].i, args[1].placed);
     SetScriptValueObject(&result, found);
     return result;
@@ -2182,7 +2162,7 @@ ScriptValue FindScriptObjects(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     void* found[SCRIPT_FOUND_BY_ID_MAX];
-    s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].i ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
+    s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].placed ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
     s32 foundCount = GatherObjectsWithId(g_currentWorld, flags, args[0].i, args[1].placed, SCRIPT_FOUND_BY_ID_MAX, found);
     result = MakeScriptObjectList(foundCount, found);
     return result;
@@ -2239,7 +2219,7 @@ ScriptValue FindScriptObjectsOfClass(s32 count, ScriptValue* args, ScriptScope* 
 {
     ScriptValue result;
     void* found[SCRIPT_FOUND_BY_CLASS_MAX];
-    s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].i ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
+    s32 flags = OBJECT_SEARCH_UNATTACHED | (args[1].placed ? OBJECT_SEARCH_DESCENDANTS : OBJECT_SEARCH_WORLD);
     s32 foundCount = GatherObjectsOfClass(g_currentWorld, flags, args[0].i, args[1].placed, SCRIPT_FOUND_BY_CLASS_MAX, found);
     result = MakeScriptObjectList(foundCount, found);
     return result;
@@ -2443,9 +2423,8 @@ ScriptValue StopScriptSound(s32 count, ScriptValue* args, ScriptScope* scope)
 ScriptValue StartScriptPadVibration(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    PadRecord* pad = &g_padRecord;
     s32 pattern = args[0].i;
-    StartPadRecordPattern(pad, pattern, ConvertScriptValueToFloat(&args[1]).f);
+    StartPadRecordPattern(&g_padRecord, pattern, ConvertScriptValueToFloat(&args[1]).f);
     return result;
 }
 
@@ -2517,12 +2496,11 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
         SetScriptValueTag(&cell->value, SCRIPT_TAG_EMPTY_LIST);
         ScriptCell* last = NULL;
         for (s32 i = 0; i < depth; i++) {
-            s32 vectorOffset = i * sizeof(Vec4);
             s32 rotationOffset = i * sizeof(Mat3);
             cell = NewScriptCell();
             switch (bit) {
             case SCRIPT_SAMPLE_POSITIONS:
-                SetScriptValueVector(&cell->value, NewScriptPointPayload(*(Vec4*)((u8*)positions + vectorOffset)));
+                SetScriptValueVector(&cell->value, NewScriptPointPayload(positions[i]));
                 break;
             case SCRIPT_SAMPLE_ROTATIONS: {
                 Mat4A* rotation = AcquireMatrixPayload();
@@ -2531,10 +2509,10 @@ ScriptValue SampleScriptAnimation(s32 count, ScriptValue* args, ScriptScope* sco
                 break;
             }
             case SCRIPT_SAMPLE_VELOCITIES:
-                SetScriptValueVector(&cell->value, NewScriptPointPayload(*(Vec4*)((u8*)velocities + vectorOffset)));
+                SetScriptValueVector(&cell->value, NewScriptPointPayload(velocities[i]));
                 break;
             case SCRIPT_SAMPLE_SPINS:
-                SetScriptValueVector(&cell->value, NewScriptPointPayload(*(Vec4*)((u8*)spins + vectorOffset)));
+                SetScriptValueVector(&cell->value, NewScriptPointPayload(spins[i]));
                 break;
             }
             if (last) {

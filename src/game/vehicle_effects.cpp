@@ -70,9 +70,8 @@ void EmitVehicleWheelParticles(Vehicle* self)
     if (self->nitroEffect) {
         f32 boostFraction = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
         self->nitroEffect->rateScale = g_unitRange.Limit(g_nitroEffectFadeCurve.Eval(boostFraction));
-        EffectSpawner* effect = self->nitroEffect;
-        if (effect->rateScale == 0.0f) {
-            effect->desc->removeFromParent(effect);
+        if (self->nitroEffect->rateScale == 0.0f) {
+            self->nitroEffect->desc->removeFromParent(self->nitroEffect);
         }
     }
     SpawnFrame spawn;
@@ -88,8 +87,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
                     ? &g_wheelParticleLowRiseRange : &g_wheelParticleRiseRange;
                 f32 rise = riseRange->Random();
                 BuildAxisAngleMatrix(&g_unitYVector, rise, &rotation);
-                ValueRange* spreadRange = &g_wheelParticleSpreadRange;
-                f32 spread = spreadRange->Random();
+                f32 spread = g_wheelParticleSpreadRange.Random();
                 switch ((s32)i) {
                 case VEHICLE_WHEEL_FRONT_RIGHT:
                     spread += self->steerAngle;
@@ -103,11 +101,11 @@ void EmitVehicleWheelParticles(Vehicle* self)
                     spread = -spread;
                     break;
                 }
-                s32 isFront = (s32)i < VEHICLE_WHEEL_REAR_RIGHT;
                 BuildAxisAngleMatrix(&g_unitZVector, spread, &spreadRotation);
                 rotation = MulRotation(spreadRotation, rotation);
                 TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
                 // From the point of the rim that moves the way the particle flies
+                s32 isFront = (s32)i < VEHICLE_WHEEL_REAR_RIGHT;
                 if (isFront) {
                     Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->frontWheelRadius);
                 } else {
@@ -137,7 +135,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
         if (wheel->skidParticlesOwed >= 1.0f) {
             Vec4 direction;
             ObjectMessage emission;
-            FillMemory(&spawn, 0, sizeof(spawn));
+            spawn.Clear();
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
             TransformDirectionBetweenFrames(NULL, self, &wheel->contactNormal, &direction);
             BuildBasisFromX(&direction, &spawn.rot);
@@ -158,9 +156,8 @@ void UseNitro(Vehicle* self)
 {
     self->nitroTime = g_gameClock.time;
     self->nitros--;
-    BaseObject* effect = self->nitroEffect;
-    if (effect) {
-        effect->desc->addToParent(effect);
+    if (self->nitroEffect) {
+        self->nitroEffect->desc->addToParent(self->nitroEffect);
     }
 }
 
@@ -168,8 +165,8 @@ void UseNitro(Vehicle* self)
 // assist level stays as it is when the place is a good one that he had never reached before.
 void RecordLostRace(Vehicle* self)
 {
-    f32 progress = (f32)((self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index) * RACE_PROGRESS_PER_MARKER;
-    progress = ClampBetween(progress, 0.0f, 1.0f);
+    s32 markersPassed = (self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index;
+    f32 progress = ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
     // The level's record has a bit for each place reached, counted from the last one
     s32 placeMark = self->placeCount - self->place;
     s32 reachedBefore = 0;
@@ -183,10 +180,10 @@ void RecordLostRace(Vehicle* self)
     for (; placeMark >= 0; placeMark--) {
         LevelProgress* level = g_currentLevel;
         u8* marks = level->progressMarks;
-        u8* byte = marks + placeMark / 8;
+        u8* byte = &marks[placeMark / 8];
         s32 bit = 1 << (placeMark & 7);
         if ((*byte & bit) == 0) {
-            *byte = (u8)(*byte | bit);
+            *byte |= bit;
             level->progressMarkCount++;
         }
     }
@@ -202,16 +199,14 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
         if (inside == marker->inside) {
             continue;
         }
-        s32 kind = marker->kind;
         marker->inside = inside;
-        switch (kind) {
+        switch (marker->kind) {
         case PATH_MARKER_KIND_LAP:
             if (inside != 0 && marker->next == self->currentMarker) {
                 self->currentMarker = marker;
                 if (marker == self->firstMarker) {
-                    s32 lap = self->lap + 1;
-                    self->lap = lap;
-                    if (self->lapCount < lap) {
+                    self->lap++;
+                    if (self->lapCount < self->lap) {
                         StateWalker* walker =
                             (StateWalker*)((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST,
                                                                             RACE_GRAPH_ID, self))->walkers.head;
@@ -259,12 +254,10 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     if (!self->engineIdleSound) {
         return;
     }
-    f32 targetFraction = self->targetSpeed / g_engineSoundFullSpeed;
-    targetFraction = ClampBetween(targetFraction, 0.0f, 1.0f);
+    f32 targetFraction = ClampBetween(self->targetSpeed / g_engineSoundFullSpeed, 0.0f, 1.0f);
     self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, &g_engineSoundSpeedRamp, NULL);
-    f32 rawFraction = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity),
-                                            Vu0::Vec::Of(self->worldRot.r[0]))) / g_engineSoundFullSpeed;
-    f32 forwardFraction = ClampBetween(rawFraction, 0.0f, 1.0f);
+    f32 forwardSpeed = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->worldRot.r[0])));
+    f32 forwardFraction = ClampBetween(forwardSpeed / g_engineSoundFullSpeed, 0.0f, 1.0f);
     f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->wheelLoad));
     mix = (1.0f - mix) * forwardFraction + mix * g_engineSoundBoost * self->soundSpeed;
     SetSoundPitch(self->engineIdleSound, g_engineIdlePitchCurve.Eval(mix) + self->engineIdlePitchOffset);
@@ -277,8 +270,7 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     Vu0::Q(drift) = Vu0::MulAddX(Vu0::Vec::Of(localVelocity), Vu0::Vec::Of(g_unitXVector),
                                  Vu0::Vec::Scalar(-self->targetSpeed)).q;
     drift.x *= g_tireSlideForwardFactor;
-    f32 driftFraction = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(drift))) / g_tireSlideFullSpeed;
-    f32 slide = ClampBetween(driftFraction, 0.0f, 1.0f);
+    f32 slide = ClampBetween(Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(drift))) / g_tireSlideFullSpeed, 0.0f, 1.0f);
     slide *= g_tireSlideGainRange.Limit(g_tireSlideGainCurve.Eval(self->wheelLoad));
     SetSoundPitch(self->slideSound, g_tireSlidePitchCurve.Eval(slide) + self->slidePitchOffset);
     SetSoundVolume(self->slideSound, g_tireSlideVolumeRange.Limit(g_tireSlideVolumeCurve.Eval(slide)));

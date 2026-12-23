@@ -94,13 +94,11 @@ void LoadCollectible(Collectible* self, BufferedStream* stream)
     LoadCollider(self, stream);
     FindOrGroupTriggeredEffects(&self->collectEffect, self);
     ListWalk walk(&self->children);
-    BaseObject* child = NextInList<BaseObject>(&walk);
-    while (child) {
+    for (BaseObject* child = NextInList<BaseObject>(&walk); child; child = NextInList<BaseObject>(&walk)) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION) {
             self->animations[self->animationCount++] = (Animation*)child;
             StartAndDetachObject(child);
         }
-        child = NextInList<BaseObject>(&walk);
     }
 }
 
@@ -153,9 +151,8 @@ void UpdateCollectible(Collectible* self, f32 dt)
     }
     if (touched == 0) {
         f32 reach = collector->pickupReachRadius + self->reachBonus;
-        u128 gap = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
-        bool outOfReach = reach * reach <= Vu0::ToFpuFloat(Vu0::Dot(gap, gap));
-        if (outOfReach) {
+        Vu0::Vec gap = Vu0::Sub(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(collector->pickupReachObject->worldPos));
+        if (reach * reach <= Vu0::ToFpuFloat(Vu0::Dot(gap, gap))) {
             return;
         }
     }
@@ -212,17 +209,18 @@ void AddCollectibleAnimationId(Collectible* self, s32 id)
 
 // Notes which of its collect animations have ended. When the player's state animation ends it stops
 // listening to him.
-void HandleCollectibleNotification(Collectible* self, s32 kind, ObjectNotice* notice)
+void HandleCollectibleNotification(Collectible* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, notice);
+    HandlePlacedObjectNotification(self, kind, arg);
     if (kind == OBJECT_NOTIFY_ANIMATION_ENDED) {
+        AnimationPlayer* ended = (AnimationPlayer*)arg;
         for (s32 i = 0; i < self->animationCount; i++) {
-            if (((AnimationPlayer*)notice)->anim == self->animations[i]) {
+            if (ended->anim == self->animations[i]) {
                 self->animationEnded[i] = 1;
             }
         }
         Player* player = g_player;
-        if (player && (AnimationPlayer*)notice == player->stateAnimPlayer) {
+        if (player && ended == player->stateAnimPlayer) {
             player->desc->removeListener(player, self);
             self->playerAnimationEnded = 1;
         }
@@ -243,10 +241,7 @@ s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other)
 void HandleCollectibleContact(Collectible* self, BodyContact* contact, s32 end)
 {
     PickupCollector* collector = GetActivePickupCollector();
-    if (!collector->pickupReachObject) {
-        return;
-    }
-    if (IsObjectDescendantOf(contact->end[1 - end].part, collector->pickupReachObject)) {
+    if (collector->pickupReachObject && IsObjectDescendantOf(contact->end[1 - end].part, collector->pickupReachObject)) {
         self->reachTouched = 1;
     }
 }
@@ -309,10 +304,8 @@ void StartKeyLock(KeyLock* self)
     Padlock* padlock;
     for (s32 i = 0; i < self->padlockIdCount; i++) {
         padlock = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->padlockIds[i], self);
-        if (padlock) {
-            if ((u32)self->padlockCount < KEY_LOCK_MAX_PADLOCKS) {
-                self->padlocks[self->padlockCount++] = padlock;
-            }
+        if (padlock && (u32)self->padlockCount < KEY_LOCK_MAX_PADLOCKS) {
+            self->padlocks[self->padlockCount++] = padlock;
         }
     }
     s32 startKey = (g_currentEpisode->flags & self->episodeFlag) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
@@ -347,6 +340,21 @@ void TryKeyLock(KeyLock* self)
     }
 }
 
+// Whether the level's progress has a clue bottle marked as found, as a nonzero bit.
+static inline s32 IsClueBottleMarked(LevelProgress* level, s32 number)
+{
+    return level->clueBottleBits[number / 8] & (1 << (number & 7));
+}
+
+// Marks a clue bottle as found in the level's progress and counts it, once.
+static inline void CountClueBottleFound(LevelProgress* level, s32 number)
+{
+    if (!IsClueBottleMarked(level, number)) {
+        level->clueBottleBits[number / 8] |= 1 << (number & 7);
+        level->clueBottlesFound++;
+    }
+}
+
 void InitClueBottle(ClueBottle* self)
 {
     InitCollectible(self);
@@ -358,16 +366,14 @@ void InitClueBottle(ClueBottle* self)
 void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
 {
     LoadCollectible(self, stream);
-    s32 id = CLUE_BOTTLE_KEYFRAME_FIRST;
     ResolveObjectLinks(self, ARRAY_COUNT(g_clueBottleLinks), g_clueBottleLinks);
     self->keyframes = (TransformObject**)AllocateFrontMemory(
         (CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(TransformObject*));
-    while (id < CLUE_BOTTLE_KEYFRAME_END) {
+    for (s32 id = CLUE_BOTTLE_KEYFRAME_FIRST; id < CLUE_BOTTLE_KEYFRAME_END; id++) {
         TransformObject* keyframe = (TransformObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
         if (!keyframe) {
             break;
         }
-        id++;
         self->keyframes[self->keyframeCount++] = keyframe;
         StartAndDetachObject(keyframe);
     }
@@ -396,18 +402,15 @@ void StartClueBottle(ClueBottle* self)
     self->halfCycle *= jitter;
     self->cycleTime = RandomFloatInRange(0.0f, 2.0f * self->halfCycle);
 
-    s32 number = self->bottleNumber;
-    s32 mask = 1 << (number & 7);
-    if (g_currentLevel->clueBottleBits[number / 8] & mask) {
+    if (IsClueBottleMarked(g_currentLevel, self->bottleNumber)) {
         self->desc->removeFromParent(self);
     }
 
     if (g_memoryChecksumFailed != 0 && RandomIntInRange(0, 100) < 20) {
         LevelProgress* level = g_currentLevel;
         s32 number = self->bottleNumber;
-        s32 mask = 1 << (number & 7);
-        if (level->clueBottleBits[number / 8] & mask) {
-            level->clueBottleBits[number / 8] &= ~mask;
+        if (IsClueBottleMarked(level, number)) {
+            level->clueBottleBits[number / 8] &= ~(1 << (number & 7));
             level->clueBottlesFound--;
         }
         self->desc->removeFromParent(self);
@@ -455,13 +458,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
 // and the first complete set of a level each start a scene once.
 void RecordClueBottleFound(ClueBottle* self)
 {
-    LevelProgress* level = g_currentLevel;
-    s32 number = self->bottleNumber;
-    s32 mask = 1 << (number & 7);
-    if ((level->clueBottleBits[number / 8] & mask) == 0) {
-        level->clueBottleBits[number / 8] |= mask;
-        level->clueBottlesFound++;
-    }
+    CountClueBottleFound(g_currentLevel, self->bottleNumber);
     s32 found = g_currentLevel->clueBottlesFound;
     s32 sequenceId = OBJECT_ID_NONE;
     s32 onceFlag = 0;
@@ -519,13 +516,7 @@ void TakeClueBottle(ClueBottle* self)
 void MarkClueBottleFound(ClueBottle* self)
 {
     self->desc->removeFromParent(self);
-    s32 number = self->bottleNumber;
-    LevelProgress* level = g_currentLevel;
-    s32 mask = 1 << (number & 7);
-    if (!(level->clueBottleBits[number / 8] & mask)) {
-        level->clueBottleBits[number / 8] |= mask;
-        level->clueBottlesFound++;
-    }
+    CountClueBottleFound(g_currentLevel, self->bottleNumber);
     s32 i = self->animationCount;
     while (--i >= 0) {
         FindOrCreateSeekedAnimationPlayer(self->animations[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
@@ -535,12 +526,7 @@ void MarkClueBottleFound(ClueBottle* self)
 
 void GetClueBottleFound(ClueBottle* self, s32* found)
 {
-    s32 number = self->bottleNumber;
-    s32 byte = number / 8;
-    s32 bit = number & 7;
-    u8 bits = g_currentLevel->clueBottleBits[byte];
-    s32 mask = 1 << bit;
-    *found = (bits & mask) != 0;
+    *found = IsClueBottleMarked(g_currentLevel, self->bottleNumber) != 0;
 }
 
 void ApplyClueBottlePendingImpulse(ClueBottle* self, s32 parentMoved)
@@ -603,8 +589,9 @@ void DrawClueBottleTree(ClueBottle* self, Camera* camera, FadedTransform* transf
 void CollectAllClueBottles(s32 arg)
 {
     ClueBottle* bottles[256];
-    for (s32 i = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
-                                      CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles) - 1; i >= 0; i--) {
+    s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
+                                     CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles);
+    for (s32 i = count - 1; i >= 0; i--) {
         MarkClueBottleFound(bottles[i]);
         if (bottles[i]->parent && IsObjectOfKind(bottles[i]->parent, CLASS_BREAKABLE)) {
             BaseObject* holder = bottles[i]->parent;

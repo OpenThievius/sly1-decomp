@@ -23,6 +23,7 @@ enum LevelExitState {
 
 // Which level's treasure key has to be found for the exit to lead to its second destination.
 enum LevelExitKeySource {
+    LEVEL_EXIT_KEY_NONE = -1,             // none: the exit has the one destination
     LEVEL_EXIT_KEY_OF_DESTINATION = 0,    // that of the level it leads to
     LEVEL_EXIT_KEY_OF_CURRENT_LEVEL = 1   // that of the level it is in
 };

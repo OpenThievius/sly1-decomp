@@ -117,10 +117,9 @@ void UpdateDart(Dart* self, f32 dt)
         UpdateFlyingDart(self, dt);
         break;
     case DART_STATE_LANDED:
-        if (self->fadeDelay < g_gameClock.time - self->stateStart) {
-            if (!g_player || self->parent != g_player->barrel) {
-                SetDartState(self, DART_STATE_FADING);
-            }
+        if (self->fadeDelay < g_gameClock.time - self->stateStart
+            && (!g_player || self->parent != g_player->barrel)) {
+            SetDartState(self, DART_STATE_FADING);
         }
         break;
     }
@@ -128,18 +127,19 @@ void UpdateDart(Dart* self, f32 dt)
 
 void SetDartState(Dart* self, s32 state)
 {
-    if (self->state != state) {
-        if (self->state == DART_STATE_FLYING) {
-            self->flightTarget = NULL;
-            self->flightTime = 0.0f;
-            self->aimHeight = 0.0f;
-            self->shooter = NULL;
-        }
-        self->state = state;
-        self->stateStart = g_gameClock.time;
-        if (state == DART_STATE_FADING) {
-            FadeOutPlacedObject(self, self->fadeOutTime);
-        }
+    if (self->state == state) {
+        return;
+    }
+    if (self->state == DART_STATE_FLYING) {
+        self->flightTarget = NULL;
+        self->flightTime = 0.0f;
+        self->aimHeight = 0.0f;
+        self->shooter = NULL;
+    }
+    self->state = state;
+    self->stateStart = g_gameClock.time;
+    if (state == DART_STATE_FADING) {
+        FadeOutPlacedObject(self, self->fadeOutTime);
     }
 }
 
@@ -238,13 +238,11 @@ void UpdateFlyingDart(Dart* self, f32 dt)
         return;
     }
     // Fly at where the target will be when the dart gets there.
-    Vec4 aimPoint;
+    Vec4 aimPoint = self->flightTarget->worldPos;
     Vec4 velocity;
     Mat3 facing;
-    aimPoint = self->flightTarget->worldPos;
     aimPoint.z += self->aimHeight;
-    f32 leadTime = Vu0::Distance(aimPoint, self->worldPos) / self->flightSpeed;
-    leadTime = ClampBetween(leadTime, 0.0f, DART_MAX_LEAD_TIME);
+    f32 leadTime = ClampBetween(Vu0::Distance(aimPoint, self->worldPos) / self->flightSpeed, 0.0f, DART_MAX_LEAD_TIME);
     ComputeObjectFrameAhead(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::LoadScalar(self->flightSpeed);
@@ -269,7 +267,7 @@ void HandleDartShooterNotification(DartShooter* self, s32 kind, void* arg)
 
     HandlePlacedObjectNotification(self, kind, arg);
     if (kind == OBJECT_NOTIFY_WALKER_EDGE_STARTED && arg == self->walker) {
-        GetStateWalkerTargetKey((StateWalker*)arg, &key);
+        GetStateWalkerTargetKey(self->walker, &key);
         if (key == DART_SHOOTER_KEY_IDLE) {
             if (self->broken != 0) {
                 DestroyStateWalker(self->walker);
@@ -507,7 +505,6 @@ void FireHeldDart(DartShooter* self)
     Vec4 lead;
     Vec4 velocity;
     Mat3 facing;
-    void* args[1];
     PlacedObject* target;
     f32 height;
     if (self->targetRat && self->launcher->targetAimSource->hasTarget != 0) {
@@ -516,8 +513,8 @@ void FireHeldDart(DartShooter* self)
             self->targetRat = NULL;
             return;
         }
-        height = DART_RAT_AIM_HEIGHT;
         target = self->targetRat;
+        height = DART_RAT_AIM_HEIGHT;
     } else {
         target = self->playerRig;
         height = self->fireHeight;
@@ -528,8 +525,7 @@ void FireHeldDart(DartShooter* self)
     dart->desc->reparent(dart, NULL);
     SetColliderAnchors(dart, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     if (dart->restPoseSource) {
-        PoseSource* restPose = dart->restPoseSource;
-        restPose->vt->release(restPose, RELEASE_CONSTRAIN_ALL);
+        dart->restPoseSource->vt->release(dart->restPoseSource, RELEASE_CONSTRAIN_ALL);
     }
     aimPoint = target->worldPos;
     aimPoint.z += height;
@@ -549,7 +545,7 @@ void FireHeldDart(DartShooter* self)
     dart->flightTarget = (Collider*)target;
     dart->aimHeight = height;
     SpawnSmokePuff(&dart->worldPos, dart->fireEffectPercent);
-    args[0] = &dart;
+    void* args[1] = { &dart };
     TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, args);
 }
 
@@ -560,12 +556,10 @@ void FreeEarliestStuckDart(DartShooter* self)
     if (self->fadingDart) {
         return;
     }
-    Barrel* barrel = (Barrel*)g_barrelList.head;
     Dart* earliest = NULL;
     f32 earliestTime = F32_MAX;
-    while (barrel) {
+    for (Barrel* barrel = (Barrel*)g_barrelList.head; barrel; barrel = (Barrel*)barrel->listLink.next) {
         Dart* candidate = FindEarliestDartInBarrel(barrel);
-        barrel = (Barrel*)barrel->listLink.next;
         if (candidate && candidate->stateStart < earliestTime) {
             earliest = candidate;
             earliestTime = candidate->stateStart;
@@ -580,18 +574,11 @@ void FreeEarliestStuckDart(DartShooter* self)
 // Returns the first rat in range that can be shot at, or null.
 Rat* FindRatInRange(DartShooter* self)
 {
-    for (s32 i = 0; i < self->ratsInRangeCount; ++i) {
+    for (s32 i = 0; i < self->ratsInRangeCount; i++) {
         Rat* rat = self->ratsInRange[i];
-        if (!IsObjectAttached(rat)) {
-            continue;
+        if (IsObjectAttached(rat) && rat->state != RAT_STATE_CAUGHT && rat->state != RAT_STATE_HIDDEN) {
+            return rat;
         }
-        if (rat->state == RAT_STATE_CAUGHT) {
-            continue;
-        }
-        if (rat->state == RAT_STATE_HIDDEN) {
-            continue;
-        }
-        return rat;
     }
     return NULL;
 }
@@ -599,10 +586,8 @@ Rat* FindRatInRange(DartShooter* self)
 // Adds a rat, by its id, to those the shooter watches.
 void AddDartShooterRatId(DartShooter* self, s32 ratId)
 {
-    u32 count = self->ratIdCount;
-    if (count < DART_SHOOTER_RAT_CAPACITY) {
-        self->ratIds[count] = ratId;
-        self->ratIdCount = count + 1;
+    if ((u32)self->ratIdCount < DART_SHOOTER_RAT_CAPACITY) {
+        self->ratIds[self->ratIdCount++] = ratId;
     }
 }
 
@@ -630,12 +615,8 @@ void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object)
             break;
         }
     }
-    if (found) {
-        u32 count = self->ratsInRangeCount;
-        if (count < DART_SHOOTER_RAT_CAPACITY) {
-            self->ratsInRange[count] = (Rat*)object;
-            self->ratsInRangeCount = count + 1;
-        }
+    if (found && (u32)self->ratsInRangeCount < DART_SHOOTER_RAT_CAPACITY) {
+        self->ratsInRange[self->ratsInRangeCount++] = (Rat*)object;
     }
 }
 

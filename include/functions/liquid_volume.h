@@ -8,6 +8,7 @@
 
 struct Collider;
 struct ColliderAttachment;
+struct HazardReturnPoints;
 struct HitRequest;
 struct LiquidVolume;
 struct Vec4;
@@ -24,7 +25,7 @@ void RegisterLiquidVolumeGroup(LiquidVolume* self);
 f32 MeasureLiquidImmersion(LiquidVolume* self, Collider* collider, Vec4* outPoint, Vec4* outNormal);
 void UpdateLiquidVolumeBounds(LiquidVolume* self);
 s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit);
-void* GetLiquidVolumeReturnPoints(LiquidVolume* self);
+HazardReturnPoints* GetLiquidVolumeReturnPoints(LiquidVolume* self);
 void ClearLiquidVolumeReturnPoints(LiquidVolume* self);
 
 #endif

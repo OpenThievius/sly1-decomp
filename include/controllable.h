@@ -235,7 +235,7 @@ struct AgentListLink {
 typedef void (*ControllableFn)(Controllable* self);
 typedef void (*ControllableModeFn)(Controllable* self, s32 mode);
 typedef void (*ControllableActivationFn)(Controllable* self, s32 active, Controllable* other);
-typedef void (*ControllableControlFn)(Controllable* self, f32 dt, PadRecord* pad);
+typedef void (*ControllableControlFn)(Controllable* self, PadRecord* pad, f32 dt);
 typedef s32 (*ControllableTestFn)(Controllable* self);
 typedef s32 (*ControllableHitKindFn)(Controllable* self, s32 kind);
 typedef s32 (*ControllableHitFn)(Controllable* self, HitRequest* request);
@@ -1136,6 +1136,7 @@ struct MzRubyBoss : Agent {
 };
 
 enum HoverBlasterState {
+    HOVER_BLASTER_STATE_NONE = -1,     // before the first state is entered
     HOVER_BLASTER_STATE_PARKED = 0,
     HOVER_BLASTER_STATE_STEERED = 1,   // Sly flies it
     HOVER_BLASTER_STATE_HIT = 2,       // hit, but a lucky charm took it

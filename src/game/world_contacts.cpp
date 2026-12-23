@@ -25,23 +25,18 @@ void SetContactPairFlags(World* self, BodyContactTable* a, BodyContactTable* b, 
     u8* flagsAB = self->contactPairFlags + indexA * WORLD_CONTACT_TABLE_COUNT + indexB;
     u8* flagsBA = self->contactPairFlags + indexB * WORLD_CONTACT_TABLE_COUNT + indexA;
     u8 pairFlags = (set | *flagsAB) & ~clear;
-    *flagsBA = pairFlags;
-    *flagsAB = pairFlags;
+    *flagsAB = *flagsBA = pairFlags;
     if ((pairFlags & CONTACT_PAIR_ACTIVE) == CONTACT_PAIR_ACTIVE || (pairFlags & CONTACT_PAIR_FORCED)) {
         if (pairFlags & CONTACT_PAIR_LINKED) {
             return;
         }
-        u8 linked = pairFlags | CONTACT_PAIR_LINKED;
-        *flagsAB = linked;
-        *flagsBA = linked;
+        *flagsBA = *flagsAB = pairFlags | CONTACT_PAIR_LINKED;
         rowA = PushContactRow(self, a, b);
         rowB = PushContactRow(self, b, a);
         rowA->mirrorHead = &rowB->head;
         rowB->mirrorHead = &rowA->head;
     } else if (pairFlags & CONTACT_PAIR_LINKED) {
-        u8 unlinked = pairFlags & ~CONTACT_PAIR_LINKED;
-        *flagsAB = unlinked;
-        *flagsBA = unlinked;
+        *flagsBA = *flagsAB = pairFlags & ~CONTACT_PAIR_LINKED;
         rowA = UnlinkContactRow(self, &a->head, b);
         rowB = UnlinkContactRow(self, &b->head, a);
         if (rowA->head) {
@@ -85,9 +80,8 @@ ContactRow* UnlinkContactRow(World* unused, ContactRow** head, BodyContactTable*
 // Returns the contact row of a collider's body about the other collider's body, or null.
 ContactRow* FindContactRow(Collider* self, Collider* other)
 {
-    ContactRow* row = self->body()->contacts->head;
     PlacedObject* wanted = other->root;
-    for (; row; row = row->next) {
+    for (ContactRow* row = self->body()->contacts->head; row; row = row->next) {
         if (row->other == wanted) {
             return row;
         }
@@ -99,11 +93,7 @@ ContactRow* FindContactRow(Collider* self, Collider* other)
 BodyContact* GetContactsBetween(Collider* self, Collider* other)
 {
     ContactRow* row = FindContactRow(self, other);
-    BodyContact* head = NULL;
-    if (row) {
-        head = row->head;
-    }
-    return head;
+    return row ? row->head : NULL;
 }
 
 // Adds the two ends of a body's box to each sweep axis, as the body joins the world.
@@ -125,13 +115,10 @@ void AddColliderToSweepAxes(World* self, Collider* body)
 // Takes the two ends of a body's box out of each sweep axis, as the body leaves the world.
 void RemoveColliderFromSweepAxes(World* self, Collider* body)
 {
-    SweepEntry* entries;
-    SweepEntry* cur;
-    SweepEntry* start;
-
     for (s32 axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
-        entries = self->sweepAxes[axis].entries;
-        cur = entries;
+        SweepEntry* entries = self->sweepAxes[axis].entries;
+        SweepEntry* cur = entries;
+        SweepEntry* start;
         for (;;) {
             if (cur->body != body) {
                 cur++;
@@ -228,20 +215,15 @@ struct ContactCursor {
 void UpdateWorldContacts(World* self, s32 sweep)
 {
     Collider* pair[2];
-    Collider* body;
-    Collider* part;
     SortSweepAxes(self);
+    Collider* body;
     for (body = (Collider*)self->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
         pair[0] = body;
-        if (body->stateBits == CONTACT_STATE_SETTLED) {
-            continue;
-        }
-        if (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
+        if (body->stateBits == CONTACT_STATE_SETTLED || (body->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
             continue;
         }
         body->colliderFlags |= COLLIDER_FLAG_CONTACTS_TOUCHED;
-        ContactRow* row = pair[0]->contacts->head;
-        for (; row; row = row->next) {
+        for (ContactRow* row = pair[0]->contacts->head; row; row = row->next) {
             s32 settled = CONTACT_STATE_SETTLED;
             u64 inActiveLists = PLACED_FLAG_IN_ACTIVE_LISTS;
             u64 untouchable = COLLIDER_FLAG_BODY_UNTOUCHABLE;
@@ -279,7 +261,7 @@ void UpdateWorldContacts(World* self, s32 sweep)
         if (body->stateBits & CONTACT_STATE_PARTS_CURRENT) {
             continue;
         }
-        for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+        for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
             if (part->descriptor()->releaseContacts) {
                 part->descriptor()->releaseContacts(part);
             }
@@ -288,7 +270,7 @@ void UpdateWorldContacts(World* self, s32 sweep)
     }
     for (body = (Collider*)self->updatedObjects.head; body; body = (Collider*)body->updatedLink.next) {
         if (body->colliderFlags & COLLIDER_FLAG_CONTACTS_TOUCHED) {
-            for (part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
+            for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
                 if (part->descriptor()->collectContacts) {
                     part->descriptor()->collectContacts(part);
                 }
@@ -304,17 +286,12 @@ void UpdateWorldContacts(World* self, s32 sweep)
 void InitContactPairFlags(World* self, Collider* body)
 {
     body->stateBits = 0;
-    BodyContactTable* table = self->usedContactTables;
-    while (table) {
+    for (BodyContactTable* table = self->usedContactTables; table; table = table->next) {
         if (table->owner != body) {
-            s32 excluded = 0;
-            if (body->descriptor()->ignoresContact(body, table->owner)
-                || table->owner->descriptor()->ignoresContact(table->owner, body)) {
-                excluded = 1;
-            }
-            SetContactPairFlags(self, body->contacts, table, excluded == 0 ? CONTACT_PAIR_NOT_EXCLUDED : 0,
+            s32 excluded = body->descriptor()->ignoresContact(body, table->owner)
+                || table->owner->descriptor()->ignoresContact(table->owner, body);
+            SetContactPairFlags(self, body->contacts, table, excluded ? 0 : CONTACT_PAIR_NOT_EXCLUDED,
                                 excluded ? CONTACT_PAIR_NOT_EXCLUDED : 0);
         }
-        table = table->next;
     }
 }

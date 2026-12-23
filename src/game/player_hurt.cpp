@@ -115,9 +115,7 @@ void StepPlayerHurt(Player* self)
     switch (self->subState) {
     case PLAYER_SUBSTATE_HURT_SHOCKED:
     case PLAYER_SUBSTATE_HURT_BURNED: {
-        Vec4 minusOne;
-        Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(minusOne));
+        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
         AddColliderForce(self, &force);
         SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_hurtHoldVelocityGain.gains, g_gameClock.dt);
         break;
@@ -125,9 +123,7 @@ void StepPlayerHurt(Player* self)
     case PLAYER_SUBSTATE_PIT_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_PIT: {
         Vec4 wanted;
-        Vec4 minusOne;
-        Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Q(minusOne));
+        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
         AddColliderForce(self, &force);
         wanted = g_zeroVector;
         if (self->headingVelocity.z != 0.0f) {
@@ -282,7 +278,6 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
         break;
     case HIT_KIND_SHOCK:
     case HIT_KIND_BURN: {
-        s32 subState;
         if (self->state == PLAYER_STATE_ROLL) {
             self->savedVelocity = self->savedSpin = g_zeroVector;
         } else {
@@ -290,6 +285,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
             self->savedSpin = self->spin;
         }
         StopObject(self);
+        s32 subState;
         switch (hit->kind) {
         case HIT_KIND_SHOCK:
             subState = PLAYER_SUBSTATE_HURT_SHOCKED;
@@ -355,13 +351,11 @@ void ContinueAfterPlayerKnockback(Player* self)
         } else {
             SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
         }
+    } else if (HasLuckyCharm()) {
+        SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_HURT_RECOVER);
+        SetPlayerHurtCallback(self, RecoverPlayerFromHit);
     } else {
-        if (HasLuckyCharm()) {
-            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_HURT_RECOVER);
-            SetPlayerHurtCallback(self, RecoverPlayerFromHit);
-        } else {
-            SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
-        }
+        SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
     }
     if (self->state == PLAYER_STATE_HURT) {
         f32 volume = g_knockbackLandingVolumeRange.Limit(g_knockbackLandingVolumeCurve.Eval(self->velocity.z));
@@ -470,6 +464,13 @@ struct __attribute__((aligned(16))) RingEntry {
 
 #define RING_ENTRY_CAPACITY 256
 
+static inline void SwapRingEntries(RingEntry* a, RingEntry* b)
+{
+    RingEntry swap = *a;
+    *a = *b;
+    *b = swap;
+}
+
 // Orders ring entries by their angle, for SortElements.
 s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 {
@@ -494,24 +495,20 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     s32 i;
     s32 next;
     RingEntry* entry;
-    Vu0::Vec base;
     // The outline around each anchor, in camera space at the middle's depth.
     ProjectPointToCamera(g_camera, middle, &center);
     for (s32 j = 0; j < anchorCount; j++) {
         RingAnchor* anchor = &anchors[j];
         for (s32 k = 0; k < outlineCount; k++) {
             Point2* offset = &outline[k];
-            Camera* camera = g_camera;
-            f32 reach = anchor->scale;
-            base = Vu0::Vec::Of(anchor->obj->worldPos);
-            Vu0::Vec alongX = Vu0::Vec::Scalar(offset->x * reach);
-            Vu0::Vec cameraX = Vu0::Vec::Of(camera->rotationMatrix.r[1]);
-            Vu0::Vec alongY = Vu0::Vec::Scalar(offset->y * reach);
-            Vu0::Vec cameraY = Vu0::Vec::Of(camera->rotationMatrix.r[2]);
+            Vu0::Vec base = Vu0::Vec::Of(anchor->obj->worldPos);
+            Vu0::Vec alongX = Vu0::Vec::Scalar(offset->x * anchor->scale);
+            Vu0::Vec cameraX = Vu0::Vec::Of(g_camera->rotationMatrix.r[1]);
+            Vu0::Vec alongY = Vu0::Vec::Scalar(offset->y * anchor->scale);
+            Vu0::Vec cameraY = Vu0::Vec::Of(g_camera->rotationMatrix.r[2]);
             Vu0::V(point) = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
-            entry = &entries[count];
+            entry = &entries[count++];
             ProjectPointToCamera(g_camera, &point, &entry->pos);
-            count++;
             entry->pos.z = center.z;
             if (entry->pos.y < lowest) {
                 lowest = entry->pos.y;
@@ -520,11 +517,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
         }
     }
     // The convex hull (a Graham scan): from the lowest point, the others by their angle about it.
-    {
-        RingEntry swap = *lowestEntry;
-        *lowestEntry = entries[0];
-        entries[0] = swap;
-    }
+    SwapRingEntries(lowestEntry, &entries[0]);
     for (s32 j = 1; j < count; j++) {
         Vec4 fromLowest;
         entry = &entries[j];
@@ -567,11 +560,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
         f32 x1 = entry[1].pos.x;
         if ((x0 - center.x) * (x1 - center.x) < 0.0f) {
             f32 fraction = (center.x - x0) / (x1 - x0);
-            Vu0::Vec s0 = Vu0::Vec::Scalar(1.0f - fraction);
-            Vu0::Vec p0 = Vu0::Vec::Of(entry[0].pos);
-            Vu0::Vec s1 = Vu0::Vec::Scalar(fraction);
-            Vu0::Vec p1 = Vu0::Vec::Of(entry[1].pos);
-            Vu0::V(entries[count++].pos) = Vu0::MulXSum(p0, s0, p1, s1);
+            Vu0::V(entries[count++].pos) = Vu0::PointBetweenAsVec(entry[0].pos, entry[1].pos, fraction);
         }
     }
     // All of them by their angle about the center, and the wide gaps filled along the hull's edges.
@@ -597,9 +586,8 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
         prevAngle = entries[i].angle;
         s32 steps = (s32)(fabsf(WrapAngle(fromAngle - prevAngle)) / g_ringFillAngleStep);
         if (steps > 0) {
-            for (i = 0; i < steps;) {
-                i++;
-                f32 fraction = (f32)i / (f32)(steps + 1);
+            for (s32 j = 0; j < steps; j++) {
+                f32 fraction = (f32)(j + 1) / (f32)(steps + 1);
                 Vec4 fromCenter;
                 entry = &entries[count++];
                 Vu0::V(entry->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
@@ -613,19 +601,19 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     VertexBatch batch;
     BeginDmaTag(&g_vifPacketWriter);
     SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
-    RingRadius rows[RING_ROW_COUNT];
+    RingRadius radii[RING_ROW_COUNT];
     s32 row;
     for (row = 0; row < RING_ROW_COUNT; row++) {
-        rows[row] = params->rows[row].shape;
-        rows[row].x /= center.z;
-        rows[row].z *= center.z;
+        radii[row] = params->rows[row].shape;
+        radii[row].x /= center.z;
+        radii[row].z *= center.z;
     }
     for (s32 strip = 0; strip < RING_STRIP_COUNT; strip++) {
         Material* texture = params->textures[strip];
         if (!texture) {
             continue;
         }
-        f32 prev = -PI;
+        f32 lastAngle = -PI;
         SetVertexBatchMaterial(&batch, texture);
         f32 scroll = WrapModulo(g_gameClock.time * params->rate, 1.0f);
         for (i = 0; i <= count; i = next) {
@@ -635,10 +623,10 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
             entry = &entries[i];
             Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
             f32 angle = entry->angle;
-            while (angle < prev) {
+            while (angle < lastAngle) {
                 angle += 2.0f * PI;
             }
-            prev = angle;
+            lastAngle = angle;
             switch (params->mode) {
             case RING_TEXTURE_AROUND:
             default:
@@ -651,9 +639,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
             for (row = strip; row <= strip + 1; row++) {
                 texCoord.y = params->rows[row].v;
                 f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(fromCenter)));
-                Vu0::Vec radiusScale =
-                    Vu0::Vec::Scalar(((rows + row)->x + distance
-                                      * ((rows + row)->y + distance * (rows + row)->z)) / distance);
+                Vu0::Vec radiusScale = Vu0::Vec::Scalar(radii[row].Eval(distance) / distance);
                 Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter),
                                               radiusScale, Vu0::Vec::Of(g_unitZVector),
                                               Vu0::Vec::LoadScalar(params->rows[row].lift));
@@ -700,9 +686,7 @@ void DrawPlayerBurnRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    Material* texture = FindMaterial(RING_TEXTURE_FIRE);
-    params.textures[1] = texture;
-    params.textures[0] = texture;
+    params.textures[0] = params.textures[1] = FindMaterial(RING_TEXTURE_FIRE);
     DrawRingAroundAnchors(&player->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, player->ringAnchorCount,
                           player->ringAnchors, &params, request);
 }

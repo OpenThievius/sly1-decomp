@@ -412,14 +412,40 @@ static inline void StartNextFramePacket(GifWriter* packet, MaterialPass* pass, s
 // ALPHA's (0 - 0) * FIX + Cd: the destination's color kept (only alpha and depth are drawn).
 #define GS_ALPHA_KEEP_DEST GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST)
 
+// The alpha and depth test of a blended surface of the kinds that share the unlit case: MATERIAL_KIND_UNLIT tests
+// its image's alpha and the depth, the others (sky, overlay, warp page) neither.
+static inline u64 GetBlendedSurfaceTest(const Material* material)
+{
+    return GS_TEST(1, (material->kind == MATERIAL_KIND_UNLIT) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER, MATERIAL_ALPHA_REF,
+                   (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY : GS_AFAIL_FRAME_ONLY),
+                   0, 0, 1, (material->kind == MATERIAL_KIND_UNLIT) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS);
+}
+
+// The blend of a surface drawn over what is there: (Cs - B) * As + Cd, B the destination (a mix) or
+// (additive) zero.
+static inline u64 GetSurfaceBlend(const Material* material)
+{
+    u64 blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
+    return GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST);
+}
+
+// Sets the blend of the passes a lit material adds over its first: Cs * 1.0 + Cd when opaque, else Cs * As + Cd.
+static inline void AddLaterPassBlend(const Material* material, GifWriter* packet)
+{
+    if (material->flags & MATERIAL_FLAG_OPAQUE) {
+        AddGifRegisterWrite(packet, GS_ALPHA_1,
+                            GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, GS_ALPHA_ONE));
+    } else {
+        AddGifRegisterWrite(packet, GS_ALPHA_1,
+                            GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
+    }
+}
+
 // Builds the packets of the materials whose images the mask puts in GS memory: for each frame of each
 // pass, the alpha and depth test, the blend, the fog color and the texture, with GIF tags reserved for
 // the vertices drawn after them.
 void BuildMaterialPackets(s32 mask)
 {
-    u64 test;
-    u64 blendB;
-
     if (mask == 0) {
         return;
     }
@@ -450,34 +476,21 @@ void BuildMaterialPackets(s32 mask)
                                         GS_TEST(1, GS_ATEST_GEQUAL, 1, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
                 } else if (material->flags & MATERIAL_FLAG_NO_DEPTH_WRITE) {
-                    test = GS_TEST(1, GS_ATEST_NEVER, 0,
-                                   (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY
-                                                                                          : GS_AFAIL_FRAME_ONLY),
-                                   0, 0, 1, (material->kind != MATERIAL_KIND_UNLIT) ? GS_ZTEST_ALWAYS : GS_ZTEST_GREATER);
+                    u64 test = GS_TEST(1, GS_ATEST_NEVER, 0,
+                                       (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY
+                                                                                              : GS_AFAIL_FRAME_ONLY),
+                                       0, 0, 1,
+                                       (material->kind != MATERIAL_KIND_UNLIT) ? GS_ZTEST_ALWAYS : GS_ZTEST_GREATER);
                     AddGifRegisterWrite(&packet, GS_TEST_1, test);
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
                 } else if (material->flags & MATERIAL_FLAG_INVERSE_BLEND) {
-                    test = GS_TEST(1, (material->kind == MATERIAL_KIND_UNLIT) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER,
-                                   MATERIAL_ALPHA_REF,
-                                   (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY
-                                                                                          : GS_AFAIL_FRAME_ONLY),
-                                   0, 0, 1,
-                                   (material->kind == MATERIAL_KIND_UNLIT) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS);
-                    AddGifRegisterWrite(&packet, GS_TEST_1, test);
+                    AddGifRegisterWrite(&packet, GS_TEST_1, GetBlendedSurfaceTest(material));
                     // (Cd - B) * As + Cs, B the source or (additive) zero.
-                    blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_SOURCE;
+                    u64 blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_SOURCE;
                     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, blendB, GS_BLEND_SOURCE, GS_BLEND_SOURCE));
                 } else {
-                    test = GS_TEST(1, (material->kind == MATERIAL_KIND_UNLIT) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER,
-                                   MATERIAL_ALPHA_REF,
-                                   (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY
-                                                                                          : GS_AFAIL_FRAME_ONLY),
-                                   0, 0, 1,
-                                   (material->kind == MATERIAL_KIND_UNLIT) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS);
-                    AddGifRegisterWrite(&packet, GS_TEST_1, test);
-                    // (Cs - B) * As + Cd, B the destination (a mix) or (additive) zero.
-                    blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
+                    AddGifRegisterWrite(&packet, GS_TEST_1, GetBlendedSurfaceTest(material));
+                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
                 }
                 AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
@@ -495,8 +508,7 @@ void BuildMaterialPackets(s32 mask)
                     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                     AddGifRegisterWrite(&packet, GS_TEST_1,
                                         GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
-                    blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
+                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
                     AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                     AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
                 } else {
@@ -521,8 +533,7 @@ void BuildMaterialPackets(s32 mask)
                 BeginGifTag(&packet, 0, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_ST, GIF_REG_RGBAQ));
                 AddGifRegisterWrite(&packet, GS_TEST_1,
                                     GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 1, 0, 1, GS_ZTEST_GREATER));
-                blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
-                AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
+                AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
                 AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
                 Rgba halfColor;
@@ -585,8 +596,7 @@ void BuildMaterialPackets(s32 mask)
                                                       GS_ZTEST_GREATER)
                                             : GS_TEST(1, GS_ATEST_GEQUAL, MATERIAL_ALPHA_REF, GS_AFAIL_FRAME_ONLY, 0, 0, 1,
                                                       GS_ZTEST_GREATER));
-                    blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_DEST;
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST));
+                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
                 }
                 AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
@@ -597,14 +607,7 @@ void BuildMaterialPackets(s32 mask)
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1,
                                     GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
-                // Added: Cs * 1.0 + Cd when opaque, else Cs * As + Cd.
-                if (material->flags & MATERIAL_FLAG_OPAQUE) {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, GS_ALPHA_ONE));
-                } else {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                }
+                AddLaterPassBlend(material, &packet);
                 AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
                 AddTextureRegisters(material->textureSets, frame, 1, material->kind, &packet);
                 pass++;
@@ -614,13 +617,7 @@ void BuildMaterialPackets(s32 mask)
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
                 AddGifRegisterWrite(&packet, GS_TEST_1,
                                     GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
-                if (material->flags & MATERIAL_FLAG_OPAQUE) {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, GS_ALPHA_ONE));
-                } else {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                }
+                AddLaterPassBlend(material, &packet);
                 AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
                 Material* thirdPassMaterial = FindMaterial(material->thirdPassMaterialKey);
                 if (thirdPassMaterial) {
@@ -774,9 +771,7 @@ void ConvertHsv255ToRgb255(Vec4* hsv, Vec4* rgb)
 void ConvertRgb255ToHsv255(Vec4* rgb, Vec4* hsv)
 {
     Vec4 scaled;
-    Vec4 scale;
-    Vu0::Q(scale) = Vu0::FromFloat(1.0f / 255.0f);
-    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*rgb), Vu0::Q(scale));
+    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*rgb), Vu0::Scalar(1.0f / 255.0f));
     ConvertRgbToHsv(&scaled, hsv);
     hsv->y *= 255.0f;
     hsv->z *= 255.0f;
@@ -796,33 +791,33 @@ Material* FindMaterial(s32 key)
     return NULL;
 }
 
-// Moves the cursor to a frame (clamped to its material's) and, if it changed, queues it for the next
-// FlushCursors. g_lastPendingCursor is the end of the queue, whose next is null like that of a cursor
-// not in it.
+// Queues a cursor for the next FlushCursors, once. g_lastPendingCursor is the end of the queue, whose next
+// is null like that of a cursor not in it.
+static inline void QueueCursor(MaterialCursor* cursor)
+{
+    if (cursor->next || cursor == g_lastPendingCursor) {
+        return;
+    }
+    if (!g_lastPendingCursor) {
+        g_lastPendingCursor = cursor;
+    }
+    cursor->next = g_pendingCursors;
+    g_pendingCursors = cursor;
+}
+
+// Moves the cursor to a frame (clamped to its material's) and, if it changed, queues it.
 void SetCursorFrame(MaterialCursor* cursor, s32 frame)
 {
     if (cursor->material) {
-        s32 lastFrame = cursor->material->frameCount - 1;
-        if (frame < 0) {
-            frame = 0;
-        } else {
-            frame = (lastFrame < frame) ? lastFrame : frame;
-        }
+        frame = ClampInt(frame, 0, cursor->material->frameCount - 1);
         if (cursor->frame != frame) {
-            MaterialCursor* next = cursor->next;
             cursor->frame = frame;
-            if (!next && cursor != g_lastPendingCursor) {
-                if (!g_lastPendingCursor) {
-                    g_lastPendingCursor = cursor;
-                }
-                cursor->next = g_pendingCursors;
-                g_pendingCursors = cursor;
-            }
+            QueueCursor(cursor);
         }
     }
 }
 
-// Moves the cursor's texture coordinates and, if they changed, queues it as SetCursorFrame does.
+// Moves the cursor's texture coordinates and, if they changed, queues it.
 void SetCursorCoords(MaterialCursor* cursor, f32 u, f32 v)
 {
     if (!cursor->material) {
@@ -832,19 +827,8 @@ void SetCursorCoords(MaterialCursor* cursor, f32 u, f32 v)
         return;
     }
     cursor->u = u;
-    MaterialCursor* next = cursor->next;
     cursor->v = v;
-    if (next) {
-        return;
-    }
-    if (cursor == g_lastPendingCursor) {
-        return;
-    }
-    if (!g_lastPendingCursor) {
-        g_lastPendingCursor = cursor;
-    }
-    cursor->next = g_pendingCursors;
-    g_pendingCursors = cursor;
+    QueueCursor(cursor);
 }
 
 // Copies what each cursor moved since the last flush shows, its frame's packets or its texture
@@ -855,7 +839,7 @@ void FlushCursors(void)
     while (cursor) {
         for (CursorLink* link = cursor->links; link; link = link->next) {
             if (cursor->flags & MATERIAL_CURSOR_FRAMES) {
-                link->copy->source = (u8*)link->pass->frames + ((cursor->frame * link->pass->frameQuadwords) << 4);
+                link->copy->source = (u8*)(link->pass->frames + cursor->frame * link->pass->frameQuadwords);
             }
             MakePacketCopy(link->copy);
         }
@@ -1025,9 +1009,8 @@ void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
     if ((f32)self->cursor.material->frameCount <= self->framePosition) {
         ChooseFrameRun(self);
     }
-    f32 wrapped = WrapModulo(self->framePosition, (f32)self->cursor.material->frameCount);
-    self->framePosition = wrapped;
-    SetCursorFrame(&self->cursor, (s32)wrapped);
+    self->framePosition = WrapModulo(self->framePosition, (f32)self->cursor.material->frameCount);
+    SetCursorFrame(&self->cursor, (s32)self->framePosition);
 }
 
 // The time played over the run's time and its wait.
@@ -1099,11 +1082,11 @@ f32 GetFramePingPongProgress(FramePingPongAnimator* self)
     f32 played;
     if (speed < 0.0f) {
         speed = -speed;
-        played = (f32)(self->cursor.material->frameCount << 1) - self->framePosition;
+        played = (f32)(self->cursor.material->frameCount * 2) - self->framePosition;
     } else {
         played = self->framePosition;
     }
-    return (played / speed) / ((f32)(self->cursor.material->frameCount << 1) / speed + self->drawnWait);
+    return (played / speed) / ((f32)(self->cursor.material->frameCount * 2) / speed + self->drawnWait);
 }
 
 void LoadRandomJumpAnimator(RandomJumpAnimator* self, const AnimatorParams* params)
@@ -1239,12 +1222,13 @@ void LoadCircleAnimator(CircleAnimator* self, const AnimatorParams* params)
 void StepCircleAnimator(CircleAnimator* self, f32 dt)
 {
     if (self->cursor.material) {
-        f32 coords[2];
+        f32 u;
+        f32 v;
         f32 angle = WrapAngle(g_gameClock.time * self->angularSpeed);
-        ComputeSinCos(angle, &coords[0], &coords[1]);
-        coords[0] = coords[0] * self->radius + self->centerU;
-        coords[1] = coords[1] * self->radius + self->centerV;
-        SetCursorCoords(&self->cursor, coords[0], coords[1]);
+        ComputeSinCos(angle, &u, &v);
+        u = u * self->radius + self->centerU;
+        v = v * self->radius + self->centerV;
+        SetCursorCoords(&self->cursor, u, v);
     }
 }
 

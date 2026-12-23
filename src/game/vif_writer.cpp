@@ -29,12 +29,11 @@ VifWriter::VifWriter()
 // Zero-fills words from the packet cursor until it sits at word `slot` (0 to 3) of a quadword.
 void PadPacketToQuadSlot(VifWriter* self, s32 slot)
 {
-    s32 cursorSlot = (s32)(((uptr)self->cur & 0xC) >> 2);
+    s32 cursorSlot = ((uptr)self->cur & 0xC) >> 2;
     u32* cursor = (u32*)self->cur;
     while (cursorSlot != slot) {
-        *cursor = 0;
+        *cursor++ = 0;
         cursorSlot = (cursorSlot + 1) % 4;
-        cursor++;
     }
     self->cur = (u8*)cursor;
 }
@@ -58,13 +57,13 @@ void WriteVifBaseOffset(VifWriter* self, u32 base, u32 offset)
 // (stored in units of 8 bytes).
 void WriteVifMscal(VifWriter* self, void* program)
 {
-    *TakePacketWord(self) = (u32)(((s32)program / VU_MICRO_INSTRUCTION_BYTES) | VIF_CODE_MSCAL);
+    *TakePacketWord(self) = (s32)program / VU_MICRO_INSTRUCTION_BYTES | VIF_CODE_MSCAL;
 }
 
 // The same with MSCALF, which first waits for the GIF paths to go idle.
 void WriteVifMscalf(VifWriter* self, void* program)
 {
-    *TakePacketWord(self) = (u32)(((s32)program / VU_MICRO_INSTRUCTION_BYTES) | VIF_CODE_MSCALF);
+    *TakePacketWord(self) = (s32)program / VU_MICRO_INSTRUCTION_BYTES | VIF_CODE_MSCALF;
 }
 
 // Appends a VIF FLUSH code: waits for the microprogram and for the GIF's paths 1 and 2.
@@ -107,7 +106,7 @@ void WriteVifStmask(VifWriter* self, s32 mask)
 {
     if (mask != 0) {
         *TakePacketWord(self) = VIF_CODE_STMASK;
-        *TakePacketWord(self) = (u32)mask;
+        *TakePacketWord(self) = mask;
     }
     self->mask = mask;
 }
@@ -197,7 +196,7 @@ void WriteVifUnpackRef(VifWriter* self, s32 format, s32 count, void* data, s32 a
 void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt)
 {
     PadPacketToQuadSlot(self, VIF_CODE_LAST_SLOT);
-    *TakePacketWord(self) = (u32)count | VIF_CODE_DIRECT | ((u32)interrupt << 31);
+    *TakePacketWord(self) = count | VIF_CODE_DIRECT | (interrupt << 31);
     AppendPacketQuadwords(self, count, data);
 }
 
@@ -205,13 +204,12 @@ void WriteVifDirect(VifWriter* self, s32 count, void* data, s32 interrupt)
 void WriteVifDirectRef(VifWriter* self, s32 count, void* data, s32 interrupt)
 {
     PadPacketToQuadSlot(self, VIF_CODE_LAST_SLOT);
-    *TakePacketWord(self) = (u32)count | VIF_CODE_DIRECT | ((u32)interrupt << 31);
+    *TakePacketWord(self) = count | VIF_CODE_DIRECT | (interrupt << 31);
     AddDmaRefTag(self, count, data);
 }
 
 // Appends a VIF DIRECT code with a copy of everything another writer holds.
 void WriteVifDirectFromWriter(VifWriter* self, PacketWriter* source)
 {
-    u32 size = source->cur - source->begin;
-    WriteVifDirect(self, size >> 4, source->begin, 0);
+    WriteVifDirect(self, (u32)(source->cur - source->begin) / 16, source->begin, 0);
 }

@@ -8,6 +8,7 @@
 
 struct Camera;
 struct FadedTransform;
+struct GsColor;
 struct PadRecord;
 struct WarpMenu;
 struct WarpPage;
@@ -32,7 +33,7 @@ void MoveWarpMarkerToEntry(WarpPage* self, s32 entry);
 void InitWarpMenu(WarpMenu* self);
 void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad);
 void SetWarpMenuOpen(WarpMenu* self, s32 open);
-void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segments, const u32* centerColor, const u32* rimColor, s32 flags);
+void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segments, GsColor centerColor, GsColor rimColor, s32 flags);
 void DrawWarpMenu(WarpMenu* self);
 
 #include <game_progress.h>

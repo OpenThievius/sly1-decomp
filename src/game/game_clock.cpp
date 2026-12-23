@@ -46,11 +46,10 @@ static inline f32 SecondsSinceLastTick(GameClock* self, s64 now)
 void AdvanceGameClock(GameClock* self)
 {
     s64 now = ReadCycleCounter();
-    f32 realStep = SecondsSinceLastTick(self, now);
-    realStep = ClampBetween(realStep, GAME_CLOCK_MIN_STEP, GAME_CLOCK_MAX_STEP);
+    f32 realStep = ClampBetween(SecondsSinceLastTick(self, now), GAME_CLOCK_MIN_STEP, GAME_CLOCK_MAX_STEP);
     self->step = realStep;
     f32 gameStep = self->running ? realStep : 0.0f;
-    gameStep *= (g_stepScale * g_timeScale);
+    gameStep *= g_stepScale * g_timeScale;
     // A game step of a frame or more counts as the real one too.
     if (gameStep >= GAME_CLOCK_MIN_STEP) {
         self->step = gameStep;

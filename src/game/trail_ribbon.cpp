@@ -68,8 +68,6 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
     Vec4 edgeMotion[2];
     TrailPoint* point;
     s32 i;
-    f32 speed;
-    f32 alpha;
     if (!self->material || !self->target || dt == 0.0f) {
         return;
     }
@@ -85,6 +83,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
         ComputeObjectMotionInFrame(self->target, self->target->root, &edgePoints[i], &edgeMotion[i], NULL, NULL, NULL);
     }
     // The speed of the faster edge (none for a single edge with no spread), and what the spin adds.
+    f32 speed;
     if (self->edgeCount == 1) {
         speed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(edgeMotion[0])));
         edgePoints[1] = edgePoints[0];
@@ -102,6 +101,7 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
         speed += spinRate * reach;
     }
     // One invisible point is enough to end a stretch of ribbon.
+    f32 alpha;
     if (breakTrail == 0) {
         alpha = g_unitRange.Limit(self->speedAlphaCurve.Eval(speed));
     } else {
@@ -124,14 +124,12 @@ void AddTrailPoint(TrailRing* self, Vec4* pos, Mat3* rot, s32 breakTrail, f32 sp
             s32 steps = (s32)(fabsf(angle) * TRAIL_TURN_STEPS_PER_RADIAN) + 1;
             Mat3 stepRot = self->lastRot;
             Mat3 nextRot;
-            Vec4 stepPos;
-            Vec4 posStep;
             f32 stepCount = (f32)steps;
             BuildAxisAngleMatrix(&axis, angle / stepCount, &turn);
-            stepPos = self->lastPos;
+            Vec4 stepPos = self->lastPos;
+            Vec4 posStep;
             f32 negShare = -1.0f / stepCount;
-            f32 share = 1.0f / stepCount;
-            u128 shareScalar = Vu0::Scalar(share);
+            u128 shareScalar = Vu0::Scalar(1.0f / stepCount);
             u128 end = Vu0::Q(*pos);
             Vu0::Q(posStep) = Vu0::MulXSum(end, shareScalar, Vu0::Q(stepPos), Vu0::Scalar(negShare));
             for (s32 step = 0; step < steps; step++) {
@@ -163,16 +161,17 @@ void QueueTrailRibbonDraw(TrailRing* self, Camera* camera)
     if (count < 0) {
         count += TRAIL_RING_SIZE;
     }
-    if (count >= 2) {
-        FillMemory(&request, 0, sizeof(DeferredRequest));
-        request.callback = DrawTrailRibbon;
-        request.group = DRAW_GROUP_TRANSLUCENT;
-        Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
-        request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->forward)));
-        request.transform.outerFade = 1.0f;
-        request.trail = self;
-        QueueDeferredRequest(&request);
+    if (count < 2) {
+        return;
     }
+    FillMemory(&request, 0, sizeof(DeferredRequest));
+    request.callback = DrawTrailRibbon;
+    request.group = DRAW_GROUP_TRANSLUCENT;
+    Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(self->target->worldPos), Vu0::Q(camera->position));
+    request.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toTarget), Vu0::Q(camera->forward)));
+    request.transform.outerFade = 1.0f;
+    request.trail = self;
+    QueueDeferredRequest(&request);
 }
 
 // Draws the ribbon from its oldest point.

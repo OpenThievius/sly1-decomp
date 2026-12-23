@@ -102,7 +102,7 @@ target), and `make check` fails if code a modern compiler rejects comes back
 change:
 
 - **g++ 2.95's named return values**, `T F(args) return r { ... }`: seven matrix functions
-  (`Vu0::Transpose` in include/vu0.h, `MulRotation` and `MulLinkRotation` in
+  (`Vu0::Transpose` in include/vu0.h, `MulRotation` and `MulRotationDirect` in
   include/mul_rotation.h, `MultiplyMatrices` and `ComputeRotationInFrame` in
   src/game/matrix.cpp, and an inline helper each in collider.cpp and hover_blaster.cpp) need them
   to keep retail's code. A port declares the named value at the top of the body and returns it.

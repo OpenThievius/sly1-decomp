@@ -17,6 +17,7 @@
 #ifndef SCREEN_ELEMENT_H
 #define SCREEN_ELEMENT_H
 
+#include "game_char.h"
 #include "common.h"
 #include "shapes.h"
 #include "ramp_profile.h"
@@ -127,13 +128,6 @@ struct ElementPlace {
 struct ScreenElement;
 struct StateWalker;     // state_walker.h
 
-// A character of an element's text (the setText slot's): PAL's text is 16-bit.
-#ifdef VERSION_EU
-typedef u16 ElementChar;
-#else
-typedef char ElementChar;
-#endif
-
 // A screen element's methods. The base's are named beside them; an element's own table replaces
 // those it does its own way.
 struct ScreenElementMethods {
@@ -150,7 +144,7 @@ struct ScreenElementMethods {
     void (*pushed)(ScreenElement* self);                           // it was pushed on the element stack
                                                                    // (PushStackElement)
     void (*popped)(ScreenElement* self);                           // it was popped off it (PopStackElement)
-    void (*setText)(ScreenElement* self, const ElementChar* text); // SetScreenElementText (PAL:
+    void (*setText)(ScreenElement* self, const GameChar* text);    // SetScreenElementText (PAL:
                                                                    // SetScreenElementWideText)
     void (*draw)(ScreenElement* self);                             // DrawScreenElementText
     void (*queueDraw)(ScreenElement* self);                        // queue its draw while shown
@@ -171,7 +165,7 @@ struct ScreenElementMethods {
 typedef void (*ElementFn)(ScreenElement* self);
 typedef void (*ElementIntFn)(ScreenElement* self, s32 value);
 typedef void (*ElementPadFn)(ScreenElement* self, PadRecord* pad);
-typedef void (*ElementTextFn)(ScreenElement* self, const ElementChar* text);
+typedef void (*ElementTextFn)(ScreenElement* self, const GameChar* text);
 typedef f32 (*ElementTimeFn)(ScreenElement* self);
 typedef void (*ElementClockFn)(ScreenElement* self, f32* clock);
 typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
@@ -183,7 +177,7 @@ typedef s32 (*ElementPairFn)(ScreenElement* self, ScreenElement* other);
 struct ScreenElement {
     const ScreenElementMethods* vt;
     Font* font;                 // the font the text is drawn with
-    ElementChar text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; an empty one hides the element
+    GameChar text[SCREEN_ELEMENT_TEXT_CAPACITY]; // the text; an empty one hides the element
 #ifdef VERSION_EU
     PalTextLines lines;         // the text's line breaks
 #endif
@@ -293,7 +287,7 @@ struct FramedCaption : ScreenElement {
 // until the caption has slid out. Unused.
 struct SlidingCaption : ScreenElement {
     s32 pending;                // a new text waits
-    const ElementChar* pendingText;
+    const GameChar* pendingText;
 };
 
 // The caption of a place, at the bottom right (g_locationCaption): the level just entered, the level
@@ -301,7 +295,7 @@ struct SlidingCaption : ScreenElement {
 // of its goals. A new text waits, copied, until the caption has slid out.
 struct LocationCaption : ScreenElement {
     s32 pending;                // a new text waits
-    ElementChar pendingText[SCREEN_ELEMENT_TEXT_CAPACITY];
+    GameChar pendingText[SCREEN_ELEMENT_TEXT_CAPACITY];
     s32 announcing;             // 1 while it names the level just entered, on the letterbox's bar
 };
 

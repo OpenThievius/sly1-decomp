@@ -93,8 +93,8 @@ void InitActiveSetSolver(ActiveSetSolver* self, s32 count)
     s32 matrixBytes = capacity * capacity * sizeof(f32);
     self->matrix = (f32*)AllocateBackMemory(matrixBytes);
     self->factor = (f32*)AllocateBackMemory(matrixBytes);
-    self->rhs = (f32*)AllocateBackMemory(count * 2 * sizeof(f32));
-    self->solution = (f32*)AllocateBackMemory(count * 2 * sizeof(f32));
+    self->rhs = (f32*)AllocateBackMemory(capacity * sizeof(f32));
+    self->solution = (f32*)AllocateBackMemory(capacity * sizeof(f32));
 }
 
 // Puts all items back in the pending list, with no value, for another solve of the same contacts.
@@ -192,23 +192,18 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         AppendToList(&self->active, entering);
         self->activeCount++;
     }
-    s32 pivots = 0;
-    do {
-        {
-            f32* out = self->matrix;
-            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-                for (columnItem = (ActiveSetItem*)self->active.head; columnItem; columnItem = columnItem->next) {
-                    *out = rowItem->row[columnItem - self->items];
-                    out++;
-                }
+    for (s32 pivots = 0; pivots < ACTIVE_SET_MAX_PIVOTS; pivots++) {
+        f32* cell = self->matrix;
+        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+            for (columnItem = (ActiveSetItem*)self->active.head; columnItem; columnItem = columnItem->next) {
+                *cell++ = rowItem->row[columnItem - self->items];
             }
         }
         FactorMatrixLU(self->activeCount, self->matrix, self->factor);
         // Solve for the change of each active item's value that brings its residual to 0
-        f32* out = self->rhs;
+        f32* rhs = self->rhs;
         for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-            *out = -rowItem->residual;
-            out++;
+            *rhs++ = -rowItem->residual;
         }
         SolveTransposedLU(self->activeCount, self->factor, self->rhs, self->solution);
         // Each item's residual rate along that change
@@ -216,8 +211,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             f32 sum = 0.0f;
             solved = self->solution;
             for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-                sum += *solved * rowItem->row[i];
-                solved++;
+                sum += *solved++ * rowItem->row[i];
             }
             self->items[i].rate = sum;
         }
@@ -229,8 +223,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         s32 stop = ACTIVE_SET_STOP_NONE;
         solved = self->solution;
         for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-            f32 change = *solved;
-            solved++;
+            f32 change = *solved++;
             if (rowItem->kind != ACTIVE_SET_KIND_EQUALITY) {
                 if (change > ACTIVE_SET_EPSILON) {
                     if (rowItem->bounded != 0) {
@@ -280,8 +273,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         }
         solved = self->solution;
         for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-            rowItem->x += bestStep * *solved;
-            solved++;
+            rowItem->x += bestStep * *solved++;
         }
         // Move the item that cut the step short between the lists; a full step ends the pivot
         switch (stop) {
@@ -314,8 +306,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             AppendToList(&self->active, best);
             break;
         }
-        pivots++;
-    } while (pivots < ACTIVE_SET_MAX_PIVOTS);
+    }
 }
 
 // Solves the pending items: all the equality items first, then the one whose residual is most negative,
@@ -390,14 +381,11 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
                 }
             }
             // Its part along the surface (the normal component removed)
-            u128 relative = Vu0::Q(velocity);
-            u128 normal = Vu0::Q(contact->normal);
-            u128 tangent = Vu0::Sub(relative, Vu0::MulX(normal, Vu0::Dot(relative, normal)));
-            u128 tangentDot = Vu0::Dot(tangent, tangent);
-            Vu0::Q(velocity) = tangent;
-            f32 slideSq = Vu0::ToFloat(tangentDot);
+            Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(velocity),
+                                        Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(velocity), Vu0::Q(contact->normal))));
+            f32 slideSq = Vu0::ToFloat(Vu0::Dot(Vu0::Q(velocity), Vu0::Q(velocity)));
             if (bestSlideSq < slideSq) {
-                Vu0::Q(best) = tangent;
+                best = velocity;
                 bestSlideSq = slideSq;
                 bestIndex = i;
                 bestContact = contact;
@@ -414,14 +402,14 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
         twin->twin = frictionItem;
         f32 negSlideSpeed = -Fpu::Sqrt(bestSlideSq);
         frictionItem->contact = bestContact;
-        ContactEnd* end = bestContact->end;
         frictionItem->residual = negSlideSpeed;
         Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(best), Vu0::Scalar(1.0f / negSlideSpeed));
         frictionItem->kind = ACTIVE_SET_KIND_FRICTION;
         frictionItem->bounded = 1;
         frictionItem->limit = frictionItem->twin->x * bestContact->friction;
         for (s32 endIndex = 0; endIndex < 2; endIndex++) {
-            Collider* handler = FindContactHandler(end[endIndex].part, offsetof(ColliderDescriptor, clampContactLimit));
+            Collider* handler = FindContactHandler(bestContact->end[endIndex].part,
+                                                   offsetof(ColliderDescriptor, clampContactLimit));
             if (handler && handler->descriptor()->clampContactLimit) {
                 handler->descriptor()->clampContactLimit(handler, passFlags | SOLVE_ITEM_FRICTION, frictionItem, endIndex, dt);
             }
@@ -461,23 +449,18 @@ void ApplySolvedImpulsesToParts(ActiveSetSolver* self, s32 bodyCount, s32* partC
     f32 maxAngularSq = maxAngular * maxAngular;
     for (s32 i = 0; i < self->count; i++) {
         ActiveSetItem* item = GetSolverItem(self, i);
-        s32 endIndex;
         if (item->x == 0.0f) {
             continue;
         }
-        for (endIndex = 0; endIndex < 2; endIndex++) {
+        for (s32 endIndex = 0; endIndex < 2; endIndex++) {
             Collider* endBody = item->contact->end[endIndex].body;
-            s32 part;
-            if (!endBody) {
+            if (!endBody || endBody->solverIndex < 0) {
                 continue;
             }
             s32 bodyIndex = endBody->solverIndex;
-            if (bodyIndex < 0) {
-                continue;
-            }
             ImpulseRow* row = item->rows[endIndex];
             ImpulseRow* impulses = bodyImpulses[bodyIndex];
-            for (part = 0; part < partCounts[bodyIndex]; part++) {
+            for (s32 part = 0; part < partCounts[bodyIndex]; part++) {
                 u128 lin = Vu0::Q(impulses[part].linear);
                 Vu0::Q(impulses[part].linear) = Vu0::MulAddX(lin, Vu0::Q(row[part].linear), Vu0::LoadScalar(item->x));
                 u128 ang = Vu0::Q(impulses[part].angular);

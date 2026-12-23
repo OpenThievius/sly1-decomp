@@ -9,7 +9,6 @@
 #include "scalar_math.h"
 #include "gs_registers.h"
 #include "screen_to_gs.h"
-#include "gs_color.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
@@ -38,23 +37,12 @@
 // Returns the primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
 static inline s32 GetTrianglePrim(s32 prim, u8 gsAlpha)
 {
-    return (s8)gsAlpha >= 0 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
+    return gsAlpha < 0x80 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
 
-// A logo color given by its channels.
-struct BuiltLogoColor : LogoColor {
-    BuiltLogoColor(u8 r_, u8 g_, u8 b_, u8 a_)
-    {
-        r = r_;
-        g = g_;
-        b = b_;
-        a = a_;
-    }
-};
-
 // The logo's own two colors.
-BuiltLogoColor g_logoGray(0xBF, 0xBF, 0xBF, 0x7F);
-BuiltLogoColor g_logoBlue(0x00, 0x87, 0xFF, 0x7F);
+GsColor g_logoGray(0xBF, 0xBF, 0xBF, 0x7F);
+GsColor g_logoBlue(0x00, 0x87, 0xFF, 0x7F);
 
 RaccoonLogo* g_raccoonLogo;
 
@@ -87,9 +75,6 @@ void InitRaccoonLogo(RaccoonLogo* self)
 // Loads the raccoon logo's points, bounds and parts. Each part takes its color from its own material.
 void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
 {
-    s32 j;
-    s32 k;
-
     ReadPropertyRecords(self, reader);
     self->pointCount = ReadStreamU16(reader);
     self->points = (LogoPoint*)AllocateZeroedFrontMemory(self->pointCount * sizeof(LogoPoint));
@@ -109,18 +94,18 @@ void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
         Material* material = FindMaterial(part + RACCOON_LOGO_MATERIAL);
         LogoTriangleList* list = &self->lists[part];
         if (material) {
-            list->color = *(LogoColor*)material->color;
-            for (k = 0; k < 4; k++) {
+            list->color = *(GsColor*)material->color;
+            for (s32 k = 0; k < 4; k++) {
                 list->color.channel[k] = (list->color.channel[k] + 1) >> 1;
             }
         } else {
-            LogoColor gray;
+            GsColor gray;
             gray.word = COLOR_UNTINTED;
             list->color = gray;
         }
         list->count = ReadStreamU16(reader);
         list->triangles = (LogoTriangle*)AllocateFrontMemory(list->count * sizeof(LogoTriangle));
-        for (j = 0; j < list->count; j++) {
+        for (s32 j = 0; j < list->count; j++) {
             LogoTriangle* triangle = &list->triangles[j];
             triangle->corners[0] = ReadStreamU16(reader);
             triangle->corners[1] = ReadStreamU16(reader);
@@ -143,19 +128,16 @@ void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32
     for (s32 part = LOGO_PART_COUNT - 1; part > LOGO_PART_SCREEN; part--) {
         LogoTriangleList* list = &self->lists[part];
         if (list->count > 0) {
-            LogoColor color;
-            s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
-            color = *(part == LOGO_PART_EYES || part == LOGO_PART_MUZZLE ? &g_logoGray : &g_logoBlue);
+            GsColor color = part == LOGO_PART_EYES || part == LOGO_PART_MUZZLE ? g_logoGray : g_logoBlue;
             FadeColorAlpha(&color, alpha);
             AddGifRgbaEntry(&g_gsPacketWriter, color.word);
             BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE, color.a), 1, GIF_REG_XYZF2);
-            for (i = 0; i < list->count; i++) {
-                s32* corner = list->triangles[i].corners;
-                s32 j;
-                for (j = 2; j >= 0; j--) {
+            for (s32 i = 0; i < list->count; i++) {
+                LogoTriangle* triangle = &list->triangles[i];
+                for (s32 j = 0; j < 3; j++) {
                     LogoPoint point, projected;
-                    point.v = self->points[*corner++].v;
+                    point.v = self->points[triangle->corners[j]].v;
                     projected.v = TransformVector4(&matrix, point.v);
                     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
                 }
@@ -175,49 +157,46 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
     if (player && (player = player->descriptor()->getEnemyTarget(player))
         && player->descriptor()->getHitPhase(player) == HIT_PHASE_DOWN) {
         Vec4 screenPos;
-        f32 screenX, screenY;
         ProjectPointToCamera(g_camera, &player->worldPos, &screenPos);
-        screenX = ClampBetween(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
+        f32 screenX = ClampBetween(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
         matrix.m[3][0] = Lerp(progress, SCREEN_CENTER_X, screenX);
-        screenY = ClampBetween(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
+        f32 screenY = ClampBetween(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
         matrix.m[3][1] = Lerp(progress, SCREEN_CENTER_Y, screenY);
     } else {
         matrix.m[3][0] = SCREEN_CENTER_X;
         matrix.m[3][1] = SCREEN_CENTER_Y;
     }
-    LogoColor base;
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, LOGO_TEST);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    GsColor base;
     s32 visible = 0;
     for (s32 part = LOGO_PART_COUNT - 1; part >= LOGO_PART_SCREEN; part--) {
         LogoTriangleList* list = &self->lists[part];
-        LogoColor col = list->color;
+        GsColor col = list->color;
         if (part == LOGO_PART_SCREEN) {
-            LogoColor mixed;
-            LogoColor from = list->color;
-            LogoColor black;
+            GsColor mixed;
+            GsColor from = list->color;
+            GsColor black;
             black.word = LOGO_BLACK;
-            mixed.Blend(from, black, progress);
+            LerpColor(&mixed, from, black, progress);
             col = mixed;
         }
         if (progress <= 0.4f) {
-            col.a = (s32)((f32)col.a * progress * 2.5f);
+            col.a = (s32)(col.a * progress * 2.5f);
         }
         if (part == LOGO_PART_SCREEN) {
             base = col;
         }
         if (list->count > 0) {
-            s32 i;
             BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_RGBAQ);
             AddGifRgbaEntry(&g_gsPacketWriter, col.word);
             BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE, col.a), 1, GIF_REG_XYZF2);
-            for (i = 0; i < list->count; i++) {
-                s32* corner = list->triangles[i].corners;
-                s32 j;
-                for (j = 2; j >= 0; j--, corner++) {
+            for (s32 i = 0; i < list->count; i++) {
+                LogoTriangle* triangle = &list->triangles[i];
+                for (s32 j = 0; j < 3; j++) {
                     LogoPoint point, projected;
-                    point.v = self->points[*corner].v;
+                    point.v = self->points[triangle->corners[j]].v;
                     projected.v = TransformVector4(&matrix, point.v);
                     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
                     // Bug: should need all four tests to pass; every point passes one of them.
@@ -247,7 +226,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
         AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
         f32 remaining = 1.0f - progress;
         if (remaining <= 0.1f) {
-            LogoColor fade = base;
+            GsColor fade = base;
             FadeColorAlpha(&fade, 1.0f - remaining * 10.0f);
             BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5,
                         GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));

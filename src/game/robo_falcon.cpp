@@ -70,13 +70,11 @@ void StartRoboFalcon(RoboFalcon* self)
 // Flies on along the path. Once it is near Sly in its dive, or at the path's end, it hits him and is gone.
 void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
 {
-    Controllable* target;
-    HitRequest hit;
-    s32 key;
     UpdateBreakable(self, dt);
     if (self->distanceCurve) {
+        s32 key;
         // It dives at Sly, not at the turret he fires from.
-        target = GetActiveControllable();
+        Controllable* target = GetActiveControllable();
         if (IsObjectOfKind(target, CLASS_TURRET)) {
             target = ((Turret*)target)->covered;
         }
@@ -85,19 +83,12 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
         if (key == STATE_WALKER_KEY_NONE) {
             GetStateWalkerCurrentKey(self->walker, &key);
         }
-        s32 done = 0;
-        if (key == ROBO_FALCON_KEY_NEAR_END && target &&
-            Vu0::Distance(self->worldPos, target->worldPos) < g_roboFalconHitRange) {
-            done = 1;
-        } else if (self->travelTime >= self->travelDuration) {
-            done = 1;
-        }
+        s32 done = (key == ROBO_FALCON_KEY_NEAR_END && target
+                    && Vu0::Distance(self->worldPos, target->worldPos) < g_roboFalconHitRange)
+            || self->travelTime >= self->travelDuration;
         if (done) {
-            InitHitRequest(&hit,
-                           GetCurrentLevelId() == LEVEL_A_TEMPORARY_TRUCE
-                               ? HIT_KIND_BURN
-                               : HIT_KIND_KNOCKBACK,
-                           self);
+            HitRequest hit;
+            InitHitRequest(&hit, GetCurrentLevelId() == LEVEL_A_TEMPORARY_TRUCE ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             // Bug: the target may be null, which only the range test above allows for. IsObjectOfKind above reads
             // through a null active controllable, and at the path's end so does this call through a null target.
             target->descriptor()->applyHit(target, &hit);
@@ -120,8 +111,6 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
         Vec4 pos;
         Vec4 dir;
         Vec4 vel;
-        Vec4 upHint;
-        Mat3 basis;
         f32 distance;
         f32 speed;
         self->distanceCurve->vt->evaluate(self->distanceCurve, self, self->travelTime, self->timeScale, 0,
@@ -130,11 +119,10 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, distance, &pos, &dir);
         }
-        u128 speedVector = Vu0::LoadX(speed);
-        Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), speedVector);
-        PlacedObject* pathParent = self->path->parent;
-        Vu0::Set(upHint, speedVector);
-        TransformStateToAncestorFrame(pathParent, NULL, &pos, NULL, &vel, NULL);
+        Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(speed));
+        Vec4 upHint;
+        Mat3 basis;
+        TransformStateToAncestorFrame(self->path->parent, NULL, &pos, NULL, &vel, NULL);
         Vu0::Set(upHint, Vu0::MulXSum(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f),
                                       Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity)), Vu0::Scalar(1.0f / dt)));
         BuildBasisFromXAndZHint(&vel, &upHint, &basis);
@@ -167,9 +155,9 @@ void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
     for (i = 0; i < nodeCount; i++) {
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, NULL, &before);
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
-            }
+        }
+        if (curve->vt->sampleAtLength) {
+            curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
         }
         f32 bend = Vu0::Distance(before, after);
         speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / bend);

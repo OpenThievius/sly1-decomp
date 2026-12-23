@@ -98,7 +98,7 @@ void AttachPartToOscillator(Oscillator* self, PlacedObject* object, ModelPart* p
     self->partList = link;
     link->oscillator = self;
     for (s32 i = 0; i < part->stripCount; i++) {
-        ModelStrip* strip = part->strips + i;
+        ModelStrip* strip = &part->strips[i];
         StripOscillation* oscillation = strip->oscillation;
         for (s32 frame = 0; frame < self->frameCount; frame++) {
             if (oscillation->positionFrameTags[frame]) {
@@ -238,8 +238,8 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
                         f32 phase = Vu0::ToFpuFloat(Vu0::Dot(worldCopy, Vu0::Q(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
                         s32 row = entry->row;
                         ComputeSinCos(phase, &sn, &cs);
-                        out->f[row++] = cs * *weight;
-                        out->f[row] = sn * *weight;
+                        out->f[row] = cs * *weight;
+                        out->f[row + 1] = sn * *weight;
                         break;
                     }
                     // The vertex's offset from the pivot, which the frame turns.
@@ -258,16 +258,6 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
         }
     }
     self->vertexTermsDirty = 0;
-}
-
-// A weight vector as a Vec, by way of memory.
-static inline Vu0::Vec WeightOf(u128 w)
-{
-    Vec4 slot;
-    Vu0::Q(slot) = w;
-    Vu0::Vec r;
-    r.q = Vu0::Q(slot);
-    return r;
 }
 
 // Where the waves have moved a point in the world, for what floats or stands on the surface: outPoint gets the
@@ -293,12 +283,11 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
                   + g_gameClock.time * wave->frequency + wave->phaseOffset;
         f32 sn, cs;
         ComputeSinCos(phase * TWO_PI, &sn, &cs);
-        u128 cosine = Vu0::LoadX(cs);
-        moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->positionCosine), WeightOf(cosine), Vu0::Vec::Of(wave->positionSine),
-                              Vu0::Vec::Scalar(sn));
+        moved = Vu0::MulAddX2(moved, Vu0::Vec::Of(wave->positionCosine), Vu0::Vec::LoadScalar(cs),
+                              Vu0::Vec::Of(wave->positionSine), Vu0::Vec::Scalar(sn));
         if (outSlope) {
             slope = Vu0::MulAddX2(slope, Vu0::Vec::Of(wave->positionCosine), Vu0::Vec::FromFloat(-sn),
-                                  Vu0::Vec::Of(wave->positionSine), WeightOf(cosine));
+                                  Vu0::Vec::Of(wave->positionSine), Vu0::Vec::LoadScalar(cs));
         }
     }
     if (outPoint) {
@@ -321,9 +310,8 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
 // depends on its distance from their pivot.
 void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
 {
-    Vec4 sum;
+    Vec4 sum = g_zeroVector;
     Vec4 amplitude;
-    sum = g_zeroVector;
     for (s32 i = 0; i < self->entryCount; i++) {
         OscillatorEntry* wave = &self->entries[i];
         switch (wave->kind) {
@@ -419,28 +407,26 @@ void EvaluateOscillator(Oscillator* self)
             f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
             f32 sn, cs;
             ComputeSinCos(phase * TWO_PI, &sn, &cs);
-            u128 cosine = Vu0::LoadX(cs);
             Vec4 position;
             Vec4 texCoord;
             s32 row = entry->row;
-            Vu0::Set(position, Vu0::MulXSum(Vu0::Vec::Of(entry->positionCosine), WeightOf(cosine),
-                                            Vu0::Vec::Of(entry->positionSine), Vu0::Vec::Scalar(sn)).q);
+            Vu0::Q(position) = Vu0::MulXSum(Vu0::Q(entry->positionCosine), Vu0::LoadScalar(cs),
+                                             Vu0::Q(entry->positionSine), Vu0::Scalar(sn));
             positionFrame->r[row].x = position.x;
             positionFrame->r[row].y = position.y;
             positionFrame->r[row].z = position.z;
-            Vu0::Set(position, Vu0::MulXSum(Vu0::Vec::Of(entry->positionCosine), Vu0::Vec::FromFloat(-sn),
-                                            Vu0::Vec::Of(entry->positionSine), WeightOf(cosine)).q);
+            Vu0::Q(position) = Vu0::MulXSum(Vu0::Q(entry->positionCosine), Vu0::FromFloat(-sn),
+                                             Vu0::Q(entry->positionSine), Vu0::LoadScalar(cs));
             positionFrame->r[row + 1].x = position.x;
             positionFrame->r[row + 1].y = position.y;
             positionFrame->r[row + 1].z = position.z;
-            Vu0::Set(texCoord, Vu0::MulXSum(Vu0::Vec::Of(entry->texCoordCosine), WeightOf(cosine),
-                                            Vu0::Vec::Of(entry->texCoordSine), Vu0::Vec::Scalar(sn)).q);
+            Vu0::Q(texCoord) = Vu0::MulXSum(Vu0::Q(entry->texCoordCosine), Vu0::LoadScalar(cs),
+                                             Vu0::Q(entry->texCoordSine), Vu0::Scalar(sn));
             texCoordFrame->r[row].x = texCoord.x;
             texCoordFrame->r[row].y = texCoord.y;
-            Vu0::Vec texCoordCosine = Vu0::Vec::Of(entry->texCoordCosine);
-            Vu0::Vec cosineWeight = WeightOf(cosine);
-            Vu0::Set(texCoord, Vu0::MulXSum(texCoordCosine, Vu0::Vec::FromFloat(-sn), Vu0::Vec::Of(entry->texCoordSine),
-                                            cosineWeight).q);
+            u128 texCoordCosine = Vu0::Q(entry->texCoordCosine);
+            Vu0::Q(texCoord) = Vu0::MulXSum(texCoordCosine, Vu0::FromFloat(-sn),
+                                             Vu0::Q(entry->texCoordSine), Vu0::LoadScalar(cs));
             texCoordFrame->r[row + 1].x = texCoord.x;
             texCoordFrame->r[row + 1].y = texCoord.y;
             break;
@@ -511,7 +497,7 @@ OscillatorEntry* GetCurrentOscillatorEntry(Oscillator* self, s32 forWrite, s32 k
         return NULL;
     }
     if (forWrite == 1) {
-        self->vertexTermsDirty = forWrite;
+        self->vertexTermsDirty = 1;
     }
     return &self->entries[self->currentEntry];
 }
@@ -529,23 +515,14 @@ OscillatorEntry* GetCurrentOscillatorWobble(Oscillator* self, s32 forWrite)
 void SetOscillatorWavelength(Oscillator* self, f32 wavelength)
 {
     OscillatorEntry* entry = GetCurrentOscillatorWave(self, 1);
-    if (wavelength == 0.0f) {
-        entry->waveNumber = 0.0f;
-    } else {
-        entry->waveNumber = 1.0f / wavelength;
-    }
+    entry->waveNumber = wavelength == 0.0f ? 0.0f : 1.0f / wavelength;
 }
 
 // Bug: it asks for the entry as if to change it, so the vertices' terms are worked out again for nothing.
 void GetOscillatorWavelength(Oscillator* self, f32* out)
 {
     OscillatorEntry* entry = GetCurrentOscillatorWave(self, 1);
-    f32 waveNumber = entry->waveNumber;
-    if (waveNumber == 0.0f) {
-        *out = 0.0f;
-    } else {
-        *out = 1.0f / waveNumber;
-    }
+    *out = entry->waveNumber == 0.0f ? 0.0f : 1.0f / entry->waveNumber;
 }
 
 // Adds an octave to a noise blend, if it has room.
@@ -627,11 +604,6 @@ void GetObjectWorldRotation(BaseObject* self, Mat3* out)
 ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId)
 {
     ArrivalPoint* found = NULL;
-    ArrivalPoint* points[GATHER_CAPACITY];
-    ArrivalPoint* mapArrival;
-    ArrivalPoint* fallback;
-    s32 count;
-
     if (id != OBJECT_ID_NONE) {
         BaseObject* scope = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
                                                 scopeId, NULL);
@@ -639,12 +611,13 @@ ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId)
                                                    scope);
     }
     if (!found) {
-        fallback = NULL;
-        mapArrival = NULL;
+        ArrivalPoint* points[GATHER_CAPACITY];
+        ArrivalPoint* fallback = NULL;
+        ArrivalPoint* mapArrival = NULL;
         // Bug: the capacity passed is the array's size in bytes, so more than GATHER_CAPACITY arrival points
         // in a level are written past its end.
-        count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT,
-                                     NULL, sizeof(points), points);
+        s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT,
+                                         NULL, sizeof(points), points);
         count = MinInt(count, GATHER_CAPACITY);
         for (s32 i = 0; i < count; i++) {
             ArrivalPoint* point = points[i];
@@ -722,16 +695,12 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
 {
     Vec4 pos;
     Mat3 rot;
-    Vec4 cameraPos;
-    Vec4 distance;
-    LevelExit* exits[GATHER_CAPACITY];
-    f32 heading;
     Controllable* player = GetCurrentControllable();
     GetObjectWorldPosition(self, &pos);
     GetObjectWorldRotation(self, &rot);
     if (!player) {
-        Vu0::Q(distance) = Vu0::FromFloat(-ARRIVAL_CAMERA_DISTANCE);
-        Vu0::Q(cameraPos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Q(distance));
+        Vec4 cameraPos;
+        Vu0::Q(cameraPos) = Vu0::MulAddX(Vu0::Q(pos), Vu0::Q(rot.r[0]), Vu0::Scalar(-ARRIVAL_CAMERA_DISTANCE));
         PlaceCameraLookingAt(g_camera, &cameraPos, &pos);
         SnapCamera(g_camera, NULL);
         return;
@@ -752,17 +721,18 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
             removed->desc->removeFromParent(removed);
         }
     }
-    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL,
-                                 GATHER_CAPACITY, exits);
-    n = MinInt(n, GATHER_CAPACITY);
-    for (n -= 1; n >= 0; n--) {
-        if (exits[n]->state != LEVEL_EXIT_STATE_FINISHED) {
-            SetLevelExitState(exits[n], LEVEL_EXIT_STATE_STARTED_INSIDE);
+    LevelExit* exits[GATHER_CAPACITY];
+    s32 exitCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT,
+                                         NULL, GATHER_CAPACITY, exits);
+    exitCount = MinInt(exitCount, GATHER_CAPACITY);
+    while (--exitCount >= 0) {
+        if (exits[exitCount]->state != LEVEL_EXIT_STATE_FINISHED) {
+            SetLevelExitState(exits[exitCount], LEVEL_EXIT_STATE_STARTED_INSIDE);
         }
     }
     if (player->colliderFlags & COLLIDER_FLAG_ACTIVE_CONTROLLABLE) {
         if (self->hasHeading != 0) {
-            heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
+            f32 heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
             SnapCamera(g_camera, &heading);
         } else {
             SnapCamera(g_camera, NULL);
@@ -826,9 +796,9 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
         || (progress->levelIndex == LEVEL_INDEX_INTRO
             && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
 #ifdef VERSION_EU
-        StartLevelFade(&g_hideoutLevelKey[g_languageIndex], -1, fadeStyle);
+        StartLevelFade(&g_hideoutLevelKey[g_languageIndex], OBJECT_ID_NONE, fadeStyle);
 #else
-        StartLevelFade(&g_hideoutLevelKey, -1, fadeStyle);
+        StartLevelFade(&g_hideoutLevelKey, OBJECT_ID_NONE, fadeStyle);
 #endif
     } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
         const DiscFileKey* hubKey = GetLevelFileKey(LEVEL_ID(progress->episodeIndex, LEVEL_INDEX_HUB));
@@ -862,9 +832,8 @@ void LoadLevelExit(LevelExit* self, BufferedStream* stream)
     self->state = LEVEL_EXIT_STATE_STARTED_INSIDE;
     ReadVolumeTree(stream, &self->facePlaneCount, &self->facePlanes, &self->faceTreeNodeCount, &self->faceTree);
     ReadPropertyRecords(self, stream);
-    s32 count = ReadStreamS16(stream);
-    self->animationCount = count;
-    self->animations = (Animation**)AllocateFrontMemory(count * sizeof(Animation*));
+    self->animationCount = ReadStreamS16(stream);
+    self->animations = (Animation**)AllocateFrontMemory(self->animationCount * sizeof(Animation*));
     for (s32 i = 0; i < self->animationCount; i++) {
         s32 classId = ReadStreamS16(stream);
         s32 id = ReadStreamS16(stream);
@@ -897,20 +866,19 @@ void StartLevelExit(LevelExit* self)
 
 void SetLevelExitState(LevelExit* self, s32 state)
 {
-    if (state != self->state) {
-        if (self->state == LEVEL_EXIT_STATE_ANNOUNCING && state != LEVEL_EXIT_STATE_LEAVING) {
-            g_locationCaption.vt->hide(&g_locationCaption);
-        }
-        if (state == LEVEL_EXIT_STATE_LEAVING) {
-            // Keep it running, and the controls with it, until the level is gone.
-            self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-            AcquirePadSelectFlag(self->world);
-            self->state = state;
-        } else {
-            self->state = state;
-        }
-        self->stateStartTime = g_gameClock.time;
+    if (state == self->state) {
+        return;
     }
+    if (self->state == LEVEL_EXIT_STATE_ANNOUNCING && state != LEVEL_EXIT_STATE_LEAVING) {
+        g_locationCaption.vt->hide(&g_locationCaption);
+    }
+    if (state == LEVEL_EXIT_STATE_LEAVING) {
+        // Keep it running, and the controls with it, until the level is gone.
+        self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+        AcquirePadSelectFlag(self->world);
+    }
+    self->state = state;
+    self->stateStartTime = g_gameClock.time;
 }
 
 // The player takes an exit. If a Master Thief Sprint is under way and this is its finish, the sprint is won and he
@@ -990,7 +958,6 @@ void StartLevelExitFade(LevelExit* self)
 
 void UpdateLevelExit(LevelExit* self, f32 dt)
 {
-    Vec4 local;
     UpdatePlacedObject(self, dt);
     switch (self->state) {
     case LEVEL_EXIT_STATE_LEAVING:
@@ -1025,14 +992,11 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     if (!player) {
         return;
     }
+    Vec4 local;
     TransformPointBetweenFrames(NULL, self, &player->worldPos, &local);
     s32 inside = IsPointInsideFaceTree(self->faceTree, &local);
-    s32 near = 0;
-    if (inside == 0 && self->announcesDestination != 0 && fabsf(local.z) < EXIT_NEAR_HEIGHT) {
-        if (Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(local))) <= EXIT_NEAR_DISTANCE) {
-            near = 1;
-        }
-    }
+    s32 near = inside == 0 && self->announcesDestination != 0 && fabsf(local.z) < EXIT_NEAR_HEIGHT
+        && Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(local))) <= EXIT_NEAR_DISTANCE;
     switch (self->state) {
     case LEVEL_EXIT_STATE_ARMED:
         if (inside != 0) {
@@ -1148,8 +1112,7 @@ void UpdateContactHazard(ContactHazard* self, f32 dt)
     }
     FillMemory(&event, 0, sizeof(event));
     for (s32 i = 0; i < self->ratContactCount; i++) {
-        RatContact* contact = &self->ratContacts[i];
-        rat = contact->rat;
+        rat = self->ratContacts[i].rat;
         event.source = self;
         event.target = rat;
         event.pos = rat->worldPos;
@@ -1204,7 +1167,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     if (self->partMode != PART_MODE_COPY && self->partMode != PART_MODE_MOVE) {
         return;
     }
-    if (player->descriptor()->isImmuneToHit(player, self->returnPoints.hitKind) != 0) {
+    if (player->descriptor()->isImmuneToHit(player, self->returnPoints.hitKind)) {
         return;
     }
     s32 apart = 1;
@@ -1221,8 +1184,6 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     }
     BodyContact* contacts = NULL;
     if (self->returnPoints.hitKind == HIT_KIND_PIT) {
-        MeshHitEntry surfaceHit;
-        ColliderSpan span;
         if (player->velocity.z > 0.0f) {
             return;
         }
@@ -1231,21 +1192,18 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         }
         // Wholly inside: his sphere, or every edge of his mesh, is clear of the zone's faces.
         if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
+            MeshHitEntry surfaceHit;
             if (CollectSphereMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL,
                                       &self->meshCopy, 1, &surfaceHit) > 0) {
                 return;
             }
         } else {
+            ColliderSpan span;
             for (s32 i = 0; i < player->meshCopy.edgeCount; i++) {
-                MeshEdge* edge = player->meshCopy.edges + i;
+                MeshEdge* edge = &player->meshCopy.edges[i];
                 Vec4* verts = player->meshCopy.verts;
-                if (CollectFaceTreeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL, 1, &span) == 0) {
-                    return;
-                }
-                if (span.entryFace) {
-                    return;
-                }
-                if (span.exitFace) {
+                if (CollectFaceTreeSpans(self->tree.nodes, &verts[edge->v[0]], &verts[edge->v[1]], NULL, 1, &span) == 0
+                    || span.entryFace || span.exitFace) {
                     return;
                 }
             }
@@ -1254,14 +1212,11 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         sptr inside;
         if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
             u128 fromCenter = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
-            inside = 1;
-            if (!(Vu0::ToFloat(Vu0::Length(fromCenter)) < radius)) {
-                inside = 0;
-            }
+            inside = Vu0::ToFloat(Vu0::Length(fromCenter)) < radius;
         } else {
             inside = (sptr)FindFaceTreeNodeForPoint(playerPos, self->tree.nodes);
         }
-        if (inside == 0) {
+        if (!inside) {
             if ((player->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                 if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                     AddSphereSphereContact(player, self, &contacts);
@@ -1272,11 +1227,8 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
             } else if ((self->colliderFlags & COLLIDER_FLAG_SPHERE) != 0) {
                 AddSphereMeshContacts(self, self->sphereRadius, &self->worldPos, player, player->tree.cutNodeCapacity,
                                       player->tree.nodes, NULL, &contacts);
-            } else {
-                FaceTreeNode* nodes = self->tree.nodes;
-                if (nodes) {
-                    AddMeshMeshContacts(player, self, self->tree.cutNodeCapacity, nodes, nodes, &contacts);
-                }
+            } else if (self->tree.nodes) {
+                AddMeshMeshContacts(player, self, self->tree.cutNodeCapacity, self->tree.nodes, self->tree.nodes, &contacts);
             }
             if (!contacts) {
                 return;
@@ -1325,11 +1277,11 @@ void FillHazardReturnPoints(HazardReturnPoints* self)
 void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player)
 {
     TargetHit target;
-    Vec4 landing;
-    Mat3 rotation;
     f32 distance;
     ChooseBestTargetCandidate(player, self->pointCount, self->points, &target, &distance);
     if (self->dropsPlayer != 0) {
+        Vec4 landing;
+        Mat3 rotation;
         ComputeTargetArc(player, &target, 0.0f, NULL, &landing, NULL);
         player->descriptor()->setPosition(player, &landing);
         StopObject(player);
@@ -1345,9 +1297,8 @@ void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player)
 void PrepareHazardHit(HazardReturnPoints* self, void* source, HitRequest* out)
 {
     GetActiveControllable();
-    s32 kind = self->hitKind;
+    out->kind = self->hitKind;
     out->context = self;
-    out->kind = kind;
     out->onPlayerHit = (void (*)(void*, Player*))ReturnPlayerFromHazard;
     TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
@@ -1362,12 +1313,11 @@ void AddHazardReturnPointId(HazardReturnPoints* self, s32 id)
 // Adds a return point, if there is room and it is something Sly can be put back on.
 void AddHazardReturnPoint(HazardReturnPoints* self, BaseObject* object)
 {
-    if (self->pointCount < ARRAY_COUNT(self->points)) {
-        if (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT)
+    if (self->pointCount < ARRAY_COUNT(self->points)
+        && (IsObjectOfKind(object, CLASS_POINT_OBJECT) || IsObjectOfKind(object, CLASS_PATH_CURVE_OBJECT)
             || IsObjectOfKind(object, CLASS_HOOK_SPOT) || IsObjectOfKind(object, CLASS_CLIMBABLE)
-            || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT)) {
-            self->points[self->pointCount++] = object;
-        }
+            || IsObjectOfKind(object, CLASS_RAIL) || IsObjectOfKind(object, CLASS_SPIRE_POINT))) {
+        self->points[self->pointCount++] = object;
     }
 }
 

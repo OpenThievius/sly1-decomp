@@ -6,6 +6,7 @@
 #ifndef STEP_SEQUENCE_H
 #define STEP_SEQUENCE_H
 
+#include "game_char.h"
 #include "placed_object.h"
 
 struct StepSequence;
@@ -30,13 +31,6 @@ enum StepSequenceMode {
     SEQUENCE_MODE_FRAMED_CAPTION = 1, // a caption over the game, which goes on
     SEQUENCE_MODE_CUTSCENE = 2,     // takes the camera and holds Sly; never replayed
 };
-
-// A character of a caption: PAL's text is 16 bits wide.
-#ifdef VERSION_EU
-typedef u16 CaptionChar;
-#else
-typedef char CaptionChar;
-#endif
 
 // SequenceStep::type.
 enum SequenceStepType {
@@ -65,7 +59,7 @@ struct SequenceStep {
     // The rest are a STEP_LINE's.
     s32 waitsForKey;        // set, it stays until the player has done waitKey
     s32 waitKey;            // StepWaitKey
-    CaptionChar* text;
+    GameChar* text;
     s32 speakerId;          // which of the two portraits speaks
     s32 animationId;        // what the speaker plays, -1 for his own talking
     s32 subjectId;          // what the Binocucom looks at, -1 for nothing new

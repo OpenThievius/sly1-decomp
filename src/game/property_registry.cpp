@@ -1977,5 +1977,5 @@ extern const s32 g_scriptEventArgKindOffsets[] = {
     0, 1, 3, 4, 5, 6, 7, 9, 11, 12,
     14, 17, 19, 20, 22, 26, 29, 31, 33, 34,
     36, 38, 39, 40, 41, 43, 44, 45, 47, 48,
-    50, 0,
+    SCRIPT_EVENT_ARG_KIND_COUNT,
 };

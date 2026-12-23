@@ -102,6 +102,10 @@ enum SubmarineAimState {
 // How far off its goal a crab may face and still drive at it.
 #define CRAB_FACING_TOLERANCE DEGREES_TO_RADIANS(3.0f)
 
+// How near on the ground a crab must come to the end of a tube, or to its roam point, to have reached it.
+#define CRAB_TUBE_REACHED 10.0f
+#define CRAB_ROAM_POINT_REACHED 50.0f
+
 // A crab's states (Crab::state).
 enum CrabState {
     CRAB_IN_TUBE = 0,           // in reserve
@@ -286,9 +290,8 @@ void UpdateSubmarine(Submarine* self, f32 dt)
         f32 rampSpeed;
         self->positionSource->vt->getPosition(self->positionSource, 0.0f, &pos, &vel);
         if (self->state == SUBMARINE_STATE_EXITING) {
-            u128 offset = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos));
-            Vu0::Q(toTarget) = offset;
-            Vu0::Q(dir) = offset;
+            Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos));
+            dir = toTarget;
             f32 distance;
             Vu0::Set(dir, NormalizeOrWithLength(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector), distance));
             // The target's speed away adds to the ramp's; the rest of its velocity is kept as is.
@@ -1266,8 +1269,7 @@ void InitCrab(Crab* self)
 {
     InitCollider(self);
     self->state = -1;
-    self->roamWait.lo = 1.0f;
-    self->roamWait.hi = 2.5f;
+    self->roamWait.Set(1.0f, 2.5f);
     SetColliderAnchors(self, ANCHOR_OFF_AXIS, &g_unitZVector, ANCHOR_ON_AXIS, &g_unitZVector);
 }
 
@@ -1307,7 +1309,7 @@ void UpdateCrab(Crab* self, f32 dt)
         SteerCrabTowardPoint(self, &exitPos, 0);
         break;
     case CRAB_WANDERING:
-        if (self->nextRoamTime < g_gameClock.time || Vu0::DistanceXY(self->worldPos, self->roamPoint) < 50.0f) {
+        if (self->nextRoamTime < g_gameClock.time || Vu0::DistanceXY(self->worldPos, self->roamPoint) < CRAB_ROAM_POINT_REACHED) {
             ChooseCrabRoamPoint(self->chestHunt, self);
             self->nextRoamTime = g_gameClock.time + self->roamWait.Random();
         }
@@ -1339,13 +1341,11 @@ void UpdateCrab(Crab* self, f32 dt)
 // if asked.
 void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
 {
-    Vec4 from;
-    Vec4 to;
-    Vec4 delta;
-    from = self->worldPos;
+    Vec4 from = self->worldPos;
     from.z = 0.0f;
-    to = *goal;
+    Vec4 to = *goal;
     to.z = 0.0f;
+    Vec4 delta;
     ChestHuntManager* chestHunt = self->chestHunt;
     if (chestHunt->innerRadius > 0.0001f) {
         ColliderSpan span;
@@ -1377,8 +1377,7 @@ void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
         Vu0::Q(velocity) = Vu0::FromFloats(speed, 0.0f, 0.0f);
         SetPlacedObjectLocalVelocity(self, &velocity);
     }
-    f32 spin = turn / g_gameClock.dt;
-    spin = ClampBetween(spin, -self->maxTurn, self->maxTurn);
+    f32 spin = ClampBetween(turn / g_gameClock.dt, -self->maxTurn, self->maxTurn);
     SetPlacedObjectSpinFromFloats(self, 0.0f, 0.0f, spin);
 }
 
@@ -1395,7 +1394,7 @@ s32 ChooseCrabState(Crab* self)
             break;
         }
         ConvertPositionToWorld(self->tube->exitPoint, &exitPos);
-        if (Vu0::DistanceXY(exitPos, self->worldPos) < 10.0f) {
+        if (Vu0::DistanceXY(exitPos, self->worldPos) < CRAB_TUBE_REACHED) {
             next = CRAB_WANDERING;
             if (PairCrabWithNearestChest(self->chestHunt, self) != 0) {
                 next = CRAB_CHASING;
@@ -1425,12 +1424,12 @@ s32 ChooseCrabState(Crab* self)
     }
     case CRAB_RETURNING:
         ConvertPositionToWorld(self->tube->exitPoint, &exitPos);
-        if (Vu0::DistanceXY(self->worldPos, exitPos) < 10.0f) {
+        if (Vu0::DistanceXY(self->worldPos, exitPos) < CRAB_TUBE_REACHED) {
             next = CRAB_DOCKING;
         }
         break;
     case CRAB_DOCKING:
-        if (Vu0::DistanceXY(self->worldPos, self->tube->worldPos) < 10.0f) {
+        if (Vu0::DistanceXY(self->worldPos, self->tube->worldPos) < CRAB_TUBE_REACHED) {
             next = CRAB_IN_TUBE;
         }
         break;
@@ -1588,14 +1587,11 @@ void InitTreasureChest(TreasureChest* self)
 {
     InitCollider(self);
     SetColliderAnchors(self, ANCHOR_ON_AXIS, &g_unitZVector, ANCHOR_LOCKED, NULL);
-    f32* rateCurve = self->bubbleRateCurve.c;
     self->recoverDelay = 1.0f;
-    rateCurve[0] = 1.0f;
+    self->hitInterval = 0.2f;
     self->hitLimit = 8;
     self->state = -1;
-    self->hitInterval = 0.2f;
-    rateCurve[1] = 0.0f;
-    rateCurve[2] = 0.0f;
+    self->bubbleRateCurve.Set(1.0f, 0.0f, 0.0f);
 }
 
 void LoadTreasureChest(TreasureChest* self, BufferedStream* stream)
@@ -2060,7 +2056,7 @@ void ToggleVibration(GameProgress* progress)
     }
     if (progress->flags & GAME_FLAG_VIBRATION_OFF) {
         g_vibrationSetting = VIBRATION_SETTING_OFF;
-        return;
+    } else {
+        g_vibrationSetting = VIBRATION_SETTING_ON;
     }
-    g_vibrationSetting = VIBRATION_SETTING_ON;
 }

@@ -72,7 +72,7 @@ ObjectLink g_chickenHuntManagerLinks[] = {
 };
 
 // Returns how near a chicken that runs to probe comes to the path of another over the next seconds.
-static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Chicken* other)
+static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Collider* other)
 {
     typedef Vu0::Vec Vec;
     Vec4 pathEnd;
@@ -136,15 +136,14 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
                     }
                     score += ClampBetween((0.75f - clearFraction) * (1.0f / 0.75f), 0.0f, 1.0f) * 4.0f;
                 }
-                Chicken* target = (Chicken*)self->descriptor()->selectTarget(self);
+                Collider* target = (Collider*)self->descriptor()->selectTarget(self);
                 if (target) {
                     f32 gapFraction =
                         MeasureChickenPathGap(self, &probe, target) / ((target->outerRadius + self->outerRadius) * 5.0f);
                     score += (1.0f - ClampBetween(gapFraction, 0.0f, 1.0f)) * 3.0f;
                 }
-                f32 nextAngle = angle + step;
-                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other;
-                     other = (Chicken*)other->listLink.next) {
+                for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
+                     other = other->listLink.next) {
                     if (other == self) {
                         continue;
                     }
@@ -158,7 +157,7 @@ void UpdateChickenFleeGoal(Chicken* self, s32 pick)
                     bestScore = score;
                     bestProbe = probe;
                 }
-                angle = WrapAngle(nextAngle);
+                angle = WrapAngle(angle + step);
             }
             SetAgentGoalPoint(self, &bestProbe);
         }
@@ -191,9 +190,9 @@ s32 CanChickenSeeTarget(Chicken* self)
     if (!target) {
         return 0;
     }
-    u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
-    u128 toChicken = offset;
-    f32 distance = Vu0::ToFloat(Vu0::Length(offset));
+    Vu0::Vec toChicken;
+    toChicken.q = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
+    f32 distance = Vu0::ToFloat(Vu0::Length(toChicken.q));
     if (self->targetNear != 0) {
         if (g_chickenFarRadius < distance) {
             self->targetNear = 0;
@@ -203,7 +202,7 @@ s32 CanChickenSeeTarget(Chicken* self)
     if (distance < g_chickenNearRadius) {
         Vu0::Vec heading;
         heading.q = Vu0::NormalizeOr(Vu0::Q(target->velocity), Vu0::Q(g_unitXVector));
-        u128 toward = Vu0::NormalizeOr(toChicken, Vu0::Q(g_unitXVector));
+        u128 toward = Vu0::NormalizeOr(toChicken.q, Vu0::Q(g_unitXVector));
         if (Vu0::ToFloat(Vu0::Dot(heading.q, toward)) > CHICKEN_SEE_FACING_COS) {
             self->targetNear = 1;
         }
@@ -213,10 +212,7 @@ s32 CanChickenSeeTarget(Chicken* self)
 
 s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* event)
 {
-    if (self->state == AGENT_STATE_HURT) {
-        return 1;
-    }
-    if (self->state == AGENT_STATE_DEFEATED) {
+    if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) {
         return 1;
     }
     if (HandleAgentObjectEvent(self, event) == 0) {
@@ -268,7 +264,7 @@ s32 ChooseBombRoosterState(BombRooster* self)
         player->descriptor()->applyHit(player, &hit);
     }
     for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
-         other = (ChickenHuntAgent*)other->listLink.next) {
+         other = other->listLink.next) {
         if (other != self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && AreCollidersTouching(self, other)) {
             ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
         }
@@ -298,11 +294,10 @@ s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* event)
         return 0;
     }
     Controllable* player = GetActiveControllable();
-    Controllable* source = (Controllable*)event->source;
-    if (source == player) {
+    if (event->source == player) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
-        source->descriptor()->applyHit(source, &hit);
+        player->descriptor()->applyHit(player, &hit);
     }
     return 1;
 }
@@ -464,9 +459,8 @@ ChickenHuntTuning* GetChickenHuntTuning(ChickenHuntManager* self)
 
 void AddChickenHuntSpawn(ChickenHuntManager* self, s32 id)
 {
-    s32 index = self->spawnCount;
-    self->spawnCount = index + 1;
-    self->spawns[index].id = id;
+    ChickenHuntSpawn* spawn = &self->spawns[self->spawnCount++];
+    spawn->id = id;
 }
 
 // Releases up to two bomb roosters, each from the free spawn farthest from Sly, and the second also
@@ -477,10 +471,9 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
     Vec4 pos;
     Vec4 screen;
     Mat3 rot;
-    s32 released = 0;
     s32 spawnSize = sizeof(ChickenHuntSpawn);
 
-    do {
+    for (s32 released = 0; released < CHICKEN_HUNT_MAX_BOMB_ROOSTERS; released++) {
         if (self->bombRoostersOut >= CHICKEN_HUNT_MAX_BOMB_ROOSTERS) {
             self->nextRoosterTime = TIME_NEVER;
             return;
@@ -532,14 +525,13 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
             firstSpawnPos = pos;
         }
         CreateAnimationPlayerForObject(spawn->animation, spawn->object, 0.0f, 1.0f, 0, &spawn->animationPlayer);
-        released++;
         AddAnimationPlayerListener(spawn->animationPlayer, self);
         self->bombRoostersOut++;
         self->nextRoosterTime = g_gameClock.time + self->roosterDelay.Random();
         rooster->spawn = spawn;
         spawn->taken = 1;
         rooster->runSpeed = self->roosterClipSpeed;
-    } while (released < CHICKEN_HUNT_MAX_BOMB_ROOSTERS);
+    }
 }
 
 // Lets a chicken out of a random free spawn and schedules the next one; with the most out, none is
@@ -596,14 +588,7 @@ void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster)
 // out first or Sly is going down; the bomb roosters still out then blow up.
 void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
 {
-    s32 goal = self->chickenGoal;
-    s32 count = self->chickensWhacked + chicken->countValue;
-    if (count < 0) {
-        count = 0;
-    } else if (goal < count) {
-        count = goal;
-    }
-    self->chickensWhacked = count;
+    self->chickensWhacked = ClampInt(self->chickensWhacked + chicken->countValue, 0, self->chickenGoal);
     if (self->chickensWhacked >= self->chickenGoal) {
         BombRooster* roosters[CHICKEN_HUNT_GATHER_MAX];
         s32 currentKey;

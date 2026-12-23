@@ -58,6 +58,12 @@ static inline void ReleasePayloadRef(FreeListPool* pool, u8* refCount, void* pay
     }
 }
 
+// The index of a payload in its pool.
+template <class Payload> static inline u32 GetPayloadIndex(const FreeListPool* pool, const Payload* payload)
+{
+    return (u32)((const u8*)payload - pool->base) / sizeof(Payload);
+}
+
 // How many payloads each pool holds.
 s32 g_vectorPayloadCapacity = 256;
 s32 g_matrixPayloadCapacity = 256;
@@ -70,7 +76,7 @@ void InitEntryPool(EntryPool* pool, s32 payloadSize, s32 entryCount)
 {
     pool->stride = payloadSize + POOL_ENTRY_HEADER_SIZE;
     pool->count = entryCount;
-    pool->mem = (u8*)AllocateFrontMemory((payloadSize + POOL_ENTRY_HEADER_SIZE) * entryCount);
+    pool->mem = (u8*)AllocateFrontMemory(pool->stride * entryCount);
     PoolEntryHeader* entry = GetPoolEntry(pool, 0);
     pool->freeList = entry;
     for (s32 i = 1; i < entryCount; i++) {
@@ -129,10 +135,8 @@ void SetPoolSweepStart(EntryPool* self)
 // Unmarks every entry in use, the start of a collection.
 void ClearPoolMarks(EntryPool* self)
 {
-    PoolEntryHeader* entry = self->liveList;
-    while (entry) {
+    for (PoolEntryHeader* entry = self->liveList; entry; entry = entry->next) {
         entry->marked = 0;
-        entry = entry->next;
     }
 }
 
@@ -142,20 +146,12 @@ void SweepPool(EntryPool* self)
     // The last entry ahead of sweepStart. The pool's own link to the first entry stands in for a
     // header when there is none.
     PoolEntryHeader* prev = (PoolEntryHeader*)&self->liveList;
-    PoolEntryHeader* cur = self->liveList;
-    if (cur && cur != self->sweepStart) {
+    PoolEntryHeader* cur;
+    for (cur = self->liveList; cur && cur != self->sweepStart; cur = cur->next) {
         prev = cur;
-        for (;;) {
-            cur = cur->next;
-            if (!cur || cur == self->sweepStart) {
-                break;
-            }
-            prev = cur;
-        }
     }
     PoolEntryHeader* lastKept = prev;
-    cur = lastKept->next;
-    while (cur) {
+    for (cur = lastKept->next; cur; cur = prev->next) {
         if (cur->marked) {
             prev = cur;
         } else {
@@ -166,7 +162,6 @@ void SweepPool(EntryPool* self)
                 self->finalizer(GetPoolEntryPayload(cur));
             }
         }
-        cur = prev->next;
     }
     self->sweepStart = lastKept->next;
 }
@@ -223,15 +218,14 @@ Vec4* AcquireVectorPayload(void)
     return (Vec4*)AcquirePayloadSlot(&g_vectorPayloadPool);
 }
 
-s32 AddRefVectorPayload(void* payload)
+s32 AddRefVectorPayload(Vec4* payload)
 {
-    return AddPayloadRef(g_vectorPayloadRefCounts + (u32)((u8*)payload - g_vectorPayloadPool.base) / sizeof(Vec4));
+    return AddPayloadRef(g_vectorPayloadRefCounts + GetPayloadIndex(&g_vectorPayloadPool, payload));
 }
 
-void ReleaseVectorPayload(void* payload)
+void ReleaseVectorPayload(Vec4* payload)
 {
-    FreeListPool* pool = &g_vectorPayloadPool;
-    ReleasePayloadRef(pool, g_vectorPayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(Vec4), payload);
+    ReleasePayloadRef(&g_vectorPayloadPool, g_vectorPayloadRefCounts + GetPayloadIndex(&g_vectorPayloadPool, payload), payload);
 }
 
 Mat4A* AcquireMatrixPayload(void)
@@ -239,15 +233,14 @@ Mat4A* AcquireMatrixPayload(void)
     return (Mat4A*)AcquirePayloadSlot(&g_matrixPayloadPool);
 }
 
-s32 AddRefMatrixPayload(void* payload)
+s32 AddRefMatrixPayload(Mat4A* payload)
 {
-    return AddPayloadRef(g_matrixPayloadRefCounts + (u32)((u8*)payload - g_matrixPayloadPool.base) / sizeof(Mat4A));
+    return AddPayloadRef(g_matrixPayloadRefCounts + GetPayloadIndex(&g_matrixPayloadPool, payload));
 }
 
-void ReleaseMatrixPayload(void* payload)
+void ReleaseMatrixPayload(Mat4A* payload)
 {
-    FreeListPool* pool = &g_matrixPayloadPool;
-    ReleasePayloadRef(pool, g_matrixPayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(Mat4A), payload);
+    ReleasePayloadRef(&g_matrixPayloadPool, g_matrixPayloadRefCounts + GetPayloadIndex(&g_matrixPayloadPool, payload), payload);
 }
 
 // Frees a matrix payload that no value references yet.
@@ -261,16 +254,14 @@ PaddedQuadratic* AcquireQuadraticPayload(void)
     return (PaddedQuadratic*)AcquirePayloadSlot(&g_quadraticPayloadPool);
 }
 
-s32 AddRefQuadraticPayload(void* payload)
+s32 AddRefQuadraticPayload(PaddedQuadratic* payload)
 {
-    return AddPayloadRef(g_quadraticPayloadRefCounts
-                         + (u32)((u8*)payload - g_quadraticPayloadPool.base) / sizeof(PaddedQuadratic));
+    return AddPayloadRef(g_quadraticPayloadRefCounts + GetPayloadIndex(&g_quadraticPayloadPool, payload));
 }
 
-void ReleaseQuadraticPayload(void* payload)
+void ReleaseQuadraticPayload(PaddedQuadratic* payload)
 {
-    FreeListPool* pool = &g_quadraticPayloadPool;
-    ReleasePayloadRef(pool, g_quadraticPayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(PaddedQuadratic),
+    ReleasePayloadRef(&g_quadraticPayloadPool, g_quadraticPayloadRefCounts + GetPayloadIndex(&g_quadraticPayloadPool, payload),
                       payload);
 }
 
@@ -279,15 +270,14 @@ ScriptFloatPair* AcquirePairPayload(void)
     return (ScriptFloatPair*)AcquirePayloadSlot(&g_pairPayloadPool);
 }
 
-s32 AddRefPairPayload(void* payload)
+s32 AddRefPairPayload(ScriptFloatPair* payload)
 {
-    return AddPayloadRef(g_pairPayloadRefCounts + (u32)((u8*)payload - g_pairPayloadPool.base) / sizeof(ScriptFloatPair));
+    return AddPayloadRef(g_pairPayloadRefCounts + GetPayloadIndex(&g_pairPayloadPool, payload));
 }
 
-void ReleasePairPayload(void* payload)
+void ReleasePairPayload(ScriptFloatPair* payload)
 {
-    FreeListPool* pool = &g_pairPayloadPool;
-    ReleasePayloadRef(pool, g_pairPayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(ScriptFloatPair), payload);
+    ReleasePayloadRef(&g_pairPayloadPool, g_pairPayloadRefCounts + GetPayloadIndex(&g_pairPayloadPool, payload), payload);
 }
 
 ScriptFloatTriple* AcquireTriplePayload(void)
@@ -295,15 +285,14 @@ ScriptFloatTriple* AcquireTriplePayload(void)
     return (ScriptFloatTriple*)AcquirePayloadSlot(&g_triplePayloadPool);
 }
 
-s32 AddRefTriplePayload(void* payload)
+s32 AddRefTriplePayload(ScriptFloatTriple* payload)
 {
-    return AddPayloadRef(g_triplePayloadRefCounts + (u32)((u8*)payload - g_triplePayloadPool.base) / sizeof(ScriptFloatTriple));
+    return AddPayloadRef(g_triplePayloadRefCounts + GetPayloadIndex(&g_triplePayloadPool, payload));
 }
 
-void ReleaseTriplePayload(void* payload)
+void ReleaseTriplePayload(ScriptFloatTriple* payload)
 {
-    FreeListPool* pool = &g_triplePayloadPool;
-    ReleasePayloadRef(pool, g_triplePayloadRefCounts + (u32)((u8*)payload - pool->base) / sizeof(ScriptFloatTriple), payload);
+    ReleasePayloadRef(&g_triplePayloadPool, g_triplePayloadRefCounts + GetPayloadIndex(&g_triplePayloadPool, payload), payload);
 }
 
 // Sets up a pool of *capacity payloads and their reference counts, all zero.

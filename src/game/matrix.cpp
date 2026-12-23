@@ -65,10 +65,7 @@ Mat3 ComputeRotationInFrame(const Mat3& frame, const Mat3& rotation) return out
 void InitIdentityMatrix(Mat4A* self)
 {
     FillMemory(self, 0, sizeof(*self));
-    self->m[3][3] = 1.0f;
-    self->m[2][2] = 1.0f;
-    self->m[1][1] = 1.0f;
-    self->m[0][0] = 1.0f;
+    self->m[0][0] = self->m[1][1] = self->m[2][2] = self->m[3][3] = 1.0f;
 }
 
 // Multiplies every element of a matrix by scale's x. Returns out.
@@ -134,7 +131,7 @@ void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out)
     const f32* y = &b->m[0][0];
     f32* sum = &out->m[0][0];
     for (s32 i = 0; i < 16; i++) {
-        *sum++ = *x++ + *y++;
+        sum[i] = x[i] + y[i];
     }
 }
 
@@ -175,13 +172,10 @@ void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)
 // Builds the rotation about a vector's direction by its length.
 void BuildRotationFromVector(Vec4* v, Mat3* out)
 {
-    u128 rotationVector = Vu0::Q(*v);
-    f32 angle = Vu0::ToFloat(Vu0::Length(rotationVector));
+    f32 angle = Vu0::ToFloat(Vu0::Length(Vu0::Q(*v)));
     if (angle > 0.0001f) {
         Vec4 axis;
-        Vec4 inverseLength;
-        Vu0::Q(inverseLength) = Vu0::FromFloat(1.0f / angle);
-        Vu0::Q(axis) = Vu0::MulX(rotationVector, Vu0::Q(inverseLength));
+        Vu0::Q(axis) = Vu0::MulX(Vu0::Q(*v), Vu0::Scalar(1.0f / angle));
         BuildAxisAngleMatrix(&axis, angle, out);
     } else {
         *out = g_identityMatrix;
@@ -192,16 +186,12 @@ void BuildRotationFromVector(Vec4* v, Mat3* out)
 // (ConvertMatrixToEulerAngles goes back). The rows' w stay as they are.
 void BuildEulerRotationMatrix(const Vec4* angles, Mat3* out)
 {
-    f32 sinCos[6];
-    ComputeSinCos(angles->x, &sinCos[0], &sinCos[1]);
-    ComputeSinCos(angles->y, &sinCos[2], &sinCos[3]);
-    ComputeSinCos(angles->z, &sinCos[4], &sinCos[5]);
-    f32 sinX = sinCos[0];
-    f32 cosX = sinCos[1];
-    f32 sinY = sinCos[2];
-    f32 cosY = sinCos[3];
-    f32 cosZ = sinCos[5];
-    f32 sinZ = sinCos[4];
+    f32 sinX, cosX;
+    f32 sinY, cosY;
+    f32 sinZ, cosZ;
+    ComputeSinCos(angles->x, &sinX, &cosX);
+    ComputeSinCos(angles->y, &sinY, &cosY);
+    ComputeSinCos(angles->z, &sinZ, &cosZ);
     f32 sinXSinY = sinX * sinY;
     f32 cosXSinY = cosX * sinY;
     out->r[0].x = cosY * cosZ;
@@ -245,16 +235,15 @@ void BuildScaledTransformMatrix(const Vec4* pos, const Mat3* rot, const Vec4* sc
 {
     s32 i;
     s32 j;
-    f32* position = out->m[3];
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
             out->m[i][j] = (&rot->r[i].x)[j] * (&scale->x)[i];
         }
     }
     for (i = 0; i < 3; i++) {
-        position[i] = (&pos->x)[i];
+        out->m[3][i] = (&pos->x)[i];
     }
-    for (i = 2; i >= 0; i--) {
+    for (i = 0; i < 3; i++) {
         out->m[i][3] = 0.0f;
     }
     out->m[3][3] = 1.0f;
@@ -274,15 +263,14 @@ void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     f32 c = (e[0][0] + e[1][1] + e[2][2] - 1.0f) * 0.5f;
     if (c > 0.999999f) {
         *angle = 0.0f;
-        Vu0::Q(*axis) = Vu0::FromFloats(1.0f, *angle, *angle);
+        Vu0::Q(*axis) = Vu0::FromFloats(1.0f, 0.0f, 0.0f);
         return;
     }
     // Each squared component of the axis is (diagonal - cos) / (1 - cos), kept so that they add up to 1
     f32 remaining = 1.0f;
-    f32 oneMinusCos = remaining - c;
+    f32 oneMinusCos = 1.0f - c;
     for (s32 i = 0; i < 2; i++) {
-        f32 ratio = (e[i][i] - c) / oneMinusCos;
-        f32 squared = fabsf(ratio);
+        f32 squared = fabsf((e[i][i] - c) / oneMinusCos);
         if (remaining < squared) {
             squared = remaining;
         } else if (squared < 0.0f) {
@@ -295,35 +283,32 @@ void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     // Their signs. At a half turn the largest is taken as positive, and its row gives the others'
     if (c < -0.9999f) {
         *angle = PI;
-        f32 x = v[0];
-        f32 y = v[1];
-        f32 z = v[2];
-        if (x > y) {
-            if (x > z) {
+        if (v[0] > v[1]) {
+            if (v[0] > v[2]) {
                 if (e[0][1] < 0.0f) {
-                    v[1] = -y;
+                    v[1] = -v[1];
                 }
                 if (e[0][2] < 0.0f) {
                     v[2] = -v[2];
                 }
             } else {
                 if (e[2][0] < 0.0f) {
-                    v[0] = -x;
+                    v[0] = -v[0];
                 }
                 if (e[2][1] < 0.0f) {
                     v[1] = -v[1];
                 }
             }
-        } else if (y > z) {
+        } else if (v[1] > v[2]) {
             if (e[1][0] < 0.0f) {
-                v[0] = -x;
+                v[0] = -v[0];
             }
             if (e[1][2] < 0.0f) {
                 v[2] = -v[2];
             }
         } else {
             if (e[2][0] < 0.0f) {
-                v[0] = -x;
+                v[0] = -v[0];
             }
             if (e[2][1] < 0.0f) {
                 v[1] = -v[1];
@@ -419,23 +404,10 @@ void BuildBasisFromX(Vec4* x, Mat3* out)
 void RotateMatrixUpright(Mat3* self, Mat3* outTurn, Mat3* out)
 {
     Mat3 rotation;
-    Mat3 rotated;
-    Mat3 product;
     Mat3* upright = outTurn ? outTurn : &rotation;
     BuildShortestArcRotation(&self->r[2], &g_unitZVector, upright);
     if (out) {
-        u128 row0 = Vu0::Rotate(*upright, Vu0::Q(self->r[0]));
-        u128 row1 = Vu0::RotateXyz(*upright, Vu0::Q(self->r[1]));
-        u128 row2 = Vu0::Rotate(*upright, Vu0::Q(self->r[2]));
-        Vu0::Q(product.r[0]) = row0;
-        Vu0::Q(rotated.r[0]) = row0;
-        Vu0::Q(product.r[1]) = row1;
-        Vu0::Q(rotated.r[1]) = row1;
-        Vu0::Q(product.r[2]) = row2;
-        Vu0::Q(rotated.r[2]) = row2;
-        Vu0::Q(out->r[0]) = row0;
-        Vu0::Q(out->r[1]) = row1;
-        Vu0::Q(out->r[2]) = row2;
+        MulRotationInto(out, *upright, *self);
     }
 }
 
@@ -542,14 +514,12 @@ s32 InvertMatrix3x3(const Mat3* matrix, Mat3* inverse)
         }
         if (j != i) {
             for (k = 0; k < 3; k++) {
-                f32 pivotM = m.f[k][j];
-                f32 pivotOut = out->f[k][j];
-                f32 diagonalM = m.f[k][i];
-                f32 diagonalOut = out->f[k][i];
-                m.f[k][i] = pivotM;
-                out->f[k][i] = pivotOut;
-                m.f[k][j] = diagonalM;
-                out->f[k][j] = diagonalOut;
+                f32 swapM = m.f[k][i];
+                m.f[k][i] = m.f[k][j];
+                m.f[k][j] = swapM;
+                f32 swapOut = out->f[k][i];
+                out->f[k][i] = out->f[k][j];
+                out->f[k][j] = swapOut;
             }
         }
         for (j = i + 1; j < 3; j++) {
@@ -591,15 +561,10 @@ s32 InvertMatrix4x4(Mat4A* matrix, Mat4A* inverse)
 // Builds the frame whose x row is the direction x and whose y row is as near the hint as that allows.
 void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
 {
-    Vec4 perpendicular;
     out->r[0] = *x;
     Vu0::Q(out->r[0]) = Vu0::NormalizeOr(Vu0::Q(out->r[0]), Vu0::Q(g_unitXVector));
-    u128 cross = Vu0::Cross(Vu0::Q(out->r[0]), Vu0::Q(*hint));
-    Vu0::Q(out->r[2]) = cross;
-    Vu0::Q(perpendicular) = cross;
-    u128 length = Vu0::Length(cross);
-    Vu0::Q(out->r[2]) = Vu0::DivX(cross, length);
-    if (Vu0::ToFloat(length) < 0.0001f) {
+    Vu0::Q(out->r[2]) = Vu0::Cross(Vu0::Q(out->r[0]), Vu0::Q(*hint));
+    if (NormalizeVector(out->r[2]) < 0.0001f) {
         ComputeUnitPerpendicular(&out->r[0], &out->r[2]);
     }
     Vu0::Q(out->r[1]) = Vu0::Cross(Vu0::Q(out->r[2]), Vu0::Q(out->r[0]));
@@ -608,15 +573,10 @@ void BuildBasisFromXAndYHint(Vec4* x, Vec4* hint, Mat3* out)
 // Builds the frame whose x row is the direction x and whose z row is as near the hint as that allows.
 void BuildBasisFromXAndZHint(const Vec4* x, const Vec4* hint, Mat3* out)
 {
-    Vec4 perpendicular;
     out->r[0] = *x;
     Vu0::Q(out->r[0]) = Vu0::NormalizeOr(Vu0::Q(out->r[0]), Vu0::Q(g_unitXVector));
-    u128 cross = Vu0::Cross(Vu0::Q(*hint), Vu0::Q(out->r[0]));
-    Vu0::Q(out->r[1]) = cross;
-    Vu0::Q(perpendicular) = cross;
-    u128 length = Vu0::Length(cross);
-    Vu0::Q(out->r[1]) = Vu0::DivX(cross, length);
-    if (Vu0::ToFloat(length) < 0.0001f) {
+    Vu0::Q(out->r[1]) = Vu0::Cross(Vu0::Q(*hint), Vu0::Q(out->r[0]));
+    if (NormalizeVector(out->r[1]) < 0.0001f) {
         ComputeUnitPerpendicular(&out->r[0], &out->r[1]);
     }
     Vu0::Q(out->r[2]) = Vu0::Cross(Vu0::Q(out->r[0]), Vu0::Q(out->r[1]));
@@ -630,9 +590,8 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
     Vec4 toUnit = *to;
     Vec4 axis;
     Vu0::Q(fromUnit) = Vu0::NormalizeOr(Vu0::Q(fromUnit), Vu0::Q(g_unitZVector));
-    u128 toUnitVec = Vu0::NormalizeOr(Vu0::Q(toUnit), Vu0::Q(g_unitZVector));
-    Vu0::Set(toUnit, toUnitVec);
-    Vu0::Set(axis, Vu0::Cross(Vu0::Q(fromUnit), toUnitVec));
+    Vu0::Set(toUnit, Vu0::NormalizeOr(Vu0::Q(toUnit), Vu0::Q(g_unitZVector)));
+    Vu0::Set(axis, Vu0::Cross(Vu0::Q(fromUnit), Vu0::Q(toUnit)));
     f32 sine = Vu0::ToFloat(Vu0::Length(Vu0::Q(axis)));
     if (sine < 0.0001f) {
         Vu0::Set(axis, Vu0::Cross(Vu0::Q(g_unitXVector), Vu0::Q(fromUnit)));
@@ -642,9 +601,8 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
             sine = Vu0::ToFloat(Vu0::Length(Vu0::Q(axis)));
         }
     }
-    u128 cosine = Vu0::Dot(Vu0::Q(fromUnit), Vu0::Q(toUnit));
     Vu0::Set(axis, Vu0::DivX(Vu0::Vec::Of(axis).q, Vu0::Scalar(sine)));
-    f32 angle = Arccosine(Vu0::ToFpuFloat(cosine));
+    f32 angle = Arccosine(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(fromUnit), Vu0::Q(toUnit))));
     BuildAxisAngleMatrix(&axis, angle, out);
 }
 
@@ -713,8 +671,7 @@ void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
         *out = g_identityMatrix;
         return;
     }
-    u128 cross = Vu0::Cross(Vu0::Q(*from), Vu0::Q(*to));
-    Vu0::Q(axis) = cross;
+    Vu0::Q(axis) = Vu0::Cross(Vu0::Q(*from), Vu0::Q(*to));
     f32 crossLength = NormalizeVector(axis, g_unitXVector);
     // Rodrigues' formula, as in BuildAxisAngleMatrix
     f32 lengths = lengthFrom * lengthTo;
@@ -726,7 +683,7 @@ void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
     s32 j;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            rot[i][j] = t * ((f32*)&axis)[i] * ((f32*)&axis)[j];
+            rot[i][j] = t * (&axis.x)[i] * (&axis.x)[j];
         }
     }
     for (i = 0; i < 3; i++) {

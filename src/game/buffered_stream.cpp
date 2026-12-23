@@ -169,12 +169,7 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
         // See how far the read in flight has got. When it is done go on to the next sector, or after an
         // error read the rest again.
         if (self->readSize > 0) {
-            s32 arrived;
-            if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) {
-                arrived = GetDiscReadPosition();
-            } else {
-                arrived = 0;
-            }
+            s32 arrived = (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) ? GetDiscReadPosition() : 0;
             arrived = MinInt(arrived + self->readStart, self->readSize);
             if (self->readDone < arrived) {
                 self->readDone = arrived;
@@ -239,10 +234,10 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
 // Reads the next piece of the file into the buffer.
 void RefillBufferedStreamFromFile(BufferedStream* self)
 {
-    s32 size = self->bufferSize;
+    s32 blockSize = self->bufferSize;
     s32 limit = self->bytesToRead;
     self->next = self->buffer;
-    size = (size > BUFFERED_STREAM_REFILL_MAX) ? MinInt(BUFFERED_STREAM_REFILL_MAX, limit) : MinInt(size, limit);
+    s32 size = (blockSize > BUFFERED_STREAM_REFILL_MAX) ? MinInt(BUFFERED_STREAM_REFILL_MAX, limit) : MinInt(blockSize, limit);
     self->nextCount = ReadFile(self->fileHandle, self->next, size);
 }
 
@@ -272,12 +267,11 @@ void UnpackBufferedStream(BufferedStream* self)
     s32 inputLeft = self->nextCount;
     s32 pos = 0;
     s32 flags = self->unpackFlags;
-    s32 windowOpen;
     if (self->unpackCarry > 0) {
         CopyBytes(window, window + UNPACK_WINDOW_BYTES, self->unpackCarry);
         pos = self->unpackCarry;
     }
-    while ((windowOpen = pos < UNPACK_WINDOW_BYTES)) {
+    while (pos < UNPACK_WINDOW_BYTES) {
         flags >>= 1;
         if (!(flags & UNPACK_FLAG_BYTE_LIVE)) {
             if (--inputLeft < 0) {
@@ -308,16 +302,16 @@ void UnpackBufferedStream(BufferedStream* self)
                 input = self->next;
                 inputLeft = self->nextCount - 1;
             }
-            u32 copy = low + (*input++ << 8);
-            s32 copiesLeft = ((s32)copy >> UNPACK_COPY_OFFSET_BITS) + UNPACK_COPY_MIN_LENGTH - 1;
+            s32 copy = low + (*input++ << 8);
+            s32 length = (copy >> UNPACK_COPY_OFFSET_BITS) + UNPACK_COPY_MIN_LENGTH;
             s32 src = copy & UNPACK_WINDOW_MASK;
-            for (; copiesLeft >= 0; copiesLeft--) {
+            for (s32 i = length - 1; i >= 0; i--) {
                 window[pos++] = window[src++ & UNPACK_WINDOW_MASK];
             }
         }
     }
     self->cur = window;
-    if (!windowOpen) {
+    if (pos >= UNPACK_WINDOW_BYTES) {
         self->remaining = UNPACK_WINDOW_BYTES;
         self->unpackCarry = pos - UNPACK_WINDOW_BYTES;
     } else {
@@ -344,11 +338,9 @@ void ReadStreamBytes(BufferedStream* self, s32 bytes, void* out)
                 UnpackBufferedStream(self);
             } else {
                 RefillBufferedStream(self);
-                s32 arrived = self->nextCount;
-                u8* start = self->next;
-                self->remaining = arrived;
-                self->cur = start;
-                self->next = start + arrived;
+                self->remaining = self->nextCount;
+                self->cur = self->next;
+                self->next += self->nextCount;
                 self->nextCount = 0;
             }
             buffered = self->remaining;
@@ -531,16 +523,13 @@ void ReadCollisionMesh(BufferedStream* self, CollisionMesh* mesh)
         ReadStreamVector3(self, mesh->verts + vert);
     }
 
-    s32 faceCount = ReadStreamU16(self);
-    mesh->faceCount = faceCount;
-    mesh->faces = (MeshFace*)AllocateZeroedFrontMemory(faceCount * sizeof(MeshFace));
+    mesh->faceCount = ReadStreamU16(self);
+    mesh->faces = (MeshFace*)AllocateZeroedFrontMemory(mesh->faceCount * sizeof(MeshFace));
     mesh->faceCenters = (Vec4*)AllocateFrontMemory(mesh->faceCount * sizeof(Vec4));
     mesh->faceRadii = (f32*)AllocateFrontMemory(mesh->faceCount * sizeof(f32));
-    s32 edgeCount = ReadStreamU16(self);
-    mesh->edgeCount = edgeCount;
-    MeshEdge* edges = (MeshEdge*)AllocateZeroedFrontMemory(edgeCount * sizeof(MeshEdge));
-    mesh->edges = edges;
-    MeshEdge* nextEdge = edges;
+    mesh->edgeCount = ReadStreamU16(self);
+    mesh->edges = (MeshEdge*)AllocateZeroedFrontMemory(mesh->edgeCount * sizeof(MeshEdge));
+    MeshEdge* nextEdge = mesh->edges;
 
     for (s32 face = 0; face < mesh->faceCount; face++) {
         MeshFace* thisFace = mesh->faces + face;
@@ -554,11 +543,9 @@ void ReadCollisionMesh(BufferedStream* self, CollisionMesh* mesh)
         Vec4 side2;
         Vu0::Q(side1) = Vu0::Sub(Vu0::Q(mesh->verts[corner[1]]), Vu0::Q(mesh->verts[corner[0]]));
         Vu0::Q(side2) = Vu0::Sub(Vu0::Q(mesh->verts[corner[2]]), Vu0::Q(mesh->verts[corner[0]]));
-        u128 normal = Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2));
-        u128 unit = Vu0::Normalize(normal);
-        Vu0::Q(thisFace->normal) = unit;
+        Vu0::Q(thisFace->normal) = Vu0::Normalize(Vu0::Cross(Vu0::Q(side1), Vu0::Q(side2)));
         thisFace->ref = corner[0];
-        Vu0::StoreX(thisFace->dist, Vu0::Dot(unit, Vu0::Q(mesh->verts[thisFace->ref])));
+        Vu0::StoreX(thisFace->dist, Vu0::Dot(Vu0::Q(thisFace->normal), Vu0::Q(mesh->verts[thisFace->ref])));
 
         // Its bounding sphere.
         mesh->faceRadii[face] = ReadStreamFloat(self);
@@ -567,8 +554,7 @@ void ReadCollisionMesh(BufferedStream* self, CollisionMesh* mesh)
 
         // Each edge is also in the list of the face across it.
         for (s32 edge = 0; edge < faceEdges; edge++) {
-            MeshEdge* e = nextEdge;
-            nextEdge = e + 1;
+            MeshEdge* e = nextEdge++;
             e->v[0] = ReadStreamU16(self);
             e->v[1] = ReadStreamU16(self);
             e->face[0] = face;
@@ -614,26 +600,26 @@ void ReadPlaneTree(BufferedStream* self, s32* count, PlaneNode** out)
         PlaneNode* node = &(*out)[i];
         ReadStreamVector3(self, &node->normal);
         node->offset = ReadStreamFloat(self);
-        s32 link = ReadStreamU32(self);
-        if ((link & PLANE_LINK_LEAF) != 0) {
-            node->below = link;
+        s32 below = ReadStreamU32(self);
+        if (below & PLANE_LINK_LEAF) {
+            node->below = below;
         } else {
-            node->below = (sptr)&(*out)[link];
+            node->below = (sptr)&(*out)[below];
         }
-        link = ReadStreamU32(self);
-        if ((link & PLANE_LINK_LEAF) != 0) {
-            node->above = link;
+        s32 above = ReadStreamU32(self);
+        if (above & PLANE_LINK_LEAF) {
+            node->above = above;
         } else {
-            node->above = (sptr)&(*out)[link];
+            node->above = (sptr)&(*out)[above];
         }
     }
 }
 
 // Reads a string, stored behind its length, into front memory.
-void ReadStreamString(BufferedStream* self, u8** out)
+void ReadStreamString(BufferedStream* self, char** out)
 {
     s32 size = ReadStreamU16(self);
-    u8* buffer = (u8*)AllocateFrontMemory(size + 1);
+    char* buffer = (char*)AllocateFrontMemory(size + 1);
     ReadStreamBytes(self, size, buffer);
     buffer[size] = 0;
     *out = buffer;
@@ -648,7 +634,7 @@ void SkipStreamString(BufferedStream* self)
 
 #ifdef VERSION_EU
 // Reads a string of 16-bit characters, stored behind its length, into front memory.
-void ReadStreamWideString(BufferedStream* self, void** out)
+void ReadStreamWideString(BufferedStream* self, u16** out)
 {
     s32 count = ReadStreamU16(self);
     u16* text = (u16*)AllocateFrontMemory((count + 1) * sizeof(u16));

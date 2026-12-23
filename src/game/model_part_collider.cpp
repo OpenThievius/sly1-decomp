@@ -8,6 +8,7 @@
 #include "collider.h"
 #include "shapes.h"
 #include "ramp_profile.h"
+#include "scalar_math.h"
 #include "camera.h"
 #include "model_part.h"
 #include "material.h"
@@ -51,11 +52,9 @@ void InitContactlessCollider(ContactlessCollider* self)
 void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
     ModelPartRequest request;
-    s32 blockStart = 0;
-    s32 blockCount;
+    s32 blockCount = PART_BLOCK_COUNT;
     u32 views = cam->areaMask;
     FillMemory(&request, 0, sizeof(ModelPartRequest));
-    blockCount = PART_BLOCK_COUNT;
     request.callback = DrawModelPart;
     request.model = &self->model;
     request.obj = self;
@@ -65,18 +64,15 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
     }
     StartToSprChain(blockCount * sizeof(ModelPart), self->model.parts, blockCount * sizeof(ModelPartState),
                     self->model.partStates, 0, 0);
+    s32 blockStart = 0;
     while (blockStart < self->model.partCount) {
         WaitDmaChannel(g_toSprChannel, DMA_WAIT_BLOCK, 0);
         s32 nextStart = blockStart + blockCount;
         g_sprTransferIndex = 1 - g_sprTransferIndex;
         g_sprTransfers[g_sprTransferIndex].state = SPR_TRANSFER_WORKING;
-        s32 rest = self->model.partCount - nextStart;
-        s32 nextCount = PART_BLOCK_COUNT;
-        if (rest < PART_BLOCK_COUNT) {
-            nextCount = rest;
-        }
-        StartToSprChain(nextCount * sizeof(ModelPart), self->model.parts + nextStart,
-                        nextCount * sizeof(ModelPartState), self->model.partStates + nextStart, 0, 0);
+        s32 nextCount = MinInt(self->model.partCount - nextStart, PART_BLOCK_COUNT);
+        StartToSprChain(nextCount * sizeof(ModelPart), &self->model.parts[nextStart],
+                        nextCount * sizeof(ModelPartState), &self->model.partStates[nextStart], 0, 0);
         ModelPart* parts = (ModelPart*)CurrentSprTransferAddress(0);
         ModelPartState* states = (ModelPartState*)CurrentSprTransferAddress(1);
         for (s32 j = 0; j < blockCount; j++) {
@@ -105,12 +101,9 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
             }
             // Half see-through while it is between the camera and its target. The state in the scratchpad
             // is a copy, so the fade is kept in the object's too
-            f32 target = 1.0f;
-            if (g_gameClock.elapsed < state->fadeUntil) {
-                target = 0.5f;
-            }
+            f32 target = g_gameClock.elapsed < state->fadeUntil ? 0.5f : 1.0f;
             if (target != state->fade) {
-                ModelPartState* home = self->model.partStates + (j + blockStart);
+                ModelPartState* home = &self->model.partStates[j + blockStart];
                 f32 fade = ApproachValueWithRamp(state->fade, target, g_gameClock.dt, &g_partFadeRamp.ramp, NULL);
                 state->fade = fade;
                 home->fade = fade;
@@ -119,8 +112,8 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
             if (request.transform.outerFade <= 0.0f) {
                 continue;
             }
-            request.part = self->model.parts + (j + blockStart);
-            request.state = self->model.partStates + (j + blockStart);
+            request.part = &self->model.parts[j + blockStart];
+            request.state = &self->model.partStates[j + blockStart];
             request.pos = part->pos;
             if (part->sortDepth != MODEL_PART_SORT_BY_DISTANCE) {
                 request.depth = part->sortDepth;

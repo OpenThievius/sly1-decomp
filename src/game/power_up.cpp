@@ -33,6 +33,7 @@
 #include "functions/world.h"
 #include "pose_source.h"
 #include "animation.h"
+#include "mul_rotation.h"
 #ifdef VERSION_EU
 #include "pal_text.h"
 #endif
@@ -95,25 +96,19 @@ void SelectPowerUp(s32 powerUp)
         }
         break;
     case POWER_UP_MINE:
-        if (g_player && g_player->mine) {
-            if (IsObjectAttached(g_player->mine)) {
-                FadeOutPlacedObject(g_player->mine, 0.5f);
-            }
+        if (g_player && g_player->mine && IsObjectAttached(g_player->mine)) {
+            FadeOutPlacedObject(g_player->mine, 0.5f);
         }
         break;
     }
     if (g_player) {
         g_stepScale = 1.0f;
-        if (g_player->decoy) {
-            if (IsObjectAttached(g_player->decoy)) {
-                TakeDecoyHit(g_player->decoy, g_player, 1);
-            }
+        if (g_player->decoy && IsObjectAttached(g_player->decoy)) {
+            TakeDecoyHit(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);
-        if (g_player) {
-            if (g_player == GetActiveControllable()) {
-                g_selectedPowerUp = powerUp;
-            }
+        if (g_player && g_player == GetActiveControllable()) {
+            g_selectedPowerUp = powerUp;
         }
     }
     if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
@@ -154,33 +149,17 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
         idle = AreFloatsNearlyEqual(g_stepScale, 1.0f, 0.0001f);
         break;
     case POWER_UP_ROLL:
-        idle = 0;
-        if (!g_player || g_player->state != PLAYER_STATE_ROLL) {
-            idle = 1;
-        }
+        idle = !g_player || g_player->state != PLAYER_STATE_ROLL;
         break;
     case POWER_UP_DIVE:
-        idle = 0;
-        if (!g_player) {
-            idle = 1;
-            break;
-        }
-        if (g_player->state == PLAYER_STATE_DIVE) {
-            break;
-        }
-        if (g_player->state == PLAYER_STATE_AIR && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION) {
-            break;
-        }
-        idle = 1;
+        idle = !g_player || (g_player->state != PLAYER_STATE_DIVE
+                             && !(g_player->state == PLAYER_STATE_AIR && g_player->subState == PLAYER_SUBSTATE_DIVE_COLLECTION));
         break;
     case POWER_UP_DECOY:
         idle = g_player->state != PLAYER_STATE_DECOY;
         break;
     case POWER_UP_STUN:
-        idle = 0;
-        if (g_player->state != PLAYER_STATE_STUN) {
-            idle = g_player->stunActive == 0;
-        }
+        idle = g_player->state != PLAYER_STATE_STUN && g_player->stunActive == 0;
         break;
     case POWER_UP_MINE:
         idle = g_player->state != PLAYER_STATE_MINE;
@@ -212,21 +191,16 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     // Pressed in the air, it lasts until Sly lands (SetPlayerState). The Perpetual Slow Motion page lets him
     // use it on the ground too, while Triangle is held
     case POWER_UP_SLOW:
-        if (g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_SCENE)) {
-            self->slowMotionOn = 0;
-        } else if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
+        if ((g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_SCENE))
+            || g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
             self->slowMotionOn = 0;
         } else if (self->state == PLAYER_STATE_AIR) {
             if (pad->pressed & PAD_BUTTON_TRIANGLE) {
                 ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
                 self->slowMotionOn = 1;
             }
-        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
-            if (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW) {
-                self->slowMotionOn = 1;
-            } else {
-                self->slowMotionOn = 0;
-            }
+        } else if ((pad->buttons & PAD_BUTTON_TRIANGLE) && (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW)) {
+            self->slowMotionOn = 1;
         } else {
             self->slowMotionOn = 0;
         }
@@ -395,12 +369,7 @@ s32 HandleDecoyObjectEvent(Decoy* self, ObjectEvent* ev)
     s32 handled = HandleColliderObjectEvent(self, ev);
     if (handled != 0 && (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
         PlacedObject* source = ev->source;
-        PlacedObject* root;
-        if (source->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            root = source->root;
-        } else {
-            root = source->parent->root;
-        }
+        PlacedObject* root = (source->desc->flags & CLASS_FLAG_PLACED_OBJECT) ? source->root : source->parent->root;
         TakeDecoyHit(self, ev->source, root == g_player);
         FreePooledContactChain(self->world, self->contacts);
         self->contacts = NULL;
@@ -413,24 +382,11 @@ void ComputeDecoyWorldFrame(Decoy* self)
 {
     if (self->scaleSource) {
         Mat3 world;
-        Mat3 frame;
-        Mat3 copyA;
-        Mat3 copyB;
+        Mat3 scale;
         ComputePlacedObjectWorldFrame(self);
         PoseSource* src = self->scaleSource;
-        src->vt->getScaleMatrix(src, &frame);
-        u128 row0 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[0]));
-        u128 row1 = Vu0::Rotate(self->worldRot, Vu0::Q(frame.r[1]));
-        u128 row2 = Vu0::RotateXyz(self->worldRot, Vu0::Q(frame.r[2]));
-        Vu0::Q(copyB.r[0]) = row0;
-        Vu0::Q(copyA.r[0]) = row0;
-        Vu0::Q(copyB.r[1]) = row1;
-        Vu0::Q(copyA.r[1]) = row1;
-        Vu0::Q(copyB.r[2]) = row2;
-        Vu0::Q(copyA.r[2]) = row2;
-        Vu0::Q(world.r[0]) = row0;
-        Vu0::Q(world.r[1]) = row1;
-        Vu0::Q(world.r[2]) = row2;
+        src->vt->getScaleMatrix(src, &scale);
+        world = MulRotation(self->worldRot, scale);
         TransformMeshToWorld(&self->mesh, &self->meshCopy, Vu0::Vec::Of(self->worldPos), &world);
     } else {
         ComputeColliderWorldFrame(self);

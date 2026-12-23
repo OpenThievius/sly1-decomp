@@ -37,9 +37,7 @@ EntryPool g_scriptMethodPool;
 
 ScriptBoundMethod* NewScriptBoundMethod(void)
 {
-    ScriptBoundMethod* method = (ScriptBoundMethod*)PopZeroedPoolEntry(&g_scriptMethodPool);
-    FillMemory(method, 0, sizeof(ScriptBoundMethod));
-    return method;
+    return new (&g_scriptMethodPool) ScriptBoundMethod;
 }
 
 // Copies the list from src on into dst and new cells after it. The closures in it get scope as
@@ -69,10 +67,7 @@ void DestroyScriptCell(ScriptCell* cell)
 // Copies a closure, giving it scope as its own unless it is null.
 void CopyScriptClosure(ScriptClosure* src, ScriptClosure* dst, ScriptScope* scope)
 {
-    if (!scope) {
-        scope = src->scope;
-    }
-    dst->scope = scope;
+    dst->scope = scope ? scope : src->scope;
     dst->params = src->params;
     dst->paramCount = src->paramCount;
     dst->takesRest = src->takesRest;
@@ -341,8 +336,8 @@ void SetScriptValueObject(ScriptValue* self, void* object)
 void SetScriptValueMethod(ScriptValue* self, ScriptBoundMethod* method)
 {
     ReleaseScriptValuePayload(self);
-    self->tag = SCRIPT_TAG_METHOD;
     self->method = method;
+    self->tag = SCRIPT_TAG_METHOD;
 }
 
 // Returns the number as an int, truncating a float.

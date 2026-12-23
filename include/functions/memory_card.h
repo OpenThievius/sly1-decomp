@@ -70,7 +70,5 @@ extern const char g_saveTitle[16];
 extern const char g_saveSlotPathFormat[];
 extern const char g_saveDirectoryName[24];
 extern const char g_saveSlotBaseName[];
-extern const char g_pathJoinFormat[];
-extern const char g_iconSysFileName[24];
 
 #endif

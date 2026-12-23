@@ -58,19 +58,15 @@ void InitTurret(Turret* self)
 
 void AddTurretHighlightId(Turret* self, s32 id)
 {
-    s32 count = self->highlightCount;
     // Bug: takes one more than there is room for.
-    if (count <= TURRET_HIGHLIGHT_CAPACITY) {
-        self->highlightIds[count] = id;
-        self->highlightCount = count + 1;
+    if (self->highlightCount <= TURRET_HIGHLIGHT_CAPACITY) {
+        self->highlightIds[self->highlightCount++] = id;
     }
 }
 
 // Finds what it covers: Murray, whose charms are then the ones that count, or the player.
 void StartTurret(Turret* self)
 {
-    BaseObject* object;
-
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_turretLinks), g_turretLinks);
     self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
@@ -96,10 +92,9 @@ void StartTurret(Turret* self)
     // Bug: never ends if an id is not found.
     s32 resolved = 0;
     while (resolved < self->highlightCount) {
-        object = FindNearestObjectById(self->world, self->highlightIds[resolved], self);
+        BaseObject* object = FindNearestObjectById(self->world, self->highlightIds[resolved], self);
         if (object) {
-            self->highlightObjects[resolved] = object;
-            resolved++;
+            self->highlightObjects[resolved++] = object;
         }
     }
     self->highlightCount = resolved;
@@ -109,14 +104,12 @@ void StartTurret(Turret* self)
 // While the character it covers is down, the guards taunt and he collects nothing.
 void UpdateTurret(Turret* self, f32 dt)
 {
-    Agent* guards[8];
-    s32 found;
-
     UpdateControllable(self, dt);
     Controllable* covered = self->covered;
     if (covered) {
         if (covered->descriptor()->getHitPhase(covered)) {
-            found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), guards);
+            Agent* guards[8];
+            s32 found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), guards);
             for (s32 i = 0; i < found; i++) {
                 Agent* guard = guards[i];
                 if (guard != self->covered && guard->state != AGENT_STATE_DEFEATED) {
@@ -134,18 +127,16 @@ void UpdateTurret(Turret* self, f32 dt)
 // the places his command queue gives.
 void ControlTurret(Turret* self, PadRecord* pad, f32 dt)
 {
-    PadRecord emptyPad;
-
     AimTurret(self);
     if (pad->pressed & TURRET_FIRE_BUTTONS) {
         ClearPadPressedBits(pad, TURRET_FIRE_BUTTONS);
         FireTurret(self);
     }
     if (g_player && g_player->commandQueue && IsObjectAttached(g_player)) {
+        PadRecord emptyPad;
         FillMemory(&emptyPad, 0, sizeof(emptyPad));
-        Player* player = g_player;
-        if (player->descriptor()->control) {
-            player->descriptor()->control(player, dt, &emptyPad);
+        if (g_player->descriptor()->control) {
+            g_player->descriptor()->control(g_player, &emptyPad, dt);
         }
     }
 }
@@ -197,77 +188,75 @@ s32 IsTurretSightTarget(Turret* self, Collider* collider)
 // Aims at what is under the reticle, and colors the reticle by it.
 void AimTurret(Turret* self)
 {
-    if (EnsureObjectPoolChoice(self->pool)) {
-        ObjectPool* pool = self->pool;
-        ObjectPoolLaunch* launch = &pool->launch;
-        ObjectPoolTarget* target = &pool->target;
-        ObjectPoolHeading* heading = &pool->heading;
-        f32 centerX;
-        f32 centerY;
-        Vec4 nearScreen;
-        Vec4 farScreen;
-        Vec4 rayStart;
-        Vec4 rayEnd;
-        Collider** colliders;
-        s32 colliderCount;
+    if (!EnsureObjectPoolChoice(self->pool)) {
+        return;
+    }
+    ObjectPoolLaunch* launch = &self->pool->launch;
+    ObjectPoolTarget* target = &self->pool->target;
+    ObjectPoolHeading* heading = &self->pool->heading;
+    f32 centerX;
+    f32 centerY;
+    Vec4 nearScreen;
+    Vec4 farScreen;
+    Vec4 rayStart;
+    Vec4 rayEnd;
+    Collider** colliders;
+    s32 colliderCount;
 
-        // The ray from the camera through the reticle
-        GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
-        Vu0::Set(nearScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f,
-                                             1.0f - centerY * SCREEN_TO_PROJECTION_Y, 10.0f));
-        Vu0::Set(farScreen, Vu0::FromFloats(centerX * SCREEN_TO_PROJECTION_X - 1.0f,
-                                            1.0f - centerY * SCREEN_TO_PROJECTION_Y, 80000.0f));
-        UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);
-        UnprojectCameraPoint(g_camera, &farScreen.x, &rayEnd);
-        Vec4 aimPoint;
-        ColliderSpan hit;
-        PushBackMemoryMark();
-        GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (ColliderFilterFn)IsTurretSightTarget, self, &colliderCount, &colliders);
-        Collider* found = FindFirstColliderOnSegment(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
-        if (found && found->id != OBJECT_ID_LEVEL) {
-            target->frameObject = found;
-            TransformPointBetweenFrames(NULL, found, &hit.point[0], &pool->target.point);
-            aimPoint = hit.point[0];
-            if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
-                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
-            } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
-                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
-            } else {
-                // One of the objects to highlight, or a part of one
-                BaseObject* part = found;
-                while (part) {
-                    s32 i;
-                    for (i = 0; i < self->highlightCount; i++) {
-                        if (self->highlightObjects[i] == part) {
-                            break;
-                        }
-                    }
-                    if (i < self->highlightCount) {
-                        break;
-                    }
-                    part = part->parent;
+    // The ray from the camera through the reticle
+    GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
+    f32 rayX = centerX * SCREEN_TO_PROJECTION_X - 1.0f;
+    f32 rayY = 1.0f - centerY * SCREEN_TO_PROJECTION_Y;
+    Vu0::Set(nearScreen, Vu0::FromFloats(rayX, rayY, 10.0f));
+    Vu0::Set(farScreen, Vu0::FromFloats(rayX, rayY, 80000.0f));
+    UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);
+    UnprojectCameraPoint(g_camera, &farScreen.x, &rayEnd);
+    Vec4 aimPoint;
+    ColliderSpan hit;
+    PushBackMemoryMark();
+    GatherCollidersInBox(self->world, NULL, &rayStart, &rayEnd, (ColliderFilterFn)IsTurretSightTarget, self,
+                         &colliderCount, &colliders);
+    Collider* found = FindFirstColliderOnSegment(0, &rayStart, &rayEnd, colliderCount, colliders, &hit);
+    if (found && found->id != OBJECT_ID_LEVEL) {
+        target->frameObject = found;
+        TransformPointBetweenFrames(NULL, found, &hit.point[0], &target->point);
+        aimPoint = hit.point[0];
+        if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
+            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
+        } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
+            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
+        } else {
+            // One of the objects to highlight, or a part of one
+            BaseObject* part;
+            for (part = found; part; part = part->parent) {
+                s32 i = 0;
+                while (i < self->highlightCount && self->highlightObjects[i] != part) {
+                    i++;
                 }
-                if (part) {
-                    g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
-                } else {
-                    g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
+                if (i < self->highlightCount) {
+                    break;
                 }
             }
-        } else {
-            target->frameObject = NULL;
-            target->point = rayEnd;
-            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
-            aimPoint = rayEnd;
+            if (part) {
+                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
+            } else {
+                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
+            }
         }
-        PopBackMemoryMark();
-        Vec4 launchPos;
-        Mat3 launchRot;
-        Vec4 toAim;
-        GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
-        Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
-        heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
-        heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(toAim))));
+    } else {
+        target->frameObject = NULL;
+        target->point = rayEnd;
+        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
+        aimPoint = rayEnd;
     }
+    PopBackMemoryMark();
+    Vec4 launchPos;
+    Mat3 launchRot;
+    Vec4 toAim;
+    GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
+    Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
+    heading->yaw = ArctangentOfRatio(toAim.y, toAim.x);
+    heading->pitch = ArctangentOfRatio(toAim.z, Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(toAim))));
 }
 
 // Starts a shot once the last one is over. A marker of the firing animation launches it (HandleTurretNotification).

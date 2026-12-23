@@ -96,20 +96,13 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
 // and lowers the assist level the first time it lands.
 void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip)
 {
-    PlacedObject* spared;
-    s32 hit;
-
     switch (self->state) {
     case AGENT_STATE_PATROL:
         if (self->stateWalker) {
             SetStateWalkerTarget(self->stateWalker, self->phase);
             // Where the platforms sink, the one nearest Sly stays up.
             PlacedObject* target = self->descriptor()->selectTarget(self);
-            if (target) {
-                spared = FindNearestRaleighPlatform(self, &target->worldPos);
-            } else {
-                spared = NULL;
-            }
+            PlacedObject* spared = target ? FindNearestRaleighPlatform(self, &target->worldPos) : NULL;
             for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
                 PlacedObject* platform = self->platforms[i];
                 s32 platformState;
@@ -123,10 +116,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
                 case RALEIGH_PHASE_4:
                 case RALEIGH_PHASE_AFTER_LAST_HIT:
                 case RALEIGH_PHASE_DEFEATED:
-                    platformState = RALEIGH_PLATFORM_SUNK;
-                    if (platform == spared) {
-                        platformState = RALEIGH_PLATFORM_RAISED;
-                    }
+                    platformState = platform == spared ? RALEIGH_PLATFORM_RAISED : RALEIGH_PLATFORM_SUNK;
                     break;
                 }
                 StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
@@ -135,19 +125,16 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
                 }
             }
         }
-        if (self->phase != RALEIGH_PHASE_3) {
-            u128 fromStart = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos));
-            if (Vu0::ToFloat(Vu0::LengthXY(fromStart)) < RALEIGH_START_RADIUS) {
-                self->bouncesLeft = RALEIGH_BOUNCES_FROM_START;
-            } else {
-                self->bouncesLeft = RALEIGH_BOUNCES;
-            }
+        if (self->phase != RALEIGH_PHASE_3
+            && Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos)))) < RALEIGH_START_RADIUS) {
+            self->bouncesLeft = RALEIGH_BOUNCES_FROM_START;
         } else {
             self->bouncesLeft = RALEIGH_BOUNCES;
         }
         self->lastPlatform = NULL;
         break;
-    case AGENT_STATE_HURT:
+    case AGENT_STATE_HURT: {
+        s32 hit;
         switch (self->phase) {
         case RALEIGH_PHASE_1:
             self->phase = RALEIGH_PHASE_2;
@@ -173,6 +160,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
         self->phasesLeft = RALEIGH_HIT_COUNT - 1 - hit;
         DecrementBossGauge(&g_bossGauge);
         break;
+    }
     case AGENT_STATE_DEFEATED:
         if (self->stateWalker) {
             SetStateWalkerTarget(self->stateWalker, RALEIGH_PHASE_DEFEATED);

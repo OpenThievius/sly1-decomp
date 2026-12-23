@@ -32,8 +32,7 @@ struct HitNotice {
     PlacedObject* source;
 };
 
-// The hit a receiver hands on and then its notice, which share one buffer (ApplyHitToHoverBlaster,
-// ApplyHitToTurretVan).
+// The hit a receiver hands on and then its notice, which share one buffer (ApplyHitToHoverBlaster).
 union HitRequestOrNotice {
     HitRequest request;
     HitNotice notice;

@@ -79,8 +79,8 @@ s32 CompareRequestsByDepthDescending(void* a, void* b)
 // Sorts one group of the list by depth, deepest first.
 static inline void SortGroupByDepth(DeferredRequest** out, s32* groupFirst, s32* groupEnd, s32 group)
 {
-    s32 groupCount = groupEnd[group] - groupFirst[group];
-    HeapSortRecords(&out[groupFirst[group]], groupCount, sizeof(DeferredRequest*), CompareRequestsByDepthDescending);
+    HeapSortRecords(&out[groupFirst[group]], groupEnd[group] - groupFirst[group], sizeof(DeferredRequest*),
+                    CompareRequestsByDepthDescending);
 }
 
 // Lists the requests by draw group in out, each group that has any behind its marker, and returns
@@ -90,8 +90,8 @@ s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, DeferredReq
     s32 nextSlot[DRAW_GROUP_COUNT];
     s32 groupFirst[DRAW_GROUP_COUNT];
     s32 groupEnd[DRAW_GROUP_COUNT];
-    s32 j;
     s32 i;
+    s32 j;
 
     // Count the requests of each group, in groupEnd for now.
     for (i = 0; i < DRAW_GROUP_COUNT; i++) {
@@ -120,9 +120,8 @@ s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, DeferredReq
     }
 
     // Put the requests into their groups, in the order they were queued.
-    for (j = 0; j < count; j++, requests++) {
-        s32 group = requests->group;
-        out[nextSlot[group]++] = requests;
+    for (j = 0; j < count; j++) {
+        out[nextSlot[requests[j].group]++] = &requests[j];
     }
 
     SortGroupByDepth(out, groupFirst, groupEnd, DRAW_GROUP_SORTED_PARTS);
@@ -136,26 +135,21 @@ s32 SortRequestsIntoDrawGroups(s32 count, DeferredRequest* requests, DeferredReq
 // the objects on the step clock and the screen flashes.
 void QueueWorldDraws(World* self, Camera* camera)
 {
-    ListFrame activeFrame;
-    ListFrame steppedFrame;
-    ListFrame flashFrame;
-    PlacedObject* node;
-    BeginListWalk(&activeFrame, &self->activeRoots);
+    ListWalk active(&self->activeRoots);
     g_deferredQueue.next = g_sharedBuffers.render.deferredRequests;
-    while ((node = NextInList<PlacedObject>(&activeFrame))) {
+    PlacedObject* node;
+    while ((node = NextInList<PlacedObject>(&active))) {
         node->descriptor()->drawTree(node, camera, NULL);
     }
-    BeginListWalk(&steppedFrame, &self->stepClockRoots);
-    while ((node = NextInList<PlacedObject>(&steppedFrame))) {
+    ListWalk stepped(&self->stepClockRoots);
+    while ((node = NextInList<PlacedObject>(&stepped))) {
         node->descriptor()->drawTree(node, camera, NULL);
     }
+    ListWalk flashes(&self->runningScreenFlashes);
     ScreenFlash* flash;
-    BeginListWalk(&flashFrame, &self->runningScreenFlashes);
-    while ((flash = NextInList<ScreenFlash>(&flashFrame))) {
+    while ((flash = NextInList<ScreenFlash>(&flashes))) {
         UpdateScreenFlash(flash);
     }
-    // Ending the outermost walk ends all three.
-    EndListWalk(&activeFrame);
 }
 
 // Sends the projection's constants, the clipper's GIF tag and the world's ambient levels to the VU,
@@ -267,7 +261,7 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
         void* maskUpload = g_warpPageImageUploads[g_warpMenu.current->episode];
         if (maskUpload) {
             *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
-            writer->cur += 0x10;
+            writer->cur += sizeof(u128);
         }
     }
 

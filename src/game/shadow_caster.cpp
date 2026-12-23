@@ -64,11 +64,11 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     EndGifPacket(&gifWriter);
     WriteVifDirectFromWriter(&vifWriter, &gifWriter);
     // The projection constants of the VU1 programs, for the texture instead of the screen.
-    projectionScale.x = (f32)((image->width - 1) * 8) * PROJECTION_BIAS_UNIT;
-    projectionScale.y = (f32)((image->height - 1) * 8) * PROJECTION_BIAS_UNIT;
+    projectionScale.x = (image->width - 1) * 8 * PROJECTION_BIAS_UNIT;
+    projectionScale.y = (image->height - 1) * 8 * PROJECTION_BIAS_UNIT;
     projectionScale.z = 0;
-    projectionOffset.x = (f32)(image->width * 8) * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
-    projectionOffset.y = (f32)(image->height * 8) * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
+    projectionOffset.x = image->width * 8 * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
+    projectionOffset.y = image->height * 8 * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
     projectionOffset.z = 0;
     WriteVifBaseOffset(&vifWriter, 0, 0);
     WriteVifUnpack(&vifWriter, VIF_UNPACK_V3_32, 1, &projectionScale, VU1_PROJECTION_SCALE);
@@ -125,14 +125,15 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
 // Queues the draw of the shadow caster's parts into the texture (DrawPlacedObjectParts).
 void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform)
 {
-    if (self->targetProjector) {
-        self->descriptor()->updateBoneMatrices(self, transform);
-        DeferredRequest request;
-        FillMemory(&request, 0, sizeof(request));
-        request.callback = DrawPlacedObjectParts;
-        request.group = DRAW_GROUP_TEXTURE_TARGETS;
-        BuildPlacedObjectTransform(self, transform, &request.transform);
-        request.shadowCaster = self;
-        QueueDeferredRequest(&request);
+    if (!self->targetProjector) {
+        return;
     }
+    self->descriptor()->updateBoneMatrices(self, transform);
+    DeferredRequest request;
+    FillMemory(&request, 0, sizeof(request));
+    request.callback = DrawPlacedObjectParts;
+    request.group = DRAW_GROUP_TEXTURE_TARGETS;
+    BuildPlacedObjectTransform(self, transform, &request.transform);
+    request.shadowCaster = self;
+    QueueDeferredRequest(&request);
 }

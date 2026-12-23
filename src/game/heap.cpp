@@ -64,9 +64,7 @@ void* ReservePermanentMemory(s32 size)
         return NULL;
     }
     u8* result = g_permanentCursor;
-    u8* next = result + RoundToHeapAlignment(size);
-    g_permanentCursor = next;
-    g_frontResetMark = g_frontCursor = next;
+    g_frontResetMark = g_frontCursor = g_permanentCursor = result + RoundToHeapAlignment(size);
     return result;
 }
 
@@ -185,11 +183,8 @@ void CopyQuadwords(void* dst, const void* src, s32 count)
     s32 leftover = count & 3;
     s32 blockTotal = count - leftover;
     s32 done;
-    if (leftover != 0) {
-        done = leftover;
-        do {
-            *to++ = *from++;
-        } while (--done != 0);
+    for (done = 0; done < leftover; done++) {
+        *to++ = *from++;
     }
     for (done = 0; done < blockTotal; done += 4) {
         u128 q0 = from[0];
@@ -219,16 +214,12 @@ void CopyMemory(void* dst, const void* src, u32 size)
     } else if (alignment & 0xF) {
         u32* to = (u32*)dst;
         const u32* from = (const u32*)src;
-        s32 words = size >> 2;
+        s32 words = size / sizeof(u32);
         s32 leftover = words & 3;
         s32 blockWords = words - leftover;
         s32 i;
-        if (leftover != 0) {
-            i = leftover;
-            do {
-                *to++ = *from++;
-                i--;
-            } while (i != 0);
+        for (i = 0; i < leftover; i++) {
+            *to++ = *from++;
         }
         for (i = 0; i < blockWords; i += 4) {
             u32 w0 = from[0];
@@ -243,6 +234,6 @@ void CopyMemory(void* dst, const void* src, u32 size)
             to += 4;
         }
     } else {
-        CopyQuadwords(dst, src, size >> 4);
+        CopyQuadwords(dst, src, size / sizeof(u128));
     }
 }

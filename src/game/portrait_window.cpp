@@ -112,36 +112,31 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
         self->centerOffsetX = PORTRAIT_RADIUS;
         bulge = -1.0f;
     }
-    // Walk the lines from the top as pairs, each line with the one above it, whose bottom is its top
-    struct ScanLinePair {
-        PortraitScanLine above;
-        PortraitScanLine line;
-    };
     f32 step = 1.0f / PORTRAIT_SCAN_LINE_COUNT;
     s32 i = 0;
     u32 black = SCAN_LINE_BLACK;
     s32 leftKind = SCREEN_ELEMENT_LEFT_PORTRAIT;
-    ScanLinePair* pair = (ScanLinePair*)(self->lines - 1);
     for (; i < PORTRAIT_SCAN_LINE_COUNT; i++) {
+        PortraitScanLine* line = &self->lines[i];
         f32 y = 2.0f * ((f32)i * step) - 1.0f;
-        pair->line.topY = y;
-        pair->line.topX = bulge * Fpu::Sqrt(1.0f - y * y);
-        pair->line.unusedColor.word = pair->line.color.word = (i & 1) ? black : SCAN_LINE_GRAY;
-        pair->line.brightness = pair->line.restBrightness = 0.0f;
+        line->topY = y;
+        line->topX = bulge * Fpu::Sqrt(1.0f - y * y);
+        line->unusedColor.word = line->color.word = (i & 1) ? black : SCAN_LINE_GRAY;
+        line->brightness = line->restBrightness = 0.0f;
         if (self->index == leftKind) {
-            pair->line.ramp.maxSpeed = RandomFloatInRange(0.6f, 0.8f);
-            pair->line.ramp.endSpeed = RandomFloatInRange(0.4f, 0.6f);
-            pair->line.ramp.rampTime = RandomFloatInRange(0.05f, 0.2f);
+            line->ramp.maxSpeed = RandomFloatInRange(0.6f, 0.8f);
+            line->ramp.endSpeed = RandomFloatInRange(0.4f, 0.6f);
+            line->ramp.rampTime = RandomFloatInRange(0.05f, 0.2f);
         } else {
-            pair->line.ramp.maxSpeed = RandomFloatInRange(0.3f, 0.4f);
-            pair->line.ramp.endSpeed = RandomFloatInRange(0.2f, 0.3f);
-            pair->line.ramp.rampTime = RandomFloatInRange(0.1f, 0.4f);
+            line->ramp.maxSpeed = RandomFloatInRange(0.3f, 0.4f);
+            line->ramp.endSpeed = RandomFloatInRange(0.2f, 0.3f);
+            line->ramp.rampTime = RandomFloatInRange(0.1f, 0.4f);
         }
         if (i != 0) {
-            pair->above.bottomY = pair->line.topY;
-            pair->above.bottomX = pair->line.topX;
+            PortraitScanLine* above = &self->lines[i - 1];
+            above->bottomY = line->topY;
+            above->bottomX = line->topX;
         }
-        pair = (ScanLinePair*)&pair->line;
     }
     self->lines[PORTRAIT_SCAN_LINE_COUNT - 1].bottomY = 1.0f;
     self->lines[PORTRAIT_SCAN_LINE_COUNT - 1].bottomX = 0.0f;
@@ -237,16 +232,7 @@ void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet)
         f32 bottomX = centerX + line->bottomX * PORTRAIT_RADIUS;
         f32 topY = centerY + line->topY * PORTRAIT_RADIUS;
         f32 bottomY = centerY + line->bottomY * PORTRAIT_RADIUS;
-        Rgba color;
-        Rgba from = line->color;
-        Rgba to = g_scanLineBrightColor;
-        f32 brightness = line->brightness;
-        Rgba mixed;
-        mixed.r = RoundedLerp(from.r, to.r, brightness);
-        mixed.g = RoundedLerp(from.g, to.g, brightness);
-        mixed.b = RoundedLerp(from.b, to.b, brightness);
-        mixed.a = RoundedLerp(from.a, to.a, brightness);
-        color = mixed;
+        GsColor color = BlendColors(line->color, g_scanLineBrightColor, line->brightness);
         AddGifRgbaEntry(packet, color.word);
         s32 gsEdgeX = ScreenToGs::X(edgeX);
         s32 gsTopY = ScreenToGs::Y(topY);
@@ -483,7 +469,7 @@ void UpdatePortraitWindow(PortraitWindow* self)
         // lights up settles back to a faint glow of its own
         if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
             self->sweep = ApproachValueWithRamp(self->sweep, self->sweepEnd, g_gameClock.step, &self->sweepRamp, NULL);
-            if (AreFloatsNearlyEqual(self->sweep, self->sweepEnd, 1e-4f) != 0) {
+            if (AreFloatsNearlyEqual(self->sweep, self->sweepEnd, 1e-4f)) {
                 self->sweep = 1.0f;
                 if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
                     self->sweepRamp.maxSpeed = RandomFloatInRange(1.0f, 1.4f);
@@ -503,7 +489,7 @@ void UpdatePortraitWindow(PortraitWindow* self)
             self->lines[sweptLine].brightness = ClampBetween(self->lines[sweptLine].brightness + boost, 0.0f, 1.0f);
             for (s32 i = 0; i < PORTRAIT_SCAN_LINE_COUNT; i++) {
                 PortraitScanLine* line = &self->lines[i];
-                if (AreFloatsNearlyEqual(line->brightness, line->restBrightness, 1e-4f) != 0) {
+                if (AreFloatsNearlyEqual(line->brightness, line->restBrightness, 1e-4f)) {
                     if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
                         line->ramp.maxSpeed = RandomFloatInRange(0.6f, 0.8f);
                         line->ramp.endSpeed = RandomFloatInRange(0.4f, 0.6f);
@@ -643,11 +629,6 @@ static inline void DrawPortraitSpeaker(PortraitWindow* self)
 // takes the place of the speaker's body in the level, and only while it is the one talking.
 void QueuePortraitDraw(PortraitWindow* self)
 {
-    s32 first;
-    s32 last;
-    f32 savedFieldOfView;
-    f32 savedFieldOfViewGoal;
-
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         if (self->speaking != PORTRAIT_SPEAKING || self->phase != PORTRAIT_PHASE_OPEN) {
             return;
@@ -655,10 +636,13 @@ void QueuePortraitDraw(PortraitWindow* self)
     } else if (!AreMenusClosedForPortraits()) {
         return;
     }
+    s32 first, last;
     GetPortraitVisibleLines(self, &first, &last);
     if (first == last) {
         return;
     }
+    f32 savedFieldOfView;
+    f32 savedFieldOfViewGoal;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         savedFieldOfView = g_camera->fieldOfView;
         savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
@@ -674,13 +658,10 @@ void QueuePortraitDraw(PortraitWindow* self)
 // The window's box clipped to the screen.
 static inline void ClipPortraitBoxToScreen(PortraitWindow* self, f32* left, f32* top, f32* right, f32* bottom)
 {
-    f32 screenOrigin = 0.0f;
-    f32 screenRight = SCREEN_WIDTH;
-    f32 screenBottom = SCREEN_HEIGHT;
-    *left = MaxF(screenOrigin, self->x);
-    *top = MaxF(screenOrigin, self->y);
-    *right = MinF(screenRight, self->x + self->w);
-    *bottom = MinF(screenBottom, self->y + self->h);
+    *left = MaxF(0.0f, self->x);
+    *top = MaxF(0.0f, self->y);
+    *right = MinF(SCREEN_WIDTH, self->x + self->w);
+    *bottom = MinF(SCREEN_HEIGHT, self->y + self->h);
 }
 
 // Sends the frame's VIF packet a GIF packet, once the VU1 programs before it have ended.
@@ -705,7 +686,7 @@ void BeginPortraitMask(DeferredRequest* request)
         return;
     }
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION
-        && AreFloatsNearlyEqual(g_camera->fieldOfView, self->shownSpeaker->portraitFieldOfView, 1e-4f) == 0) {
+        && !AreFloatsNearlyEqual(g_camera->fieldOfView, self->shownSpeaker->portraitFieldOfView, 1e-4f)) {
         f32 fieldOfView = g_camera->fieldOfView;
         f32 fieldOfViewGoal = g_camera->fieldOfViewGoal;
         SnapCameraFieldOfView(g_camera, self->shownSpeaker->portraitFieldOfView);
@@ -719,19 +700,15 @@ void BeginPortraitMask(DeferredRequest* request)
     f32 left, top, right, bottom;
     ClipPortraitBoxToScreen(self, &left, &top, &right, &bottom);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-    s32 pixelLeft = (s32)left;
-    s32 pixelRight = (s32)right - 1;
-    top *= GS_LINES_PER_UNIT;
-    bottom *= GS_LINES_PER_UNIT;
-    s32 lineTop = (s32)top;
-    s32 lineBottom = (s32)bottom - 1;
-    AddGifRegisterWrite(&packet, GS_SCISSOR_1, GS_SCISSOR(pixelLeft, pixelRight, lineTop, lineBottom));
+    AddGifRegisterWrite(&packet, GS_SCISSOR_1,
+                        GS_SCISSOR((s32)left, (s32)right - 1, (s32)(top * GS_LINES_PER_UNIT),
+                                   (s32)(bottom * GS_LINES_PER_UNIT) - 1));
     BeginGifTag(&packet, GS_PRIM_SPRITE, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_DRAW_ALL);
     AddGifRegisterWrite(&packet, GS_ALPHA_1, PORTRAIT_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&packet, 0);
-    AddGifXyzfEntry(&packet, ScreenToGs::X(left), (s32)((top + GS_FIELD_TOP) * GS_SUBPIXELS), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&packet, ScreenToGs::X(right), (s32)((bottom + GS_FIELD_TOP) * GS_SUBPIXELS), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&packet, ScreenToGs::X(left), ScreenToGs::Y(top), GS_DEPTH_NEAREST, 0);
+    AddGifXyzfEntry(&packet, ScreenToGs::X(right), ScreenToGs::Y(bottom), GS_DEPTH_NEAREST, 0);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_DEPTH_ONLY);
     BeginGifTag(&packet, GS_PRIM_TRIANGLE_STRIP, 1, GIF_REG_XYZF2);

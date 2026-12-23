@@ -26,8 +26,8 @@
 
 // The markers that bound the clips' key ranges, and the layout of the ranges in a slot.
 s32 g_aimBlendGridMarkers[] = { AIM_GRID_MARKER_FIRST_PART, AIM_GRID_MARKER_SECOND_PART };
-s32 g_aimBlendGridRangeCounts[] = { 2, 0 };
-s32 g_aimBlendGridRangeOffsets[] = { 0x10, 0, 0, 0 };
+s32 g_aimBlendGridRangeCounts[] = { ARRAY_COUNT(g_aimBlendGridMarkers), 0 };
+s32 g_aimBlendGridRangeOffsets[] = { offsetof(AimGridSlot, keyRanges), 0, 0, 0 };
 
 void InitAimBlendGrid(AimBlendGrid* self)
 {
@@ -162,7 +162,6 @@ void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point)
     Vec4 normal;
     f32 cornerWeights[AIM_GRID_CELL_CORNER_COUNT];
     s32 i;
-    s32 slot;
     for (i = 0; i < AIM_GRID_CELL_CORNER_COUNT; i++) {
         for (s32 j = 0; j < AIM_GRID_CELL_CORNER_COUNT - 1; j++) {
             faceCorners[j] = cell->corner[(i + j + 1) % AIM_GRID_CELL_CORNER_COUNT];
@@ -178,13 +177,13 @@ void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point)
         cornerWeights[i] = (pointDist - faceDist) / (cornerDist - faceDist);
     }
     // The poses' weights: the corners' own, summed by the corners' weights.
-    for (slot = 0; slot < AIM_GRID_SLOT_COUNT; slot++) {
+    for (s32 slot = 0; slot < AIM_GRID_SLOT_COUNT; slot++) {
         self->slots[slot].weight = 0.0f;
     }
     for (i = 0; i < AIM_GRID_CELL_CORNER_COUNT; i++) {
         f32 cornerWeight = cornerWeights[i];
         f32* poseWeights = self->pointWeights[cell->corner[i]].weights;
-        for (slot = 0; slot < AIM_GRID_SLOT_COUNT; slot++) {
+        for (s32 slot = 0; slot < AIM_GRID_SLOT_COUNT; slot++) {
             self->slots[slot].weight += poseWeights[slot] * cornerWeight;
         }
     }
@@ -197,56 +196,57 @@ void BlendAimGridCell(AimBlendGrid* self, AimGridCell* cell, Vec4* point)
 void ComputeAimGridWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z)
 {
     f32 xLeft, xMid;
-    f32 level2, level3, level0;
+    f32 level0, level2, level3;
     f32 yLow = 1.0f - y;
-    // From here x is the weight of the right side (x > 0) and z that of level 1.
+    f32 xRight = x;
     if (x < 0.0f) {
         xMid = x + 1.0f;
         xLeft = -x;
-        x = 0.0f;
+        xRight = 0.0f;
     } else {
         xMid = 1.0f - x;
         xLeft = 0.0f;
     }
+    f32 level1 = z;
     if (z < 1.0f) {
         level0 = 1.0f - z;
-        level3 = 0.0f;
         level2 = 0.0f;
-    } else if (z < 2.0f) {
-        z = 2.0f - z;
         level3 = 0.0f;
-        level2 = 1.0f - z;
+    } else if (z < 2.0f) {
+        level1 = 2.0f - z;
+        level2 = 1.0f - level1;
+        level3 = 0.0f;
         level0 = 0.0f;
     } else {
         level2 = 3.0f - z;
-        z = 0.0f;
         level3 = 1.0f - level2;
+        level1 = 0.0f;
         level0 = 0.0f;
     }
     out[0] = level0 * yLow * xLeft;
     out[4] = level0 * y * xLeft;
     out[8] = level0 * yLow * xMid;
-    out[1] = z * yLow * xLeft;
-    out[5] = z * y * xLeft;
+    out[1] = level1 * yLow * xLeft;
+    out[5] = level1 * y * xLeft;
     out[12] = level0 * y * xMid;
-    out[9] = z * yLow * xMid;
-    out[13] = z * y * xMid;
+    out[9] = level1 * yLow * xMid;
+    out[13] = level1 * y * xMid;
     out[2] = level2 * yLow * xLeft;
     out[6] = level2 * y * xLeft;
     out[3] = level3 * yLow * xLeft;
     out[10] = level2 * yLow * xMid;
     out[14] = level2 * y * xMid;
     out[11] = level3 * yLow * xMid;
-    out[16] = level0 * yLow * x;
-    out[20] = level0 * y * x;
-    out[17] = z * yLow * x;
-    out[21] = z * y * x;
+    out[16] = level0 * yLow * xRight;
+    out[20] = level0 * y * xRight;
+    out[17] = level1 * yLow * xRight;
+    out[21] = level1 * y * xRight;
     out[7] = level3 * y * xLeft;
     out[15] = level3 * y * xMid;
-    out[18] = level2 * yLow * x;
-    out[22] = level2 * y * x;
-    out[19] = level3 * yLow * x;
-    out[23] = level3 * y * x;
+    out[18] = level2 * yLow * xRight;
+    out[22] = level2 * y * xRight;
+    out[19] = level3 * yLow * xRight;
+    out[23] = level3 * y * xRight;
 }
 
 // Turns a grid point's index into its grid coordinate (as ComputeAimGridWeights takes it): with
@@ -254,13 +254,14 @@ void ComputeAimGridWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z)
 void DecodeAimGridPointIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z)
 {
     s32 n = self->resolution;
-    s32 column = index / ((n + 1) * (3 * n + 1));
-    s32 inColumn = index - column * (n + 1) * (3 * n + 1);
-    s32 row = inColumn / (3 * n + 1);
-    s32 level = inColumn - row * (3 * n + 1);
-    *x = (f32)(column - n) / (f32)self->resolution;
-    *y = (f32)row / (f32)self->resolution;
-    *z = (f32)level / (f32)self->resolution;
+    s32 rowSize = 3 * n + 1;
+    s32 column = index / ((n + 1) * rowSize);
+    s32 inColumn = index - column * (n + 1) * rowSize;
+    s32 row = inColumn / rowSize;
+    s32 level = inColumn - row * rowSize;
+    *x = (f32)(column - n) / self->resolution;
+    *y = (f32)row / self->resolution;
+    *z = (f32)level / self->resolution;
 }
 
 // Sets the rest coordinate (a level property).
@@ -401,15 +402,16 @@ void PoseAimGridAtSpot(Player* self, AimBlendGrid* grid, AimSpot* target)
     Vec4 aimPoint;
     AimGridCell* cell;
     f32 dist;
-    if (target) {
-        f32 timeLeft = self->caneModeEndTime - g_gameClock.time;
-        if (timeLeft < g_gameClock.dt) {
-            timeLeft = g_gameClock.dt;
-        }
-        PredictTransformObjectInGridFrame(grid, target, &targetPoint, timeLeft);
-        LimitPointToAimGrid(grid, &targetPoint, &aimPoint, &cell, &dist);
-        BlendAimGridCell(grid, cell, &aimPoint);
+    if (!target) {
+        return;
     }
+    f32 timeLeft = self->caneModeEndTime - g_gameClock.time;
+    if (timeLeft < g_gameClock.dt) {
+        timeLeft = g_gameClock.dt;
+    }
+    PredictTransformObjectInGridFrame(grid, target, &targetPoint, timeLeft);
+    LimitPointToAimGrid(grid, &targetPoint, &aimPoint, &cell, &dist);
+    BlendAimGridCell(grid, cell, &aimPoint);
 }
 
 // Poses the reach at the point of a climbable's curve nearest the player. The search starts at the

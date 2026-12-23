@@ -134,7 +134,7 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
 
 // The program's arguments, which the game ignores.
 s32 g_mainArgumentCount;
-s32 g_mainArguments;
+s32* g_mainArguments;
 
 // Sort comparison of pointers to lights: lights that can share a group come out next to each other.
 s32 CompareLightsForGrouping(void* a, void* b)
@@ -149,7 +149,7 @@ s32 CompareLightsForGrouping(void* a, void* b)
     if (difference != 0) {
         return difference;
     }
-    difference = ((s32)(first->flags >> PLACED_FLAG_FROZEN_BIT) & 1) - ((s32)(second->flags >> PLACED_FLAG_FROZEN_BIT) & 1);
+    difference = ((first->flags & PLACED_FLAG_FROZEN) != 0) - ((second->flags & PLACED_FLAG_FROZEN) != 0);
     if (difference != 0) {
         return difference;
     }
@@ -163,8 +163,6 @@ s32 CompareLightsForGrouping(void* a, void* b)
 void UploadLightVolumes(World* world)
 {
     ListFrame frame;
-    s32 unpackSize;
-    u8* out;
     s32 count = 0;
     s32 slots = 0;
     LightGroup* group = NULL;
@@ -221,7 +219,8 @@ void UploadLightVolumes(World* world)
 
     // Send the lights to VU0 in one packet and wait for it.
     VifWriter writer;
-    LightVector position;
+    s32 unpackSize;
+    u8* out;
     PushBackMemoryMark();
     AllocateBackPacketBuffer(&writer, LIGHT_PACKET_QUADWORDS);
     BeginDmaTag(&writer);
@@ -229,14 +228,16 @@ void UploadLightVolumes(World* world)
     for (i = 0; i < count; i++) {
         light = g_sortedLights[i];
         switch (light->kind) {
-        case LIGHT_KIND_POINT:
+        case LIGHT_KIND_POINT: {
+            LightVector position;
             position.x = -light->worldPos.x;
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
             position.w = light->range.zeroAt;
             CopyWords(out, &position, sizeof(position) / sizeof(u32));
-            out += sizeof(LightVector);
+            out += sizeof(position);
             break;
+        }
         case LIGHT_KIND_SPOT_SQUARE:
         case LIGHT_KIND_SPOT_ROUND:
             CopyWords(out, light->planes, sizeof(light->planes) / sizeof(u32));
@@ -261,13 +262,13 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
     s32 found = 0;
     s32 foundStatic = 0;
     LightGroup* previous = NULL;
-    u32 mask;
     s32 brightestTone = world->ambientMidLevel != 0.0f;
     Vec4 sphere = *center;
     sphere.w = radius;
     Vu0::LoadVf<LIGHT_TEST_SPHERE_VF>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
         LightGroup* group;
+        u32 mask;
         if (i == g_lightGroupCount) {
             mask = Vu0::ReadViWait<LIGHT_TEST_MASK_VI>();
         } else {
@@ -293,7 +294,7 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
             s32 bit = 1 << previous->count;
             for (s32 index = 0; index < previous->count; index++) {
                 bit >>= 1;
-                if (((s32)mask & bit) && found < maxLights) {
+                if ((mask & bit) && found < maxLights) {
                     Light* light = previous->lights[index];
                     out[found++] = light;
                     if (brightestTone < light->brightestTone) {
@@ -380,7 +381,8 @@ void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
     Vec4 pos;
     Vec4 toTarget;
     Mat3 targetRot;
-    f32 angles[2];
+    f32 yaw;
+    f32 pitch;
     PlacedObject* owner = self->owner;
     *offset = g_zeroVector;
     if (self->hold != 0) {
@@ -391,23 +393,21 @@ void GetAimRotation(TargetAimPoseSource* self, f32 dt, Mat3* rot, Vec4* offset)
     ComputeObjectFrameAhead(ResolveAimTarget(self), NULL, dt, &pos, &targetRot, NULL, NULL);
     Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(self->point)), Vu0::Q(pos));
     TransformPointBetweenFrames(NULL, self->owner->parent, &pos, &pos);
-    u128 delta = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->owner->pos));
-    Vu0::Set(toTarget, delta);
-    s32 outside = self->aimRange < Vu0::ToFloat(Vu0::Length(delta));
-    if (outside) {
+    Vu0::Set(toTarget, Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->owner->pos)));
+    if (self->aimRange < Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(toTarget)))) {
         *rot = owner->initialRot;
         return;
     }
-    ConvertVectorToWrappedAngles(&toTarget, &angles[0], &angles[1]);
-    angles[0] = self->yaw.Apply(angles[0]);
-    angles[1] = self->pitch.Apply(angles[1]);
-    BuildYawPitchMatrix(angles[0], angles[1], rot);
+    ConvertVectorToWrappedAngles(&toTarget, &yaw, &pitch);
+    yaw = self->yaw.Apply(yaw);
+    pitch = self->pitch.Apply(pitch);
+    BuildYawPitchMatrix(yaw, pitch, rot);
 }
 
 // The program: startup, then one pass a frame, for good. The frame's world update and drawing are
 // skipped while no world is loaded; BeginRenderFrame waits for a free render frame and so keeps the
 // loop to the display's rate.
-extern "C" void RunMainLoop(s32 argumentCount, s32 arguments)
+extern "C" void RunMainLoop(s32 argumentCount, s32* arguments)
 {
     RunConstructorsOnce();
     g_mainArgumentCount = argumentCount;
@@ -483,7 +483,7 @@ void LoadIopModules()
     TestDiscReadDone(1);
     for (u32 i = 0; i < IOP_MODULE_COUNT; i++) {
         FormatDiscPath(path, g_iopModuleNames[i], 1);
-        while (LoadIopModuleFile((const char*)path, 0, NULL) < 0) {
+        while (LoadIopModuleFile(path, 0, NULL) < 0) {
         }
     }
 }
@@ -514,7 +514,6 @@ void RunStartupInitializers(void)
 {
     LoadProgress progress;
     Rgba barColor, restColor, slowColor, stalledColor;
-    s32 stepsLeft;
 
     // The bar would be blue on gray, the gray turning yellow and then red while the count stalls.
     barColor.word = 0x7F0000;
@@ -523,14 +522,13 @@ void RunStartupInitializers(void)
     stalledColor.word = 0x3F;
     InitLoadProgress(&progress, &barColor, &restColor, &slowColor, &stalledColor);
 #ifdef VERSION_EU
-    stepsLeft = STARTUP_INITIALIZER_COUNT;
+    s32 stepsLeft = STARTUP_INITIALIZER_COUNT;
 #else
-    stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_UNSHOWN_COUNT;
+    s32 stepsLeft = STARTUP_INITIALIZER_COUNT - STARTUP_UNSHOWN_COUNT;
 #endif
     SetScreenOwner(SCREEN_OWNER_STARTUP);
     BeginLoadProgress(&progress);
-    u32 i = 0;
-    do {
+    for (u32 i = 0; i < STARTUP_INITIALIZER_COUNT; i++, stepsLeft--) {
 #ifdef VERSION_EU
         if (g_gifChannel) {
             UpdateLoadProgress(&progress, stepsLeft);
@@ -541,9 +539,7 @@ void RunStartupInitializers(void)
         }
 #endif
         g_startupInitializers[i]();
-        i++;
-        stepsLeft--;
-    } while (i < STARTUP_INITIALIZER_COUNT);
+    }
     UpdateLoadProgress(&progress, 0);
     EndLoadProgress(&progress);
     ClearScreenOwner(SCREEN_OWNER_STARTUP);

@@ -41,23 +41,24 @@
 #define OBJECT_POOL_MAX_REACH 20000.0f
 #define OBJECT_POOL_DEFAULT_LIFETIME 5.0f
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX
+// The pitch of a throw for which the heading record gives neither a pitch nor a speed.
+#define OBJECT_POOL_DEFAULT_PITCH 0.5f
 
 // Sets up a pool that throws as far as the target is. Its objects are found and copied once the level is
 // loaded.
 void InitObjectPool(ObjectPool* self)
 {
     InitObject(self);
-    ObjectPoolLaunch* launch = &self->launch;
     self->launchSourceId = OBJECT_ID_NONE;
     self->targetId = OBJECT_ID_NONE;
     self->headingSourceId = OBJECT_ID_NONE;
     self->frameId = OBJECT_ID_NONE;
+    ObjectPoolLaunch* launch = &self->launch;
     FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
     launch->rot = g_identityMatrix;
     FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
     self->target.reachCurve.Set(0.0f, 1.0f, 0.0f);
-    self->target.reachRange.lo = 0.0f;
-    self->target.reachRange.hi = OBJECT_POOL_MAX_REACH;
+    self->target.reachRange.Set(0.0f, OBJECT_POOL_MAX_REACH);
     FillMemory(&self->heading, 0, sizeof(ObjectPoolHeading));
     self->launch.lifetime = OBJECT_POOL_DEFAULT_LIFETIME;
     self->idsResolved = 0;
@@ -76,9 +77,8 @@ void UnregisterObjectPool(ObjectPool* self)
 ObjectPoolShare* GetObjectPoolShare(ObjectPool* self)
 {
     if (!self->share) {
-        ObjectPoolShare* share = (ObjectPoolShare*)AllocateZeroedFrontMemory(sizeof(ObjectPoolShare));
-        self->share = share;
-        share->owner = self;
+        self->share = (ObjectPoolShare*)AllocateZeroedFrontMemory(sizeof(ObjectPoolShare));
+        self->share->owner = self;
     }
     return self->share;
 }
@@ -92,8 +92,8 @@ void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s
     ObjectPoolEntry* entry = &self->entries[self->entryCount++];
     entry->id = id;
     entry->count = count;
-    entry->flags = (entry->flags & ~OBJECT_POOL_ENTRY_FLAG_KEEP) | (keepsObjects & 1);
-    entry->flags = (entry->flags & ~OBJECT_POOL_ENTRY_FLAG_ENABLED) | ((enabled & 1) << 1);
+    entry->keepsObjects = keepsObjects;
+    entry->enabled = enabled;
 }
 
 // Makes the pool the owner of the set it shares with its copies.
@@ -124,12 +124,12 @@ void SpawnObjectPoolCopies(ObjectPool* self)
     for (s32 i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
         PlacedObject* prototype = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
-        s32 slots;
-        s32 copies;
         if (!prototype) {
             entry->count = 0;
             continue;
         }
+        s32 slots;
+        s32 copies;
         if (self->share && self->share->shared != 0) {
             switch (self->share->role) {
             case OBJECT_POOL_SHARE_ROLE_SHARER:
@@ -192,11 +192,10 @@ void CopyObjectPool(ObjectPool* self, ObjectPool* other)
 void StartObjectPool(ObjectPool* self)
 {
     StartObject(self);
-    if (self->idsResolved != 0) {
+    if (self->idsResolved) {
         return;
     }
     self->idsResolved = 1;
-
     if (self->launchSourceId != OBJECT_ID_NONE) {
         BaseObject* found = FindNearestObjectById(self->world, self->launchSourceId, self);
         if (found) {
@@ -265,7 +264,7 @@ void EnableObjectPoolEntry(ObjectPool* self, s32 id)
 {
     ObjectPoolEntry* entry = FindObjectPoolEntry(self, id);
     if (entry) {
-        entry->flags |= OBJECT_POOL_ENTRY_FLAG_ENABLED;
+        entry->enabled = 1;
     }
 }
 
@@ -274,7 +273,7 @@ void DisableObjectPoolEntry(ObjectPool* self, s32 id)
 {
     ObjectPoolEntry* entry = FindObjectPoolEntry(self, id);
     if (entry) {
-        entry->flags &= ~OBJECT_POOL_ENTRY_FLAG_ENABLED;
+        entry->enabled = 0;
     }
 }
 
@@ -283,10 +282,7 @@ void SetObjectPoolEntryCount(ObjectPool* self, s32 id, s32 count)
 {
     ObjectPoolEntry* entry = FindObjectPoolEntry(self, id);
     if (entry) {
-        if (count >= entry->total) {
-            count = entry->total;
-        }
-        entry->count = count;
+        entry->count = MinInt(count, entry->total);
     }
 }
 
@@ -295,15 +291,11 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* object)
 {
     for (s32 i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
-        if (entry->count <= 0) {
-            continue;
-        }
-        PlacedObject** objects = entry->objects;
-        if (objects[0]->id != object->id) {
+        if (entry->count <= 0 || entry->objects[0]->id != object->id) {
             continue;
         }
         for (s32 j = 0; j < entry->count; j++) {
-            if (object == objects[j]) {
+            if (object == entry->objects[j]) {
                 return 1;
             }
         }
@@ -319,7 +311,6 @@ s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object)
     if (share && share->shared != 0) {
         ObjectList* sharers;
         ObjectPool* skip;
-        ListFrame walk;
         switch (share->role) {
         case OBJECT_POOL_SHARE_ROLE_OWNER:
             sharers = &share->sharers;
@@ -335,15 +326,13 @@ s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object)
             break;
         }
         }
-        BeginListWalk(&walk, sharers);
+        ListWalk walk(sharers);
         while (ObjectPoolShare* sharerShare = NextInList<ObjectPoolShare>(&walk)) {
             ObjectPool* sharer = sharerShare->owner;
             if (sharer != skip && sharer->chosenObject == object) {
-                EndListWalk(&walk);
                 return 0;
             }
         }
-        EndListWalk(&walk);
     }
     if (IsObjectAttached(object)) {
         return 0;
@@ -360,14 +349,14 @@ s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object)
 // Goes on to the next entry that is enabled and has a free object, or stays when there is none.
 void AdvanceObjectPoolEntry(ObjectPool* self)
 {
-    s32 tried;
     if (self->entryCount == 0) {
         return;
     }
+    s32 tried;
     s32 entryIndex = (self->entryIndex + 1) % self->entryCount;
     for (tried = 1; tried < self->entryCount; tried++) {
         ObjectPoolEntry* entry = &self->entries[entryIndex];
-        if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) != 0) {
+        if (entry->enabled) {
             s32 i = 0;
             if (i < entry->count) {
                 s32 isFree;
@@ -386,9 +375,9 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
     }
 }
 
-static inline void MovePoolObjects(PlacedObject** dst, PlacedObject** src, s32 size)
+static inline void MovePoolObjects(PlacedObject** dst, PlacedObject** src, s32 count)
 {
-    MoveMemory(dst, src, size);
+    MoveMemory(dst, src, count * sizeof(PlacedObject*));
 }
 
 // Chooses the object to launch next, if any is free: from the next entry, or the same one when the pool holds
@@ -402,16 +391,16 @@ void ChoosePoolObject(ObjectPool* self)
             AdvanceObjectPoolEntry(self);
         }
         ObjectPoolEntry* entry = &self->entries[self->entryIndex];
-        if (entry->flags & OBJECT_POOL_ENTRY_FLAG_ENABLED) {
+        if (entry->enabled) {
             for (s32 i = 0; i < entry->count; i++) {
                 if (IsPoolObjectFree(self, entry->objects[i])) {
                     chosen = entry->objects[i];
                     if (self->share && self->share->shared != 0) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];
                     }
-                    if ((entry->flags & OBJECT_POOL_ENTRY_FLAG_KEEP) == 0) {
+                    if (!entry->keepsObjects) {
                         entry->count--;
-                        MovePoolObjects(&entry->objects[i], &entry->objects[i + 1], (entry->count - i) * sizeof(PlacedObject*));
+                        MovePoolObjects(&entry->objects[i], &entry->objects[i + 1], entry->count - i);
                     }
                     break;
                 }
@@ -439,10 +428,6 @@ s32 EnsureObjectPoolChoice(ObjectPool* self)
 // Returns 0 when there is no object.
 s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
 {
-    Vec4 launchPos;
-    Vec4 aimPoint;
-    Vec4 dir;
-    Mat3 launchRot;
     PlacedObject* obj = self->chosenObject;
     if (!obj) {
         ChoosePoolObject(self);
@@ -453,6 +438,10 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
     }
 
     // Where it starts, and the point it aims at: toward the target, as far as the reach.
+    Vec4 launchPos;
+    Vec4 aimPoint;
+    Vec4 dir;
+    Mat3 launchRot;
     GetObjectPoolLaunchTransform(&self->launch, &launchPos, &launchRot, self->launchFrame);
     ComputeObjectPoolTargetPoint(&self->target, &launchPos, &aimPoint, self->launchFrame);
     Vu0::Q(dir) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
@@ -494,7 +483,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
         obj->descriptor()->setVelocity(obj, &vel);
         obj->descriptor()->setSpin(obj, &spin);
     } else {
-        if (aimAtTarget != 0) {
+        if (aimAtTarget) {
             ObjectPoolHeading* heading = &self->heading;
             if (IsObjectOfKind(obj, CLASS_HOMING_SHOT) || IsObjectOfKind(obj, CLASS_STRAIGHT_SHOT)) {
                 // These shots fly straight: along the heading, or toward the target.
@@ -513,12 +502,8 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
                 } else {
                     pitch = ArctangentOfRatio(delta.z, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(delta))));
                 }
-                f32 speed;
-                if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
-                    speed = heading->speed;
-                } else {
-                    speed = ((ExplosiveShot*)obj)->initialSpeed;
-                }
+                f32 speed = (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) ? heading->speed
+                                                                              : ((ExplosiveShot*)obj)->initialSpeed;
                 BuildYawPitchMatrix(yaw, pitch, &headingRot);
                 Vu0::Q(self->launch.velocity) = Vu0::MulX(Vu0::Q(headingRot.r[0]), Vu0::Scalar(speed));
             } else {
@@ -530,8 +515,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
                     f32 yaw;
                     f32 directYaw = ArctangentOfRatio(delta.y, delta.x);
                     GetObjectPoolHeadingYaw(heading, &yaw, self->launchFrame);
-                    directYaw = WrapAngle(directYaw);
-                    AreFloatsNearlyEqual(directYaw, WrapAngle(yaw), 0.0001f);
+                    AreFloatsNearlyEqual(WrapAngle(directYaw), WrapAngle(yaw), 0.0001f);
                 }
                 if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
                     f32 launchPitch;
@@ -542,7 +526,8 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
                     ComputeLaunchVelocityForSpeed(heading->speed, &launchPos, &aimPoint, &self->launch.velocity,
                                                  (Collider*)obj);
                 } else {
-                    ComputeLaunchVelocityForPitch(0.5f, &launchPos, &aimPoint, &self->launch.velocity, (Collider*)obj);
+                    ComputeLaunchVelocityForPitch(OBJECT_POOL_DEFAULT_PITCH, &launchPos, &aimPoint, &self->launch.velocity,
+                                                  (Collider*)obj);
                 }
             }
         }
@@ -573,9 +558,10 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
             ((ExplosiveShot*)obj)->descriptor()->launch((ExplosiveShot*)obj, NULL, &aimPoint);
             break;
         case OBJECT_POOL_AIM_MODE_HOMING: {
-            PlacedObject* frame = self->target.frameObject;
+            PlacedObject* frame;
             Vec4* point;
-            if (frame || !self->target.aimSpot) {
+            if (self->target.frameObject || !self->target.aimSpot) {
+                frame = self->target.frameObject;
                 point = &self->target.point;
             } else {
                 frame = self->target.aimSpot->parent;
@@ -624,8 +610,7 @@ void ResetObjectPoolTarget(ObjectPool* self)
 {
     FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
     self->target.reachCurve.Set(0.0f, 1.0f, 0.0f);
-    self->target.reachRange.hi = OBJECT_POOL_MAX_REACH;
-    self->target.reachRange.lo = 0.0f;
+    self->target.reachRange.Set(0.0f, OBJECT_POOL_MAX_REACH);
 }
 
 // Sets the heading record back to an empty one.
@@ -659,10 +644,6 @@ void GetObjectPoolLaunchTransform(ObjectPoolLaunch* self, Vec4* pos, Mat3* rotat
 // Finds the point a target record aims at from the launch point, in a frame (the world's when null).
 void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec4* out, PlacedObject* frame)
 {
-    Vec4 targetPos;
-    Mat3 targetRot;
-    Vec4 framePos;
-    Mat3 frameRot;
     PlacedObject* targetFrame;
     Vec4* localPoint;
     if (self->frameObject || !self->aimSpot) {
@@ -675,15 +656,19 @@ void ComputeObjectPoolTargetPoint(ObjectPoolTarget* self, Vec4* launchPoint, Vec
     switch (self->aimMode) {
     case OBJECT_POOL_AIM_MODE_CURRENT:
         TransformPointBetweenFrames(targetFrame, frame, localPoint, out);
-        return;
+        break;
     case OBJECT_POOL_AIM_MODE_LEAD:
     case OBJECT_POOL_AIM_MODE_HOMING: {
+        Vec4 targetPos;
+        Mat3 targetRot;
         TransformPointBetweenFrames(targetFrame, NULL, localPoint, &targetPos);
         f32 distance = Vu0::Distance(targetPos, *launchPoint);
         f32 lead = self->leadTime.Limit(self->leadCurve.Eval(distance));
         ComputeObjectFrameAhead(targetFrame, NULL, lead, &targetPos, &targetRot, NULL, NULL);
         Vu0::Q(*out) = Vu0::Add(Vu0::Rotate(targetRot, Vu0::Q(*localPoint)), Vu0::Q(targetPos));
         if (frame) {
+            Vec4 framePos;
+            Mat3 frameRot;
             ComputeObjectFrameAhead(frame, NULL, lead, &framePos, &frameRot, NULL, NULL);
             Vu0::Q(*out) = Vu0::RotateTransposed(frameRot, Vu0::Sub(Vu0::Q(*out), Vu0::Q(framePos)));
         }
@@ -715,8 +700,7 @@ void GetObjectPoolHeadingPitch(ObjectPoolHeading* self, f32* out, PlacedObject* 
     if (self->frameObject) {
         GetObjectWorldRotation(self->frameObject, &rot);
         TransformRotationBetweenFrames(NULL, frame, &rot, &rot);
-        u128 forward = Vu0::Q(rot.r[0]);
-        *out = ArctangentOfRatio(rot.r[0].z, Vu0::ToFloat(Vu0::LengthXY(forward)));
+        *out = ArctangentOfRatio(rot.r[0].z, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(rot.r[0]))));
     } else {
         *out = self->pitch;
     }

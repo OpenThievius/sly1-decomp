@@ -68,8 +68,8 @@ void InitFlashlightGuard(FlashlightGuard* self)
 // several beams under the guard, only the one with beamId stays in the world.
 void ResolveFlashlightGuardLinks(FlashlightGuard* self)
 {
-    for (s32 j = 0; j < AGENT_STATE_COUNT; j++) {
-        IdObjectSlot* entry = &self->stateLookTargets[j];
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
+        IdObjectSlot* entry = &self->stateLookTargets[i];
         if (entry->id == OBJECT_ID_NONE) {
             entry->obj = NULL;
         } else {
@@ -78,26 +78,26 @@ void ResolveFlashlightGuardLinks(FlashlightGuard* self)
     }
 
     PushBackMemoryMark();
-    BaseObject* beam = NULL;
+    FlashlightBeam* beam = NULL;
     s32 count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS,
                                      CLASS_FLASHLIGHT_BEAM, self, 0, NULL);
     BaseObject** beams = (BaseObject**)AllocateBackMemory(count * sizeof(BaseObject*));
     count = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS,
                                  CLASS_FLASHLIGHT_BEAM, self, count, beams);
     for (s32 i = 0; i < count; i++) {
-        if (MatchesObjectId(beams[i], self->beamId) != 0) {
-            beam = beams[i];
+        if (MatchesObjectId(beams[i], self->beamId)) {
+            beam = (FlashlightBeam*)beams[i];
         } else {
             beams[i]->desc->removeFromParent(beams[i]);
         }
     }
-    self->beam = (FlashlightBeam*)beam;
+    self->beam = beam;
     PopBackMemoryMark();
     if (self->beam) {
         self->beamAim = (TargetAimPoseSource*)CreatePoseSource(self->world, self->beam, &g_targetAimPoseSourceMethods);
         self->beamAim->rotationMode = POSE_SOURCE_MODE_SNAP;
         self->beamAim->hasTarget = 1;
-        self->beamAim->pitch.limitWords[1] = self->beamAim->pitch.limitWords[0] = 0;
+        self->beamAim->pitch.limits.Set(0.0f, 0.0f);
         InsertPoseSource(self->beam, self->beamAim);
         self->clipBinding.object = self->beam;
     }
@@ -112,10 +112,8 @@ void SetFlashlightGuardLookTargetId(FlashlightGuard* self, s32 state, s32 id)
 
 void AddFlashlightGuardSeeThroughId(FlashlightGuard* self, s32 id)
 {
-    s32 count = self->seeThroughCount;
-    if (count >= 0 && count < FLASHLIGHT_SEE_THROUGH_ID_LIMIT) {
-        self->seeThroughObjects[count].id = id;
-        self->seeThroughCount = count + 1;
+    if ((u32)self->seeThroughCount < FLASHLIGHT_SEE_THROUGH_ID_LIMIT) {
+        self->seeThroughObjects[self->seeThroughCount++].id = id;
     }
 }
 
@@ -170,8 +168,9 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         // The feet: the point on the ground, or 70 below the center in the air. Another target's center.
         Vec4 feet;
         if (IsObjectOfKind(target, CLASS_CHARACTER)) {
-            if (((Character*)target)->groundContact != 0) {
-                feet = ((Character*)target)->groundContactPoint;
+            Character* character = (Character*)target;
+            if (character->groundContact) {
+                feet = character->groundContactPoint;
             } else {
                 feet = target->worldPos;
                 feet.z -= 70.0f;
@@ -196,19 +195,14 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
             ReleaseSoundLevelGradually(self->sneakSoundLevel);
             self->sneakSoundLevel = NULL;
         }
-        if (!IsPointInFlashlightBeam(self->beam, &feet)) {
-            if (self->reachRadius < horizontalDistance) {
-                return 0;
-            }
-            if (self->reachHeight < fabsf(delta.z)) {
-                return 0;
-            }
+        if (!IsPointInFlashlightBeam(self->beam, &feet)
+            && (self->reachRadius < horizontalDistance || self->reachHeight < fabsf(delta.z))) {
+            return 0;
         }
         s32 squadState = GetAgentSquadState(self);
-        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0 && squadState != GUARD_SQUAD_STATE_ALERTED) {
-            if (IsPlayerHiddenFromAgent(self)) {
-                return 0;
-            }
+        if ((self->sightFlags & FLASHLIGHT_SIGHT_FLAG_IGNORES_HIDING) == 0 && squadState != GUARD_SQUAD_STATE_ALERTED
+            && IsPlayerHiddenFromAgent(self)) {
+            return 0;
         }
         if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) {
             return 1;
@@ -280,10 +274,7 @@ void AimFlashlightBeam(FlashlightGuard* self)
             aim->target = self;
             aim->point = g_defaultLookPoint[0];
         }
-        beamScale = 1.3f;
-        if (squadState == GUARD_SQUAD_STATE_CALM) {
-            beamScale = 1.0f;
-        }
+        beamScale = squadState == GUARD_SQUAD_STATE_CALM ? 1.0f : 1.3f;
         break;
     case GUARD_SQUAD_STATE_ALERTED:
         if (self->lookTarget) {
@@ -321,9 +312,8 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 previousState, Animati
         self->searchLoopCount = 0;
         break;
     case AGENT_STATE_DEFEATED: {
-        BaseObject* beam = self->beam;
-        if (beam) {
-            beam->desc->removeFromParent(beam);
+        if (self->beam) {
+            self->beam->desc->removeFromParent(self->beam);
         }
         ReleaseSoundLevel(self->sneakSoundLevel);
         self->sneakSoundLevel = NULL;

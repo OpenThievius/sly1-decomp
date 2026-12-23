@@ -50,6 +50,6 @@ extern f32 g_hackingAvatarMinExhaustScale;
 extern RampProfileHead g_hackingAvatarTurnRamp;
 extern f32 g_hackingAvatarPushSpeed;
 extern ValueRange g_hackingAvatarItemSpeedRange;
-extern PaddedQuadratic g_hackingAvatarItemSpinRange;
+extern ValueRange g_hackingAvatarItemSpinRange[];
 
 #endif

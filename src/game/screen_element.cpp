@@ -102,42 +102,42 @@ static inline void DrawReaderText(GameTextReader* reader, TextBoxLayout* layout)
 
 // The string functions of an element's text.
 #ifdef VERSION_EU
-static inline s32 GetElementTextLength(const ElementChar* text)
+static inline s32 GetElementTextLength(const GameChar* text)
 {
     return GetWideStringLength(text);
 }
 
-static inline s32 CompareElementTexts(const ElementChar* a, const ElementChar* b)
+static inline s32 CompareElementTexts(const GameChar* a, const GameChar* b)
 {
     return CompareWideStrings(a, b);
 }
 
-static inline void CopyElementText(ElementChar* dst, const ElementChar* src)
+static inline void CopyElementText(GameChar* dst, const GameChar* src)
 {
     CopyWideString(dst, src);
 }
 
-static inline void SetElementText(ScreenElement* element, const ElementChar* text)
+static inline void SetElementText(ScreenElement* element, const GameChar* text)
 {
     SetScreenElementWideText(element, text);
 }
 #else
-static inline s32 GetElementTextLength(const ElementChar* text)
+static inline s32 GetElementTextLength(const GameChar* text)
 {
     return GetStringLength(text);
 }
 
-static inline s32 CompareElementTexts(const ElementChar* a, const ElementChar* b)
+static inline s32 CompareElementTexts(const GameChar* a, const GameChar* b)
 {
     return CompareStrings(a, b);
 }
 
-static inline void CopyElementText(ElementChar* dst, const ElementChar* src)
+static inline void CopyElementText(GameChar* dst, const GameChar* src)
 {
     CopyString(dst, src);
 }
 
-static inline void SetElementText(ScreenElement* element, const ElementChar* text)
+static inline void SetElementText(ScreenElement* element, const GameChar* text)
 {
     SetScreenElementText(element, text);
 }
@@ -159,10 +159,7 @@ static inline s32 IsArrivingOrShown(s32 mode)
 // How a beat glyph pops up: its size follows a parabola in the time from its peak, down to a floor.
 struct PopCurve {
     f32 peak;
-    union {
-        s32 zeroFloor;      // 0, the floor's bits
-        f32 floor;
-    };
+    f32 floor;
     f32 curvature;
 };
 
@@ -213,8 +210,7 @@ void UpdateScreenElementSlide(ScreenElement* self)
     case SCREEN_ELEMENT_MODE_SLIDING_OUT: {
         f32 length = self->vt->slideOutTime(self);
         if (length != 0.0f) {
-            f32 gone = ClampFloatSelect((now - self->modeSince + self->slideOffset) / length, 0.0f, 1.0f);
-            self->blend = 1.0f - gone;
+            self->blend = 1.0f - ClampBetween((now - self->modeSince + self->slideOffset) / length, 0.0f, 1.0f);
         }
         if (self->blend <= 0.0f) {
             mode = SCREEN_ELEMENT_MODE_HIDDEN;
@@ -436,11 +432,9 @@ void SetScreenElementMode(ScreenElement* self, s32 mode)
     switch (mode) {
     case SCREEN_ELEMENT_MODE_SLIDING_IN:
     case SCREEN_ELEMENT_MODE_SLIDING_OUT:
-        if (mode == SCREEN_ELEMENT_MODE_SLIDING_IN) {
-            self->slideOffset = self->blend * self->vt->slideInTime(self);
-        } else {
-            self->slideOffset = (1.0f - self->blend) * self->vt->slideOutTime(self);
-        }
+        self->slideOffset = mode == SCREEN_ELEMENT_MODE_SLIDING_IN
+            ? self->blend * self->vt->slideInTime(self)
+            : (1.0f - self->blend) * self->vt->slideOutTime(self);
         if (self->mode == SCREEN_ELEMENT_MODE_HIDDEN || self->mode == SCREEN_ELEMENT_MODE_SHOWN) {
             placeAgain = 1;
         }
@@ -499,42 +493,37 @@ void PlaceScreenElement(ScreenElement* self)
     ElementPlace* place = self->place;
     f32 left = 0.0f;
     f32 right = SCREEN_WIDTH;
-    f32 bottom = SCREEN_HEIGHT;
     f32 top = 0.0f;
+    f32 bottom = SCREEN_HEIGHT;
 
     // The free area
-    if (place->anchor != SCREEN_ELEMENT_NONE) {
-        ScreenElement* const* elements = g_screenElements;
-        ElementPlace* places = g_elementPlaces;
-        do {
-            ScreenElement* anchor = elements[place->anchor];
-            if (anchor->vt->isOnScreenWith(anchor, self)) {
-                switch (place->relation) {
-                case ELEMENT_RELATION_RIGHT_OF:
-                    if (anchor->w != 0.0f) {
-                        left = anchor->x + anchor->w;
-                    }
-                    break;
-                case ELEMENT_RELATION_LEFT_OF:
-                    if (anchor->w != 0.0f) {
-                        right = anchor->x;
-                    }
-                    break;
-                case ELEMENT_RELATION_BELOW:
-                    if (anchor->h != 0.0f) {
-                        top = anchor->y + anchor->h;
-                    }
-                    break;
-                case ELEMENT_RELATION_ABOVE:
-                    if (anchor->h != 0.0f) {
-                        bottom = anchor->y;
-                    }
-                    break;
+    for (; place->anchor != SCREEN_ELEMENT_NONE; place = &g_elementPlaces[place->anchor]) {
+        ScreenElement* anchor = g_screenElements[place->anchor];
+        if (anchor->vt->isOnScreenWith(anchor, self)) {
+            switch (place->relation) {
+            case ELEMENT_RELATION_RIGHT_OF:
+                if (anchor->w != 0.0f) {
+                    left = anchor->x + anchor->w;
+                }
+                break;
+            case ELEMENT_RELATION_LEFT_OF:
+                if (anchor->w != 0.0f) {
+                    right = anchor->x;
+                }
+                break;
+            case ELEMENT_RELATION_BELOW:
+                if (anchor->h != 0.0f) {
+                    top = anchor->y + anchor->h;
+                }
+                break;
+            case ELEMENT_RELATION_ABOVE:
+                if (anchor->h != 0.0f) {
+                    bottom = anchor->y;
                 }
                 break;
             }
-            place = &places[place->anchor];
-        } while (place->anchor != SCREEN_ELEMENT_NONE);
+            break;
+        }
     }
     // The shown place in it
     f32 marginX = self->place->marginX;
@@ -572,15 +561,15 @@ void PlaceScreenElement(ScreenElement* self)
         break;
     }
     // A resting element moves there at once
-    s32 mode = self->mode;
-    if (mode != SCREEN_ELEMENT_MODE_HIDDEN) {
-        if (mode == SCREEN_ELEMENT_MODE_SHOWN) {
-            self->x = self->shownX;
-            self->y = self->shownY;
-        }
-    } else {
+    switch (self->mode) {
+    case SCREEN_ELEMENT_MODE_SHOWN:
+        self->x = self->shownX;
+        self->y = self->shownY;
+        break;
+    case SCREEN_ELEMENT_MODE_HIDDEN:
         self->x = self->hiddenX;
         self->y = self->hiddenY;
+        break;
     }
     PlaceAnchoredScreenElements(self);
 }
@@ -658,20 +647,18 @@ void UpdateCounterCaption(CounterCaption* self)
     if (self->shownCount == *self->target) {
         return;
     }
-    if (self->shownCount >= 0) {
+    if (self->shownCount < 0) {
+        self->shownCount = *self->target;
+    } else {
         f32 counted = g_gameClock.dt * self->rate + self->fraction;
         s32 whole = (s32)counted;
         self->fraction = counted - (f32)whole;
         s32 goal = *self->target;
         if (goal < self->shownCount) {
-            s32 down = self->shownCount - whole;
-            self->shownCount = goal < down ? down : goal;
+            self->shownCount = MaxInt(goal, self->shownCount - whole);
         } else {
-            s32 up = self->shownCount + whole;
-            self->shownCount = up < goal ? up : goal;
+            self->shownCount = MinInt(self->shownCount + whole, goal);
         }
-    } else {
-        self->shownCount = *self->target;
     }
     if (self->shownCount == *self->target && self->onDone) {
         self->onDone(self->doneArg);
@@ -682,9 +669,7 @@ void UpdateCounterCaption(CounterCaption* self)
     if (self->text[0] != 0) {
         PushFontScale(self->font, self->scale, self->scale);
         GameTextReader reader(self->text, self->font);
-        f32 width = SumTextWidth(&reader);
-        f32 height = (f32)self->font->height * self->font->sy;
-        SetScreenElementSize(self, width, height);
+        SetScreenElementSize(self, SumTextWidth(&reader), (f32)self->font->height * self->font->sy);
         PopFontScale(self->font);
     } else {
         SetScreenElementSize(self, 0.0f, 0.0f);
@@ -700,12 +685,9 @@ void DrawCounterCaption(CounterCaption* self)
     if (self->text[0] == 0) {
         return;
     }
-    f32 fade = 1.0f;
-    if (g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
-        fade = g_pauseMenuElement.fade;
-    }
+    f32 fade = g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN ? g_pauseMenuElement.fade : 1.0f;
     color = self->color;
-    color.a = (u8)(s32)(fade * 255.0f);
+    color.a = (u8)(fade * 255.0f);
 #ifdef VERSION_EU
     layout.Set(self->x, self->y, self->w, self->h, color.word, &self->lines, TEXT_ALIGN_START,
                TEXT_ALIGN_START);
@@ -855,25 +837,21 @@ void UpdateTimerElement(TimerElement* self)
     }
 }
 
-// The layout's color, then the stopwatch's string (DrawTimerElement).
-union TimerDrawScratch {
-    Rgba color;
-    char icon[16];
-};
-
 // Draws the timer: its frame, the stopwatch and the time, in the warning color once it has warned.
 void DrawTimerElement(TimerElement* self)
 {
     TextBoxLayout layout;
-    TimerDrawScratch scratch;
     if (self->text[0] != 0) {
         f32 width = self->w;
         f32 height = self->h;
         s32 color = self->color.word;
         layout.Pos(self->x, self->y);
         layout.Size(width, height);
-        scratch.color.word = color;
-        layout.Color(&scratch.color);
+        {
+            Rgba textColor;
+            textColor.word = color;
+            layout.Color(&textColor);
+        }
         layout.SetHorizontalAlign(TEXT_ALIGN_START);
         layout.SetVerticalAlign(TEXT_ALIGN_START);
 #ifdef VERSION_EU
@@ -883,11 +861,12 @@ void DrawTimerElement(TimerElement* self)
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         }
         PushFontScale(self->font, self->scale, self->scale);
-        scratch.icon[0] = TIMER_GLYPH_CLOCK;
-        scratch.icon[1] = 0;
-        DrawFontString(self->font, scratch.icon, &layout, NULL, &g_gsPacketWriter);
+        char icon[2];
+        icon[0] = TIMER_GLYPH_CLOCK;
+        icon[1] = 0;
+        DrawFontString(self->font, icon, &layout, NULL, &g_gsPacketWriter);
         // The time follows the stopwatch
-        layout.x = self->x + MeasureFontString(self->font, scratch.icon);
+        layout.x = self->x + MeasureFontString(self->font, icon);
         layout.y = self->y;
         if (self->warned) {
             Rgba warnColor = self->warnColor;
@@ -961,20 +940,17 @@ void StepTimer(TimerElement* self, f32 dt)
     s32 oldTenths = (s32)(shownTime * 10.0f);
     s32 tenthOfSecond = (s32)((shownTime - (f32)oldSecond) * 10.0f);
 
-    if (self->state == TIMER_STATE_COUNTING) {
-        f32 rate = self->rate;
-        if (rate != 0.0f) {
-            if (rate < 0.0f && self->time >= 0.0f && self->time < 10.0f) {
-                if (tenthOfSecond != self->lastTenth) {
-                    if (tenthOfSecond == 9) {
-                        PlaySoundEffect(SOUND_EFFECT_COUNTDOWN_TICK);
-                    } else if (tenthOfSecond == 4) {
-                        PlaySoundEffect(SOUND_EFFECT_COUNTDOWN_TOCK);
-                    }
+    if (self->state == TIMER_STATE_COUNTING && self->rate != 0.0f) {
+        if (self->rate < 0.0f && self->time >= 0.0f && self->time < 10.0f) {
+            if (tenthOfSecond != self->lastTenth) {
+                if (tenthOfSecond == 9) {
+                    PlaySoundEffect(SOUND_EFFECT_COUNTDOWN_TICK);
+                } else if (tenthOfSecond == 4) {
+                    PlaySoundEffect(SOUND_EFFECT_COUNTDOWN_TOCK);
                 }
-            } else if (oldSecond != self->lastSecond) {
-                PlaySoundEffect((oldSecond & 1) ? SOUND_EFFECT_TICK : SOUND_EFFECT_TOCK);
             }
+        } else if (oldSecond != self->lastSecond) {
+            PlaySoundEffect((oldSecond & 1) ? SOUND_EFFECT_TICK : SOUND_EFFECT_TOCK);
         }
     }
     self->lastTenth = tenthOfSecond;
@@ -984,16 +960,15 @@ void StepTimer(TimerElement* self, f32 dt)
     if (g_gameClock.running && self->state == TIMER_STATE_COUNTING && (g_padRouting & PAD_ROUTING_PLAYER)) {
         s32 warn = 0;
         s32 end = 0;
-        f32 rate = self->rate;
-        self->time += dt * rate;
-        if (rate < 0.0f) {
+        self->time += dt * self->rate;
+        if (self->rate < 0.0f) {
             if (self->warnAt != TIMER_NO_WARNING && self->time <= self->warnAt) {
                 warn = 1;
             }
             if (self->time <= self->limit) {
                 end = 1;
             }
-        } else if (rate > 0.0f) {
+        } else if (self->rate > 0.0f) {
             if (self->warnAt != TIMER_NO_WARNING && self->time >= self->warnAt) {
                 warn = 1;
             }
@@ -1051,8 +1026,7 @@ void StepTimer(TimerElement* self, f32 dt)
         FormatToStringBounded(self->text, sizeof(self->text), "%c%d%c%s%d", TIMER_GLYPH_CLOCK, high, separator,
                               (low < 10 && !withTenths) ? "0" : "", low);
         PushFontScale(self->font, self->scale, self->scale);
-        f32 width = MeasureFontString(self->font, self->text);
-        SetScreenElementSize(self, width, (f32)self->font->height * self->font->sy);
+        SetScreenElementSize(self, MeasureFontString(self->font, self->text), (f32)self->font->height * self->font->sy);
         PopFontScale(self->font);
 #endif
     }
@@ -1201,9 +1175,9 @@ void DrawBossGauge(BossGauge* self)
     layout.Pos(self->x + self->barX, self->y + self->barY);
     layout.Size(barWidth, emptyHeight);
     {
-        LayoutColorBuffer colorWord;
-        colorWord.color.word = gray;
-        layout.Color(&colorWord.color);
+        LayoutColorBuffer buffer;
+        buffer.color.word = gray;
+        layout.Color(&buffer.color);
     }
     layout.SetHorizontalAlign(TEXT_ALIGN_START);
     layout.SetVerticalAlign(TEXT_ALIGN_START);
@@ -1211,27 +1185,15 @@ void DrawBossGauge(BossGauge* self)
     SetTextLayoutVerticalPlacement(&layout, TEXT_ALIGN_START);
 #endif
     {
-        Rgba barColor;
-        barColor.r = 0x20;
-        barColor.g = 0x20;
-        barColor.b = 0x20;
-        barColor.a = 0xC0;
-        WriteColoredSpritePacket(0x20, 0x20, 0x20, 0xC0, layout.x, layout.y, layout.x + layout.w,
-                                 layout.y + layout.h, &g_gsPacketWriter);
+        GsColor barColor(0x20, 0x20, 0x20, 0xC0);
+        WriteColoredSpritePacket(barColor.r, barColor.g, barColor.b, barColor.a, layout.x, layout.y,
+                                 layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
         layout.x = self->x + self->barX;
         layout.y = self->y + self->barY + emptyHeight;
         layout.w = self->barW;
         layout.h = fillHeight;
-        Rgba red;
-        red.r = 0x60;
-        red.g = 0;
-        red.b = 0;
-        red.a = 0xC0;
-        Rgba white;
-        white.r = 0xC0;
-        white.g = 0xC0;
-        white.b = 0xC0;
-        white.a = 0xFF;
+        GsColor red(0x60, 0, 0, 0xC0);
+        GsColor white(0xC0, 0xC0, 0xC0, 0xFF);
         LerpColor(&barColor, red, white, flash);
         WriteColoredSpritePacket(barColor.r, barColor.g, barColor.b, barColor.a, layout.x, layout.y,
                                  layout.x + layout.w, layout.y + layout.h, &g_gsPacketWriter);
@@ -1271,7 +1233,7 @@ void InitFramedCaption(FramedCaption* self)
 #ifndef VERSION_EU
 // Sets the caption's text (null for none) and sizes the caption to it, a caption without one having no
 // height.
-void SetFramedCaptionText(FramedCaption* self, const ElementChar* text)
+void SetFramedCaptionText(FramedCaption* self, const GameChar* text)
 {
     if (text && GetStringLength(text)) {
         CopyString(self->text, text);
@@ -1290,12 +1252,10 @@ void SetFramedCaptionText(FramedCaption* self, const ElementChar* text)
 // Draws the caption's frame and text, both faded by its blend.
 void DrawFramedCaption(FramedCaption* self)
 {
-    Rgba color;
-    LayoutBuilder layout;
-
     if (self->text[0] != 0) {
-        color = self->color;
+        Rgba color = self->color;
         FadeColorAlpha(&color, self->blend);
+        LayoutBuilder layout;
 #ifdef VERSION_EU
         layout.Set(self->x, self->y, self->w, self->h, color.word, &self->lines, TEXT_ALIGN_START,
                    TEXT_ALIGN_START);
@@ -1332,7 +1292,7 @@ void InitSlidingCaption(SlidingCaption* self)
 
 // Sets the caption's text: at once while it is hidden; otherwise a different text waits, by its
 // pointer, and the caption slides out first.
-void SetSlidingCaptionText(SlidingCaption* self, const ElementChar* text)
+void SetSlidingCaptionText(SlidingCaption* self, const GameChar* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1455,7 +1415,7 @@ void InitLocationCaption(LocationCaption* self)
 
 // Sets the caption's text: at once while it is hidden; otherwise a different text is copied to wait and
 // the caption slides out first.
-void SetLocationCaptionText(LocationCaption* self, const ElementChar* text)
+void SetLocationCaptionText(LocationCaption* self, const GameChar* text)
 {
     switch (self->mode) {
     case SCREEN_ELEMENT_MODE_HIDDEN:
@@ -1681,11 +1641,6 @@ void HideLocationCaption(LocationCaption* self)
 // letterbox's.
 void DrawLocationCaption(LocationCaption* self)
 {
-    Rgba color;
-    LayoutBuilder layout;
-    f32 fade;
-    f32 dropY;
-
     if (self->text[0] == 0) {
         return;
     }
@@ -1696,6 +1651,8 @@ void DrawLocationCaption(LocationCaption* self)
         return;
     }
     // An announcement drops with the letterbox's bar; other captions fade
+    f32 fade;
+    f32 dropY;
     if (self->announcing) {
         fade = 1.0f;
         dropY = (1.0f - g_letterboxElement.blend) * LETTERBOX_HEIGHT;
@@ -1703,8 +1660,9 @@ void DrawLocationCaption(LocationCaption* self)
         fade = self->blend;
         dropY = 0.0f;
     }
-    color = self->color;
+    Rgba color = self->color;
     FadeColorAlpha(&color, fade);
+    LayoutBuilder layout;
 #ifdef VERSION_EU
     layout.Set(self->shownX, self->shownY + dropY, self->w, self->h, color.word, NULL, TEXT_ALIGN_START,
                TEXT_ALIGN_START);
@@ -1721,11 +1679,7 @@ void DrawLocationCaption(LocationCaption* self)
             && g_warpMenu.current->mode == WARP_PAGE_BROWSING) {
             barFade = 1.0f;
         }
-        Rgba black;
-        black.r = 0;
-        black.g = 0;
-        black.b = 0;
-        black.a = (u8)(s32)(barFade * 64.0f);
+        GsColor black(0, 0, 0, (u8)(barFade * 64.0f));
         f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
         BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
         AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DEPTH_ONLY);
@@ -1809,24 +1763,23 @@ void SetLetterboxElementMode(LetterboxElement* self, s32 mode)
             && (mode == SCREEN_ELEMENT_MODE_SLIDING_OUT || mode == SCREEN_ELEMENT_MODE_HIDDEN)) {
             mode = self->mode;
         }
-        if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_IN) {
-            if (IsArrivingOrShown(mode)) {
+        if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_IN && IsArrivingOrShown(mode)) {
+            if (g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) {
                 mode = SCREEN_ELEMENT_MODE_HIDDEN;
-                if ((g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) == 0) {
-                    mode = SCREEN_ELEMENT_MODE_SHOWN;
-                    if (g_saveData->episodeIndex != EPISODE_PROLOGUE && !g_binocucomScreen.sequence) {
-                        LocationCaption* caption = &g_locationCaption;
-                        caption->pending = 0;
-                        caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
+            } else {
+                mode = SCREEN_ELEMENT_MODE_SHOWN;
+                if (g_saveData->episodeIndex != EPISODE_PROLOGUE && !g_binocucomScreen.sequence) {
+                    LocationCaption* caption = &g_locationCaption;
+                    caption->pending = 0;
+                    caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
 #ifdef VERSION_EU
-                        SetElementWideTextToLevel(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+                    SetElementWideTextToLevel(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
 #else
-                        SetElementTextToLevel(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
+                    SetElementTextToLevel(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
 #endif
-                        caption->announcing = 1;
-                        SetScreenElementHoldTime(caption, 0.0f);
-                        caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
-                    }
+                    caption->announcing = 1;
+                    SetScreenElementHoldTime(caption, 0.0f);
+                    caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
                 }
             }
         }
@@ -1975,30 +1928,18 @@ void InitTitlePromptElement(TitlePromptElement* self)
 // controller.
 void RebuildTitlePromptText(TitlePromptElement* self)
 {
-    Rgba color;
-
     if (self->controllerConnected) {
-        color.r = 0x6F;
-        color.g = 0x6F;
-        color.b = 0x6F;
-        color.a = 0xFF;
-        self->color = color;
+        self->color = GsColor(0x6F, 0x6F, 0x6F, 0xFF);
         const char* startLine = g_titlePromptLines[self->offersResume ? TITLE_PROMPT_LINE_RESUME_GAME
                                                                       : TITLE_PROMPT_LINE_NEW_GAME];
         FormatToString(self->text, "%s\n%s", startLine, g_titlePromptLines[TITLE_PROMPT_LINE_MENU]);
     } else {
-        color.r = 0x6F;
-        color.g = 0x1F;
-        color.b = 0x1F;
-        color.a = 0xFF;
-        self->color = color;
+        self->color = GsColor(0x6F, 0x1F, 0x1F, 0xFF);
         CopyString(self->text, g_noControllerText);
     }
     PushFontScale(self->font, self->scale, self->scale);
     TextReader reader(self->text, self->font);
-    f32 width = MeasureTextWidth(&reader);
-    f32 height = MeasureTextHeight(&reader, 0.0f);
-    SetScreenElementSize(self, width, height);
+    SetScreenElementSize(self, MeasureTextWidth(&reader), MeasureTextHeight(&reader, 0.0f));
     PopFontScale(self->font);
 }
 #endif
@@ -2022,13 +1963,8 @@ void SetTitlePromptElementMode(TitlePromptElement* self, s32 mode)
 void RebuildTitlePromptWideText(TitlePromptElement* self)
 {
     u16 text[256];
-    Rgba color;
     if (self->controllerConnected) {
-        color.r = 0x6F;
-        color.g = 0x6F;
-        color.b = 0x6F;
-        color.a = 0xFF;
-        self->color = color;
+        self->color = GsColor(0x6F, 0x6F, 0x6F, 0xFF);
         CopyWideString(text,
                        GetTextTableEntry((s32)g_titlePromptLines[self->offersResume
                                          ? TITLE_PROMPT_LINE_RESUME_GAME : TITLE_PROMPT_LINE_NEW_GAME]));
@@ -2039,11 +1975,7 @@ void RebuildTitlePromptWideText(TitlePromptElement* self)
             AppendWideString(text, GetTextTableEntry(PAL_TEXT_PROMPT_LANGUAGE));
         }
     } else {
-        color.r = 0x6F;
-        color.g = 0x1F;
-        color.b = 0x1F;
-        color.a = 0xFF;
-        self->color = color;
+        self->color = GsColor(0x6F, 0x1F, 0x1F, 0xFF);
         CopyWideString(text, GetTextTableEntry(PAL_TEXT_NO_CONTROLLER));
     }
     self->vt->setText(self, text);
@@ -2074,11 +2006,9 @@ void UpdateTitlePromptElement(TitlePromptElement* self)
 void DrawTitlePromptElement(TitlePromptElement* self)
 {
     LayoutBuilder layout;
-    Rgba color;
-
-    f32 pulse = Sine(g_gameClock.elapsed * 3.0f);
-    color = self->color;
-    color.a = (u8)(s32)((pulse * 0.5f + 0.5f) * 255.0f);
+    f32 pulse = Sine(g_gameClock.elapsed * 3.0f) * 0.5f + 0.5f;
+    Rgba color = self->color;
+    color.a = (u8)(pulse * 255.0f);
     f32 shown = MinF(g_titleElement.blend, self->blend);
     f32 hidden = 1.0f - shown;
 #ifdef VERSION_EU
@@ -2168,7 +2098,7 @@ void DrawBeatGlyphElement(ScreenElement* self)
     PopCurve curve;
     f32 size;
     curve.peak = g_beatGlyphPeakScale;
-    curve.zeroFloor = 0;
+    curve.floor = 0.0f;
     curve.curvature = (1.0f - g_beatGlyphPeakScale) / (g_beatGlyphSettleTime * g_beatGlyphSettleTime);
     // The curvature is negative; the FPU takes the root of the magnitude
     f32 peakTime = Fpu::Sqrt(g_beatGlyphPeakScale / curve.curvature);
@@ -2207,7 +2137,7 @@ f32 g_savingIconScale = 0.7f;
 // method draws nothing: DrawAllScreenElements draws the icon over everything (DrawSavingIconElement).
 void InitSavingIconElement(SavingIconElement* self)
 {
-    ElementChar glyph[2];
+    GameChar glyph[2];
     SetupScreenElementText(self);
     SetScreenElementSlideInTime(self, 0.25f);
     SetScreenElementSlideOutTime(self, 0.25f);

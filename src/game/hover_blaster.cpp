@@ -140,24 +140,22 @@ void StartChainLink(ChainLink* self)
     self->steps = (ChainStep*)AllocateZeroedFrontMemory(self->stepCount * sizeof(ChainStep));
     ChainStep* step = self->steps;
     link = self;
-    if (self) {
-        do {
-            ((ChainLink*)link)->head = self;
-            step->node = link;
-            step->pos = link->worldPos;
-            Vu0::StoreX(step->length, Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos))));
-            next = (BaseObject*)link->children.head;
-            while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
-                next = next->next;
-            }
-            link = (PlacedObject*)next;
-            if (next) {
-                step->restOffset = link->pos;
-            } else {
-                step->restOffset = self->tipOffset;
-            }
-            step++;
-        } while (next);
+    while (link) {
+        ((ChainLink*)link)->head = self;
+        step->node = link;
+        step->pos = link->worldPos;
+        Vu0::StoreX(step->length, Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos))));
+        next = (BaseObject*)link->children.head;
+        while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
+            next = next->next;
+        }
+        link = (PlacedObject*)next;
+        if (next) {
+            step->restOffset = link->pos;
+        } else {
+            step->restOffset = self->tipOffset;
+        }
+        step++;
     }
     TransformPointBetweenFrames(step[-1].node, NULL, &step[-1].restOffset, &step->pos);
     step->length = step[-1].length;
@@ -216,9 +214,9 @@ void SimulateChain(ChainLink* self)
     }
     for (i = first; i < self->stepCount; i++) {
         step = &self->steps[i];
-        Vu0::Set(step->vel, Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::LoadScalar(ClockDt(&g_gameClock))));
+        Vu0::Set(step->vel, Vu0::MulAddX(Vec::Of(step->vel), Vec::Of(self->gravity), Vec::LoadScalar(g_gameClock.dt)));
     }
-    f32 subDt = ClockDt(&g_gameClock) / (f32)self->iterations;
+    f32 subDt = g_gameClock.dt / (f32)self->iterations;
     for (s32 iteration = 0; iteration < self->iterations; iteration++) {
         if (self->headSwings != 0) {
             Vu0::Set(bendFrom, Vu0::RotateXyz(self->initialRot, Vec::Of(self->steps[0].restOffset)));
@@ -241,9 +239,8 @@ void SimulateChain(ChainLink* self)
                 Vu0::Set(step->pos, Vu0::Add(Vec::Of(prev->pos), Vec::Of(segment)));
             }
             // Bug: the caps never hold, since the factors are negative.
-            f32 maxDamp = 1.0f;
-            f32 relDamp = MinF(maxDamp, -self->relativeDrag * subDt);
-            f32 damp = MinF(maxDamp, -self->drag * subDt);
+            f32 relDamp = MinF(1.0f, -self->relativeDrag * subDt);
+            f32 damp = MinF(1.0f, -self->drag * subDt);
             f32 bend = self->bendStiffness * angle * subDt;
             Vu0::Set(pull, Vu0::Cross(Vec::Of(axis), Vec::Of(segment)));
             Vu0::Set(step->vel, Vu0::MulAddX3WeightFirst(Vec::Of(step->vel), Vec::Scalar(relDamp), Vec::Of(relVel),
@@ -288,8 +285,9 @@ void SimulateChain(ChainLink* self)
         Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
         LinkRecord* linkRecord = step->node->linkRecord;
         if (linkRecord) {
-            linkRot = MulLinkRotation(MulLinkRotation(MulLinkRotation(frameRot, linkRecord->outerRotation), step->node->initialRot),
-                                       step->node->linkRecord->innerRotation);
+            linkRot = MulRotationDirect(MulRotationDirect(MulRotationDirect(frameRot, linkRecord->outerRotation),
+                                                          step->node->initialRot),
+                                        step->node->linkRecord->innerRotation);
         } else {
             MulRotationInto(&linkRot, frameRot, step->node->initialRot);
         }
@@ -301,8 +299,7 @@ void SimulateChain(ChainLink* self)
         step->node->rot = ComputeRotationInFrame(frameRot, linkRot);
         frameRot = linkRot;
     }
-    PlacedObject* firstTurned = self->steps[first - 1].node;
-    RecomputeObjectFrame(firstTurned);
+    RecomputeObjectFrame(self->steps[first - 1].node);
 }
 
 // Has the chain start again from where its objects are when its head is moved.
@@ -317,10 +314,9 @@ void CopyChainLinkFrame(ChainLink* self, PlacedObject* other)
 void InitHoverBlaster(HoverBlaster* self)
 {
     InitCharacter(self);
-    f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    self->heading = heading;
-    BuildAxisAngleMatrix(&g_unitZVector, heading, &self->headingMatrix);
-    self->state = -1;
+    self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
+    self->state = HOVER_BLASTER_STATE_NONE;
     self->hitTime = -10.0f;
     self->headingWeightCurve = g_hoverBlasterHeadingWeightCurve;
 }
@@ -339,13 +335,7 @@ void StartHoverBlaster(HoverBlaster* self)
     self->riderHeadPose->rotationMode = POSE_SOURCE_MODE_SPRING;
     self->riderHead->descriptor()->chooseActivePoseSources(self->riderHead);
     self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
-    s32 state;
-    if (self->parkable == 0 || !g_player) {
-        state = HOVER_BLASTER_STATE_STEERED;
-    } else {
-        state = HOVER_BLASTER_STATE_PARKED;
-    }
-    SetHoverBlasterState(self, state);
+    SetHoverBlasterState(self, (self->parkable && g_player) ? HOVER_BLASTER_STATE_PARKED : HOVER_BLASTER_STATE_STEERED);
     self->collector.pickupReachObject = self;
     self->collector.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
 }
@@ -354,26 +344,20 @@ void StartHoverBlaster(HoverBlaster* self)
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 {
     HitRequest hit;
-    BodyContact* contact;
-    Collider* owner;
-    s32 mode;
-    s32 selfEnd;
 
     UpdateCharacter(self, dt);
     if (HasSelfDrivenPoseSource(self)) {
         AlignHoverBlasterToMotion(self);
     }
-    BodyContact* head = self->hitContacts;
-    if (head) {
-        contact = head;
-        do {
-            selfEnd = GetContactEndOf(contact, self);
-            owner = contact->end[1 - selfEnd].part;
+    if (self->hitContacts) {
+        for (BodyContact* contact = self->hitContacts; contact; contact = contact->next) {
+            s32 selfEnd = GetContactEndOf(contact, self);
+            Collider* owner = contact->end[1 - selfEnd].part;
             while (owner && owner->partMode == PART_MODE_NONE) {
                 owner = (Collider*)owner->parent;
             }
             if (owner) {
-                mode = owner->partMode;
+                s32 mode = owner->partMode;
                 if (mode == PART_MODE_COPY || mode == PART_MODE_MOVE) {
                     InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
                     while (owner) {
@@ -385,8 +369,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
                     self->descriptor()->applyHit(self, &hit);
                 }
             }
-            contact = contact->next;
-        } while (contact);
+        }
         FreePooledContactChain(self->world, self->hitContacts);
         self->hitContacts = NULL;
     }
@@ -394,11 +377,9 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     f32 springScale = g_unitRange.Limit(g_hoverBlasterHitRecoveryCurve.Eval(sinceHit));
     SetScaledPositionSpring(self->riderTorso, springScale * g_hoverBlasterPositionSpringScale);
     SetScaledRotationSpring(self->riderTorso, springScale * g_hoverBlasterRotationSpringScale);
-    if (self->recovering != 0 && self->state != HOVER_BLASTER_STATE_HIT) {
-        f32 sinceHitEnd = g_gameClock.time - self->hitEndTime;
-        if (sinceHitEnd > HOVER_BLASTER_RECOVER_DURATION) {
-            self->recovering = 0;
-        }
+    if (self->recovering != 0 && self->state != HOVER_BLASTER_STATE_HIT
+        && g_gameClock.time - self->hitEndTime > HOVER_BLASTER_RECOVER_DURATION) {
+        self->recovering = 0;
     }
 }
 
@@ -427,7 +408,7 @@ static inline Mat3 TurnRotationRows(const Mat3& r, const Mat3& m) return turned
 // Flies the blaster: the right stick turns it and fires, the left stick moves it, whichever way it
 // faces, and leans it and its rider that way. Pushing the right stick late in a hit's clip cuts the
 // clip short; Cross gets Sly off in the hubs.
-void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad)
+void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
 {
     Vec4 offset;
     Vec4 axis;
@@ -524,39 +505,36 @@ void DrawHoverBlasterTree(HoverBlaster* self, Camera* camera, FadedTransform* tr
 {
     Rgba color;
     Rgba hitColor;
-    f32 stateAge;
-    if (!(self->flags & PLACED_FLAG_HIDDEN)) {
-        hitColor.word = OUTLINE_PULSE_COLOR;
-        if (self->recovering != 0) {
-            if (self->state != HOVER_BLASTER_STATE_HIT) {
-                stateAge = (g_gameClock.time - self->hitEndTime) / HOVER_BLASTER_RECOVER_DURATION;
-            } else {
-                stateAge = 0.0f;
-            }
-            f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
-            f32 fade = g_unitRange.Limit(g_hoverBlasterHitFadeCurve.Eval(stateAge));
-            f32 pulseLevel = g_unitRange.Limit(g_hoverBlasterHitPulseCurve.Eval(pulse));
-            f32 hit = fade * pulseLevel;
-            BlendOutlineColor(&color, hitColor, hit);
-        } else {
-            color = g_defaultOutlineColor;
-        }
-        SetObjectTreeOutlineColor(self, color.word);
-        DrawPlacedObjectTree(self, camera, transform);
+    if (self->flags & PLACED_FLAG_HIDDEN) {
+        return;
     }
+    hitColor.word = OUTLINE_PULSE_COLOR;
+    if (self->recovering != 0) {
+        f32 stateAge;
+        if (self->state != HOVER_BLASTER_STATE_HIT) {
+            stateAge = (g_gameClock.time - self->hitEndTime) / HOVER_BLASTER_RECOVER_DURATION;
+        } else {
+            stateAge = 0.0f;
+        }
+        f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
+        f32 fade = g_unitRange.Limit(g_hoverBlasterHitFadeCurve.Eval(stateAge));
+        f32 pulseLevel = g_unitRange.Limit(g_hoverBlasterHitPulseCurve.Eval(pulse));
+        BlendOutlineColor(&color, hitColor, fade * pulseLevel);
+    } else {
+        color = g_defaultOutlineColor;
+    }
+    SetObjectTreeOutlineColor(self, color.word);
+    DrawPlacedObjectTree(self, camera, transform);
 }
 
 // Applies the queued impulses. A push on the blaster sways its rider back.
 void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 parentMoved)
 {
     Vec4 local;
-    Vec4 scaleVec;
-    u128 scale = Vu0::LoadX(g_hoverBlasterRiderImpulseScale);
     PlacedObject* torso = self->riderTorso;
     Vu0::Q(local) = Vu0::RotateTransposed(torso->parent->worldRot, Vu0::Q(self->pendingLinear));
-    u128 velocity = Vu0::Q(torso->velocity);
-    Vu0::Q(scaleVec) = scale;
-    Vu0::Q(torso->velocity) = Vu0::Sub(velocity, Vu0::MulX(Vu0::Q(local), scale));
+    Vu0::Set(torso->velocity, Vu0::Sub(Vu0::Vec::Of(torso->velocity),
+                                       Vu0::MulX(Vu0::Vec::Of(local), Vu0::Vec::LoadScalar(g_hoverBlasterRiderImpulseScale))));
     ApplyColliderPendingImpulse(self, parentMoved);
 }
 
@@ -575,13 +553,9 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
 {
     Vec4 launch = self->velocity;
     launch.z = 0.0f;
-    u128& horizontal = Vu0::Q(launch);
-    Vec4 speedVec;
-    u128 direction = Vu0::NormalizeOr(horizontal, Vu0::Q(g_unitXVector));
-    Vu0::Q(speedVec) = Vu0::LoadX(g_hoverBlasterLaunchSpeed);
-    f32 lift = g_hoverBlasterLaunchLift;
-    horizontal = Vu0::MulX(direction, Vu0::Q(speedVec));
-    launch.z = lift;
+    Vu0::Q(launch) = Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(launch), Vu0::Q(g_unitXVector)),
+                               Vu0::LoadScalar(g_hoverBlasterLaunchSpeed));
+    launch.z = g_hoverBlasterLaunchLift;
     player->descriptor()->setVelocity(player, &launch);
     player->heading = WrapAngle(ArctangentOfRatio(launch.y, launch.x) + PI);
     TurnCharacterTowardHeading(player);
@@ -602,10 +576,9 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
     InvalidateContactState(self->world, self, CONTACT_STATE_SETTLED);
     if (request->kind == HIT_KIND_KNOCKBACK && request->onHit) {
         request->onHit(request->context, self);
-        Vec4 dir;
+        Vec4 dir = self->velocity;
         Vec4 push;
         Vec4 spin;
-        dir = self->velocity;
         dir.z = 0.0f;
         NormalizeVector(dir, g_unitXVector);
         if (HasLuckyCharm()) {
@@ -671,7 +644,7 @@ void HandleHoverBlasterNotification(HoverBlaster* self, s32 kind, ObjectNotice* 
 
     switch (kind) {
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
-        if (notice == (ObjectNotice*)self->walker) {
+        if ((StateWalker*)notice == self->walker) {
             GetStateWalkerCurrentKey(self->walker, &currentKey);
             GetStateWalkerTargetKey(self->walker, &targetKey);
         }
@@ -691,46 +664,47 @@ s32 GetHoverBlasterHitPhase(HoverBlaster* self)
 void SetHoverBlasterState(HoverBlaster* self, s32 state)
 {
     s32 old = self->state;
-    if (state != old) {
-        switch (old) {
-        case HOVER_BLASTER_STATE_HIT:
-            self->hitEndTime = g_gameClock.time;
-            break;
-        case HOVER_BLASTER_STATE_THROWN:
-            self->partMode = PART_MODE_NONE;
-            self->hitEndTime = g_gameClock.time;
-            break;
-        }
-        switch (state) {
-        case HOVER_BLASTER_STATE_PARKED:
-            SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_PARK);
-            break;
-        case HOVER_BLASTER_STATE_STEERED:
-            SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_STAND);
-            break;
-        case HOVER_BLASTER_STATE_HIT:
-            TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_HIT);
-            self->hitEndTime = TIME_NEVER;
-            break;
-        case HOVER_BLASTER_STATE_THROWN:
-            TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_THROWN);
-            self->partMode = PART_MODE_DROP;
-            self->hitEndTime = TIME_NEVER;
-            break;
-        }
-        switch (state) {
-        case HOVER_BLASTER_STATE_PARKED:
-        case HOVER_BLASTER_STATE_HIT:
-        case HOVER_BLASTER_STATE_THROWN:
-            self->headingVelocity = g_zeroVector;
-            BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
-            self->collector.pickupReachActive = 0;
-            break;
-        default:
-            self->collector.pickupReachActive = 1;
-            break;
-        }
-        self->state = state;
-        self->stateTime = g_gameClock.time;
+    if (state == old) {
+        return;
     }
+    switch (old) {
+    case HOVER_BLASTER_STATE_HIT:
+        self->hitEndTime = g_gameClock.time;
+        break;
+    case HOVER_BLASTER_STATE_THROWN:
+        self->partMode = PART_MODE_NONE;
+        self->hitEndTime = g_gameClock.time;
+        break;
+    }
+    switch (state) {
+    case HOVER_BLASTER_STATE_PARKED:
+        SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_PARK);
+        break;
+    case HOVER_BLASTER_STATE_STEERED:
+        SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_STAND);
+        break;
+    case HOVER_BLASTER_STATE_HIT:
+        TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_HIT);
+        self->hitEndTime = TIME_NEVER;
+        break;
+    case HOVER_BLASTER_STATE_THROWN:
+        TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_THROWN);
+        self->partMode = PART_MODE_DROP;
+        self->hitEndTime = TIME_NEVER;
+        break;
+    }
+    switch (state) {
+    case HOVER_BLASTER_STATE_PARKED:
+    case HOVER_BLASTER_STATE_HIT:
+    case HOVER_BLASTER_STATE_THROWN:
+        self->headingVelocity = g_zeroVector;
+        BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
+        self->collector.pickupReachActive = 0;
+        break;
+    default:
+        self->collector.pickupReachActive = 1;
+        break;
+    }
+    self->state = state;
+    self->stateTime = g_gameClock.time;
 }

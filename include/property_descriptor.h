@@ -30,6 +30,7 @@ enum ScriptArgKind {
     ARG_INT = 5,
     ARG_ID = 6,             // an object's or event's id, or another key
     ARG_CLASS_KIND = 7,     // a ClassId
+    ARG_RESERVED_8 = 8,     // the reserved kinds: ints that no property has
     ARG_QUADRATIC = 9,      // the three coefficients of a quadratic curve, 16 bytes
     ARG_PAIR = 10,          // two floats, mostly a range
     ARG_TRIPLE = 11,        // three floats
@@ -37,8 +38,11 @@ enum ScriptArgKind {
     ARG_COLOR = 13,         // an Rgba, loaded only
     ARG_SOUND_ID = 14,
     ARG_LEVEL = 15,         // a level's id
+    ARG_RESERVED_16 = 16,
+    ARG_RESERVED_17 = 17,
     ARG_FUNCTION = 18,      // a script function that returns nothing
-    ARG_PROPERTY_ID = 0x14, // a custom property's id
+    ARG_RESERVED_19 = 19,
+    ARG_PROPERTY_ID = 20,   // a custom property's id
     ARG_ENUM = 0x1000,      // a value or flags of an enumeration, which the low bits name (ScriptEnumKind)
     ARG_OBJECT = 0x2000,    // a pointer to an object of the class in the low bits, a ClassId
     ARG_LIST = -0x7FFFFFFF - 1 // the sign bit: a list of values of the kind in the other bits

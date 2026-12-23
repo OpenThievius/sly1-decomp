@@ -24,7 +24,6 @@ struct TransformObject; // transform_object.h
 
 struct Animation;     // an animation (animation.h)
 struct AnimEvent;     // an animation event (animation.h)
-struct QueuedCall;    // a callback record (queued_call.h)
 struct PoseSource;
 
 typedef void (*PoseSourceInitFn)(PoseSource* self, PlacedObject* owner);
@@ -89,14 +88,12 @@ struct PoseSource {
     const PoseSourceMethods* vt;
     PlacedObject* owner;
     PoseSourceLink link;    // in PlacedObject::poseSources
-    s8 positionMode;        // a PoseSourceMode for each part; rotationMode covers the chain twist too
-    s8 rotationMode;
-    s8 scaleMode;
-    s8 morphMode;
+    s32 positionMode : 8;   // a PoseSourceMode for each part; rotationMode covers the chain twist too
+    s32 rotationMode : 8;
+    s32 scaleMode : 8;
+    s32 morphMode : 8;
     s32 key;                // the list is kept in descending key order (InsertPoseSource, SortPoseSources)
     f32 endTime;            // the clock time a timed mode arrives at
-
-    void SetRotationMode(s32 mode) { rotationMode = mode; }
 };
 
 // g_storedPoseSourceMethods: gives the pose it holds, the owner's rest pose until something sets it.
@@ -160,10 +157,7 @@ struct TrackPoseSource : PoseSource {
 // and the range its result is clamped to.
 struct AimAxis {
     PaddedQuadratic curve;
-    union {
-        ValueRange limits;
-        s32 limitWords[2];  // the same, cleared as integers (ResolveFlashlightGuardLinks)
-    };
+    ValueRange limits;
 
     f32 Apply(f32 t) { return limits.Limit(curve.Eval(t)); }
 };
@@ -270,7 +264,12 @@ struct AnimationPlayer {
     f32 speed;
     f32 speedScale;         // multiplies each speed it is given (SetAnimationPlayerSpeed)
     s32 nextEventIndex;     // the next of the animation's timed events
-    s8 padSelect;           // it holds the world's pad-select flag (SetAnimationPlayerPadSelect)
+    // Whether it holds the world's pad-select flag (SetAnimationPlayerPadSelect); unsigned in the PAL version.
+#ifdef VERSION_EU
+    u8 padSelect;
+#else
+    s8 padSelect;
+#endif
     TrackPoseSource* driven; // the source whose object the player slows down for as it falls behind
     AnimEvent* positionFalloff; // the drive event slowing it by the object's distance from the track
     AnimEvent* rotationFalloff; // the drive event slowing it by the object's angle from the track
@@ -282,7 +281,7 @@ struct AnimationPlayer {
     PlayingSound* sound;    // the sound its last sound event started
     ObjectSet roots;        // the roots of the object trees it moves, grouped while it plays (RegisterActivationGroup)
     PlacedObject* rootStore[ANIMATION_PLAYER_ROOT_CAPACITY]; // where roots keeps its objects
-    QueuedCall* callbacks;  // told of its events (NotifyAnimationPlayerCallbacks)
+    ObjectCallback* callbacks; // told of its events (NotifyAnimationPlayerCallbacks)
     s32 sortKey;            // never set; a script reads it as the key of its track sources
 };
 

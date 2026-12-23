@@ -56,7 +56,7 @@ const LevelDefinition* FindLevelDefinition(s32 id);
 #ifdef VERSION_EU
 u16* GetLevelName(s32 id);
 #else
-char* GetLevelName(s32 id);
+const char* GetLevelName(s32 id);
 #endif
 const DiscFileKey* GetLevelFileKey(s32 id);
 s32 GetLevelIdByKey(const DiscFileKey* worldKey);

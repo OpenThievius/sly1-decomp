@@ -71,19 +71,14 @@ struct ObjectPoolShare {
 
 typedef char check_ObjectPoolShare[sizeof(ObjectPoolShare) == 0x20 ? 1 : -1];
 
-// ObjectPoolEntry::flags.
-enum ObjectPoolEntryFlag {
-    OBJECT_POOL_ENTRY_FLAG_KEEP = 0x1,      // a chosen object stays in the entry, to be launched again
-    OBJECT_POOL_ENTRY_FLAG_ENABLED = 0x2,   // objects can be chosen from the entry
-};
-
 // An entry of a pool: an object of the level and its copies.
 struct ObjectPoolEntry {
     s32 id;                 // the object's id
     s32 count;              // the objects in use, total or fewer
     PlacedObject** objects; // the object and its copies
     s32 total;              // all the objects there are
-    s32 flags;              // ObjectPoolEntryFlag bits
+    u32 keepsObjects : 1;   // a chosen object stays in the entry, to be launched again
+    u32 enabled : 1;        // objects can be chosen from the entry
 };
 
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];

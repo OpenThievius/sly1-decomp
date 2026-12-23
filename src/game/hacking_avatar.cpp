@@ -98,7 +98,7 @@ f32 g_hackingAvatarMinExhaustScale = 0.1f;
 RampProfileHead g_hackingAvatarTurnRamp = { 20.0f, 0.0f, 0.3f };
 f32 g_hackingAvatarPushSpeed = 1000.0f;
 ValueRange g_hackingAvatarItemSpeedRange = { 0.0f, 300.0f };
-PaddedQuadratic g_hackingAvatarItemSpinRange = { { -1.0f, 1.0f, 0.0f } };
+ValueRange g_hackingAvatarItemSpinRange[] = { { -1.0f, 1.0f }, { 0.0f, 0.0f } }; // the second is unused
 
 void InitHackingAvatar(HackingAvatar* self)
 {
@@ -114,8 +114,7 @@ void StartHackingAvatar(HackingAvatar* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_hackingAvatarLinks), g_hackingAvatarLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
     self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    PlacedObject* turret = self->turret;
-    self->aimHeading = ArctangentOfRatio(turret->rot.r[0].y, turret->rot.r[0].x);
+    self->aimHeading = ArctangentOfRatio(self->turret->rot.r[0].y, self->turret->rot.r[0].x);
     self->exhaustRate = self->exhaustSpawner->rateRange;
     CounterCaption* codeCaption = &g_hackingCodeCaption;
     CounterCaption* hitsCaption = &g_hackingHitsCaption;
@@ -164,9 +163,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     self->hitPending = 0;
     f32 progress;
     if (self->hitPlayer) {
-        f32 clipProgress = self->hitPlayer->time / self->hitPlayer->anim->length;
-        g_stepScale = g_unitRange.Limit(g_hackingAvatarStepScaleCurve.Eval(clipProgress));
-        progress = clipProgress;
+        progress = self->hitPlayer->time / self->hitPlayer->anim->length;
+        g_stepScale = g_unitRange.Limit(g_hackingAvatarStepScaleCurve.Eval(progress));
     } else {
         g_stepScale = 1.0f;
         progress = 0.0f;
@@ -174,10 +172,8 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     f32 radius = progress * g_hackingAvatarHitRadius + (1.0f - progress) * self->baseRadius;
     self->outerRadius = radius;
     self->sphereRadius = radius;
-    if (self->recovering) {
-        if (g_gameClock.time - self->hitEndTime > HACKING_AVATAR_RECOVER_DURATION) {
-            self->recovering = 0;
-        }
+    if (self->recovering && g_gameClock.time - self->hitEndTime > HACKING_AVATAR_RECOVER_DURATION) {
+        self->recovering = 0;
     }
     f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
@@ -194,16 +190,12 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
             stateAge = 0.0f;
         }
         f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
-        f32 fade = g_unitRange.Limit(g_hackingAvatarHitFadeCurve.Eval(stateAge));
-        f32 pulseLevel = g_unitRange.Limit(g_hackingAvatarHitPulseCurve.Eval(pulse));
-        f32 hit = fade * pulseLevel;
+        f32 hit = g_unitRange.Limit(g_hackingAvatarHitFadeCurve.Eval(stateAge))
+            * g_unitRange.Limit(g_hackingAvatarHitPulseCurve.Eval(pulse));
         f32 normal = 1.0f - hit;
-        f32 red = normal * color.r + hit * hitColor.r;
-        f32 green = normal * color.g + hit * hitColor.g;
-        f32 blue = normal * color.b + hit * hitColor.b;
-        color.r = (s32)red;
-        color.b = (s32)blue;
-        color.g = (s32)green;
+        color.r = (s32)(normal * color.r + hit * hitColor.r);
+        color.g = (s32)(normal * color.g + hit * hitColor.g);
+        color.b = (s32)(normal * color.b + hit * hitColor.b);
     }
     SetObjectTreeOutlineColor(self, color.word);
     self->exhaustSpawner->rateRange.lo = self->exhaustScale * self->exhaustRate.lo;
@@ -267,14 +259,12 @@ void StepHackingAvatar(HackingAvatar* self, f32 dt)
 {
     Mat3 facing;
     Vec4 accel;
-    Vec4 dtVector;
     StepCollider(self, dt);
     BuildYawPitchMatrix(self->heading, 0.0f, &facing);
     TurnColliderTowardRotation(self, dt, &facing, &g_hackingAvatarTurnRamp);
     Vu0::Q(accel) = Vu0::Sub(Vu0::Q(self->desiredVelocity), Vu0::Q(self->velocity));
     ClampVectorLength(&accel, &accel, g_hackingAvatarMaxAcceleration * self->accelScale * dt);
-    Vu0::Q(dtVector) = Vu0::FromFloat(dt);
-    Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Q(dtVector));
+    Vu0::Q(accel) = Vu0::DivX(Vu0::Q(accel), Vu0::Scalar(dt));
     AddColliderForce(self, &accel);
 }
 
@@ -286,14 +276,10 @@ void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end
     if (IsObjectOfKind(other->body, CLASS_STRIKE_BREAKABLE)) {
         if (self->hitsLeft > 0) {
             self->hitPending = 1;
-            return;
-        }
-        if (!self->hitPlayer) {
+        } else if (!self->hitPlayer) {
             self->touchedItem = other->body;
         }
-        return;
-    }
-    if (MatchesObjectId(other->body, HACKING_CODE_ID)) {
+    } else if (MatchesObjectId(other->body, HACKING_CODE_ID)) {
         self->collectedCode = other->body;
     }
 }
@@ -322,14 +308,11 @@ s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
 // without one it fails.
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
 {
-    HitNotice notice;
     if (self->descriptor()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
-    if (request->kind == HIT_KIND_KNOCKBACK) {
-        if (request->onHit) {
-            request->onHit(request->context, self);
-        }
+    if (request->kind == HIT_KIND_KNOCKBACK && request->onHit) {
+        request->onHit(request->context, self);
     }
     switch (self->state) {
     case HACKING_AVATAR_STATE_SAVED:
@@ -347,6 +330,7 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
     } else {
         SetHackingAvatarState(self, HACKING_AVATAR_STATE_FAILED);
     }
+    HitNotice notice;
     notice.receiver = self;
     notice.source = request->source;
     self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
@@ -397,7 +381,6 @@ void KnockBackHackingAvatar(HackingAvatar* self, BaseObject* hitter)
 // face away from where it was going; the end of the saved state gives it some of them back.
 void SetHackingAvatarState(HackingAvatar* self, s32 state)
 {
-    Animation* anim;
     if (state == self->state) {
         return;
     }
@@ -410,10 +393,8 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
     case HACKING_AVATAR_STATE_SAVED:
     case HACKING_AVATAR_STATE_FAILED: {
         Vec4 spin;
-        f32 motionHeading = ArctangentOfRatio(self->velocity.y, self->velocity.x);
-        f32 awayHeading = WrapAngle(motionHeading + PI);
-        self->heading = awayHeading;
-        self->aimHeading = awayHeading;
+        self->heading = WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI);
+        self->aimHeading = self->heading;
         spin = g_zeroVector;
         f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
         ApproachAngleWithRamp(facing, self->heading, 0.0f, &g_hackingAvatarTurnRamp, &spin.z);
@@ -426,24 +407,25 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         break;
     }
     }
+    Animation* anim;
     f32 startTime = 0.0f;
     switch (state) {
     case HACKING_AVATAR_STATE_IDLE:
-        anim = self->stateAnims[0];
+        anim = self->stateAnims[HACKING_AVATAR_STATE_IDLE];
         break;
     case HACKING_AVATAR_STATE_DRIVING:
-        anim = self->stateAnims[1];
+        anim = self->stateAnims[HACKING_AVATAR_STATE_DRIVING];
         break;
     case HACKING_AVATAR_STATE_SAVED:
-        anim = self->stateAnims[2];
+        anim = self->stateAnims[HACKING_AVATAR_STATE_SAVED];
         self->hitEndTime = TIME_NEVER;
         break;
     case HACKING_AVATAR_STATE_FAILED:
-        anim = self->stateAnims[3];
+        anim = self->stateAnims[HACKING_AVATAR_STATE_FAILED];
         break;
     case HACKING_AVATAR_STATE_TRY_AGAIN:
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_MINIGAME_TRY_AGAIN);
-        anim = self->stateAnims[3];
+        anim = self->stateAnims[HACKING_AVATAR_STATE_FAILED];
         startTime = anim->length;
         break;
     }
@@ -470,8 +452,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
     s32 countWithSlot = slot + 1;
     if (!IsObjectAttached(item)) {
         Vec4 point;
-        Vec4 best;
-        best = g_zeroVector;
+        Vec4 best = g_zeroVector;
         f32 bestDistance = 0.0f;
         for (s32 i = 0; i < self->placePointCount; i++) {
             ConvertPositionToWorld(self->placePoints[i], &point);
@@ -479,8 +460,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
             for (s32 j = 0; j < self->itemCount; j++) {
                 PlacedObject* other = self->items[j];
                 if (IsObjectAttached(other)) {
-                    u128 offset = Vu0::Sub(Vu0::Q(point), Vu0::Q(other->pos));
-                    nearest = MinF(Vu0::ToFloat(Vu0::LengthXY(offset)), nearest);
+                    nearest = MinF(Vu0::DistanceXY(point, other->pos), nearest);
                 }
             }
             if (bestDistance < nearest) {
@@ -488,7 +468,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
                 best = point;
             }
         }
-        FadeInPlacedObject((PlacedObject*)item, 1.0f);
+        FadeInPlacedObject(item, 1.0f);
         best.z = item->pos.z;
         item->descriptor()->setPosition(item, &best);
         if (IsObjectOfKind(item, CLASS_STRIKE_BREAKABLE)) {
@@ -496,9 +476,7 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
             Vec4 spin;
             ComputePolarOffset(&velocity, RandomFloatInRange(-PI, PI), g_hackingAvatarItemSpeedRange.Random(), 0.0f);
             item->descriptor()->setVelocity(item, &velocity);
-            Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f,
-                                           RandomFloatInRange(g_hackingAvatarItemSpinRange.c[0],
-                                                              g_hackingAvatarItemSpinRange.c[1])));
+            Vu0::Set(spin, Vu0::FromFloats(0.0f, 0.0f, g_hackingAvatarItemSpinRange[0].Random()));
             item->descriptor()->setSpin(item, &spin);
         }
     }

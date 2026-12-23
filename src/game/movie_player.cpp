@@ -295,28 +295,27 @@ void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTra
     Mat4A sourceTransform;
     FadedTransform objectTransform;
 
-    if ((self->flags & PLACED_FLAG_HIDDEN) == 0) {
-        if (!self->positionSource && !self->rotationSource) {
-            DrawPlacedObjectTree(self, camera, parentTransform);
-        } else {
-            if (self->positionSource) {
-                self->positionSource->vt->getPosition(self->positionSource, 0.0f, &position, &positionVector);
-            } else {
-                position = g_zeroVector;
-            }
-            if (self->rotationSource) {
-                self->rotationSource->vt->getRotation(self->rotationSource, 0.0f, &rotation,
-                                                           &rotationVector);
-            } else {
-                rotation = g_identityMatrix;
-            }
-            BuildPlacedObjectTransform(self, parentTransform, &objectTransform);
-            BuildMatrixFromRotationAndTranslation(&position, &rotation, &sourceTransform);
-            Mat4A combined = MultiplyMatrices(objectTransform.matrix, sourceTransform);
-            objectTransform.matrix = combined;
-            DrawPlacedObjectTree(self, camera, &objectTransform);
-        }
+    if (self->flags & PLACED_FLAG_HIDDEN) {
+        return;
     }
+    if (!self->positionSource && !self->rotationSource) {
+        DrawPlacedObjectTree(self, camera, parentTransform);
+        return;
+    }
+    if (self->positionSource) {
+        self->positionSource->vt->getPosition(self->positionSource, 0.0f, &position, &positionVector);
+    } else {
+        position = g_zeroVector;
+    }
+    if (self->rotationSource) {
+        self->rotationSource->vt->getRotation(self->rotationSource, 0.0f, &rotation, &rotationVector);
+    } else {
+        rotation = g_identityMatrix;
+    }
+    BuildPlacedObjectTransform(self, parentTransform, &objectTransform);
+    BuildMatrixFromRotationAndTranslation(&position, &rotation, &sourceTransform);
+    objectTransform.matrix = MultiplyMatrices(objectTransform.matrix, sourceTransform);
+    DrawPlacedObjectTree(self, camera, &objectTransform);
 }
 
 // Its contact-ignore method: returns whether the shot passes through an object: its launcher, one of its
@@ -342,20 +341,16 @@ s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, Collider* other)
 // Has the shot pass through the objects of an id (SHOT_IGNORED_ID_CAPACITY ids at most).
 void AddShotIgnoredId(ExplosiveShot* self, s32 id)
 {
-    u32 count = self->ignoredIdCount;
-    if (count < SHOT_IGNORED_ID_CAPACITY) {
-        self->ignoredIds[count] = id;
-        self->ignoredIdCount = count + 1;
+    if ((u32)self->ignoredIdCount < SHOT_IGNORED_ID_CAPACITY) {
+        self->ignoredIds[self->ignoredIdCount++] = id;
     }
 }
 
 // Has the shot pass through the objects of a kind (SHOT_IGNORED_KIND_CAPACITY kinds at most).
 void AddShotIgnoredKind(ExplosiveShot* self, s32 kind)
 {
-    s32 count = self->ignoredKindCount;
-    if ((u32)count < SHOT_IGNORED_KIND_CAPACITY) {
-        self->ignoredKinds[count] = kind;
-        self->ignoredKindCount = count + 1;
+    if ((u32)self->ignoredKindCount < SHOT_IGNORED_KIND_CAPACITY) {
+        self->ignoredKinds[self->ignoredKindCount++] = kind;
     }
 }
 
@@ -380,10 +375,8 @@ void LaunchStraightShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 void StepStraightShot(SteeredShot* self, f32 dt)
 {
     Vec4 accel;
-    Vec4 dtVector;
     StepCollider(self, dt);
-    Vu0::Q(dtVector) = Vu0::FromFloat(dt);
-    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->goalVelocity), Vu0::Q(self->velocity)), Vu0::Q(dtVector));
+    Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->goalVelocity), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
     ClampVectorLength(&accel, &accel, self->maxAcceleration);
     AddColliderForce(self, &accel);
 }
@@ -412,9 +405,7 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
         ClampVectorLength(&halfBack, &halfBack, self->maxAcceleration * 0.75f);
         Vu0::Q(reach) = Vu0::MulAddX(Vu0::Q(halfBack), Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->pos)), Vu0::Scalar(1.5f));
         FindSegmentSphereSpan(&g_zeroVector, &halfBack, &reach, self->maxAcceleration, 1, &hit);
-        f32 exitTime = hit.time[1];
-        f32 rate = 0.25f;
-        rate = MaxF(rate, exitTime);
+        f32 rate = Greater(hit.time[1], 0.25f);
         self->arrivalTime = g_gameClock.time + 1.0f / rate;
     }
 }
@@ -425,14 +416,13 @@ void LaunchHomingShot(SteeredShot* self, PlacedObject* anchor, Vec4* offset)
 void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
 {
     Vec4 accel;
-    f32 now = g_gameClock.time;
-    if (now < self->arrivalTime) {
+    if (g_gameClock.time < self->arrivalTime) {
         // Until arrival: a Hermite step toward the anchor's point a moment ahead, arriving with
         // the goal velocity (or one from the remaining gap when none is set).
         Vec4 pos;
         Vec4 vel;
         Mat3 rot;
-        f32 remain = self->arrivalTime - now + dt;
+        f32 remain = self->arrivalTime - g_gameClock.time + dt;
         ComputeObjectFrameAhead(self->anchorObject, NULL, MinF(g_homingShotLookahead, remain), &pos, &rot,
                                  NULL, NULL);
         Vu0::Q(pos) = Vu0::Add(Vu0::Rotate(rot, Vu0::Q(self->anchorOffset)), Vu0::Q(pos));
@@ -459,10 +449,8 @@ void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
         Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
         SplitVectorAlongAxis(&accel, &self->rot.r[0], NULL, &upHint);
         u128 upFromGravity = Vu0::Scalar(-1.0f);
-        u128 sideways = Vu0::Q(upHint);
         u128 gravity = Vu0::Q(g_currentWorld->gravity);
-        u128 bank = Vu0::LoadScalar(self->bankScale);
-        Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, sideways, bank);
+        Vu0::Q(upHint) = Vu0::MulXSum(gravity, upFromGravity, Vu0::Q(upHint), Vu0::LoadScalar(self->bankScale));
         BuildBasisFromXAndZHint(&self->velocity, &upHint, &self->rot);
     }
     MoveChildrenOfObject(self, dt, parentMoved);
@@ -471,9 +459,8 @@ void MoveHomingShot(SteeredShot* self, s32 parentMoved, f32 dt)
 // Returns the movie (Movie) a key names, or MOVIE_NONE.
 s32 FindMovieIndex(const DiscFileKey* key)
 {
-    const DiscFileKey* movieKey = g_movieKeys;
-    for (s32 i = 0; i < MOVIE_COUNT; i++, movieKey++) {
-        if (IsSameDiscFile(movieKey, key)) {
+    for (s32 i = 0; i < MOVIE_COUNT; i++) {
+        if (IsSameDiscFile(&g_movieKeys[i], key)) {
             return i;
         }
     }
@@ -554,10 +541,9 @@ void RunMovieDisplayThread(void)
 // Starts the movies' display thread and creates the semaphore it waits on (at start-up).
 void CreateMovieDisplayThread(void)
 {
-    ThreadParams params;
-
     g_moviePlayer.frameSemaphore = CreateLockSemaphore(0, 1);
     g_moviePlayer.reader = NULL;
+    ThreadParams params;
     FillMemory(&params, 0, sizeof(params));
     params.entry = RunMovieDisplayThread;
     params.stack = g_movieDisplayThreadStack;
@@ -573,14 +559,12 @@ void CreateMovieDisplayThread(void)
 // resets the sink. Returns whether the ring opened.
 s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieAudioHeader* header)
 {
-    s32 format = header->format;
-    self->format = format;
+    self->format = header->format;
     self->sampleRate = header->sampleRate;
-    s32 channels = header->channels;
-    self->channels = channels;
+    self->channels = header->channels;
     self->interleave = header->interleave;
-    if (format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-        self->capacity = channels * MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK;
+    if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
+        self->capacity = self->channels * MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK;
         self->iopBase = OpenIopRing(MOVIE_AUDIO_CHANNEL_BLOCK, MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK,
                                     MOVIE_IOP_RING_BLOCK, 0, 2, 3);
     } else {
@@ -628,13 +612,11 @@ void SplitMovieAudioChannels(IopRingSink* self, s32 size, u8* data)
     s32 chunk = self->channels * MOVIE_AUDIO_CHANNEL_BLOCK;
     u8* cursor = data;
     u8* scratch = (u8*)AllocateBackMemory(chunk);
-    s32 left = size;
     // Each chunk: deal its runs to the channels in turn, then copy it back.
-    while (left != 0) {
+    for (s32 left = size; left != 0; left -= chunk) {
         s32 channel = 0;
         s32 row = 0;
-        s32 offset = 0;
-        for (; offset < chunk; offset += self->interleave) {
+        for (s32 offset = 0; offset < chunk; offset += self->interleave) {
             CopyMemory(scratch + (channel * MOVIE_AUDIO_CHANNEL_BLOCK + row * self->interleave), cursor + offset,
                        (u32)self->interleave);
             channel++;
@@ -645,7 +627,6 @@ void SplitMovieAudioChannels(IopRingSink* self, s32 size, u8* data)
         }
         CopyMemory(cursor, scratch, (u32)chunk);
         cursor += chunk;
-        left -= chunk;
     }
     PopBackMemoryMark();
 }
@@ -675,13 +656,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
     // each channel's four slots make a loop: the first block's first two frames and the last
     // block's last frame get loop flags.
     while (left != 0) {
-        s32 chunk;
-        s32 toEnd = capacity - writePosition;
-        if (left < toEnd) {
-            chunk = left;
-        } else {
-            chunk = toEnd;
-        }
+        s32 chunk = MinInt(left, capacity - writePosition);
         u8* block = data + total;
         if (format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
             s32 slot = totalWritten / MOVIE_AUDIO_CHANNEL_BLOCK / channels % MOVIE_AUDIO_CHANNEL_SLOTS;
@@ -724,8 +699,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
     left &= -MOVIE_IOP_RING_BLOCK;
     // Write up to the ring's end each time, wrapping the write position.
     while (left != 0) {
-        s32 toEnd = capacity - writePosition;
-        s32 written = WriteIopRingBlock(this, left < toEnd ? left : toEnd, data + total);
+        s32 written = WriteIopRingBlock(this, MinInt(left, capacity - writePosition), data + total);
         if (written == 0) {
             break;
         }
@@ -750,11 +724,7 @@ s32 IopRingSink::Put(s32 count, u8* data)
 s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
 {
     IopDmaTransfer span;
-    s32 position = 0;
-
-    if (self->format != MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-        position = self->writePosition;
-    }
+    s32 position = self->format != MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS ? self->writePosition : 0;
     span.src = (s32)data;
     span.dst = self->iopBase + position;
     span.size = size;
@@ -765,9 +735,8 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
     }
     if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
         s32 blocks = self->totalWritten / MOVIE_AUDIO_CHANNEL_BLOCK;
-        s32 round = blocks / self->channels;
         s32 channel = blocks % self->channels;
-        s32 slot = round % MOVIE_AUDIO_CHANNEL_SLOTS;
+        s32 slot = blocks / self->channels % MOVIE_AUDIO_CHANNEL_SLOTS;
         SendIopRingBlockSlot(size, slot * MOVIE_AUDIO_CHANNEL_BLOCK
                                        + channel * (MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK));
     }
@@ -781,27 +750,23 @@ void UpdateIopRingSinkByFormat(IopRingSink* self)
     if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
         s32 readBytes = GetIopRingChannelPosition() * self->channels;
         if (readBytes >= 0 && self->capacity >= readBytes) {
-            s32 readPosition = readBytes % self->capacity;
-            self->readPosition = readPosition;
-            if (readPosition == self->writePosition) {
+            self->readPosition = readBytes % self->capacity;
+            if (self->readPosition == self->writePosition) {
                 self->freeBytes = self->capacity;
             } else {
-                self->freeBytes = readPosition - self->writePosition + self->capacity;
+                self->freeBytes = self->readPosition - self->writePosition + self->capacity;
                 self->freeBytes %= self->capacity;
             }
         }
         self->usedBytes = self->capacity - self->freeBytes;
     } else {
         s32 iopPosition = GetIopRingPosition() & IOP_ADDRESS_MASK;
-        s32 base = self->iopBase;
-        s32 writePosition = self->writePosition;
-        s32 capacity = self->capacity;
-        s32 freeBytes = iopPosition - base - writePosition - MOVIE_IOP_RING_SPARE;
-        self->freeBytes = freeBytes + capacity;
-        self->freeBytes %= capacity;
-        self->usedBytes = capacity - self->freeBytes;
-        self->readPosition = writePosition - self->usedBytes + capacity;
-        self->readPosition %= capacity;
+        s32 freeBytes = iopPosition - self->iopBase - self->writePosition - MOVIE_IOP_RING_SPARE;
+        self->freeBytes = freeBytes + self->capacity;
+        self->freeBytes %= self->capacity;
+        self->usedBytes = self->capacity - self->freeBytes;
+        self->readPosition = self->writePosition - self->usedBytes + self->capacity;
+        self->readPosition %= self->capacity;
     }
 }
 #else
@@ -824,19 +789,13 @@ s32 WriteIopRingBlock(IopRingSink* sink, s32 size, u8* data)
 // MOVIE_IOP_RING_SPARE bytes spare.
 void UpdateIopRingSink(IopRingSink* self)
 {
-    s32 iopPosition = GetIopRingPosition();
-    s32 freeBytes = (iopPosition & IOP_ADDRESS_MASK) - self->iopBase;
-    freeBytes -= self->writePosition;
-    freeBytes -= MOVIE_IOP_RING_SPARE;
-    freeBytes += self->capacity;
-    self->freeBytes = freeBytes;
-    self->freeBytes = freeBytes % self->capacity;
-    s32 usedBytes = self->capacity - self->freeBytes;
-    self->usedBytes = usedBytes;
-    s32 readPosition = self->writePosition - usedBytes;
-    readPosition += self->capacity;
-    self->readPosition = readPosition;
-    self->readPosition = readPosition % self->capacity;
+    s32 iopPosition = GetIopRingPosition() & IOP_ADDRESS_MASK;
+    s32 freeBytes = iopPosition - self->iopBase - self->writePosition - MOVIE_IOP_RING_SPARE;
+    self->freeBytes = freeBytes + self->capacity;
+    self->freeBytes %= self->capacity;
+    self->usedBytes = self->capacity - self->freeBytes;
+    self->readPosition = self->writePosition - self->usedBytes + self->capacity;
+    self->readPosition %= self->capacity;
 }
 #endif
 
@@ -937,16 +896,13 @@ void StopMovieAudio(MovieAudioStream* self)
 #ifdef VERSION_EU
 s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
 {
-    s32 taken;
-    s32 track;
-
     if (self->state == MOVIE_AUDIO_CLOSED) {
         return 0;
     }
     // Keep only the packets of one audio track, the sub-stream id's last byte: the first packet
     // seen of track 0 (a movie's only audio) or of the language being played
     // (g_languageIndex + 1, the five language tracks) chooses it; the others are taken and dropped.
-    track = data[MOVIE_AUDIO_SUBSTREAM_ID_SIZE - 1];
+    s32 track = data[MOVIE_AUDIO_SUBSTREAM_ID_SIZE - 1];
     if (self->audioTrack == MOVIE_AUDIO_TRACK_UNKNOWN && (track == 0 || track == g_languageIndex + 1)) {
         self->audioTrack = track;
     }
@@ -957,7 +913,7 @@ s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
     size -= MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     data += MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     if (self->state == MOVIE_AUDIO_READING_HEADER) {
-        taken = FillRingBufferFromMemory(&self->headerRing, size, data);
+        s32 taken = FillRingBufferFromMemory(&self->headerRing, size, data);
         size -= taken;
         data += taken;
         if (self->headerRing.space > 0) {
@@ -978,22 +934,21 @@ s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
 #else
 s32 FeedMovieAudio(MovieAudioStream* self, s32 size, u8* data)
 {
-    s32 taken;
-
     if (self->state == MOVIE_AUDIO_CLOSED) {
         return 0;
     }
     size -= MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     data += MOVIE_AUDIO_SUBSTREAM_ID_SIZE;
     switch (self->state) {
-    case MOVIE_AUDIO_READING_HEADER:
-        taken = FillRingBufferFromMemory(&self->headerRing, size, data);
+    case MOVIE_AUDIO_READING_HEADER: {
+        s32 taken = FillRingBufferFromMemory(&self->headerRing, size, data);
         size -= taken;
         data += taken;
         if (self->headerRing.space > 0) {
             break;
         }
         self->state = MOVIE_AUDIO_FILLING;
+    }
         // fall through
     default:
         if (self->dataRing.space < size) {
@@ -1028,16 +983,14 @@ void UpdateMovieAudio(MovieAudioStream* self)
 #endif
         self->state = MOVIE_AUDIO_PLAYING;
         break;
-    case MOVIE_AUDIO_PLAYING: {
-        IopRingSink* sink = &self->sink;
+    case MOVIE_AUDIO_PLAYING:
 #ifdef VERSION_EU
-        UpdateIopRingSinkByFormat(sink);
+        UpdateIopRingSinkByFormat(&self->sink);
 #else
-        UpdateIopRingSink(sink);
+        UpdateIopRingSink(&self->sink);
 #endif
-        DrainRingBuffer(&self->dataRing, self->sink.freeBytes, sink);
+        DrainRingBuffer(&self->dataRing, self->sink.freeBytes, &self->sink);
         break;
-    }
     }
 }
 
@@ -1125,7 +1078,6 @@ void BuildMovieUploadPacket(void* packetMemory, u8* picture, s32 width, s32 heig
 {
     s32 columns = width / MOVIE_MACROBLOCK_SIZE;
     s32 rows = height / MOVIE_MACROBLOCK_SIZE;
-    s32 row;
     GifWriter packet;
 
     // The transfers' destination buffer and size.
@@ -1137,7 +1089,7 @@ void BuildMovieUploadPacket(void* packetMemory, u8* picture, s32 width, s32 heig
     AddGifRegisterWrite(&packet, GS_TRXREG, GS_TRXREG(MOVIE_MACROBLOCK_SIZE, MOVIE_MACROBLOCK_SIZE));
     // One image transfer per macroblock, its pixels referenced where the decoder put them.
     for (s32 column = 0; column < columns; column++) {
-        for (row = 0; row < rows; row++) {
+        for (s32 row = 0; row < rows; row++) {
             BeginGifTag(&packet, 0, 1, GIF_REG_AD);
             AddGifRegisterWrite(&packet, GS_TRXPOS, GS_TRXPOS_DEST(column << 4, row << 4));
             AddGifRegisterWrite(&packet, GS_TRXDIR, GS_TRXDIR_HOST_TO_LOCAL);
@@ -1201,13 +1153,13 @@ void QueueMovie(MoviePlayer* self, const DiscFileKey* key)
 // Plays the queued movie and then the one queued after it.
 void PlayQueuedMovies(MoviePlayer* self)
 {
-    const DiscFileKey* pending = self->queuedNext;
     const DiscFileKey* first = self->queued;
+    const DiscFileKey* next = self->queuedNext;
     self->queued = NULL;
     self->queuedNext = NULL;
     PlayMovie(self, first);
-    if (pending) {
-        PlayMovie(self, pending);
+    if (next) {
+        PlayMovie(self, next);
     }
 }
 
@@ -1225,10 +1177,7 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
         while (!IsMpegStreamEnded(&self->decoder)) {
             AdvanceGameClockElapsed(&g_gameClock);
             UpdatePadConnection(&g_padRecord);
-            s32 maySkip = 0;
-            if (IsSameDiscFile(key, &g_logoMovieKey)) {
-                maySkip = g_logoMovieWatched != 0;
-            }
+            s32 maySkip = IsSameDiscFile(key, &g_logoMovieKey) && g_logoMovieWatched != 0;
             if (g_saveData->watchedMovies & SavedMovieBit(self->movieIndex)) {
                 maySkip = 1;
             }
@@ -1310,20 +1259,18 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
     g_moviePlayer.checksumRemaining = (s32)g_movieChecksumLength;
     g_moviePlayer.checksum = CRC32_INITIAL;
     // The CRC-32 table: each entry its index shifted through the polynomial bit by bit.
-    u8* table = g_sharedBuffers.movie.crcTable;
-    s32 next;
-    for (s32 i = 0; i < 256; i = next) {
+    u32* table = (u32*)g_sharedBuffers.movie.crcTable;
+    for (s32 i = 0; i < 256; i++) {
         u32 crc = i;
-        s32 offset = i * 4;
-        next = i + 1;
-        for (s32 bit = 7; bit >= 0; bit--) {
+        for (s32 bit = 0; bit < 8; bit++) {
             if (crc & 1) {
                 crc = (crc >> 1) ^ CRC32_POLYNOMIAL;
             } else {
                 crc >>= 1;
             }
         }
-        *(u32*)(table + offset) = crc;
+        u32* entry = &table[i];
+        *entry = crc;
     }
 }
 
@@ -1334,16 +1281,15 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
 void AdvanceCodeChecksum(MoviePlayer* self)
 {
     if (self->checksumRemaining > 0) {
-        s32 remain = self->checksumRemaining - 4;
         const u8* table = g_sharedBuffers.movie.crcTable;
         u8* bytes = self->checksumCursor;
         self->checksum = Crc32AddByte(table, self->checksum, bytes[0]);
         self->checksum = Crc32AddByte(table, self->checksum, bytes[1]);
-        self->checksumRemaining = remain;
+        self->checksumRemaining -= 4;
         self->checksum = Crc32AddByte(table, self->checksum, bytes[2]);
         self->checksum = Crc32AddByte(table, self->checksum, bytes[3]);
         self->checksumCursor = bytes + 4;
-        if (remain == 0 && self->checksum != 0) {
+        if (self->checksumRemaining == 0 && self->checksum != 0) {
             g_movieChecksumFailed = 1;
         }
     }
@@ -1408,8 +1354,7 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         }
     }
     SyncCache(CACHE_WRITE_BACK_DATA);
-    StreamReader* window = self->reader;
-    s32 taken = DemultiplexBuffer(&self->decoder, (u8*)window->readyStart + window->usedLength, count);
+    s32 taken = DemultiplexBuffer(&self->decoder, self->reader->readyStart + self->reader->usedLength, count);
     ConsumeStreamBytes(self->reader, taken);
     if (taken != 0) {
         return PAL_MOVIE_FEED_TAKEN;
@@ -1431,9 +1376,8 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait)
         }
     }
     SyncCache(CACHE_WRITE_BACK_DATA);
-    StreamReader* window = self->reader;
-    s32 count = window->readyLength - window->usedLength;
-    s32 taken = DemultiplexBuffer(&self->decoder, (u8*)window->readyStart + window->usedLength, count);
+    s32 count = self->reader->readyLength - self->reader->usedLength;
+    s32 taken = DemultiplexBuffer(&self->decoder, self->reader->readyStart + self->reader->usedLength, count);
     ConsumeStreamBytes(self->reader, taken);
     return taken;
 }

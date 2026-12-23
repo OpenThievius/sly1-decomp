@@ -139,13 +139,12 @@ ParticleChunk* AcquireParticleChunk(ParticleSystem* self)
     }
     FillMemory(chunk, 0, sizeof(ParticleChunk));
     if (self->motionMode == PARTICLE_MOTION_CURVED) {
-        ParticleSecondEnd* secondEnds = (ParticleSecondEnd*)PopFreeSlot(&self->world->particleSecondEndPool);
-        chunk->secondEnds = secondEnds;
-        if (!secondEnds) {
+        chunk->secondEnds = (ParticleSecondEnd*)PopFreeSlot(&self->world->particleSecondEndPool);
+        if (!chunk->secondEnds) {
             PushFreeSlot(&self->world->particleChunkPool, chunk);
             return NULL;
         }
-        FillMemory(secondEnds, 0, PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd));
+        FillMemory(chunk->secondEnds, 0, PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd));
     }
     chunk->owner = self;
     AppendToList(&self->chunks, chunk);
@@ -183,13 +182,9 @@ void InitParticleSystem(ParticleSystem* self)
     AppendToList(&self->world->freeParticleSystems, self);
     InitPlacedObject(self);
     SetListLinkOffset(&self->chunks, offsetof(ParticleChunk, next));
-    u64 flags = self->flags;
-    flags &= ~PLACED_FLAG_FADE_CULL_MODE_MASK;
-    flags |= PLACED_FLAG_FADE_CULL_WHOLE;
-    flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
+    self->fadeCullMode = PLACED_FADE_CULL_WHOLE;
     self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
-    flags |= PLACED_FLAG_GROUP_FORCE_ON;
-    self->flags = flags;
+    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
 }
 
 // The particle system's register method: moves itself from the world's free list to the
@@ -220,9 +215,8 @@ void UnregisterParticleSystem(ParticleSystem* self)
 // the material's, halved, as its only one.
 void SetParticleMaterial(ParticleSystem* self, s32 key)
 {
-    Material* material = FindMaterial(key);
-    self->material = material;
-    if (!material) {
+    self->material = FindMaterial(key);
+    if (!self->material) {
         self->material = g_materials;
     }
     if (self->colorCount == 0) {
@@ -264,7 +258,7 @@ void BuildParticleTextureFrames(ParticleSystem* self)
         write->value = GetTextureTex0(table, i, 0);
         write->reg = GS_TEX0_1;
         if (i < duplicates) {
-            write[1] = *write;
+            write[1] = write[0];
             write++;
         }
         write++;
@@ -306,15 +300,10 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
     RemapQuadraticParameter(&settings->output.particles.sizeCurve, 1.0f / settings->motion.life, 0.0f, &self->sizeCurve);
     RemapQuadraticParameter(&settings->output.particles.colorWeightCurve, 1.0f / settings->motion.life, 0.0f,
                             &self->colorWeightCurve);
-    s32 motionMode = settings->output.particles.motionMode;
-    self->motionMode = motionMode;
-    s32 still = 0;
-    if (motionMode == PARTICLE_MOTION_MOVING) {
-        if (IsVectorNegligible(Vu0::Q(settings->motion.acceleration), 0.0001f) && settings->motion.drag == 0.0f
-            && settings->motion.swirlRate == 0.0f) {
-            still = 1;
-        }
-    }
+    self->motionMode = settings->output.particles.motionMode;
+    s32 still = self->motionMode == PARTICLE_MOTION_MOVING
+        && IsVectorNegligible(Vu0::Q(settings->motion.acceleration), 0.0001f) && settings->motion.drag == 0.0f
+        && settings->motion.swirlRate == 0.0f;
     if (still) {
         self->motionMode = PARTICLE_MOTION_STILL;
     }
@@ -418,16 +407,14 @@ void StepMovingParticles(ParticleSystem* self, f32 dt)
         DmaChannel* channel = g_toSprChannel;
         WaitDmaChannel(channel, DMA_WAIT_BLOCK, 0);
         g_sprTransferIndex = 1 - g_sprTransferIndex;
-        SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
-        transfer->state = SPR_TRANSFER_WORKING;
+        g_sprTransfers[g_sprTransferIndex].state = SPR_TRANSFER_WORKING;
         ParticleChunk* next = NextInList<ParticleChunk>(&walk);
         if (next) {
             bank = &next->banks[next->bank];
             SendBankToScratchpad(bank, next->count);
         }
-        u128 dtBits = Vu0::ScalarInGpr(dt);
         s32 spriteKind = self->spriteKind;
-        s32 dropped = StepParticlesVu0(&stepMatrix, dtBits, (Vec4*)CurrentSprTransferAddress(0),
+        s32 dropped = StepParticlesVu0(&stepMatrix, Vu0::ScalarInGpr(dt), (Vec4*)CurrentSprTransferAddress(0),
                                        (Vec4*)CurrentSprTransferAddress(1),
                                        (ParticleLook*)CurrentSprTransferAddress(2), chunk->count, spriteKind, &lo, &hi);
         s32 otherBank = (chunk->bank + 1) & 1;
@@ -484,8 +471,9 @@ void MoveParticleSystem(ParticleSystem* self, f32 dt)
             }
             case PARTICLE_MOTION_CURVED: {
                 end -= g_gameClock.time;
-                EvaluateHermiteVectorSegment(end, MinF(end, dt), 1.0f, pos, vel, &chunk->secondEnds[i].pos,
-                                             &chunk->secondEnds[i].vel, newPos, newVel, NULL);
+                ParticleSecondEnd* secondEnd = &chunk->secondEnds[i];
+                EvaluateHermiteVectorSegment(end, MinF(end, dt), 1.0f, pos, vel, &secondEnd->pos, &secondEnd->vel,
+                                             newPos, newVel, NULL);
                 if (kept != i) {
                     chunk->secondEnds[kept] = chunk->secondEnds[i];
                 }
@@ -526,11 +514,7 @@ void QueueParticleSystemDraw(ParticleSystem* self, Camera* camera, FadedTransfor
     request.group = DRAW_GROUP_PARTICLES;
     request.callback = DrawParticleSystem;
     request.depth = 0.0f;
-    if (transform) {
-        request.transform.outerFade = transform->outerFade;
-    } else {
-        request.transform.outerFade = 1.0f;
-    }
+    request.transform.outerFade = transform ? transform->outerFade : 1.0f;
     request.particles = self;
     QueueDeferredRequest(&request);
 }
@@ -680,12 +664,11 @@ void RebuildParticleTexturesInAreas(s32 areaMask)
 {
     if (areaMask != 0) {
         ListFrame frame;
-        ParticleSystem* system = (ParticleSystem*)g_currentWorld->activeParticleSystems.head;
-        while (system) {
+        for (ParticleSystem* system = (ParticleSystem*)g_currentWorld->activeParticleSystems.head; system;
+             system = system->next) {
             if (IsMaterialInAreas(system->material, areaMask)) {
                 BuildParticleTextureFrames(system);
             }
-            system = system->next;
         }
     }
 }

@@ -131,8 +131,7 @@ struct PlacementCurves {
 // toward the zone's rail by the settings' look scales.
 void BlendFollowCameraLookPoint(FollowCameraSettings* settings, CameraTargetPose* targetPose, Vec4* out, CameraZone* zone)
 {
-    f32 lookAheadBlend = settings->lookAheadBlend;
-    Vu0::Q(*out) = Vu0::PointBetween(targetPose->pose.position, targetPose->lookAheadPosition, lookAheadBlend);
+    Vu0::Q(*out) = Vu0::PointBetween(targetPose->pose.position, targetPose->lookAheadPosition, settings->lookAheadBlend);
     if (zone) {
         Vec4 railPlace;
         PlacementCurves scales;
@@ -316,8 +315,7 @@ void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, 
         Vec4 radial;
         ComputePolarOffset(&radial, self->railPosition / self->railRadius, self->railRadius, 0.0f);
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(self->railCenter), Vu0::Q(radial));
-        u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(radial));
-        Vu0::Q(*dir) = Vu0::Normalize(tangent);
+        Vu0::Q(*dir) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(radial)));
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &railFrame);
         Vu0::Q(*out) = Vu0::RotateTransposed(railFrame, Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(railPoint)));
     } else {
@@ -366,8 +364,7 @@ void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, f32
     } else if (self->hasCircularRail != 0) {
         f32 circumference = self->railRadius * TWO_PI;
         f32 cameraPosition = GetCameraRailPosition(railPosition, offset, mode);
-        f32 wrapped = FloatRemainder(cameraPosition, circumference);
-        ComputePolarOffset(&railPoint, wrapped / self->railRadius, self->railRadius, 0.0f);
+        ComputePolarOffset(&railPoint, FloatRemainder(cameraPosition, circumference) / self->railRadius, self->railRadius, 0.0f);
         u128 tangent = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(railPoint));
         Vu0::Q(railPoint) = Vu0::Add(Vu0::Q(railPoint), Vu0::Q(self->railCenter));
         Vu0::Q(dir) = Vu0::Normalize(tangent);
@@ -483,8 +480,7 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
 // How fast the camera drifts along with a lead: in proportion to the lead's length on the ground, up to 1.
 static inline f32 ComputeDriftSpeed(const Vec4* lead, f32 scale)
 {
-    f32 fullSpeed = 1.0f;
-    return MinF(fullSpeed, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(*lead))) * scale);
+    return MinF(1.0f, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(*lead))) * scale);
 }
 
 // Whether the camera has just swung onto one of the rail's two angles: it crossed it since the last update, or
@@ -599,7 +595,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         toObject.z = 0.0f;
         f32 distance = NormalizeVector(toObject, g_zeroVector);
         f32 leadLength = zone->leadRange.Limit(zone->leadCurve.Eval(distance));
-        Vu0::Set(lead, Vu0::MulX(Vu0::Vec::Of(toObject).q, Vu0::Scalar(leadLength)));
+        Vu0::Set(lead, Vu0::MulX(Vu0::Q(toObject), Vu0::Scalar(leadLength)));
     } else {
         lead = targetPose->pose.dir;
     }
@@ -638,10 +634,8 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
         // Swing with the lead's part across the view (or along it, if the pose asks), less just after the
         // player turned the camera and more while Sly runs toward it
         Vec4 stick;
-        Vu0::Vec stickVector;
-        stickVector.q = Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f);
-        Vu0::V(stick) = stickVector;
-        *(Vu0::Vec*)&stick = Vu0::NormalizeOr(Vu0::Vec::Of(stick), Vu0::Vec::Of(g_unitXVector));
+        Vu0::V(stick) = Vu0::Vec::Of(Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f));
+        Vu0::Set(stick, Vu0::NormalizeOr(Vu0::Vec::Of(stick), Vu0::Vec::Of(g_unitXVector)));
         Vec4 toLookPoint;
         Vu0::Q(toLookPoint) = Vu0::Sub(Vu0::Q(lookPoint), Vu0::Q(cam->position));
         toLookPoint.z = 0.0f;
@@ -691,9 +685,9 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
                     forward = target->worldRot.r[0];
                 }
                 forward.z = 0.0f;
-                Vu0::Set(forward, Vu0::NormalizeOr(Vu0::Vec::Of(forward).q, Vu0::Q(g_unitXVector)));
+                Vu0::Set(forward, Vu0::NormalizeOr(Vu0::Q(forward), Vu0::Q(g_unitXVector)));
                 TransformDirectionBetweenFrames(zone, NULL, &railDirection, &railDirection);
-                f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(forward).q, Vu0::Vec::Of(railDirection).q));
+                f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Q(forward), Vu0::Q(railDirection)));
                 weight = facing * facing * (3.0f - fabsf(facing));
                 if (!(allowedModes & FOLLOW_CAMERA_MODE_BACKWARD)) {
                     goal = forwardAngle;
@@ -889,10 +883,8 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
         self->lastSeenTime = g_gameClock.time;
         return;
     }
-    if ((self->zone && self->zone->skipsGeometryPush != 0) || g_followCameraPushDisabled != 0) {
-        return;
-    }
-    if (g_gameClock.time - self->lastSeenTime < g_followCameraSightCheckDelay) {
+    if ((self->zone && self->zone->skipsGeometryPush != 0) || g_followCameraPushDisabled != 0
+        || g_gameClock.time - self->lastSeenTime < g_followCameraSightCheckDelay) {
         return;
     }
     // The probes stand around the target, facing the camera.
@@ -903,7 +895,7 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
         Vu0::Cross(Vu0::Vec::Of(g_unitZVector), Vu0::Sub(Vu0::Vec::Of(target->worldPos), Vu0::Vec::Of(cam->position))),
         Vu0::Vec::Of(g_unitXVector));
     Vu0::Q(basis.r[1]) = side.q;
-    Vu0::V(basis.r[0]) = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), side);
+    Vu0::V(basis.r[0]) = Vu0::Cross(Vu0::Vec::Of(basis.r[2]), Vu0::Vec::Of(basis.r[1]));
     for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
         Vu0::Vec probe = Vu0::Add(Vu0::Vec::Of(target->worldPos),
                                   Vu0::Rotate(basis, Vu0::Vec::Of(g_followCameraProbeOffsets[i])));
@@ -912,7 +904,7 @@ void CheckFollowCameraTargetInSight(FollowCameraController* self, Vec4* center)
         Vu0::Q(probes[i]) = probe.q;
     }
     PushBackMemoryMark();
-    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (ColliderFilterFn)HasCameraTree, NULL, &count, &list);
+    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, HasCameraTree, NULL, &count, &list);
     for (i = 0; i < FOLLOW_CAMERA_PROBE_COUNT; i++) {
         ProjectPointToCamera(cam, &probes[i], &nearPoint);
         nearPoint.z = cam->nearDistance;
@@ -954,7 +946,7 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
     PushBackMemoryMark();
     Vu0::Q(lo) = Vu0::Min(Vu0::Q(*from), Vu0::Min(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
     Vu0::Q(hi) = Vu0::Max(Vu0::Q(*from), Vu0::Max(Vu0::Q(*wanted), Vu0::Q(target->worldPos)));
-    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, (ColliderFilterFn)HasCameraTree, NULL, &count, &list);
+    GatherCollidersInBox(g_currentWorld, NULL, &lo, &hi, HasCameraTree, NULL, &count, &list);
     // Look from a free point, as the target itself may stand in the geometry.
     // Bug: when the geometry covers the whole way, spanLo and spanHi keep what the last search left, at first garbage.
     FindNearestFreePointAround(count, list, &target->worldPos, &freePoint, 500.0f);
@@ -991,8 +983,7 @@ void FindFreeFollowCameraPlace(FollowCameraController* self, Vec4* from, Vec4* w
     ComputeConstrainedPushOut(cam, count, list, GetHitDepth, cam->nearClearance, cam->nearClearance, &best, &best, out);
     FindFirstFreeSpan(count, list, &best, out, 0.0f, &spanLo, &spanHi);
     if (spanHi != 1.0f) {
-        f32 blend = (spanLo + spanHi) * 0.5f;
-        Vu0::Q(*out) = Vu0::PointBetween(best, *out, blend);
+        Vu0::Q(*out) = Vu0::PointBetween(best, *out, (spanLo + spanHi) * 0.5f);
     }
     PopBackMemoryMark();
 }
@@ -1089,8 +1080,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         if (!LocateDiscFile(&file, &requested)) {
             goto end;
         }
-        DiscFileKey* currentKey = &self->current;
-        s32 isNewLevel = !IsSameDiscFile(&requested, currentKey);
+        s32 isNewLevel = !IsSameDiscFile(&requested, &self->current);
         green.word = 0x3F00;
         gray.word = 0x3F3F3F;
         yellow.word = 0x3F3F;
@@ -1111,7 +1101,7 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         SetGameClockTime(&g_gameClock, 0.0f);
         SetPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
         self->current = requested;
-        EnterLevel(currentKey, self->flags);
+        EnterLevel(&self->current, self->flags);
         g_currentWorld = (World*)CreateObject(CLASS_WORLD, NULL, NULL, CREATED_WORLD_ID, -1);
         SetVolumeChannelFactor(VOLUME_ROW_WORLD_LOAD, VOLUME_CHANNEL_EFFECTS, 0.0f);
         g_currentWorld->desc->load(g_currentWorld, &stream);

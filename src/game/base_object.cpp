@@ -76,16 +76,17 @@ void StartObject(BaseObject* self)
     TriggerScriptEvent(self, SCRIPT_EVENT_START, 0, NULL);
 }
 
+// The list an object is in: its parent's children, or the world's root objects when it has no parent.
+static inline ObjectList* GetParentList(BaseObject* object)
+{
+    return object->parent ? &object->parent->children : &object->world->rootObjects;
+}
+
 // Puts the object into its parent's list, or the world's when it has no parent; it attaches there when
 // the parent is attached.
 void AddObjectToParentList(BaseObject* self)
 {
-    ObjectList* list;
-    if (!self->parent) {
-        list = &self->world->rootObjects;
-    } else {
-        list = &self->parent->children;
-    }
+    ObjectList* list = GetParentList(self);
     if (IsInList(list, self)) {
         return;
     }
@@ -110,19 +111,14 @@ void RegisterObject(BaseObject* self)
 // Takes the object out of its parent's list, or the world's; it detaches when it was attached.
 void RemoveObjectFromParentList(BaseObject* self)
 {
-    ObjectList* list;
-    if (!self->parent) {
-        list = &self->world->rootObjects;
-    } else {
-        list = &self->parent->children;
-    }
+    ObjectList* list = GetParentList(self);
     if (IsInList(list, self)) {
         if (IsObjectAttached(self)) {
             RemoveFromList(list, self);
             self->desc->detach(self);
-            return;
+        } else {
+            RemoveFromList(list, self);
         }
-        RemoveFromList(list, self);
     }
 }
 
@@ -207,18 +203,15 @@ s32 IsObjectAttached(BaseObject* self)
 {
     BaseObject* node = self;
     while (node) {
-        PlacedObject* next = node->parent;
-        void* list;
-        if (next) {
-            list = &next->children;
-        } else {
-            list = node->world;
-            list = &((World*)list)->rootObjects;
-        }
-        if (!IsInList((ObjectList*)list, node)) {
+        PlacedObject* parent = node->parent;
+        if (parent) {
+            if (!IsInList(&parent->children, node)) {
+                return 0;
+            }
+        } else if (!IsInList(&node->world->rootObjects, node)) {
             return 0;
         }
-        node = next;
+        node = parent;
     }
     return 1;
 }
@@ -255,10 +248,8 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
     const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
     CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), desc->size - sizeof(BaseObject));
-    ObjectList* hashList = GetObjectHashList(world, self->id);
-    RemoveFromList(hashList, self);
-    hashList = GetObjectHashList(world, src->id);
-    AppendToList(hashList, self);
+    RemoveFromList(GetObjectHashList(world, self->id), self);
+    AppendToList(GetObjectHashList(world, src->id), self);
     self->id = src->id;
     if (src->scriptScope) {
         SetScriptSweepStart(&g_scriptCollector);
@@ -395,13 +386,11 @@ void RunScriptEventHandler(BaseObject* self, s32 event, ScriptCell* args)
     SetScriptValueObject(&selfValue, self);
     result = DefineScriptVariable(scope, handler->params->value.i, &selfValue);
     if (args) {
-        ScriptCell* arg = args;
         ScriptCell* param = handler->params->next;
-        do {
+        for (ScriptCell* arg = args; arg; arg = arg->next) {
             result = DefineScriptVariable(scope, param->value.i, &arg->value);
-            arg = arg->next;
             param = param->next;
-        } while (arg);
+        }
     }
     result = EvalScriptBody(handler->body, scope);
 }
@@ -412,7 +401,7 @@ void RunScriptEventHandler(BaseObject* self, s32 event, ScriptCell* args)
 // Bug: a touch is compared with the first one queued only, so a repeat behind another object's touch is kept.
 s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
-    s32** argList = (s32**)args;
+    void** argList = (void**)args;
     s32 oppositeEvent = -1;
     switch (event) {
     case SCRIPT_EVENT_UPDATE: {
@@ -446,7 +435,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
                     return 1;
                 } else if (event >= SCRIPT_EVENT_TOUCH_START) {
                     // Only the same touch counts.
-                    s32* other = argList[0];
+                    s32* other = (s32*)argList[0];
                     return call->eventArgs->value.i == *other;
                 } else {
                     return 1;
@@ -481,7 +470,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
 {
     ScriptValue handler;
-    s32 argList;
+    ScriptCell* argList;
     if (!self->scriptScope || LookupScriptVariable(self->scriptScope, event, 1, &handler) == 0) {
         return;
     }
@@ -490,11 +479,11 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
         if (argCount != 0) {
             handler = BuildScriptListFromValues(
                 argCount, &g_propertyRegistry.eventArgKinds[g_scriptEventArgKindOffsets[event] + 1], (void**)args);
-            argList = (s32)handler.p;
+            argList = handler.list;
         } else {
-            argList = 0;
+            argList = NULL;
         }
-        AppendQueuedCall(self->world, (QueuedCallFn)RunScriptEventHandler, self, event, argList);
+        AppendQueuedCall(self->world, (QueuedCallFn)RunScriptEventHandler, self, event, (s32)argList);
     }
 }
 
@@ -720,7 +709,7 @@ void RebuildLightPacket(Light* self)
         break;
     }
     case LIGHT_KIND_POINT: {
-        f32 reciprocal[4];
+        f32 reciprocal[2];
         FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f);
         WriteVifUnpack(&writer, VIF_UNPACK_V2_32, 1, reciprocal, LIGHT_VU_MODE_DATA);
         WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &self->worldPos, LIGHT_VU_POINT_POSITION);
@@ -736,20 +725,18 @@ void RebuildLightPacket(Light* self)
         TransformDirectionBetweenFrames(self, NULL, &self->upVector, &up);
         BuildBasisFromXAndZHint(&dir, &up, &self->basis);
         BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
-        Vec4& far = self->planes[4];
-        Vec4& near = self->planes[5];
         for (s32 i = 0; i < 4; i++) {
             self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
         }
-        self->planes[4] = self->basis.r[0];
-        far.w = -self->range.zeroAt - Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos),
-                                                                   Vu0::Vec::Of(self->planes[4])));
+        Vec4& far = self->planes[4];
+        Vec4& near = self->planes[5];
+        far = self->basis.r[0];
+        far.w = -self->range.zeroAt - Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(far)));
         Mat4A proj;
         Mat4A view;
         f32 ramp[2][4];
-        Vu0::Q(self->planes[5]) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
-        near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos),
-                                                                  Vu0::Vec::Of(self->planes[5])));
+        Vu0::Q(near) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
+        near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(near)));
         BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f,
                               LIGHT_SPOT_NEAR_DISTANCE, self->range.zeroAt);
         BuildViewProjectionMatrix(&self->worldPos, &self->basis, &proj, &view);

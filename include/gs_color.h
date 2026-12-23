@@ -49,4 +49,15 @@ struct GsColor : Rgba
     }
 };
 
+// Returns the blend of two plain colors, channel by channel: from at t = 0, to at t = 1.
+inline GsColor BlendColors(Rgba from, Rgba to, f32 t)
+{
+    GsColor blended;
+    blended.r = RoundedLerp(from.r, to.r, t);
+    blended.g = RoundedLerp(from.g, to.g, t);
+    blended.b = RoundedLerp(from.b, to.b, t);
+    blended.a = RoundedLerp(from.a, to.a, t);
+    return blended;
+}
+
 #endif

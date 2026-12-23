@@ -209,7 +209,6 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
         u32 pressed = pad->pressed;
         if (pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)) {
             s32 note;
-            f32 beatNow;
             if (pressed & PAD_BUTTON_SQUARE) {
                 note = MZ_RUBY_NOTE_SQUARE;
             } else if (pressed & PAD_BUTTON_TRIANGLE) {
@@ -220,6 +219,7 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
                 note = MZ_RUBY_NOTE_CROSS;
             }
             s32 onTime = 0;
+            f32 beatNow;
             if (self->nextEntry < self->entryCount) {
                 MzRubyExpectedPress* expected = &self->entries[self->nextEntry];
                 if (expected->note == note) {
@@ -288,11 +288,10 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
                     }
                     if (i < timeline->entryCount) {
                         MzRubyTimelineEntry* end = &timeline->entries[i];
-                        MzRubyBoss* owner = self->boss;
                         g_player->pulseFadeDuration =
                             ((f32)end->bar * MZ_RUBY_BEATS_PER_BAR + end->beat
-                             - ((f32)owner->bar * MZ_RUBY_BEATS_PER_BAR + owner->barPosition))
-                            * owner->beatLength;
+                             - ((f32)self->boss->bar * MZ_RUBY_BEATS_PER_BAR + self->boss->barPosition))
+                            * self->boss->beatLength;
                     }
                 }
             }
@@ -309,20 +308,15 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
 
 s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self)
 {
-    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) {
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
-    if (!IsPadSelectFlagHeld(self->world)) {
-        return self->charmSpent != 0;
-    }
-    return 1;
+    return self->charmSpent != 0;
 }
 
 void AppendMzRubyExpectedPress(MzRubyDodgeCollider* self, const MzRubyExpectedPress* press)
 {
-    s32 index = self->entryCount;
-    self->entryCount = index + 1;
-    MzRubyExpectedPress* entry = &self->entries[index];
+    MzRubyExpectedPress* entry = &self->entries[self->entryCount++];
     *entry = *press;
 }
 
@@ -499,13 +493,12 @@ s32 g_mzRubyMusicParams[4] = { MUSIC_PARAM_PLAYING_SECTION, MUSIC_PARAM_SONG_STO
 void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform own;
-    FadedTransform* applied = transform;
     if (self->state == AGENT_STATE_HURT) {
         BuildPlacedObjectTransform(self, transform, &own);
         own.innerFade = 0.0f;
-        applied = &own;
+        transform = &own;
     }
-    DrawPlacedObjectTree(self, camera, applied);
+    DrawPlacedObjectTree(self, camera, transform);
 }
 
 void DrawMzRubyBoss(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
@@ -526,11 +519,11 @@ void DrawMzRubyBoss(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
 // Once her hit is over she moves on from the slam.
 void LeaveMzRubyBossState(MzRubyBoss* self, s32 nextState)
 {
-    s32 stage;
-    s32 nextStage;
     LeaveAgentState(self, nextState);
     switch (self->state) {
-    case AGENT_STATE_HURT:
+    case AGENT_STATE_HURT: {
+        s32 stage;
+        s32 nextStage;
         self->slamGate = MZ_RUBY_SLAM_GATE_CLOSED;
         GetStateWalkerCurrentKey(self->walker, &stage);
         switch (stage) {
@@ -546,6 +539,7 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 nextState)
         }
         SetStateWalkerTarget(self->walker, nextStage);
         break;
+    }
     case AGENT_STATE_ATTACK:
         self->slamGate = MZ_RUBY_SLAM_GATE_CLOSED;
         break;
@@ -563,13 +557,11 @@ void SkipMzRubyBossFirstRound(MzRubyBoss* self)
 // Casting, she plays the clip of the note due. Her slams and her idle clip keep to the beat.
 void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
 {
-    s32 castStage;
-    s32 slamStage;
-    s32 loopStage;
     switch (self->state) {
-    case AGENT_STATE_ATTACK:
-        GetStateWalkerCurrentKey(self->walker, &castStage);
-        switch (castStage) {
+    case AGENT_STATE_ATTACK: {
+        s32 stage;
+        GetStateWalkerCurrentKey(self->walker, &stage);
+        switch (stage) {
         case MZ_RUBY_STAGE_CAST_1:
         case MZ_RUBY_STAGE_CAST_2:
         case MZ_RUBY_STAGE_CAST_3:
@@ -579,6 +571,7 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
             break;
         }
         break;
+    }
     case AGENT_STATE_HURT:
         DecrementBossGauge(&g_bossGauge);
         break;
@@ -591,10 +584,11 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
     EnterAgentState(self, previousState, clip);
     switch (self->state) {
     case AGENT_STATE_ATTACK: {
+        s32 stage;
         // The first round's slams last two beats, the later ones a bar.
-        GetStateWalkerCurrentKey(self->walker, &slamStage);
+        GetStateWalkerCurrentKey(self->walker, &stage);
         f32 startTime;
-        switch (slamStage) {
+        switch (stage) {
         case MZ_RUBY_STAGE_SLAM_1:
             startTime = 1.0f / 12.0f;
             self->statePlayer->speed = self->statePlayer->anim->length / (2.0f * self->beatLength);
@@ -614,9 +608,10 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
     case AGENT_STATE_IDLE:
     case AGENT_STATE_FACE_TARGET: {
         // She sways once every two beats up to the first slam, then once a bar.
+        s32 stage;
         s32 beatsPerLoop = MZ_RUBY_BEATS_PER_BAR;
-        GetStateWalkerCurrentKey(self->walker, &loopStage);
-        switch (loopStage) {
+        GetStateWalkerCurrentKey(self->walker, &stage);
+        switch (stage) {
         case MZ_RUBY_STAGE_INTRO:
         case MZ_RUBY_STAGE_CAST_1:
         case MZ_RUBY_STAGE_SLAM_1:
@@ -662,8 +657,6 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
     Mat3 launchRot;
     Mat3 targetRot;
     Vec4 targetPos;
-    s32 stage;
-    s32 section;
 
     switch (kind) {
     // Throws the note at the speed that brings it to Sly as his time to answer runs out.
@@ -671,12 +664,12 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
         if (notice->player == self->statePlayer && notice->code == ANIMATION_MARKER_FIRE_PROJECTILE) {
             ObjectPool* pool = self->notePools[self->castNote];
             ChoosePoolObject(pool);
-            ObjectPoolLaunch* launch = &pool->launch;
             f32 halfBeat = self->beatLength * 0.5f;
             f32 flightTime = self->responseDelaySeconds + self->castTime - g_gameClock.time
                 + self->dodgeCollider->timingWindowBeats * halfBeat;
             SteeredShot* note = (SteeredShot*)pool->chosenObject;
             TransformObject* target = self->dodgeCollider->noteTargets[self->castNote];
+            ObjectPoolLaunch* launch = &pool->launch;
             GetObjectPoolLaunchTransform(launch, &launchPos, &launchRot, NULL);
             ComputeObjectFrameAhead(target->parent, NULL, flightTime, &targetPos, &targetRot, NULL, NULL);
             Vu0::Q(pool->target.point) = Vu0::Add(Vu0::Q(targetPos), Vu0::Rotate(targetRot, Vu0::Q(target->pos)));
@@ -703,9 +696,10 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
     }
     // A new stage has its own section of the music.
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED: {
-        StateWalker* walker = (StateWalker*)notice;
-        if (walker == self->walker) {
-            GetStateWalkerCurrentKey(walker, &stage);
+        if ((StateWalker*)notice == self->walker) {
+            s32 stage;
+            s32 section;
+            GetStateWalkerCurrentKey(self->walker, &stage);
             switch (stage) {
             case MZ_RUBY_STAGE_INTRO:
                 section = MZ_RUBY_SECTION_INTRO;
@@ -784,12 +778,12 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
             self->beatLength = self->pendingBeatLength;
             self->responseDelaySeconds = self->pendingBeatLength * (f32)self->responseDelayBeats;
         }
-        MzRubyTimeline* pending = self->pendingTimeline;
         self->nextBeatTime = g_gameClock.time + self->beatLength;
         self->lastBeatTime = g_gameClock.time;
         self->bar = 0;
         self->beatInBar = 0;
         self->beat = 0;
+        MzRubyTimeline* pending = self->pendingTimeline;
         if (pending) {
             self->pendingTimeline = NULL;
             self->timeline = pending;
@@ -881,15 +875,13 @@ void UpdateMzRubyBossGoal(MzRubyBoss* self, s32 onEntry)
 void UpdateMzRubyBossState(MzRubyBoss* self)
 {
     s32 stage;
-    Controllable* target;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
     case MZ_RUBY_STAGE_CAST_1:
     case MZ_RUBY_STAGE_CAST_2:
     case MZ_RUBY_STAGE_CAST_3:
     case MZ_RUBY_STAGE_CAST_4:
-        target = GetActiveControllable();
-        FaceAgentTowardPoint(self, target->worldPos);
+        FaceAgentTowardPoint(self, GetActiveControllable()->worldPos);
         return;
     case MZ_RUBY_STAGE_INTRO:
     case MZ_RUBY_STAGE_AFTER_HIT_1:
@@ -912,7 +904,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         switch (self->state) {
         case AGENT_STATE_FACE_TARGET:
         case AGENT_STATE_ATTACK:
-            target = GetActiveControllable();
+            Controllable* target = GetActiveControllable();
             Vec4 toFace;
             Vu0::Q(toFace) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
             SetAgentFacingAngles(self, ArctangentOfRatio(toFace.y, toFace.x), 0.0f);
@@ -997,8 +989,8 @@ void RestartMzRubyTimeline(MzRubyTimeline* self)
 // Ends the timeline, and with it the call or the answer under way.
 void EndMzRubyTimeline(MzRubyTimeline* self)
 {
-    MzRubyTimelineEntry entry;
     TriggerScriptEvent(self, SCRIPT_EVENT_TIMELINE_END, 0, NULL);
+    MzRubyTimelineEntry entry;
     entry.kind = MZ_RUBY_TIMELINE_CALL_END;
     RunMzRubyTimelineEntry(self, &entry);
     if (self->boss->dodgeCollider) {

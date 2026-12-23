@@ -89,9 +89,9 @@ void ReadSequenceSteps(StepSequence* self, BufferedStream* stream, s32* outCount
             step->subjectId = ReadStreamS16(stream);
             step->anchorId = ReadStreamS16(stream);
 #ifdef VERSION_EU
-            ReadStreamWideString(stream, (void**)&step->text);
+            ReadStreamWideString(stream, &step->text);
 #else
-            ReadStreamString(stream, (u8**)&step->text);
+            ReadStreamString(stream, &step->text);
 #endif
             break;
         case STEP_SCRIPT_EVENT:
@@ -109,9 +109,8 @@ void StartStepSequence(StepSequence* self)
     if (self->playedSlotIndex == -1) {
         self->playedSlotIndex = self->id;
     }
-    s32* slot = GetSequencePlayedSlot(g_currentLevel, self->playedSlotIndex);
-    self->playedSlot = slot;
-    if (!slot) {
+    self->playedSlot = GetSequencePlayedSlot(g_currentLevel, self->playedSlotIndex);
+    if (!self->playedSlot) {
         self->playedSlot = &self->ownPlayedSlot;
     }
 }
@@ -184,13 +183,11 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             SetStepSequenceState(g_replayPromptElement.owner, SEQUENCE_STATE_IDLE);
         }
         g_replayPromptElement.owner = self;
-        self->state = next;
         break;
     case SEQUENCE_STATE_WAITING:
         if (self->mode != SEQUENCE_MODE_FRAMED_CAPTION) {
             g_waitingSequenceCount++;
         }
-        self->state = next;
         break;
     case SEQUENCE_STATE_RUNNING:
         self->stepIndex = -1;
@@ -214,19 +211,15 @@ void SetStepSequenceState(StepSequence* self, s32 next)
                 }
             }
         }
-        self->state = next;
         break;
     case SEQUENCE_STATE_CLOSING:
         SetPortraitSpeaker(&g_leftPortrait, NULL);
         SetPortraitSpeakerBody(&g_leftPortrait, NULL);
         SetPortraitSpeaker(&g_rightPortrait, NULL);
         SetPortraitSpeakerBody(&g_rightPortrait, NULL);
-        self->state = next;
-        break;
-    default:
-        self->state = next;
         break;
     }
+    self->state = next;
     self->stateTime = g_gameClock.time;
 }
 
@@ -287,28 +280,23 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             if (!active) {
                 ShowStepSequenceText(self, host);
                 nextState = self->state;
-            } else if (active != self) {
-                if (active->interruptBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
-                    SkipRemainingSteps(active);
-                }
+            } else if (active != self && active->interruptBlocked == 0 && active->state == SEQUENCE_STATE_RUNNING) {
+                SkipRemainingSteps(active);
             }
         } else if (g_gameClock.time - self->stateTime >= SEQUENCE_WAIT_TIMEOUT) {
             nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     case SEQUENCE_STATE_RUNNING:
-        if (self->mode != SEQUENCE_MODE_CUTSCENE) {
-            if (self->stepIndex >= self->stepCount || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
-                PopStackElement(&g_elementStack);
-                nextState = self->state;
-            }
+        if (self->mode != SEQUENCE_MODE_CUTSCENE
+            && (self->stepIndex >= self->stepCount || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT)) {
+            PopStackElement(&g_elementStack);
+            nextState = self->state;
         }
         break;
     case SEQUENCE_STATE_CLOSING:
-        if (g_leftPortrait.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-            if (g_rightPortrait.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-                nextState = SEQUENCE_STATE_IDLE;
-            }
+        if (g_leftPortrait.mode == SCREEN_ELEMENT_MODE_HIDDEN && g_rightPortrait.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
+            nextState = SEQUENCE_STATE_IDLE;
         }
         break;
     }
@@ -344,24 +332,20 @@ static inline PlacedObject* GetStepSearchScope(StepSequence* self)
 void StartSequenceStep(StepSequence* self, SequenceStep* step)
 {
     CaptionSpeaker* speaker;
-    PlacedObject* body;
-    s32 animationId;
-    BaseObject* animation;
-    f32 duration;
-    CaptionChar* caption;
     switch (step->type) {
     case STEP_START_VOICE:
         StartStreamVoice(step->key);
         self->waitFlags |= STEP_WAIT_VOICE_PENDING;
         break;
     case STEP_LEFT_SPEAKER:
-    case STEP_RIGHT_SPEAKER:
+    case STEP_RIGHT_SPEAKER: {
         if (step->portraitId != OBJECT_ID_NONE) {
             speaker = (CaptionSpeaker*)FindFirstObjectById(
                 self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->portraitId, GetStepSearchScope(self));
         } else {
             speaker = NULL;
         }
+        PlacedObject* body;
         if (step->bodyId != OBJECT_ID_NONE) {
             body = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
                                                       step->bodyId, GetStepSearchScope(self));
@@ -390,7 +374,8 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
             break;
         }
         break;
-    case STEP_LINE:
+    }
+    case STEP_LINE: {
         if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, step->speakerId)) {
             speaker = self->leftSpeaker;
             SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_SPEAKING);
@@ -402,10 +387,9 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
         } else {
             speaker = NULL;
         }
-        animationId = step->animationId;
-        animation = NULL;
-        if (animationId != OBJECT_ID_NONE) {
-            animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, animationId, self);
+        BaseObject* animation = NULL;
+        if (step->animationId != OBJECT_ID_NONE) {
+            animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, step->animationId, self);
             self->waitFlags |= STEP_WAIT_ANIMATION;
         } else if (speaker) {
             animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
@@ -415,20 +399,17 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
                                            &self->animationPlayer);
             AddAnimationPlayerListener(self->animationPlayer, self);
         }
-        caption = step->text;
+        GameChar* caption = step->text;
         if (caption && *caption) {
+            f32 duration;
             g_binocucomScreen.vt->setText(&g_binocucomScreen, caption);
             if (speaker) {
                 g_binocucomScreen.textColor = speaker->color;
             } else {
                 g_binocucomScreen.textColor.word = COLOR_UNTINTED;
             }
-            if (self->animationPlayer) {
-                if (step->animationId == OBJECT_ID_NONE) {
-                    duration = step->duration;
-                } else {
-                    duration = self->animationPlayer->anim->length;
-                }
+            if (self->animationPlayer && step->animationId != OBJECT_ID_NONE) {
+                duration = self->animationPlayer->anim->length;
             } else {
                 duration = step->duration;
             }
@@ -476,6 +457,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
         }
         self->waitFlags |= STEP_WAIT_VOICE;
         break;
+    }
     case STEP_SCRIPT_EVENT: {
         s32* value = &step->eventValue;
         TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &value);
@@ -511,16 +493,14 @@ static inline SequenceStep* GetNextSequenceStep(StepSequence* self)
 // The player's turn comes only after the rest, when the screen shows the button.
 s32 UpdateStepWaits(StepSequence* self)
 {
-    s32 flags = self->waitFlags;
+    u32 flags = self->waitFlags;
     if (flags & STEP_WAIT_LEFT_PORTRAIT) {
         SequenceStep* nextStep = GetNextSequenceStep(self);
-        if (nextStep && nextStep->type == STEP_RIGHT_SPEAKER) {
-            if (flags == STEP_WAIT_LEFT_PORTRAIT) {
-                return 0;
-            }
+        if (nextStep && nextStep->type == STEP_RIGHT_SPEAKER && flags == STEP_WAIT_LEFT_PORTRAIT) {
+            return 0;
         }
         if (g_leftPortrait.speaker == self->leftSpeaker && g_leftPortrait.phase == PORTRAIT_PHASE_OPEN) {
-            flags &= ~(u32)STEP_WAIT_LEFT_PORTRAIT;
+            flags &= ~STEP_WAIT_LEFT_PORTRAIT;
         }
     }
     if (flags & STEP_WAIT_RIGHT_PORTRAIT) {
@@ -529,38 +509,26 @@ s32 UpdateStepWaits(StepSequence* self)
             return 0;
         }
         if (g_rightPortrait.speaker == self->rightSpeaker && g_rightPortrait.phase == PORTRAIT_PHASE_OPEN) {
-            flags &= ~(u32)STEP_WAIT_RIGHT_PORTRAIT;
+            flags &= ~STEP_WAIT_RIGHT_PORTRAIT;
         }
     }
-    if (flags & STEP_WAIT_VOICE_PENDING) {
-        if (!CheckStreamVoicePending()) {
-            flags &= ~(u32)STEP_WAIT_VOICE_PENDING;
-        }
+    if ((flags & STEP_WAIT_VOICE_PENDING) && !CheckStreamVoicePending()) {
+        flags &= ~STEP_WAIT_VOICE_PENDING;
     }
-    if (flags & STEP_WAIT_VOICE) {
-        if (!HasStreamVoice()) {
-            flags &= ~(u32)STEP_WAIT_VOICE;
-        }
+    if ((flags & STEP_WAIT_VOICE) && !HasStreamVoice()) {
+        flags &= ~STEP_WAIT_VOICE;
     }
-    if (flags & STEP_WAIT_ANIMATION) {
-        if (!self->animationPlayer) {
-            flags &= ~(u32)STEP_WAIT_ANIMATION;
-        }
+    if ((flags & STEP_WAIT_ANIMATION) && !self->animationPlayer) {
+        flags &= ~STEP_WAIT_ANIMATION;
     }
-    if (flags & STEP_WAIT_TEXT) {
-        if (IsBinocucomTextTyped(&g_binocucomScreen)) {
-            flags &= ~(u32)STEP_WAIT_TEXT;
-        }
+    if ((flags & STEP_WAIT_TEXT) && IsBinocucomTextTyped(&g_binocucomScreen)) {
+        flags &= ~STEP_WAIT_TEXT;
     }
-    if (flags & STEP_WAIT_ZOOM) {
-        if (g_camera->targetController.zoomFraction == g_binocucomScreen.targetZoom) {
-            flags &= ~(u32)STEP_WAIT_ZOOM;
-        }
+    if ((flags & STEP_WAIT_ZOOM) && g_camera->targetController.zoomFraction == g_binocucomScreen.targetZoom) {
+        flags &= ~STEP_WAIT_ZOOM;
     }
-    if (flags & STEP_WAIT_DEADLINE) {
-        if (self->waitDeadline <= g_gameClock.time) {
-            flags &= ~(u32)STEP_WAIT_DEADLINE;
-        }
+    if ((flags & STEP_WAIT_DEADLINE) && self->waitDeadline <= g_gameClock.time) {
+        flags &= ~STEP_WAIT_DEADLINE;
     }
     g_binocucomScreen.buttonGlyph = 0;
     if (flags == STEP_WAIT_KEY) {
@@ -593,16 +561,16 @@ s32 UpdateStepWaits(StepSequence* self)
                 done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
             }
             break;
-        case STEP_KEY_VAULT_OPENED: {
-            u32 vaultFlag = g_currentLevel->flags & LEVEL_FLAG_VAULT;
-            done = vaultFlag != 0;
+        case STEP_KEY_VAULT_OPENED:
+            if (g_currentLevel->flags & LEVEL_FLAG_VAULT) {
+                done = 1;
+            }
             break;
-        }
         default:
             done = (pad->pressed & g_stepWaitButtonMasks[key]) != 0;
             break;
         }
-        if (done != 0) {
+        if (done) {
             flags = 0;
         } else {
             g_binocucomScreen.buttonGlyph = g_stepWaitButtonGlyphs[key];
@@ -616,57 +584,59 @@ s32 UpdateStepWaits(StepSequence* self)
 // events and the letterbox.
 void SkipRemainingSteps(StepSequence* self)
 {
-    if (self->state != SEQUENCE_STATE_CLOSING) {
-        if (self->stepIndex < self->stepCount) {
-            for (self->stepIndex++; self->stepIndex < self->stepCount; self->stepIndex++) {
-                SequenceStep* step = &self->steps[self->stepIndex];
-                switch (step->type) {
-                case STEP_START_VOICE:
-                case STEP_LEFT_SPEAKER:
-                case STEP_RIGHT_SPEAKER:
-                case STEP_LINE:
-                case STEP_MOVIE:
-                    break;
-                case STEP_SCRIPT_EVENT: {
-                    s32* value = &step->eventValue;
-                    TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &value);
-                    break;
-                }
-                case STEP_SHOW_LETTERBOX:
-                    ShowLetterbox(self->world);
-                    break;
-                case STEP_HIDE_LETTERBOX:
-                    HideLetterbox(self->world);
-                    break;
-                }
+    if (self->state == SEQUENCE_STATE_CLOSING) {
+        return;
+    }
+    if (self->stepIndex < self->stepCount) {
+        for (self->stepIndex++; self->stepIndex < self->stepCount; self->stepIndex++) {
+            SequenceStep* step = &self->steps[self->stepIndex];
+            switch (step->type) {
+            case STEP_START_VOICE:
+            case STEP_LEFT_SPEAKER:
+            case STEP_RIGHT_SPEAKER:
+            case STEP_LINE:
+            case STEP_MOVIE:
+                break;
+            case STEP_SCRIPT_EVENT: {
+                s32* value = &step->eventValue;
+                TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &value);
+                break;
+            }
+            case STEP_SHOW_LETTERBOX:
+                ShowLetterbox(self->world);
+                break;
+            case STEP_HIDE_LETTERBOX:
+                HideLetterbox(self->world);
+                break;
             }
         }
-        if (self->mode == SEQUENCE_MODE_CUTSCENE) {
-            PopStackElement(&g_elementStack);
-        }
+    }
+    if (self->mode == SEQUENCE_MODE_CUTSCENE) {
+        PopStackElement(&g_elementStack);
     }
 }
 
 // Starts each step as the last one's waits end.
 void RunStepSequence(StepSequence* self)
 {
-    if (self->stepIndex < self->stepCount) {
-        for (;;) {
-            if (UpdateStepWaits(self)) {
-                return;
-            }
-            if (self->animationPlayer) {
-                StopAnimationPlayer(self->animationPlayer);
-                self->animationPlayer = NULL;
-            }
-            s32 index = ++self->stepIndex;
-            if (index >= self->stepCount) {
-                break;
-            }
-            StartSequenceStep(self, &self->steps[index]);
-        }
-        SkipRemainingSteps(self);
+    if (self->stepIndex >= self->stepCount) {
+        return;
     }
+    for (;;) {
+        if (UpdateStepWaits(self)) {
+            return;
+        }
+        if (self->animationPlayer) {
+            StopAnimationPlayer(self->animationPlayer);
+            self->animationPlayer = NULL;
+        }
+        self->stepIndex++;
+        if (self->stepIndex >= self->stepCount) {
+            break;
+        }
+        StartSequenceStep(self, &self->steps[self->stepIndex]);
+    }
+    SkipRemainingSteps(self);
 }
 
 // Shows the sequence's text, which starts it: through Sly, who raises the Binocucom for a conversation,
@@ -684,16 +654,8 @@ void ShowStepSequenceText(StepSequence* sequence, Controllable* host)
 // Asks for the sequence. One that has been played before is only offered as a replay, and a cutscene not even that.
 void TriggerStepSequence(StepSequence* self)
 {
-    if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0) {
-        return;
-    }
-    if (IsStreamVoiceLocked()) {
-        return;
-    }
-    if (g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
-        return;
-    }
-    if (self == g_binocucomScreen.sequence) {
+    if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0 || IsStreamVoiceLocked()
+        || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT || self == g_binocucomScreen.sequence) {
         return;
     }
     s32 state = SEQUENCE_STATE_WAITING;
@@ -735,9 +697,7 @@ void AddStepSequencePlayedSlot(StepSequence* self, s32 levelId, u32 slotId)
     if (!slot) {
         return;
     }
-    u32 count = self->extraPlayedSlotCount;
-    self->extraPlayedSlots[count] = slot;
-    self->extraPlayedSlotCount = count + 1;
+    self->extraPlayedSlots[self->extraPlayedSlotCount++] = slot;
 }
 
 // The button of each wait key; those from STEP_KEY_LEFT_STICK on have none.

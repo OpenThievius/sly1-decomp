@@ -174,10 +174,9 @@ void StepDiscSectorCheck(void)
         break;
     // A PS2 DVD is in: read the check sector
     case DISC_CHECK_STATE_READ_SECTOR:
-        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN && RefreshDiscType()) {
-            if (StartDiscRead(g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
-                g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
-            }
+        if (g_pauseMenuElement.mode == SCREEN_ELEMENT_MODE_SHOWN && RefreshDiscType()
+            && StartDiscRead(g_discCheckSector, 1, g_discCheckSectorBuffer, &g_discReadMode) == 1) {
+            g_discSectorCheckState = DISC_CHECK_STATE_VERIFY_SECTOR;
         }
         break;
     // The sector is read: compare its CRC-32 with the expected one
@@ -186,10 +185,11 @@ void StepDiscSectorCheck(void)
             u8* byte = g_discCheckSectorBuffer;
             const u8* table = (const u8*)g_crc32Table;
             u32 crc = CRC32_INITIAL;
-            for (s32 remaining = DISC_SECTOR_SIZE; --remaining != -1;) {
+            s32 left = DISC_SECTOR_SIZE;
+            while (left--) {
                 crc = Crc32AddByte(table, crc, *byte++);
             }
-            if (crc != g_discCheckExpectedCrc[0]) {
+            if (crc != g_discCheckExpectedCrc) {
                 g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
             } else {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_NONE);
@@ -202,7 +202,7 @@ void StepDiscSectorCheck(void)
 
 // Builds the full disc path of a file name into out: normalized, with backslash separators, behind
 // the "cdrom0:" device prefix when withDevice is set.
-void FormatDiscPath(void* out, const char* name, s32 withDevice)
+void FormatDiscPath(char* out, const char* name, s32 withDevice)
 {
     char path[256];
     strcpy(path, "\\");
@@ -213,7 +213,7 @@ void FormatDiscPath(void* out, const char* name, s32 withDevice)
     for (s32 i = 1; i < componentCount; i++) {
         joined[GetStringLength(joined)] = '\\';
     }
-    FormatToString((char*)out, "%s\\%s", withDevice ? "cdrom0:" : "", path);
+    FormatToString(out, "%s\\%s", withDevice ? "cdrom0:" : "", path);
 }
 
 // Starts a read of count sectors at a sector, retrying without limit until the drive accepts it:
@@ -221,34 +221,33 @@ void FormatDiscPath(void* out, const char* name, s32 withDevice)
 // when a read ends is the caller's own to retry (RefillBufferedStreamFromSectors).
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
-    s32 result;
-    do {
-        result = StartDiscRead(sector, count, buffer, &g_discReadMode);
+    while (1) {
+        s32 result = StartDiscRead(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
-        if (result != 1) {
-            SyncDiscRead(DISC_SYNC_WAIT);
-            g_discReadErrors[0] = GetDiscReadError();
+        if (result == 1) {
+            return;
         }
-    } while (result != 1);
+        SyncDiscRead(DISC_SYNC_WAIT);
+        g_discReadErrors[0] = GetDiscReadError();
+    }
 }
 
 // Like StartDiscReadUntilAccepted, but straight through the CD/DVD library.
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
-    s32 result;
-    do {
-        result = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
+    while (1) {
+        s32 result = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
         g_lastDiscReadResult = result;
-        if (result != 1) {
-            SyncDiscNCommand(DISC_SYNC_WAIT);
-            g_discReadErrors[0] = GetDiscError();
+        if (result == 1) {
+            return;
         }
-    } while (result != 1);
+        SyncDiscNCommand(DISC_SYNC_WAIT);
+        g_discReadErrors[0] = GetDiscError();
+    }
 }
 
 // Whether the disc read has finished, waiting for it to end when wait is set.
 s32 TestDiscReadDone(s32 wait)
 {
-    s32 busy = SyncDiscRead(wait ? DISC_SYNC_WAIT : DISC_SYNC_POLL);
-    return busy == 0;
+    return SyncDiscRead(wait ? DISC_SYNC_WAIT : DISC_SYNC_POLL) == 0;
 }

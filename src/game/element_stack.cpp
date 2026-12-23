@@ -81,12 +81,7 @@ void UpdateElementStack(ElementStack* self)
 {
     f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
     s32 nextState = self->state;
-    PadRecord* pad;
-    if (g_padRouting & PAD_ROUTING_SCREENS) {
-        pad = &g_padRecord;
-    } else {
-        pad = &g_blankPadRecord;
-    }
+    PadRecord* pad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     s32 resumeWhenEmpty = 0;
     if ((g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) && g_gameClock.time > 0.1f) {
         ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
@@ -142,12 +137,11 @@ void UpdateElementStack(ElementStack* self)
             SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
             nextState = self->state;
             ClearPadPressedBits(pad, PAD_BUTTON_START);
-        } else if (pad->pressed & PAD_BUTTON_SELECT) {
-            if (g_warpMenu.current && g_warpMenu.current->mode == WARP_PAGE_CLOSED) {
-                PushStackElement(self, &g_warpMenu);
-                nextState = self->state;
-                ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
-            }
+        } else if ((pad->pressed & PAD_BUTTON_SELECT) && g_warpMenu.current
+                   && g_warpMenu.current->mode == WARP_PAGE_CLOSED) {
+            PushStackElement(self, &g_warpMenu);
+            nextState = self->state;
+            ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
         }
         break;
     // The game slows to a stop over 0.2 seconds, then stays paused.
@@ -268,51 +262,52 @@ void SetElementStackState(ElementStack* self, s32 state)
     if (state == ELEMENT_STACK_PLAY && self->resumeState != ELEMENT_STACK_NONE) {
         state = self->resumeState;
     }
-    if (self->state != state) {
-        switch (self->state) {
-        case ELEMENT_STACK_MEMORY_CARD:
-            break;
-        case ELEMENT_STACK_TITLE:
-            g_titleElement.vt->hide(&g_titleElement);
-            g_titlePromptElement.vt->hide(&g_titlePromptElement);
-            ReleasePadSelectFlag(g_currentWorld);
-            break;
+    if (self->state == state) {
+        return;
+    }
+    switch (self->state) {
+    case ELEMENT_STACK_MEMORY_CARD:
+        break;
+    case ELEMENT_STACK_TITLE:
+        g_titleElement.vt->hide(&g_titleElement);
+        g_titlePromptElement.vt->hide(&g_titlePromptElement);
+        ReleasePadSelectFlag(g_currentWorld);
+        break;
+    }
+    self->state = state;
+    self->stateTime = g_gameClock.elapsed;
+    switch (state) {
+    case ELEMENT_STACK_MEMORY_CARD:
+        if (g_memoryCard.displayMode == MEMORY_CARD_DISPLAY_OFF) {
+            SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
         }
-        self->state = state;
-        self->stateTime = g_gameClock.elapsed;
-        switch (state) {
-        case ELEMENT_STACK_MEMORY_CARD:
-            if (g_memoryCard.displayMode == MEMORY_CARD_DISPLAY_OFF) {
-                SetMemoryCardDisplayMode(&g_memoryCard, MEMORY_CARD_DISPLAY_REPORT);
-            }
-            SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_IDLE);
-            ApplyStackTimeScale(self, 1.0f);
-            break;
-        case ELEMENT_STACK_TITLE:
-            ApplyStackTimeScale(self, 1.0f);
-            g_titleElement.vt->show(&g_titleElement);
-            g_titlePromptElement.vt->show(&g_titlePromptElement);
-            AcquirePadSelectFlag(g_currentWorld);
-            InitVibrationSetting();
-            break;
-        case ELEMENT_STACK_HIDEOUT:
-            ApplyStackTimeScale(self, 1.0f);
-            break;
-        case ELEMENT_STACK_PLAY:
-            ApplyStackTimeScale(self, 1.0f);
-            g_previousSoundLevel = SOUND_LEVEL_SETTLED;
-            break;
-        case ELEMENT_STACK_PAUSED:
-        case ELEMENT_STACK_WARP_MENU:
-            ApplyStackTimeScale(self, 0.0f);
-            break;
-        case ELEMENT_STACK_SCREEN_FADE:
-            g_livesCaption.vt->hide(&g_livesCaption);
-            g_clueBottleCaption.vt->hide(&g_clueBottleCaption);
-            g_keyCountCaption.vt->hide(&g_keyCountCaption);
-            g_coinCountCaption.vt->hide(&g_coinCountCaption);
-            break;
-        }
+        SetScreenFadeMode(&g_screenFade, SCREEN_FADE_MODE_IDLE);
+        ApplyStackTimeScale(self, 1.0f);
+        break;
+    case ELEMENT_STACK_TITLE:
+        ApplyStackTimeScale(self, 1.0f);
+        g_titleElement.vt->show(&g_titleElement);
+        g_titlePromptElement.vt->show(&g_titlePromptElement);
+        AcquirePadSelectFlag(g_currentWorld);
+        InitVibrationSetting();
+        break;
+    case ELEMENT_STACK_HIDEOUT:
+        ApplyStackTimeScale(self, 1.0f);
+        break;
+    case ELEMENT_STACK_PLAY:
+        ApplyStackTimeScale(self, 1.0f);
+        g_previousSoundLevel = SOUND_LEVEL_SETTLED;
+        break;
+    case ELEMENT_STACK_PAUSED:
+    case ELEMENT_STACK_WARP_MENU:
+        ApplyStackTimeScale(self, 0.0f);
+        break;
+    case ELEMENT_STACK_SCREEN_FADE:
+        g_livesCaption.vt->hide(&g_livesCaption);
+        g_clueBottleCaption.vt->hide(&g_clueBottleCaption);
+        g_keyCountCaption.vt->hide(&g_keyCountCaption);
+        g_coinCountCaption.vt->hide(&g_coinCountCaption);
+        break;
     }
 }
 
@@ -325,6 +320,17 @@ void ApplyStackTimeScale(ElementStack* self, f32 scale)
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_EFFECTS, volume);
     }
     SetGameClockScale(scale);
+}
+
+// Whether no fade is on and neither the pause menu nor the map is open or on screen.
+static inline s32 IsFadeIdleAndMenusClosed()
+{
+    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0
+        || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
+        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+        return 0;
+    }
+    return 1;
 }
 
 // Whether nothing covers the game: no fade, no scene that holds the pad, no pause menu page but the
@@ -342,15 +348,10 @@ s32 AreMenusAndFadeClear(void)
     return 1;
 }
 
-// Whether no fade is on and neither the pause menu nor the map is open or on screen.
+// The test the Binocucom's screen is drawn by (DrawBinocucomScreen).
 s32 AreMenusClosed(void)
 {
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0
-        || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
-        return 0;
-    }
-    return 1;
+    return IsFadeIdleAndMenusClosed();
 }
 
 // Whether the portrait windows may be drawn: AreMenusClosed holds, and neither Sly's own look through
@@ -370,10 +371,5 @@ s32 IsPortraitWindowDrawAllowed(void)
 // Whether the speakers' models may be drawn in their portrait windows: the same test as AreMenusClosed.
 s32 AreMenusClosedForPortraits(void)
 {
-    if (g_screenFade.mode != SCREEN_FADE_MODE_IDLE || g_pauseMenuElement.open != 0
-        || g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN
-        || g_warpMenu.open != 0 || g_warpMenu.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
-        return 0;
-    }
-    return 1;
+    return IsFadeIdleAndMenusClosed();
 }

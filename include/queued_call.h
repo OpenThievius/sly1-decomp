@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A call put off until the end of the world's update: a function and its three arguments, in the
-// list from World::queuedCallHead (AppendQueuedCall adds one, RunQueuedCalls runs them). An
-// animation player's callbacks and a state walker's are records of the same kind.
+// list from World::queuedCallHead (AppendQueuedCall adds one, RunQueuedCalls runs them).
+// Its records come from the same pool as the callback lists' ObjectCallbacks (TakeCallRecord).
 #ifndef QUEUED_CALL_H
 #define QUEUED_CALL_H
 
@@ -13,11 +13,8 @@ struct ScriptCell; // script_value.h
 typedef void (*QueuedCallFn)(void* arg, s32 secondArg, s32 thirdArg);
 
 struct QueuedCall {
-    union {
-        QueuedCallFn fn;
-        void (*notify)(void* ctx, s32 kind, void* arg); // a callback, told of something (ObjectNotification)
-    };
-    void* arg;              // the object the function runs on, or a callback's listener
+    QueuedCallFn fn;
+    void* arg;              // the object the function runs on
     s32 secondArg;
     union {
         s32 thirdArg;

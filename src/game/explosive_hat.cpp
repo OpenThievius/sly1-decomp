@@ -30,27 +30,27 @@ QuadraticCurve g_explosiveHatGainCurve = { { 0.0f, 4.0f, 0.0f } };
 void DropPlayerExplosiveHat(Player* self)
 {
     ExplosiveHat* hat = self->mine;
-    if (hat) {
-        BaseObject* target = NULL;
-        u32 i = 0;
-        while (i < PLAYER_HAT_COUNT) {
-            target = self->hatParts[i];
-            if (target && IsObjectAttached(target)) {
-                break;
-            }
-            i++;
+    if (!hat) {
+        return;
+    }
+    BaseObject* target;
+    u32 i;
+    for (i = 0; i < PLAYER_HAT_COUNT; i++) {
+        target = self->hatParts[i];
+        if (target && IsObjectAttached(target)) {
+            break;
         }
-        if (i >= PLAYER_HAT_COUNT) {
-            target = self->headBone;
-        }
-        hat->desc->addToParent(hat);
-        hat->descriptor()->reparent(hat, NULL);
-        hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
-        hat->startTime = g_gameClock.time;
-        hat->spinning = 1;
-        if (target != self->headBone) {
-            target->desc->removeFromParent(target);
-        }
+    }
+    if (i >= PLAYER_HAT_COUNT) {
+        target = self->headBone;
+    }
+    hat->desc->addToParent(hat);
+    hat->descriptor()->reparent(hat, NULL);
+    hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
+    hat->startTime = g_gameClock.time;
+    hat->spinning = 1;
+    if (target != self->headBone) {
+        target->desc->removeFromParent(target);
     }
 }
 

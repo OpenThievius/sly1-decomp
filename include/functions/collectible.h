@@ -15,7 +15,6 @@ struct Collectible;
 struct FadedTransform;
 struct KeyLock;
 struct ObjectEvent;
-struct ObjectNotice;
 struct Padlock;
 struct PersistentCollectible;
 
@@ -28,7 +27,7 @@ void CollectCollectible(Collectible* self);
 void PlayCollectEffect(Collectible* self);
 s32 GetCollectibleActivationState(Collectible* self);
 void AddCollectibleAnimationId(Collectible* self, s32 id);
-void HandleCollectibleNotification(Collectible* self, s32 kind, ObjectNotice* notice);
+void HandleCollectibleNotification(Collectible* self, s32 kind, void* arg);
 s32 TestCollectibleIgnoresContact(Collectible* self, BaseObject* other);
 void HandleCollectibleContact(Collectible* self, BodyContact* contact, s32 end);
 void InitPersistentCollectible(PersistentCollectible* self);

@@ -62,12 +62,11 @@ void CollectVisibilityAreasBelowNode(VisibilityAreaTree* self, sptr node, u128 c
     } else {
         // Go down the side of each plane the sphere is on; when it is on both, take the leaves above the
         // plane first and go on below.
-        f32 near = -radius;
         sptr next;
         do {
             PlaneNode* plane = (PlaneNode*)node;
-            f32 distance = Vu0::ToFloat(Vu0::Dot(Vu0::Q(center), Vu0::Q(plane->normal))) - plane->offset;
-            if (distance < near) {
+            f32 distance = Vu0::ToFloat(Vu0::Dot(center, Vu0::Q(plane->normal))) - plane->offset;
+            if (distance < -radius) {
                 next = plane->below;
             } else if (radius < distance) {
                 next = plane->above;

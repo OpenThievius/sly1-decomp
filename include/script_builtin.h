@@ -10,6 +10,9 @@
 
 struct ScriptScope;
 
+// The most arguments a call may have, a rest list counting as one.
+#define SCRIPT_CALL_MAX_ARGS 32
+
 // A built-in function: takes `count` evaluated arguments and the scope of the call. One with
 // optional arguments gets the list of them as its last argument, and `count` includes them.
 typedef ScriptValue (*ScriptBuiltinFn)(s32 count, ScriptValue* args, ScriptScope* scope);

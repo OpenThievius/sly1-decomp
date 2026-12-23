@@ -89,33 +89,22 @@ void UpdateWorldGameTime(World* self, f32 dt)
         const ControllableDescriptor* desc = controlled->descriptor();
         if (desc->control) {
             // Only what the player drives gets the real pad.
-            PadRecord* pad;
-            if (g_padRouting & PAD_ROUTING_PLAYER) {
-                pad = &g_padRecord;
-            } else {
-                pad = &g_blankPadRecord;
-            }
-            desc->control(controlled, dt, pad);
+            PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
+            desc->control(controlled, pad, dt);
         }
     }
     UpdateWorldObjectLists(self);
-    {
-        ListFrame walk;
-        BeginListWalk(&walk, &self->activeRoots);
-        while (PlacedObject* tree = NextInList<PlacedObject>(&walk)) {
-            UpdateObjectTree(tree, dt);
-        }
-        EndListWalk(&walk);
-    }
-    {
-        ListFrame walk;
-        BeginListWalk(&walk, &self->animationPlayers);
-        while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
-            UpdateAnimationPlayer(player, dt);
-        }
-        EndListWalk(&walk);
-    }
     ListFrame walk;
+    BeginListWalk(&walk, &self->activeRoots);
+    while (PlacedObject* tree = NextInList<PlacedObject>(&walk)) {
+        UpdateObjectTree(tree, dt);
+    }
+    EndListWalk(&walk);
+    BeginListWalk(&walk, &self->animationPlayers);
+    while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
+        UpdateAnimationPlayer(player, dt);
+    }
+    EndListWalk(&walk);
     BeginListWalk(&walk, &self->gameClockFades);
     while (ObjectFade* node = NextInList<ObjectFade>(&walk)) {
         StepObjectFade(node, dt);
@@ -189,8 +178,8 @@ void UpdateWorldBrightness(World* self, f32 dt)
 // clock's part always runs, the rest only while game time passes.
 void UpdateWorld(World* self, f32 dt)
 {
-    ListFrame walk;
     UpdateWorldStepClock(self, g_gameClock.step);
+    ListFrame walk;
     if (g_gameClock.dt != 0.0f) {
         UpdateWorldGameTime(self, g_gameClock.dt);
 

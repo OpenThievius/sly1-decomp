@@ -38,16 +38,12 @@ f32 WrapAngle(f32 angle)
 // Limits value to -limit..limit.
 f32 ClampToMagnitude(f32 value, f32 limit)
 {
-    f32 clamped = value;
-    if (limit < clamped) {
-        clamped = limit;
-    } else {
-        limit = -limit;
-        if (clamped < limit) {
-            clamped = limit;
-        }
+    if (limit < value) {
+        value = limit;
+    } else if (value < -limit) {
+        value = -limit;
     }
-    return clamped;
+    return value;
 }
 
 // Moves a value toward a target for dt seconds: at maxSpeed, slowing evenly to endSpeed over the last
@@ -119,10 +115,10 @@ f32 ApproachValueLimitingAcceleration(f32 value, f32 velocity, f32 target, f32 d
         // value + v dt +- a dt^2 / 2
         if (highest < newVelocity) {
             newVelocity = highest;
-            result = value + velocity * dt + (maxAccel * (dt * 0.5f)) * dt;
+            result = value + velocity * dt + maxAccel * (dt * 0.5f) * dt;
         } else if (newVelocity < lowest) {
             newVelocity = lowest;
-            result = value + velocity * dt - (maxAccel * (dt * 0.5f)) * dt;
+            result = value + velocity * dt - maxAccel * (dt * 0.5f) * dt;
         }
     }
     if (outVelocity) {
@@ -151,10 +147,8 @@ f32 ApproachAngleLimitingAcceleration(f32 angle, f32 velocity, f32 target, f32 d
 u128 ApproachPointWithRamp(u128 point, u128 target, f32 dt, RampProfileHead* ramp, Vec4* outVelocity)
 {
     f32 speed;
-    Vu0::Vec pointVec;
-    Vu0::Vec targetVec;
-    pointVec.q = point;
-    targetVec.q = target;
+    Vu0::Vec pointVec = Vu0::Vec::Of(point);
+    Vu0::Vec targetVec = Vu0::Vec::Of(target);
     Vu0::Vec offset;
     offset = Vu0::Sub(targetVec, pointVec);
     f32 distance = Vu0::ToFloat(Vu0::Length(offset));
@@ -205,11 +199,8 @@ s32 RandomIntInRange(s32 lo, s32 hi)
     if (lo == hi) {
         return lo;
     }
-    s32 value = (s32)NextRandom();
-    s32 span = hi - lo + 1;
-    value %= RANDOM_INT_PRIME;
-    value %= span;
-    return lo + value;
+    s32 value = (s32)NextRandom() % RANDOM_INT_PRIME;
+    return lo + value % (hi - lo + 1);
 }
 
 // Scales NextRandom's 31 bits to 0..1.
@@ -218,14 +209,10 @@ s32 RandomIntInRange(s32 lo, s32 hi)
 // A random float from lo to hi, both included.
 f32 RandomFloatInRange(f32 lo, f32 hi)
 {
-    f32 value;
-    if (lo != hi) {
-        s32 bits = NextRandom();
-        value = lo + (hi - lo) * (f32)bits * RANDOM_TO_UNIT;
-    } else {
-        value = lo;
+    if (lo == hi) {
+        return lo;
     }
-    return value;
+    return lo + (hi - lo) * (f32)(s32)NextRandom() * RANDOM_TO_UNIT;
 }
 
 // A random number with a normal distribution around mean, by the polar method of Box and Muller, no further
@@ -310,12 +297,13 @@ void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine)
     sine += angle * 2.601887e-6f;
     f32 cosine = Fpu::Sqrt(1.0f - sine * sine);
     if (halfTurn & 1) {
-        *outCosine = -cosine;
-    } else {
-        *outCosine = cosine;
+        cosine = -cosine;
     }
+    *outCosine = cosine;
     *outSine = sine;
 }
+
+#define DOUBLE_MANTISSA_MASK (((u64)1 << DOUBLE_MANTISSA_BITS) - 1)
 
 // TruncateFloat for a double.
 double TruncateDouble(double x)
@@ -329,13 +317,13 @@ double TruncateDouble(double x)
     if (exponent < DOUBLE_MANTISSA_BITS) {
         // Bits of the 52-bit fraction below the binary point.
         u64 fraction = ((u64)1 << (DOUBLE_MANTISSA_BITS - exponent)) - 1;
-        u64 mantissa = bits.u & ((u64)-1 >> 12);
+        u64 mantissa = bits.u & DOUBLE_MANTISSA_MASK;
         if ((mantissa & fraction) == fraction) {
-            bits.u = (bits.u & ((u64)0xFFF0 << 48)) | (mantissa & ~fraction & ((u64)-1 >> 12));
+            bits.u = (bits.u & ~DOUBLE_MANTISSA_MASK) | (mantissa & ~fraction & DOUBLE_MANTISSA_MASK);
             x = bits.d;
             x += 1.0;
         } else {
-            bits.u = (bits.u & ((u64)0xFFF0 << 48)) | (mantissa & ~fraction & ((u64)-1 >> 12));
+            bits.u = (bits.u & ~DOUBLE_MANTISSA_MASK) | (mantissa & ~fraction & DOUBLE_MANTISSA_MASK);
             x = bits.d;
         }
     }

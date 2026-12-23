@@ -92,7 +92,7 @@ void DetachPacketBuffer(PacketWriter* self, s32* outQuadwordCount, u8** outPacke
 {
     CloseDmaTag(self);
     if (outQuadwordCount) {
-        *outQuadwordCount = (u32)(self->cur - self->begin) >> 4;
+        *outQuadwordCount = (u32)(self->cur - self->begin) / 16;
     }
     if (outPacket) {
         *outPacket = self->begin;
@@ -104,7 +104,7 @@ void DetachPacketBuffer(PacketWriter* self, s32* outQuadwordCount, u8** outPacke
 void DetachPacketBufferCopy(PacketWriter* self, s32* outQuadwordCount, u8** outPacket, u8** outCopy, s32 memoryTag)
 {
     CloseDmaTag(self);
-    u32 quadwordCount = (u32)(self->cur - self->begin) >> 4;
+    u32 quadwordCount = (u32)(self->cur - self->begin) / 16;
     if (outQuadwordCount) {
         *outQuadwordCount = quadwordCount;
     }
@@ -162,7 +162,7 @@ void AddDmaRefTag(PacketWriter* self, s32 quadwordCount, void* address)
         CloseDmaTag(self);
         reopen = 1;
     }
-    AppendDmaTag(self, (u64)quadwordCount | DMA_TAG_REFS | ((u64)(u32)address << 32));
+    AppendDmaTag(self, quadwordCount | DMA_TAG_REFS | ((u64)(uptr)address << 32));
     if (reopen) {
         OpenCountTag(self);
     }
@@ -177,7 +177,7 @@ void AddDmaCallTag(PacketWriter* self, void* address)
         CloseDmaTag(self);
         reopen = 1;
     }
-    AppendDmaTag(self, ((u64)(u32)address << 32) | DMA_TAG_CALL);
+    AppendDmaTag(self, DMA_TAG_CALL | ((u64)(uptr)address << 32));
     if (reopen) {
         OpenCountTag(self);
     }

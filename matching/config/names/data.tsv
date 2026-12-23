@@ -548,10 +548,6 @@ D_0024B390	g_saveTitle	"Sly Cooper": the title CreateMemoryCardSaveFiles passes 
 D_0024B3A0	g_saveSlotPathFormat	"/%s/%s%d" format the save code builds a slot's file path with from g_saveDirectoryName, g_saveSlotBaseName and the slot number
 D_0024B3B0	g_saveDirectoryName	the save directory name used as the first %s of g_saveSlotPathFormat
 D_0024B3C8	g_saveSlotBaseName	"save": the second %s of g_saveSlotPathFormat, followed by the slot number
-D_0024B3D0	g_iconSysMagic	the 4-byte magic and a byte WriteMemoryCardSaveHeader copies to the start of its header (magic, magicTerminator): "PS2D" and its terminating 0
-D_0024B3D8	g_iconFileName	"sly.ico": the icon file name WriteMemoryCardSaveHeader copies into its header's listIcon.name, copyIcon.name and deleteIcon.name and WriteMemoryCardIcon writes
-D_0024B3E0	g_pathJoinFormat	"%s/%s" format the save code builds directory/name paths with
-D_0024B3E8	g_iconSysFileName	"icon.sys": the name WriteMemoryCardSaveHeader joins to its directory with g_pathJoinFormat
 D_0024B598	g_dmaStreamSinkMethods	movie data sink table of the IPU input DMA channel (include/stream_sink.h, TransferSink)
 D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in IOP memory read through the SIF (include/stream_sink.h, TransferSink)
 D_0024C9C0	g_submarineGunTurnRamp	(30, 0, 0.2): the ramp ControlSubmarine turns the gun toward the right stick's heading with

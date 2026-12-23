@@ -30,7 +30,7 @@ struct RingColor {
     RingColor(u32 rgba) { *(u32*)this = rgba; }
 };
 
-// A row's radius, a quadratic of the distance to the anchor (x + t * (y + t * z)).
+// A row's radius, a quadratic of the distance to the anchor.
 struct __attribute__((aligned(16))) RingRadius {
     union {
         f32 x;
@@ -39,6 +39,8 @@ struct __attribute__((aligned(16))) RingRadius {
     f32 y;
     f32 z;
     f32 w;
+
+    f32 Eval(f32 t) const { return x + t * (y + t * z); }
 };
 
 // A row of points along the ring.

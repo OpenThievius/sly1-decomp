@@ -52,7 +52,7 @@
 #define BEE_MAX_STEER_ACCEL 3000.0f
 #define BEE_TICKS_PER_SECOND 60.0f
 #define BEE_TICK 0.016666668f
-#define BEE_MAX_ARC_ACCEL 1500.0
+#define BEE_MAX_ARC_ACCEL 1500.0f
 #define BEE_LANDING_SPEED 50.0f
 #define BEE_TAKEOFF_SPEED 400.0f
 // A contact this long after a flight starts ends it.
@@ -302,20 +302,17 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
     FadedTransform params;
     BuildPlacedObjectTransform(self, transform, &params);
     switch (self->state) {
-    case BEE_STATE_STRUCK: {
+    case BEE_STATE_STRUCK:
         params.outerFade *= g_unitRange.Limit(g_beeFadeOutCurve.Eval(GetBeeStateFraction(self)));
         self->struckObject->descriptor()->drawTree(self->struckObject, camera, &params);
         break;
-    }
-    case BEE_STATE_APPEAR: {
+    case BEE_STATE_APPEAR:
         params.outerFade *= g_unitRange.Limit(g_beeFadeInCurve.Eval(GetBeeStateFraction(self)));
         self->flyFrames[self->frame]->descriptor()->drawTree(self->flyFrames[self->frame], camera, &params);
         break;
-    }
-    case BEE_STATE_PERCH: {
+    case BEE_STATE_PERCH:
         self->perchFrames[self->frame]->descriptor()->drawTree(self->perchFrames[self->frame], camera, &params);
         break;
-    }
     default: {
         s32 frame = self->frame;
         if (self->mode == BEE_MODE_PERCH && self->endFrameId != OBJECT_ID_NONE
@@ -394,7 +391,6 @@ void SetBeeState(Bee* self, s32 state)
         }
         // The arc's time, from its start and end positions and velocities along each axis.
         f32 curves[3][4];
-        f32 duration;
         f32* startPos = &self->pos.x;
         f32* startVel = &self->velocity.x;
         f32* endPos = &self->targetPos.x;
@@ -405,6 +401,7 @@ void SetBeeState(Bee* self, s32 state)
             curves[i][2] = endPos[i];
             curves[i][3] = endVel[i];
         }
+        f32 duration;
         FindShortestHermiteDuration(3, curves[0], BEE_MAX_ARC_ACCEL, curves[1], BEE_MAX_ARC_ACCEL, curves[2], BEE_MAX_ARC_ACCEL, &duration);
         duration = (f32)((s32)(duration * BEE_TICKS_PER_SECOND) + 1) * BEE_TICK;
         self->stateEnd += duration;
@@ -422,9 +419,7 @@ void SetBeeState(Bee* self, s32 state)
         break;
     case BEE_STATE_GONE:
         self->desc->removeFromParent(self);
-        self->state = state;
-        self->stateStart = g_gameClock.time;
-        return;
+        break;
     case BEE_STATE_PERCH: {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
@@ -483,12 +478,11 @@ s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint)
     }
     if (best < F32_MAX) {
         ColliderSpan span;
-        Vec4 below;
         s32 count;
         Collider** list;
         PushBackMemoryMark();
         GatherCollidersInSphere(self->world, self, BEE_LANDING_DROP, &hit, NULL, NULL, &count, &list);
-        below = hit;
+        Vec4 below = hit;
         below.z -= BEE_LANDING_DROP;
         Collider* ground = FindFirstColliderOnSegment(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
@@ -541,9 +535,9 @@ s32 IsBeeScared(Bee* self)
 }
 
 // Whether a collider can hold a bee up: one that takes contacts, is not hidden and is not part of the bee.
-s32 IsBeeGroundCandidate(void* bee, Collider* candidate)
+s32 IsBeeGroundCandidate(Bee* self, Collider* candidate)
 {
-    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) || candidate->root == ((Bee*)bee)->root) {
+    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) || candidate->root == self->root) {
         return 0;
     }
     return !(candidate->flags & PLACED_FLAG_HIDDEN);
@@ -557,11 +551,11 @@ s32 IsBeeUnsupported(Bee* self)
         return 0;
     }
     PushBackMemoryMark();
-    Vec4 below;
     s32 count;
     Collider** list;
-    GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos, IsBeeGroundCandidate, self, &count, &list);
-    below = self->worldPos;
+    GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos,
+                            (ColliderFilterFn)IsBeeGroundCandidate, self, &count, &list);
+    Vec4 below = self->worldPos;
     below.z -= self->searchRadius;
     Collider* ground = FindFirstColliderOnSegment(0, &self->worldPos, &below, count, list, NULL);
     PopBackMemoryMark();

@@ -28,7 +28,7 @@ void EmitBeeEffect(Bee* self);
 s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint);
 s32 ChooseBeeStateAfterLanding(Bee* self);
 s32 IsBeeScared(Bee* self);
-s32 IsBeeGroundCandidate(void* bee, Collider* candidate);
+s32 IsBeeGroundCandidate(Bee* self, Collider* candidate);
 s32 IsBeeUnsupported(Bee* self);
 
 #include <object_link.h>

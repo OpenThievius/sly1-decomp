@@ -55,33 +55,23 @@ void StartMurray(Murray* self)
 
 void EnterMurrayState(Murray* self, s32 previousState, Animation* clip)
 {
-    Animation* stateClip = clip;
     switch (self->state) {
     case AGENT_STATE_RETURN:
         self->coverSpot = NULL;
         self->threatCount = 0;
         break;
     case AGENT_STATE_HURT:
-        if (self->hitKind == HIT_KIND_SINK) {
-            stateClip = self->hurtClipSink;
-        } else {
-            stateClip = self->hurtClip;
-        }
+        clip = self->hitKind == HIT_KIND_SINK ? self->hurtClipSink : self->hurtClip;
         break;
     case AGENT_STATE_DEFEATED:
-        if (self->hitKind == HIT_KIND_SINK) {
-            stateClip = self->defeatClipSink;
-        } else {
-            stateClip = self->defeatClip;
-        }
+        clip = self->hitKind == HIT_KIND_SINK ? self->defeatClipSink : self->defeatClip;
         if (self->squad) {
             RemoveGuardSquadMember(self->squad, self);
         }
         break;
     }
-    EnterAgentState(self, previousState, stateClip);
-    s32 state = self->state;
-    if (state == AGENT_STATE_DEFEATED || state == AGENT_STATE_HURT) {
+    EnterAgentState(self, previousState, clip);
+    if (self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) {
         self->contactsDisabled = 0;
     }
 }
@@ -162,32 +152,25 @@ void UpdateMurrayState(Murray* self)
     case AGENT_STATE_IDLE:
         if (self->patrolPlayer) {
             UpdateAgentState(self);
-            break;
-        }
-        if (self->walkTarget) {
+        } else if (self->walkTarget) {
             FaceAgentAlongObject(self, self->walkTarget);
         } else {
             Controllable* other = GetActiveControllable();
-            if (!other || other == self) {
-                break;
+            if (other && other != self) {
+                FaceAgentTowardPoint(self, other->worldPos);
             }
-            FaceAgentTowardPoint(self, other->worldPos);
         }
         break;
-    case AGENT_STATE_FACE_TARGET: {
-        if (!self->coverSpot) {
-            break;
+    case AGENT_STATE_FACE_TARGET:
+        if (self->coverSpot) {
+            FaceAgentAlongObject(self, self->coverSpot);
         }
-        FaceAgentAlongObject(self, self->coverSpot);
         break;
-    }
-    case AGENT_STATE_LOSE_TARGET: {
-        if (self->statePlayer->anim != self->collector.keyAnimation) {
-            break;
+    case AGENT_STATE_LOSE_TARGET:
+        if (self->statePlayer->anim == self->collector.keyAnimation) {
+            FaceAgentTowardPoint(self, g_camera->position);
         }
-        FaceAgentTowardPoint(self, g_camera->position);
         break;
-    }
     case AGENT_STATE_DEFEATED:
     case AGENT_STATE_HURT: {
         if (self->hitByTurretShot == 0) {
@@ -212,13 +195,10 @@ void UpdateMurrayState(Murray* self)
 
 s32 IsMurrayImmuneToHit(Murray* self, s32 hitKind)
 {
-    if (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) {
+    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
         return 1;
     }
-    if (!IsPadSelectFlagHeld(self->world)) {
-        return IsAgentImmuneToHit(self, hitKind);
-    }
-    return 1;
+    return IsAgentImmuneToHit(self, hitKind);
 }
 
 s32 ApplyHitToMurray(Murray* self, HitRequest* request)
@@ -237,7 +217,6 @@ s32 ApplyHitToMurray(Murray* self, HitRequest* request)
 // Sly's lucky charm saves him from any hit but Sly's own.
 s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
 {
-    HitNotice notice;
     if (HasLuckyCharm() && self->hitByTurretShot == 0) {
         self->hitsLeft = 1;
     } else {
@@ -246,6 +225,7 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
     if (HandleAgentObjectEvent(self, event) == 0) {
         return 0;
     }
+    HitNotice notice;
     notice.receiver = self;
     notice.source = event->source;
     self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
@@ -256,8 +236,8 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
 // taunts, though a flashlight guard is even while it taunts. With no threat left he leaves his cover.
 s32 CanMurraySeeThreat(Murray* self)
 {
-    s32 i;
     if (self->coverSpot) {
+        s32 i;
         for (i = 0; i < self->threatCount; i++) {
             Agent* threat = self->threats[i];
             if (IsObjectOfKind(threat, CLASS_AGENT)) {
@@ -290,10 +270,8 @@ s32 CanMurrayAttackTarget(Murray* self)
 s32 AddMurrayThreat(Murray* self, Agent* threat)
 {
     if (threat && IsObjectAttached(threat) && (!IsObjectOfKind(threat, CLASS_AGENT) || threat->state != AGENT_STATE_DEFEATED)) {
-        s32 count = self->threatCount;
-        if ((u32)count < MURRAY_THREAT_CAPACITY) {
-            self->threats[count] = threat;
-            self->threatCount = count + 1;
+        if ((u32)self->threatCount < MURRAY_THREAT_CAPACITY) {
+            self->threats[self->threatCount++] = threat;
             return 1;
         }
     }

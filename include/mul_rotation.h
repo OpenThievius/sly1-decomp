@@ -26,8 +26,8 @@ static inline Mat3 MulRotation(const Mat3& a, const Mat3& b) return product
     product.r[2] = z;
 }
 
-// The product as a value, for the rotations a chain's links hold.
-static inline Mat3 MulLinkRotation(const Mat3& a, const Mat3& b) return product
+// The same as MulRotation, but each row is written straight into the product.
+static inline Mat3 MulRotationDirect(const Mat3& a, const Mat3& b) return product
 {
     const u128* aRows = (const u128*)&a;
     u128 a0 = aRows[0];

@@ -26,7 +26,7 @@ void StartHoverBlaster(HoverBlaster* self);
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt);
 void AlignHoverBlasterToMotion(HoverBlaster* self);
 void FinishHoverBlasterHit(HoverBlaster* self);
-void ControlHoverBlaster(HoverBlaster* self, f32 dt, PadRecord* pad);
+void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt);
 void HandleHoverBlasterActivation(HoverBlaster* self, s32 active);
 void DrawHoverBlasterTree(HoverBlaster* self, Camera* camera, FadedTransform* transform);
 void ApplyHoverBlasterPendingImpulse(HoverBlaster* self, s32 parentMoved);

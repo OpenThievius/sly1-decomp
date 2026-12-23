@@ -65,9 +65,8 @@ void StartConeGuard(ConeGuard* self)
         for (s32 i = 0; i < gathered.count; i++) {
             PatrolStop* stop = gathered.stops[i];
             if (!stop->group) {
-                PatrolStopGroup* group = CreatePatrolStopGroup();
-                stop->group = group;
-                AddPatrolStopToGroup(group, stop);
+                stop->group = CreatePatrolStopGroup();
+                AddPatrolStopToGroup(stop->group, stop);
             }
         }
         PopBackMemoryMark();
@@ -83,16 +82,10 @@ void DrawConeGuard(ConeGuard* self, Camera* camera, FadedTransform* transform)
 // that has to be in the sight zone or the cone, and not hidden; from then on it keeps seeing it.
 s32 CanConeGuardSeeTarget(ConeGuard* self)
 {
-    if (IsPadSelectFlagHeld(self->world)) {
+    if (IsPadSelectFlagHeld(self->world) || self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) {
         return 0;
     }
-    if (self->state == AGENT_STATE_HURT) {
-        return 0;
-    }
-    if (self->state == AGENT_STATE_DEFEATED) {
-        return 0;
-    }
-    Collider* target = (Collider*)self->descriptor()->selectTarget(self);
+    PlacedObject* target = self->descriptor()->selectTarget(self);
     s32 offLeash;
     if (self->disabled != 0 || !target) {
         offLeash = 1;
@@ -100,7 +93,7 @@ s32 CanConeGuardSeeTarget(ConeGuard* self)
                && ((Controllable*)target)->descriptor()->getHitPhase((Controllable*)target) == HIT_PHASE_DOWN) {
         offLeash = 1;
     } else if (self->leashZone) {
-        offLeash = IsPointInsideObjectShape(self->leashZone, &target->worldPos) == 0;
+        offLeash = !IsPointInsideObjectShape(self->leashZone, &target->worldPos);
     } else if (fabsf(target->worldPos.z - self->initialPos.z) > self->leashHeight) {
         offLeash = 1;
     } else {

@@ -18,10 +18,10 @@ struct StreamReader {
     s32 fileHandle;         // of a file; -1 for none
     s32 sector;             // the next sector to read from the disc
     s32 pendingLength;      // the bytes of the read under way; 0 for none
-    sptr pendingDest;       // the half of the buffer it reads into
-    sptr buffer;            // the buffer: two chunks, 64-aligned
+    u8* pendingDest;        // the half of the buffer it reads into
+    u8* buffer;             // the buffer: two chunks, 64-aligned
     s32 readyLength;        // the bytes of the chunk ready for use
-    sptr readyStart;        // the half it is in
+    u8* readyStart;         // the half it is in
     s32 usedLength;         // how many of its bytes have been used
     s32 remaining;          // the bytes still to read
     s32 total;              // the stream's length; unused

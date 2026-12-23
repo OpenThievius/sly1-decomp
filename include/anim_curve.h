@@ -203,10 +203,10 @@ enum RotationCurveKind {
     ROTATION_CURVE_KIND_BLEND = 2,      // made by code, not read
 };
 
-typedef void (*RotationCurveEvaluateFn)(RotationCurve* self, PlacedObject* owner, s32 flags,
-                                        Mat3* outRotation, Vec4* outSpin, f32 time, f32 speed);
-typedef void (*RotationCurveGetAnglesFn)(RotationCurve* self, PlacedObject* owner, s32 flags,
-                                         Vec4* outAngles, Vec4* outRates, f32 time, f32 speed);
+typedef void (*RotationCurveEvaluateFn)(RotationCurve* self, PlacedObject* owner, f32 time, f32 speed,
+                                        s32 flags, Mat3* outRotation, Vec4* outSpin);
+typedef void (*RotationCurveGetAnglesFn)(RotationCurve* self, PlacedObject* owner, f32 time, f32 speed,
+                                         s32 flags, Vec4* outAngles, Vec4* outRates);
 typedef void (*RotationCurveReadFn)(RotationCurve* self, BufferedStream* stream);
 typedef void (*RotationCurveGetTimesFn)(RotationCurve* self, s32* outCount, f32** outTimes);
 
@@ -251,8 +251,8 @@ enum ScaleCurveKind {
     SCALE_CURVE_KIND_KEYED = 1,
 };
 
-typedef void (*ScaleCurveEvaluateFn)(ScaleCurve* self, PlacedObject* owner, s32 flags, Mat3* outScale,
-                                     f32 time);
+typedef void (*ScaleCurveEvaluateFn)(ScaleCurve* self, PlacedObject* owner, f32 time, s32 flags,
+                                     Mat3* outScale);
 typedef void (*ScaleCurveReadFn)(ScaleCurve* self, BufferedStream* stream);
 typedef void (*ScaleCurveGetTimesFn)(ScaleCurve* self, s32* outCount, f32** outTimes);
 

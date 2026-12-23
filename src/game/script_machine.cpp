@@ -8,6 +8,7 @@
 // takes the whole form and the scope it is evaluated in. Only the bool false is false for or, and,
 // cond, case and while.
 #include "common.h"
+#include "entry_pool.h"
 #include "script_collector.h"
 #include "world.h"
 #include "script_value.h"
@@ -19,13 +20,9 @@
 #include "functions/text_format.h"
 #include "functions/script_memory.h"
 #include "functions/script_builtins.h"
-#include "functions/memory_set.h"
 #include "functions/script_machine.h"
 #include "functions/script_value.h"
 #include "functions/world.h"
-
-// The most arguments a call may have, a rest list counting as one.
-#define SCRIPT_CALL_MAX_ARGS 32
 
 ScriptCollector g_scriptCollector;
 
@@ -135,10 +132,7 @@ ScriptValue EvalScriptCond(ScriptCell* expr, ScriptScope* scope)
             matched = 1;
         } else {
             test = EvalScriptExpression(cell, scope);
-            matched = 0;
-            if (test.tag != SCRIPT_TAG_BOOL || test.i != 0) {
-                matched = 1;
-            }
+            matched = test.tag != SCRIPT_TAG_BOOL || test.i != 0;
             if (matched && !cell->next) {
                 result = test;
             }
@@ -306,7 +300,6 @@ ScriptValue EvalScriptCall(ScriptCell* expr, ScriptScope* scope)
     ScriptClosure* closure;
     s32 fixedCount;
     s32 takesRest;
-    s32 i;
 
     ScriptCell* head = expr->value.list;
     function = EvalScriptExpression(head, scope);
@@ -326,6 +319,7 @@ ScriptValue EvalScriptCall(ScriptCell* expr, ScriptScope* scope)
     ScriptCell* arg = head->next;
     paramCount = fixedCount + (takesRest != 0);
     s32 argCount = fixedCount;
+    s32 i;
     for (i = 0; i < fixedCount; i++) {
         value = EvalScriptExpression(arg, scope);
         args[i] = value;
@@ -335,16 +329,14 @@ ScriptValue EvalScriptCall(ScriptCell* expr, ScriptScope* scope)
     if (takesRest) {
         ScriptCell* tail = NULL;
         ScriptCell* rest = NULL;
-        ScriptCell* extra;
-        for (extra = arg; extra; extra = extra->next) {
+        for (ScriptCell* extra = arg; extra; extra = extra->next) {
             ScriptCell* cell = NewScriptCell();
             cell->value = EvalScriptExpression(extra, scope);
             if (tail) {
                 tail->next = cell;
                 tail = cell;
             } else {
-                tail = cell;
-                rest = cell;
+                rest = tail = cell;
             }
             argCount++;
         }
@@ -540,9 +532,7 @@ void CopyScriptScope(ScriptScope* src, ScriptScope* dst)
 
 ScriptScope* NewScriptScope(void)
 {
-    ScriptScope* scope = (ScriptScope*)PopZeroedPoolEntry(&g_scriptScopePool);
-    FillMemory(scope, 0, sizeof(ScriptScope));
-    return scope;
+    return new (&g_scriptScopePool) ScriptScope;
 }
 
 // The scope pool's finalizer. There is nothing to free: the variables are entries of their own pool.
@@ -738,10 +728,10 @@ void CollectScriptGarbage(ScriptCollector* self)
     ClearPoolMarks(&g_scriptBindingPool);
     ClearPoolMarks(&g_scriptClosurePool);
     ClearPoolMarks(&g_scriptMethodPool);
-    s32 scope = self->rootScopeCount;
     self->scopeCount = 0;
     self->listCount = 0;
     self->closureCount = 0;
+    s32 scope = self->rootScopeCount;
     while (--scope >= 0) {
         MarkScriptScope(self, self->rootScopes[scope]);
     }

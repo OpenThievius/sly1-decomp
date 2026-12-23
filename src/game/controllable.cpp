@@ -229,11 +229,10 @@ void SetControllableKeySceneMode(Controllable* self, s32 mode)
 // Returns the active controllable, or null.
 Controllable* GetActiveControllable()
 {
-    s32 index = g_activeControllableIndex;
-    if (index < 0) {
+    if (g_activeControllableIndex < 0) {
         return NULL;
     }
-    return g_controllables[index];
+    return g_controllables[g_activeControllableIndex];
 }
 
 // Returns the active controllable, else the player when he is enabled, else the first of the list, else null.
@@ -276,10 +275,8 @@ void AddToControllableList(Controllable* self)
     if (FindControllableIndex(self) >= 0) {
         return;
     }
-    s32 count = g_controllableCount;
-    if ((u32)count < CONTROLLABLE_CAPACITY) {
-        g_controllables[count] = self;
-        g_controllableCount = count + 1;
+    if ((u32)g_controllableCount < CONTROLLABLE_CAPACITY) {
+        g_controllables[g_controllableCount++] = self;
     } else if (self->id == PLAYER_OBJECT_ID && !g_player) {
         g_controllables[0] = self;
     }
@@ -295,9 +292,8 @@ void RemoveFromControllableList(Controllable* self)
     if (index == g_activeControllableIndex) {
         ActivateControllableByIndex(-1);
     }
-    s32 count = g_controllableCount;
     MoveMemory(&g_controllables[index], &g_controllables[index + 1],
-               (count - index) * sizeof(g_controllables[0]) - sizeof(g_controllables[0]));
+               (g_controllableCount - index) * sizeof(g_controllables[0]) - sizeof(g_controllables[0]));
     if (index < g_activeControllableIndex) {
         g_activeControllableIndex--;
     }
@@ -326,18 +322,14 @@ void ActivateControllableByIndex(s32 index)
     if (g_activeControllableIndex >= 0) {
         Controllable** slot = &g_controllables[g_activeControllableIndex];
         (*slot)->colliderFlags &= ~COLLIDER_FLAG_ACTIVE_CONTROLLABLE;
-        const ControllableDescriptor* desc = (*slot)->descriptor();
-        Controllable* next = index >= 0 ? g_controllables[index] : NULL;
-        desc->handleActivation(*slot, 0, next);
+        (*slot)->descriptor()->handleActivation(*slot, 0, index >= 0 ? g_controllables[index] : NULL);
     }
     s32 old = g_activeControllableIndex;
     g_activeControllableIndex = index;
     if (index >= 0) {
         Controllable** slot = &g_controllables[index];
         (*slot)->colliderFlags |= COLLIDER_FLAG_ACTIVE_CONTROLLABLE;
-        const ControllableDescriptor* desc = (*slot)->descriptor();
-        Controllable* prev = old >= 0 ? g_controllables[old] : NULL;
-        desc->handleActivation(*slot, 1, prev);
+        (*slot)->descriptor()->handleActivation(*slot, 1, old >= 0 ? g_controllables[old] : NULL);
     }
 }
 
@@ -395,7 +387,7 @@ void HandleStepSequenceSkipButtons(Controllable* self, PadRecord* pad)
     }
     PadRecord* routedPad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     StepSequence* sequence = g_binocucomScreen.sequence;
-    if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && sequence->buttonSkipBlocked == 0
+    if (sequence && sequence->state == SEQUENCE_STATE_RUNNING && !sequence->buttonSkipBlocked
         && (routedPad->pressed & STEP_SKIP_BUTTONS) != 0 && *sequence->playedSlot != 0) {
         SkipRemainingSteps(sequence);
     } else if ((pad->pressed & STEP_SKIP_BUTTONS) != 0 && g_replayPromptElement.owner) {
@@ -409,11 +401,11 @@ void UpdateControllable(Controllable* self, f32 dt)
 {
     UpdateCollider(self, dt);
 
-    s32 shown = ClampInt(g_saveData->luckyCharms, 0, 2);
+    s32 shown = ClampInt(g_saveData->luckyCharms, 0, CHARM_DISPLAY_COUNT - 1);
 
     for (s32 i = 0; i < CHARM_DISPLAY_COUNT; i++) {
         BaseObject* display = self->collector.charmDisplays[i];
-        if ((self->flags & PLACED_FLAG_HIDDEN) == 0 && i == shown) {
+        if (!(self->flags & PLACED_FLAG_HIDDEN) && i == shown) {
             if (display) {
                 display->desc->addToParent(display);
             }
@@ -430,10 +422,8 @@ void UpdateControllable(Controllable* self, f32 dt)
 // The end of a hit that a Lucky Charm took: the charm is lost, and seen to break.
 void FinishControllableHit(Controllable* self)
 {
-    s32 infinite = g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS;
-    if (infinite == 0) {
-        s32 charms = g_saveData->luckyCharms - 1;
-        g_saveData->luckyCharms = infinite < charms ? charms : 0;
+    if (!(g_buttonCodeFlags & BUTTON_CODE_FLAG_INFINITE_CHARMS)) {
+        g_saveData->luckyCharms = MaxInt(0, g_saveData->luckyCharms - 1);
     }
 
     // The broken charm drops from the anchor, or a charm is thrown up from it as an effect
@@ -466,8 +456,6 @@ void EmitControllableKeyTrail(Controllable* self)
     Vec4 from[KEY_EFFECT_CAPACITY];
     Vec4 to[KEY_EFFECT_CAPACITY];
     ObjectMessage msg;
-    Vec4 segmentStart;
-    Vec4 segmentEnd;
     BaseObject* sink = self->world->keyedObjects[WORLD_KEYED_TRAIL_SINK];
     s32 count;
     if (sink) {
@@ -502,15 +490,10 @@ void EmitControllableKeyTrail(Controllable* self)
         // A point for every TRAIL_POINT_SPACING units along each segment, and one at its end
         msg.flags = SPAWN_MESSAGE_POINT;
         for (s32 i = 0; i < count; i++) {
-            segmentStart = from[i];
-            segmentEnd = to[i];
+            Vec4 segmentStart = from[i];
+            Vec4 segmentEnd = to[i];
             f32 length = Vu0::Distance(segmentStart, segmentEnd);
-            f32 step;
-            if (length < 0.0001f) {
-                step = 1.0f;
-            } else {
-                step = TRAIL_POINT_SPACING / length;
-            }
+            f32 step = length < 0.0001f ? 1.0f : TRAIL_POINT_SPACING / length;
             for (f32 t = step; t < 1.0f; t += step) {
                 Vu0::Q(msg.point) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t),
                                                  Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;

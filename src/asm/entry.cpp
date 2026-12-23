@@ -48,8 +48,8 @@ extern "C" u8 _stack_size[];
 extern "C" u8 _end[];
 
 // The block the kernel writes the program's arguments into when it makes the main thread: their
-// count, then the words RunMainLoop takes (an address of them, as RunMainLoop declares it), with
-// room for the 0x148 bytes the kernel may write.
+// count, then the words RunMainLoop takes the address of, with room for the 0x148 bytes the
+// kernel may write.
 struct ProgramArguments {
     s32 count;
     s32 words[81];
@@ -131,7 +131,7 @@ extern "C" void RunProgram(void)
     InitKernelLibrary();
     SyncCache(CACHE_WRITE_BACK_DATA);
     EnableInterrupts();
-    RunMainLoop(g_programArguments.count, (s32)g_programArguments.words);
+    RunMainLoop(g_programArguments.count, g_programArguments.words);
     TerminateProgram(0);
 }
 

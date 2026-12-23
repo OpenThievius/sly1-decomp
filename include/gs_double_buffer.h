@@ -21,10 +21,6 @@ typedef struct GsPmode { u32 en1 : 1; u32 en2 : 1; u32 crtmd : 3; u32 mmod : 1; 
 typedef struct GsDispFb { u32 fbp : 9; u32 fbw : 6; u32 psm : 5; u32 pad0 : 12; u32 dbx : 11; u32 dby : 11; u32 pad1 : 10; } GsDispFb;
 typedef struct GsDisplay { u32 dx : 12; u32 dy : 11; u32 magh : 4; u32 magv : 2; u32 pad0 : 3; u32 dw : 12; u32 dh : 11; u32 pad1 : 9; } GsDisplay;
 
-/* DISPLAY's position alone, by 32-bit and by 64-bit fields, for the pause menu's screen position page. */
-typedef struct GsDisplayPosition { u32 x : 12; u32 y : 11; u32 rest : 9; u32 hi; } __attribute__((aligned(8))) GsDisplayPosition;
-typedef struct GsDisplayPosition64 { u64 x : 12; u64 y : 11; u64 rest : 41; } GsDisplayPosition64;
-
 /* The base page of a frame buffer, which DISPFB and FRAME both begin with. */
 typedef struct GsBasePage {
     u64 page : 9;
@@ -36,8 +32,6 @@ typedef union DisplayRegisterSet {
     DisplayRegisterWords words;
     struct { GsPmode pmode; u64 smode2; GsDispFb dispfb; GsDisplay display; u64 bgcolor; } regs;
     struct { u64 pad[2]; GsBasePage fbp; } dispfb;                         /* DISPFB's base page */
-    struct { u64 pad[3]; GsDisplayPosition display; } position;
-    struct { u64 pad[3]; GsDisplayPosition64 display; } position64;
 } DisplayRegisterSet;
 
 /* A GIF tag with one register descriptor. */

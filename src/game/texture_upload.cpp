@@ -16,6 +16,7 @@
 #include "functions/game_progress.h"
 #include "functions/vif_writer.h"
 #include "gs_registers.h"
+#include "scalar_math.h"
 
 // The copies kept. Each is made again when the materials' packets are built again and, if a cursor animates it, as
 // the cursor moves.
@@ -130,13 +131,7 @@ void StartImageUpload(ImageRecord* image, u32 address, GifWriter* writer)
 // adds its upload to it. Returns whether anything was added.
 s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
 {
-    u8* packetStart;
-
-    if (packet) {
-        packetStart = packet->cur;
-    } else {
-        packetStart = NULL;
-    }
+    u8* packetStart = packet ? packet->cur : NULL;
     for (s32 i = 0; i < g_paletteCount; i++) {
         PaletteRecord* record = &g_palettes[i];
         if ((record->flags & mask) == mask) {
@@ -165,17 +160,12 @@ s32 PlaceMaskedImages(s32 mask, BumpAllocator* allocator, GifWriter* packet)
             }
         }
     }
-    if (!packet) {
-        return 0;
-    }
-    return packet->cur != packetStart;
+    return packet ? packet->cur != packetStart : 0;
 }
 
 // Uploads the images of a mask now and waits for it.
 void UploadMaskedImages(s32 mask, BumpAllocator* allocator)
 {
-    u8* packet;
-
     if (mask == 0) {
         return;
     }
@@ -183,13 +173,14 @@ void UploadMaskedImages(s32 mask, BumpAllocator* allocator)
     PushBackMemoryMark();
     AllocateBackPacketBuffer(&writer, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&writer);
-    if (PlaceMaskedImages(mask, allocator, &writer) != 0) {
+    if (PlaceMaskedImages(mask, allocator, &writer)) {
         // Flush the texture cache and raise FINISH, which SendGsPacketAndWait waits for.
         BeginGifTag(&writer, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(&writer, GS_TEXFLUSH, 0);
         AddGifRegisterWrite(&writer, GS_FINISH, 0);
         EndGifPacket(&writer);
         AddDmaEndTag(&writer);
+        u8* packet;
         DetachPacketBuffer(&writer, NULL, &packet);
         SendGsPacketAndWait(g_gifChannel, packet);
     }
@@ -207,7 +198,7 @@ void* BuildMaskedImagesGifPacket(s32 mask)
     PushBackMemoryMark();
     AllocateBackPacketBuffer(&packet, MASKED_IMAGES_GIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&packet);
-    if (PlaceMaskedImages(mask, &blocks, &packet) != 0) {
+    if (PlaceMaskedImages(mask, &blocks, &packet)) {
         BeginGifTag(&packet, 0, 1, GIF_REG_AD);
         AddGifRegisterWrite(&packet, GS_TEXFLUSH, 0);
         EndGifPacket(&packet);
@@ -224,10 +215,9 @@ void* BuildMaskedImagesGifPacket(s32 mask)
 void MakePacketCopy(PacketCopy* self)
 {
     CopyMemory(self->dst, self->source, self->size);
-    s32 vertexCount = self->vertexCount;
-    if (vertexCount != 0) {
+    if (self->vertexCount != 0) {
         PassGifTags* tags = self->dst;
-        tags->firstTag |= GIF_TAG_EOP | vertexCount;
+        tags->firstTag |= GIF_TAG_EOP | self->vertexCount;
         tags->secondTag |= GIF_TAG_EOP;
     }
 }
@@ -246,22 +236,18 @@ void AddMaterialPassCopy(Material* material, MaterialPass* pass, u8* dstAddr, s3
     }
     s32 kept = g_packetCopyCount;
     if (kept >= PACKET_COPY_CAPACITY || (material && (material->imageMask & IMAGE_MASK_RESIDENT) != 0 && movesFrame == 0)) {
-        movesFrame = (kept < PACKET_COPY_CAPACITY) ? movesFrame : 0;
+        if (kept >= PACKET_COPY_CAPACITY) {
+            movesFrame = 0;
+        }
         copy = &localCopy;
     } else {
         copy = &g_packetCopies[g_packetCopyCount++];
     }
     copy->size = size;
-    s32 frame = 0;
-    if (cursor) {
-        frame = cursor->frame;
-    }
-    s32 stride = pass->frameQuadwords;
-    u8* frames = (u8*)pass->frames;
-    s32 offset = frame * stride * 16;
+    s32 frame = cursor ? cursor->frame : 0;
+    copy->source = (u8*)pass->frames + frame * pass->frameQuadwords * 16;
     copy->dstAddr = dstAddr;
     copy->vertexCount = vertexCount;
-    copy->source = frames + offset;
     MakePacketCopy(copy);
     if (movesFrame != 0) {
         CursorLink* link = (CursorLink*)AllocateZeroedFrontMemory(sizeof(CursorLink));
@@ -281,13 +267,11 @@ void AddTexCoordOffsetCopy(u8* dstAddr, s32 size, MaterialCursor* cursor)
 {
     PacketCopy localCopy;
     PacketCopy* copy;
-    s32 kept = g_packetCopyCount;
 
-    if (kept >= PACKET_COPY_CAPACITY) {
+    if (g_packetCopyCount >= PACKET_COPY_CAPACITY) {
         copy = &localCopy;
     } else {
-        copy = &g_packetCopies[kept];
-        g_packetCopyCount = kept + 1;
+        copy = &g_packetCopies[g_packetCopyCount++];
     }
     copy->size = size;
     copy->source = (u8*)&cursor->u;
@@ -335,14 +319,13 @@ static inline void MarkLastGifTag(GifWriter* writer)
 void* BuildMaskedImagesVifPacket(u32 mask)
 {
     BumpAllocator blocks;
-    s32 packetCount;
-    u8* packetBegin;
-
     InitBumpAllocator(&blocks, TEXTURE_UPLOAD_BLOCK_START, GS_IMAGE_BLOCK_START);
     GifWriter gifWriter;
     u8* result = NULL;
     VifWriter vifWriter;
     u8 scratch[160];
+    s32 packetCount;
+    u8* packetBegin;
     PushBackMemoryMark();
     AllocateBackPacketBuffer(&vifWriter, MASKED_IMAGES_VIF_PACKET_SIZE(g_paletteSlotCount, g_imageSlotCount));
     BeginDmaTag(&vifWriter);
@@ -406,10 +389,7 @@ void SetupTextureRenderTarget(ImageRecord* image, GifWriter* writer)
 {
     GsTex0* tex0 = (GsTex0*)&image->texWord;
     s32 width = 1 << tex0->tw;
-    s32 bufferWidth = GS_BUFFER_WIDTH_UNIT;
-    if (bufferWidth < width) {
-        bufferWidth = width;
-    }
+    s32 bufferWidth = MaxInt(GS_BUFFER_WIDTH_UNIT, width);
     s32 page = (s32)tex0->tbp >> 5; // 32 blocks to a page
     s32 height = 1 << tex0->th;
     BeginGifTag(writer, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);

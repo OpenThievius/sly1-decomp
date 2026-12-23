@@ -8,7 +8,7 @@
 
 struct OutputBuffer;
 
-s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size);
+s32 AppendToOutputBuffer(OutputBuffer* self, const void* src, s32 size);
 void FlushOutputBuffer(OutputBuffer* self);
 
 #endif

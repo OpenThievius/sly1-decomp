@@ -106,44 +106,50 @@ void RestoreFlagTableSnapshot(FlagTable* table)
 // the same one when the level is loaded again.
 s32 TakeFlagTableIndex(FlagTable* table)
 {
-    table->nextIndex++;
-    return table->nextIndex;
+    return ++table->nextIndex;
+}
+
+// Returns whether an object's flag is set, as a nonzero bit.
+static inline s32 TestFlagBit(const FlagBits* flags, s32 index)
+{
+    return flags->bits[index / 8] & (1 << (index & 7));
+}
+
+static inline void SetFlagBit(FlagBits* flags, s32 index)
+{
+    if (!TestFlagBit(flags, index)) {
+        flags->bits[index / 8] |= 1 << (index & 7);
+        flags->count++;
+    }
+}
+
+static inline void ClearFlagBit(FlagBits* flags, s32 index)
+{
+    if (TestFlagBit(flags, index)) {
+        flags->bits[index / 8] &= ~(1 << (index & 7));
+        flags->count--;
+    }
 }
 
 s32 TestFlagTableBit(FlagTable* table, s32 index)
 {
-    s32 mask = 1 << (index & 7);
-    return (table->live.bits[index / 8] & mask) != 0;
+    return TestFlagBit(&table->live, index) != 0;
 }
 
 void SetFlagTableBit(FlagTable* table, s32 index)
 {
-    u8* bits = table->live.bits;
-    u8* byte = bits + index / 8;
-    s32 mask = 1 << (index & 7);
-    s32 wasSet = *byte & mask;
-    if (wasSet == 0) {
+    if (!TestFlagBit(&table->live, index)) {
         table->changed = 1;
     }
-    if (!(*byte & mask)) {
-        *byte = (u8)(*byte | mask);
-        table->live.count++;
-    }
+    SetFlagBit(&table->live, index);
 }
 
 void ClearFlagTableBit(FlagTable* table, s32 index)
 {
-    u8* bits = table->live.bits;
-    u8* byte = bits + index / 8;
-    s32 mask = 1 << (index & 7);
-    s32 wasSet = *byte & mask;
-    if (wasSet != 0) {
+    if (TestFlagBit(&table->live, index)) {
         table->changed = 1;
     }
-    if (*byte & mask) {
-        *byte = (u8)(*byte & ~mask);
-        table->live.count--;
-    }
+    ClearFlagBit(&table->live, index);
 }
 
 // Reads a zone shape or a rat hole: its place, its volume and its properties.
@@ -197,15 +203,15 @@ void PostLoadSignalRepeater(SignalRepeater* self)
     PostLoadPlacedObject(self);
     s32 i;
     for (i = 0; i < self->animationIdCount; i++) {
-        BaseObject* found = FindNearestObjectById(self->world, self->animationIds[i], self);
-        if (found) {
-            self->animations[self->animationCount++] = found;
+        BaseObject* animation = FindNearestObjectById(self->world, self->animationIds[i], self);
+        if (animation) {
+            self->animations[self->animationCount++] = animation;
         }
     }
     for (i = 0; i < self->triggerIdCount; i++) {
-        BaseObject* found = FindNearestObjectById(self->world, self->triggerIds[i], self);
-        if (found) {
-            self->triggers[self->triggerCount++] = found;
+        BaseObject* trigger = FindNearestObjectById(self->world, self->triggerIds[i], self);
+        if (trigger) {
+            self->triggers[self->triggerCount++] = trigger;
         }
     }
 }
@@ -221,9 +227,8 @@ void StartSignalRepeater(SignalRepeater* self)
     }
     // Its own arrival point, unless the level names another.
     if (self->arrivalId == OBJECT_ID_NONE) {
-        ListFrame it;
+        ListWalk it(&self->children);
         BaseObject* obj;
-        BeginListWalk(&it, &self->children);
         while ((obj = NextInList<BaseObject>(&it))) {
             if (IsObjectOfKind(obj, CLASS_ARRIVAL_POINT)) {
                 self->arrivalId = GetGroupIdOrNone(obj);
@@ -233,7 +238,6 @@ void StartSignalRepeater(SignalRepeater* self)
                 self->arrivalPoint = obj;
             }
         }
-        EndListWalk(&it);
     } else {
         self->arrivalPoint = FindNearestObjectById(self->world, self->arrivalId, self);
     }
@@ -255,8 +259,8 @@ void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src)
     for (s32 i = 0; i < self->animationCount; i++) {
         self->animations[i] = CreateObjectCopy(self->animations[i], self->world, self);
     }
-    for (s32 j = 0; j < self->triggerCount; j++) {
-        self->triggers[j] = CreateObjectCopy(self->triggers[j], self->world, self);
+    for (s32 i = 0; i < self->triggerCount; i++) {
+        self->triggers[i] = CreateObjectCopy(self->triggers[i], self->world, self);
     }
 }
 
@@ -274,16 +278,15 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     if (!player) {
         return;
     }
-    FlagTable* table = &g_flagTable;
-    if (TestFlagTableBit(table, self->flagIndex)) {
-        if (table->changed == 0) {
+    if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
+        if (g_flagTable.changed == 0) {
             return;
         }
-        u128 offset = Vu0::Sub(Vu0::Q(table->point), Vu0::Q(player->worldPos));
+        u128 offset = Vu0::Sub(Vu0::Q(g_flagTable.point), Vu0::Q(player->worldPos));
         if (Vu0::ToFloat(Vu0::LengthXY(offset)) < SIGNAL_REPEATER_REACTIVATE_DISTANCE) {
             return;
         }
-        Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
+        Vu0::Q(g_flagTable.point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
     }
     for (s32 i = 0; i < self->triggerCount; i++) {
         BaseObject* shape = self->triggers[i];
@@ -318,9 +321,9 @@ void ActivateSignalRepeater(SignalRepeater* self)
         stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED
                                                                    : SIGNAL_REPEATER_STATE_ACTIVATED;
     }
+    SetFlagTableBit(&g_flagTable, self->flagIndex);
     // The arrival point is looked up in the outermost group that holds the repeater.
     s32 arrivalScopeId = OBJECT_ID_NONE;
-    SetFlagTableBit(&g_flagTable, self->flagIndex);
     if (IsObjectDescendantOf(self->arrivalPoint, self)) {
         for (BaseObject* node = self; node; node = node->parent) {
             ObjectGroupRecord* record = node->groupRecord;

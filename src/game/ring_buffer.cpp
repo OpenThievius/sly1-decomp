@@ -4,6 +4,7 @@
 #include "memory_reader.h"
 #include "stream_sink.h"
 #include "ring_buffer.h"
+#include "scalar_math.h"
 #include "functions/ring_buffer.h"
 #include "functions/memory_copy.h"
 
@@ -36,8 +37,7 @@ s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source)
         remaining = self->space;
     }
     while (remaining != 0) {
-        s32 untilWrap = self->size - self->writePos;
-        s32 chunk = remaining < untilWrap ? remaining : untilWrap;
+        s32 chunk = MinInt(remaining, self->size - self->writePos);
         s32 got = source->Read(chunk, self->buf + self->writePos);
         if (got == 0) {
             break;
@@ -68,10 +68,7 @@ s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
         remaining = self->filled;
     }
     while (remaining != 0) {
-        s32 chunk = self->size - self->readPos;
-        if (remaining < chunk) {
-            chunk = remaining;
-        }
+        s32 chunk = MinInt(remaining, self->size - self->readPos);
         s32 moved = sink->Put(chunk, self->buf + self->readPos);
         if (moved == 0) {
             break;
@@ -124,10 +121,7 @@ void ReleaseRingBufferBytes(RingBuffer* self, s32 count)
 // Copies up to want of the block's next bytes. Returns the count copied.
 s32 MemoryReader::Read(s32 want, void* dst)
 {
-    s32 count = remain;
-    if (want < count) {
-        count = want;
-    }
+    s32 count = MinInt(want, remain);
     CopyBytes(dst, base + pos, count);
     pos += count;
     remain -= count;

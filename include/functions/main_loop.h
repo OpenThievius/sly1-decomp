@@ -9,7 +9,7 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void RunMainLoop(s32 argumentCount, s32 arguments);
+void RunMainLoop(s32 argumentCount, s32* arguments);
 #ifdef __cplusplus
 }
 
@@ -47,7 +47,7 @@ extern PaddedQuadratic g_defaultAimPitchCurve;
 extern ValueRange g_defaultAimPitchLimits;
 extern const char* g_iopModuleNames[];
 extern s32 g_mainArgumentCount;
-extern s32 g_mainArguments;
+extern s32* g_mainArguments;
 #endif
 
 #endif

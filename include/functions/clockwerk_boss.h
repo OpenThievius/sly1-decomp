@@ -23,7 +23,7 @@ void ComputeJetpackAnchor(Jetpack* self, Vec4* anchor, Vec4* velocity);
 void StepJetpack(Jetpack* self, f32 dt);
 void MoveJetpack(Jetpack* self, f32 dt, s32 parentMoved);
 void UpdateJetpack(Jetpack* self, f32 dt);
-void ControlJetpack(Jetpack* self, f32 dt, PadRecord* pad);
+void ControlJetpack(Jetpack* self, PadRecord* pad, f32 dt);
 void FinishJetpackHit(Jetpack* self);
 void HandleJetpackActivation(Jetpack* self, s32 active);
 void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transform);

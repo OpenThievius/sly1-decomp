@@ -389,7 +389,7 @@ void ClearCameraTrackedObjects(Camera* self)
 // Tracks an object: what stands between it and the camera fades. Left out when there is no room.
 void AddCameraTrackedObject(Camera* self, PlacedObject* object)
 {
-    if ((u32)self->trackedObjectCount < CAMERA_TRACKED_OBJECT_CAPACITY) {
+    if (self->trackedObjectCount < ARRAY_COUNT(self->trackedObjects)) {
         self->trackedObjects[self->trackedObjectCount++] = object;
     }
 }
@@ -521,9 +521,7 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
 void BuildCameraFacingFrames(Camera* self)
 {
     Mat3 m;
-    Vu0::Vec flat;
-    flat.q = Vu0::FromFloats(-self->forward.x, -self->forward.y, 0.0f);
-    Vu0::V(m.r[0]) = flat;
+    Vu0::V(m.r[0]) = Vu0::Vec::Of(Vu0::FromFloats(-self->forward.x, -self->forward.y, 0.0f));
     Vu0::Q(m.r[0]) = Vu0::NormalizeOr(Vu0::Vec::Of(m.r[0]), Vu0::Vec::Of(g_unitXVector)).q;
     Vu0::Q(m.r[1]) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(m.r[0]));
     m.r[2] = g_unitZVector;
@@ -541,9 +539,9 @@ void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
     local.x = screen[2];
     local.y = -screen[0];
     local.z = screen[1];
-    if (screen[2] > CAMERA_MIN_DEPTH) {
-        local.y = -screen[0] * screen[2];
-        local.z = screen[1] * screen[2];
+    if (local.x > CAMERA_MIN_DEPTH) {
+        local.y *= local.x;
+        local.z *= local.x;
     }
     local.y *= camera->projectionScaleX;
     local.z *= camera->projectionScaleY;
@@ -948,11 +946,7 @@ s32 ComputeCameraDistanceFade(Camera* self, u128 offset, f32* fade, f32 radius, 
     }
     f32 near = far - scale * CAMERA_FADE_BAND;
     f32 near2 = near * near;
-    if (near2 < dist2) {
-        *fade = (far2 - dist2) / (far2 - near2);
-    } else {
-        *fade = 1.0f;
-    }
+    *fade = (near2 < dist2) ? (far2 - dist2) / (far2 - near2) : 1.0f;
     return 1;
 }
 
@@ -970,8 +964,7 @@ void ConvertOffsetToCylindrical(const Vec4* point, const Vec4* origin, f32* angl
         *angle = WrapAngle(ArctangentOfRatio(d.y, d.x));
     }
     if (dist) {
-        u128 v = Vu0::Q(d);
-        Vu0::StoreX(*dist, Vu0::LengthXY(v));
+        Vu0::StoreX(*dist, Vu0::LengthXY(Vu0::Q(d)));
     }
     if (height) {
         *height = d.z;
@@ -992,8 +985,7 @@ void ConvertOffsetToSpherical(const Vec4* point, const Vec4* origin, f32* headin
         *heading = WrapAngle(ArctangentOfRatio(d.y, d.x));
     }
     if (pitch) {
-        u128 v = Vu0::Q(d);
-        *pitch = WrapAngle(ArctangentOfRatio(d.z, Vu0::ToFloat(Vu0::LengthXY(v))));
+        *pitch = WrapAngle(ArctangentOfRatio(d.z, Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(d)))));
     }
     if (dist) {
         Vu0::StoreX(*dist, Vu0::Length(Vu0::Q(d)));
@@ -1074,24 +1066,16 @@ s32 FindFirstFreeSpan(s32 count, Collider** colliders, Vec4* from, Vec4* to, f32
         total += CollectFaceTreeSpans(colliders[i]->cameraTree.nodes, from, to, NULL, ARRAY_COUNT(spans) - total, &spans[total]);
     }
     total = MergeOverlappingSpans(total, spans);
-    s32 j = 0;
-    for (s32 k = 0;; k++) {
-        if (total < k) {
-            return 0;
-        }
-        start = 0.0f;
-        if (k > 0) {
-            start = spans[j - 1].time[1];
-        }
-        if (k < total) {
-            end = spans[j].time[0];
-        } else {
-            end = 1.0f;
-        }
-        j++;
+    s32 k;
+    for (k = 0; k <= total; k++) {
+        start = (k > 0) ? spans[k - 1].time[1] : 0.0f;
+        end = (k < total) ? spans[k].time[0] : 1.0f;
         if (minLength < end - start) {
             break;
         }
+    }
+    if (k > total) {
+        return 0;
     }
     if (gapStart) {
         *gapStart = start;
@@ -1117,7 +1101,7 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
     f32 nearest = F32_MAX;
     best = *origin;
     // Rings from straight down to straight up, with more directions nearer the level
-    for (s32 i = 0; i < 9; i++) {
+    for (s32 i = 0; i < (s32)ARRAY_COUNT(g_freePointRingSamples); i++) {
         f32 sampleCount = g_freePointRingSamples[i];
         f32 pitch = (f32)(i - 4) * (PI / 8.0f);
         for (s32 j = 0; (f32)j < sampleCount; j++) {
@@ -1212,8 +1196,7 @@ void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
     Vec4 boxMax;
     s32 colliderCount;
     Collider** colliders;
-    GameClock* clock = &g_gameClock;
-    Vu0::Set(velocity, Vu0::DivX(Vu0::Sub(Vu0::Q(*dest), Vu0::Q(*origin)), Vu0::LoadScalar(clock->step)));
+    Vu0::Set(velocity, Vu0::DivX(Vu0::Sub(Vu0::Q(*dest), Vu0::Q(*origin)), Vu0::LoadScalar(g_gameClock.step)));
     Vu0::Set(boxMin, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMin)));
     Vu0::Set(boxMax, Vu0::Add(Vu0::Q(*origin), Vu0::Q(g_cameraProbeBoxMax)));
     PushBackMemoryMark();
@@ -1222,7 +1205,7 @@ void PushCameraOutOfGeometry(Camera* self, Vec4* origin, Vec4* dest, Vec4* out)
                               g_cameraProbeRadius,
                               Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(velocity))) + g_cameraProbeLimitMargin, origin,
                               &velocity, &allowedVelocity);
-    Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(allowedVelocity), Vu0::LoadScalar(clock->step));
+    Vu0::Q(*out) = Vu0::MulAddX(Vu0::Q(*origin), Vu0::Q(allowedVelocity), Vu0::LoadScalar(g_gameClock.step));
     PopBackMemoryMark();
 }
 
@@ -1263,10 +1246,6 @@ void StartCameraShake(Camera* self)
 s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 drawDistance)
 {
     f32 fade;
-    s32 inView = 0;
     u128 offset = Vu0::Sub(Vu0::Q(*center), Vu0::Q(self->position));
-    if (IsSphereInFrustum(self, offset, radius)) {
-        inView = ComputeCameraDistanceFade(self, offset, &fade, radius, drawDistance) != 0;
-    }
-    return inView;
+    return IsSphereInFrustum(self, offset, radius) && ComputeCameraDistanceFade(self, offset, &fade, radius, drawDistance);
 }

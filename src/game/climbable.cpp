@@ -83,23 +83,21 @@ void ConvertPositionToWorld(BaseObject* self, Vec4* out)
 // Moves the point under another parent without moving it in the world.
 void ReparentPointObject(PointObject* self, BaseObject* parent)
 {
-    Vec4* pos = &self->pos;
-    TransformPointBetweenFrames(self->parent, (PlacedObject*)parent, pos, pos);
+    TransformPointBetweenFrames(self->parent, (PlacedObject*)parent, &self->pos, &self->pos);
     ReparentObject(self, parent);
 }
 
 // Converts the point's position from another object's frame to the world's.
 void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other)
 {
-    Vec4* pos = &self->pos;
-    TransformPointBetweenFrames(other, NULL, pos, pos);
+    TransformPointBetweenFrames(other, NULL, &self->pos, &self->pos);
 }
 
 void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream)
 {
     LoadPointObject(self, stream);
 #ifdef VERSION_EU
-    ReadStreamWideString(stream, (void**)&self->text);
+    ReadStreamWideString(stream, &self->text);
 #else
     ReadStreamString(stream, &self->text);
 #endif

@@ -82,10 +82,9 @@ s32 CaptureStaticLighting(s32 cause)
     for (vertex = begin; vertex < end; vertex++) {
         *dst++ = PackColor(vertex->secondColor);
     }
-    s32 vertexCount = end - begin;
     dst += 2;
     Vu1Color* accumulated = g_drawLightCaptures->accumulatedLight;
-    Vu1Color* accumulatedEnd = accumulated + vertexCount;
+    Vu1Color* accumulatedEnd = accumulated + (end - begin);
     for (Vu1Color* color = accumulated; color < accumulatedEnd; color++) {
         *dst++ = PackColor(*color);
     }
@@ -115,7 +114,7 @@ void InitRenderFrames(void)
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
     // No packet is built before the render thread has checked the code, so the table can go there
-    u32* table = (u32*)g_sharedBuffers.render.gsPackets[0];
+    u8* table = g_sharedBuffers.render.gsPackets[0];
     for (s32 byte = 0; byte < 256; byte++) {
         u32 crc = byte;
         s32 offset = byte * sizeof(u32);
@@ -126,7 +125,7 @@ void InitRenderFrames(void)
                 crc >>= 1;
             }
         }
-        *(u32*)((u8*)table + offset) = crc;
+        *(u32*)(table + offset) = crc;
     }
     RunThread(g_threadIds.render, NULL);
 }
@@ -142,8 +141,8 @@ void BeginRenderFrame(void)
         g_nextBuildFrameIndex = 0;
     }
     RecycleFrameObjects(g_buildFrame);
-    RenderFrame* frame = g_buildFrame;
     s32 areaMask = g_camera->areaMask;
+    RenderFrame* frame = g_buildFrame;
     frame->uploadedFonts = 0;
     frame->imageMask = areaMask;
     frame->needsSkyImages = 0;
@@ -159,7 +158,7 @@ void AddDmaRefTagIfChanged(PacketWriter* writer, void* start, void* end)
 {
     if (g_lastDmaRefStart != start) {
         g_lastDmaRefStart = start;
-        AddDmaRefTag(writer, ((u32)((u8*)end - (u8*)start) + 15) >> 4, start);
+        AddDmaRefTag(writer, ((uptr)end - (uptr)start + 15) / 16, start);
     }
 }
 
@@ -226,12 +225,9 @@ void VerifyCodeChecksum(void)
     const u8* table = g_sharedBuffers.render.gsPackets[0];
     s32 remaining = (s32)g_codeChecksumSize;
     u32 crc = CRC32_INITIAL;
-    u32* cursor = (u32*)CODE_START_ADDRESS;
-    while (remaining > 0) {
-        u32 word = *cursor;
+    for (u32* cursor = (u32*)CODE_START_ADDRESS; remaining > 0; cursor++) {
+        Crc32AddWord(table, crc, *cursor);
         remaining -= sizeof(*cursor);
-        cursor++;
-        Crc32AddWord(table, crc, word);
     }
     if (crc != 0) {
         g_codeChecksumFailed = 1;
@@ -278,21 +274,19 @@ void SendRenderFrameToDma(RenderFrame* self, s32 drawsScreenElements)
 // Puts the objects released while a frame was built back in the world's pools, now that it has been drawn.
 void RecycleFrameObjects(RenderFrame* self)
 {
-    ListFrame it;
-    BaseObject* node;
     if (!IsListEmpty(&self->releasedParticleSystems)) {
-        BeginListWalk(&it, &self->releasedParticleSystems);
-        while ((node = NextInList<BaseObject>(&it))) {
-            RemoveFromList(&self->releasedParticleSystems, node);
-            AppendToList(&node->world->freeParticleSystems, node);
+        ListWalk walk(&self->releasedParticleSystems);
+        ParticleSystem* system;
+        while ((system = NextInList<ParticleSystem>(&walk))) {
+            RemoveFromList(&self->releasedParticleSystems, system);
+            AppendToList(&system->world->freeParticleSystems, system);
         }
         ClearList(&self->releasedParticleSystems);
-        EndListWalk(&it);
     }
     if (!IsListEmpty(&self->detachedParticleChunks)) {
-        BeginListWalk(&it, &self->detachedParticleChunks);
+        ListWalk walk(&self->detachedParticleChunks);
         ParticleChunk* chunk;
-        while ((chunk = NextInList<ParticleChunk>(&it))) {
+        while ((chunk = NextInList<ParticleChunk>(&walk))) {
             if (chunk->secondEnds) {
                 PushFreeSlot(&g_currentWorld->particleSecondEndPool, chunk->secondEnds);
             }
@@ -300,16 +294,14 @@ void RecycleFrameObjects(RenderFrame* self)
             PushFreeSlot(&g_currentWorld->particleChunkPool, chunk);
         }
         ClearList(&self->detachedParticleChunks);
-        EndListWalk(&it);
     }
     if (!IsListEmpty(&self->releasedProjectors)) {
-        BeginListWalk(&it, &self->releasedProjectors);
+        ListWalk walk(&self->releasedProjectors);
         TextureProjector* projector;
-        while ((projector = NextInList<TextureProjector>(&it))) {
+        while ((projector = NextInList<TextureProjector>(&walk))) {
             RemoveFromList(&self->releasedProjectors, projector);
             PushFreeSlot(&g_currentWorld->projectorPool, projector);
         }
-        EndListWalk(&it);
     }
 }
 

@@ -117,9 +117,7 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
             { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
         },
     };
-    Material* texture = FindMaterial(RING_TEXTURE_FIRE);
-    params.textures[1] = texture;
-    params.textures[0] = texture;
+    params.textures[0] = params.textures[1] = FindMaterial(RING_TEXTURE_FIRE);
     DrawRingAroundAnchors(&self->worldPos, RING_SEVEN_POINT_COUNT, g_ringSevenPoints, self->ringAnchorCount,
                           self->ringAnchors, &params, request);
 }
@@ -203,10 +201,9 @@ s32 IsMuggshotBossBlocker(void* boss, Collider* collider)
     if (collider->body()->desc->head.id == CLASS_COLLIDER) {
         return 0;
     }
-    if (IsObjectOfKind(collider->body(), CLASS_TELEPORT_VOLUME)) {
-        if (collider->body()->descriptor()->ignoresContact(collider->body(), (Collider*)boss) == 0) {
-            return 0;
-        }
+    if (IsObjectOfKind(collider->body(), CLASS_TELEPORT_VOLUME)
+        && collider->body()->descriptor()->ignoresContact(collider->body(), (Collider*)boss) == 0) {
+        return 0;
     }
     if (MatchesObjectId(collider->body(), MUGGSHOT_SEE_THROUGH_ID_A) != 0
         || MatchesObjectId(collider->body(), MUGGSHOT_SEE_THROUGH_ID_B) != 0) {
@@ -231,9 +228,6 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end)
 // in a moment; in the third he fires regardless.
 s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 {
-    Vec4 aheadPos;
-    s32 stage;
-
     if (g_gameClock.time < self->nextAttackTime) {
         return 0;
     }
@@ -241,9 +235,10 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     if (!target) {
         return 0;
     }
-    if (target->desc->flags & CLASS_FLAG_CONTROLLABLE && target->descriptor()->getHitPhase(target)) {
+    if ((target->desc->flags & CLASS_FLAG_CONTROLLABLE) && target->descriptor()->getHitPhase(target)) {
         return 0;
     }
+    s32 stage;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
     case MUGGSHOT_STAGE_FIGHT_1:
@@ -251,6 +246,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
             return 1;
         }
+        Vec4 aheadPos;
         ComputeObjectFrameAhead(target, NULL, g_muggshotBossAimLookaheadTime, &aheadPos, NULL, NULL, NULL);
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &aheadPos)) {
             return 1;
@@ -316,8 +312,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
 void AdvanceMuggshotBossPhase(MuggshotBoss* self)
 {
     DecrementBossGauge(&g_bossGauge);
-    s32 phase = self->phase;
-    ChangeAgentState(self, g_muggshotBossPhaseEndStates[phase], self->phaseEndClips[phase]);
+    ChangeAgentState(self, g_muggshotBossPhaseEndStates[self->phase], self->phaseEndClips[self->phase]);
     self->pendingStage = g_muggshotBossRetreatStages[self->phase];
     self->phase++;
 }
@@ -389,15 +384,11 @@ static inline void PlayMuggshotFootfall()
 // Attacking, turns him to where Sly will be when his shot gets there.
 void UpdateMuggshotBossState(MuggshotBoss* self)
 {
-    typedef Vu0::Vec Vec;
     UpdateAgentState(self);
     switch (self->state) {
     case AGENT_STATE_CHASE: {
-        if (!self->statePlayer) {
+        if (!self->statePlayer || (g_player && g_player->stunActive != 0)) {
             break;
-        }
-        if (g_player && g_player->stunActive != 0) {
-            return;
         }
         PlacedObject* target = self->descriptor()->selectTarget(self);
         f32 pace;
@@ -436,19 +427,18 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
     }
     case AGENT_STATE_ATTACK: {
         if (IsAgentFacingBlocked(self)) {
-            return;
+            break;
         }
         Vec4 toAim;
         PaddedQuadratic leadCurve = { { 0.0f, 1.0f / 6000.0f, 0.0f } }; // a shot's flight time
         f32 assist;
         GetMuggshotBossAssistFactor(self, &assist);
-        f32 rest = 1.0f - assist;
-        f32 leadLimit = Lerp(rest, g_muggshotBossLeadTimeLimits[0], g_muggshotBossLeadTimeLimits[1]);
+        f32 leadLimit = Lerp(1.0f - assist, g_muggshotBossLeadTimeLimits[0], g_muggshotBossLeadTimeLimits[1]);
         PlacedObject* target = self->descriptor()->selectTarget(self);
         if (target) {
             f32 leadTime = g_unitRange.Limit(leadCurve.Eval(Vu0::DistanceXY(target->worldPos, self->worldPos)));
             ComputeObjectFrameAhead(target, NULL, MinF(leadTime, leadLimit), &self->aimPoint, NULL, NULL, NULL);
-            Vu0::Q(toAim) = Vu0::Sub(Vec::Of(self->aimPoint), Vec::Of(self->worldPos)).q;
+            Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(self->aimPoint), Vu0::Q(self->worldPos));
             SetAgentFacingAngles(self, ArctangentOfRatio(toAim.y, toAim.x), 0.0f);
         }
         break;
@@ -460,11 +450,9 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
 void LeaveMuggshotBossState(MuggshotBoss* self, s32 nextState)
 {
     LeaveAgentState(self, nextState);
-    if (self->state == AGENT_STATE_HURT) {
-        if (self->pendingStage != STATE_WALKER_KEY_NONE) {
-            SetStateWalkerTarget(self->walker, self->pendingStage);
-            self->pendingStage = STATE_WALKER_KEY_NONE;
-        }
+    if (self->state == AGENT_STATE_HURT && self->pendingStage != STATE_WALKER_KEY_NONE) {
+        SetStateWalkerTarget(self->walker, self->pendingStage);
+        self->pendingStage = STATE_WALKER_KEY_NONE;
     }
 }
 

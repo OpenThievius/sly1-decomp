@@ -1,6 +1,6 @@
 name	address	size	section	source
 D_00218880	00218880	41504	.rodata	src/game/class_descriptors.cpp
-D_00222AA0	00222AA0	145824	.rodata	src/game/property_registry.cpp
+D_00222AA0	00222AA0	145820	.rodata	src/game/property_registry.cpp
 D_00246440	00246440	20832	.rodata	src/game/global_tables.cpp
 D_0024B5A0	0024B5A0	608	.rodata	src/game/object_host_functions.cpp
 D_0024B800	0024B800	532	.rodata	src/game/script_builtins.cpp

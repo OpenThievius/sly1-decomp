@@ -199,7 +199,7 @@ void FillBlendItemKeyRanges(s32 stride, s32 count, void* items, s32 rangeOffset,
         }
         // Each range runs to the next marker, the last one's round the clip's end to the first.
         range = ranges;
-        BlendKeyRange* previous = &range[markerCount - 1];
+        BlendKeyRange* previous = &ranges[markerCount - 1];
         for (j = 0; j < markerCount; j++, range++) {
             previous->length = range->start - previous->start;
             if (previous->length < 0.0f) {
@@ -268,10 +268,9 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
     }
     ranges[0].start = WrapModulo(phase, 1.0f) * total;
     for (rangeIndex = 1; rangeIndex < rangeCount; rangeIndex++) {
-        f32 start = ranges[rangeIndex - 1].start + ranges[rangeIndex - 1].length;
-        ranges[rangeIndex].start = start;
-        if (total <= start) {
-            ranges[rangeIndex].start = start - total;
+        ranges[rangeIndex].start = ranges[rangeIndex - 1].start + ranges[rangeIndex - 1].length;
+        if (total <= ranges[rangeIndex].start) {
+            ranges[rangeIndex].start -= total;
         }
     }
     if (outDuration) {
@@ -284,13 +283,13 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
 s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges, f32* outRangeTime)
 {
     s32 i;
-    for (i = 0; i < count; ranges++, i++) {
-        if (ranges->length != 0.0f) {
-            f32 offset = time - ranges->start;
+    for (i = 0; i < count; i++) {
+        if (ranges[i].length != 0.0f) {
+            f32 offset = time - ranges[i].start;
             if (offset < 0.0f) {
                 offset += period;
             }
-            if (offset < ranges->length + 0.0001f) {
+            if (offset < ranges[i].length + 0.0001f) {
                 if (outRangeTime) {
                     *outRangeTime = offset;
                 }
@@ -305,13 +304,11 @@ s32 FindCyclicRangeIndex(f32 time, f32 period, s32 count, BlendKeyRange* ranges,
 // playing stays at the same fraction of its length.
 void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* items)
 {
-    AnimationPlayer* player = (AnimationPlayer*)self->players.head;
-    BlendSequence* sequence;
+    AnimationPlayer* player;
     ListFrame frame;
 
-    while (player) {
+    for (player = (AnimationPlayer*)self->players.head; player; player = player->animNext) {
         player->time /= self->length;
-        player = player->animNext;
     }
     CopyMemory(self->items, items, itemCount * stride);
     s32 sequenceCount = self->sequenceCount;
@@ -319,7 +316,7 @@ void SetBlendItemWeights(BlendAnimation* self, s32 stride, s32 itemCount, void* 
         ComputeBlendedDuration(stride, itemCount, items, 0, 0, NULL, &self->length);
     } else {
         for (s32 i = 0; i < sequenceCount; i++) {
-            sequence = &self->sequences[i];
+            BlendSequence* sequence = &self->sequences[i];
             ComputeBlendedDuration(stride, itemCount, items, sequence->rangeOffset, sequence->rangeCount, sequence->ranges,
                                    &self->length);
         }

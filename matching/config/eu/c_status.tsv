@@ -869,7 +869,7 @@ func_0012D3E0	func_0012D510	match
 func_0012D3E8	func_0012D518	match	
 func_0012D3F0	func_0012D520	match	
 func_0012D3F8	func_0012D528	match	
-func_0012D448	func_0012D578	match	version-specific
+func_0012D448	func_0012D578	match	
 func_0012D4A8	func_0012D5D8	match	
 func_0012D570	func_0012D6A0	match	
 func_0012D5D0	func_0012D700	match	rodata
@@ -1635,7 +1635,7 @@ func_0015C3C0	func_0015C698	match
 func_0015C418	func_0015C6F0	match	
 func_0015C4A8	-	absent	
 func_0015C4E8	-	absent	
-func_0015C638	func_0015C778	match	version-specific
+func_0015C638	func_0015C778	match	
 func_0015C8B8	func_0015C9F0	match	
 func_0015C900	func_0015CA38	match	
 func_0015C930	func_0015CA68	match	rodata
@@ -1856,7 +1856,7 @@ func_0016AED8	func_0016B4C0	match
 func_0016AF80	func_0016B568	match	rodata
 func_0016B0F8	func_0016B6F0	match	
 func_0016B190	func_0016B788	match	
-func_0016B300	func_0016B8F8	match	version-specific
+func_0016B300	func_0016B8F8	match	
 func_0016B4A0	func_0016BAB8	match	
 func_0016B520	func_0016BB38	match	
 func_0016B560	func_0016BB78	match	
@@ -2285,9 +2285,9 @@ func_0018C770	func_0018CDD8	match
 func_0018C7F8	func_0018CE60	match	
 func_0018C888	func_0018CEF0	match	
 func_0018C9C0	func_0018D028	match	
-func_0018CA10	func_0018D078	match	
-func_0018CBF8	func_0018D260	match	
-func_0018CC20	func_0018D288	match	
+func_0018CA10	func_0018D078	match	rodata
+func_0018CBF8	func_0018D260	match	rodata
+func_0018CC20	func_0018D288	match	rodata
 func_0018CDD8	func_0018D440	match	
 func_0018CFC0	func_0018D628	match	
 func_0018D028	func_0018D690	match	
@@ -3977,9 +3977,9 @@ func_001F0490	func_001F1510	match	version-specific
 func_001F0580	func_001F1608	match	
 func_001F0660	func_001F16E8	match	rodata
 func_001F0758	func_001F17E0	match	
-func_001F0878	func_001F1900	match	version-specific
+func_001F0878	func_001F1900	match	
 func_001F08F0	func_001F1978	match	
-func_001F0908	func_001F1990	match	version-specific
+func_001F0908	func_001F1990	match	
 func_001F0AE0	func_001F1B68	match	
 func_001F0EB8	func_001F1F40	match	
 func_001F0F70	func_001F1FF8	match	

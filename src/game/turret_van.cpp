@@ -118,10 +118,6 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
 {
     s32 currentKey;
     s32 targetKey;
-    Mat3 rot;
-    Vec4 aimPoint;
-    Vec4 offset;
-    f32 angle;
     ControlVehicle(self, pad, dt);
     GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
     GetStateWalkerTargetKey(self->stateWalker, &targetKey);
@@ -150,39 +146,41 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
         }
         break;
     }
-    if (currentKey == TURRET_VAN_KEY_READY || currentKey == TURRET_VAN_KEY_FIRE) {
-        if (targetKey == STATE_WALKER_KEY_NONE || targetKey == TURRET_VAN_KEY_READY || targetKey == TURRET_VAN_KEY_FIRE) {
-            if (self->turretMode == TURRET_VAN_MODE_HIT) {
-                pad = &g_blankPadRecord;
-            }
-            SteerTurretVanReticle(&g_aimReticle, pad);
-            // The turret turns about the van's up axis with the camera
-            rot.r[2] = self->worldRot.r[2];
-            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->forward)), Vu0::Q(self->worldRot.r[1]));
-            Vu0::Q(rot.r[1]) = side;
-            Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
-            TransformRotationBetweenFrames(NULL, self->turretMount->parent, &rot, &rot);
-            ApproachRotationWithRamp(&self->turretMount->rot, &rot, &g_turretVanRotationRamp, dt, &rot, NULL);
-            self->turretMount->descriptor()->setRotation(self->turretMount, &rot);
-            // The gun points at the reticle
-            UnprojectCameraPoint(g_camera, &g_aimReticle.aim.x, &aimPoint);
-            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->gun->worldPos));
-            BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
-            TransformRotationBetweenFrames(NULL, self->gun->parent, &rot, &rot);
-            self->gun->descriptor()->setRotation(self->gun, &rot);
-            // Sly's body follows it part of the way
-            u128 restOffset = Vu0::Q(self->riderOffset);
-            u128 turnedOffset = Vu0::RotateXyz(rot, restOffset);
-            Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::LoadScalar(g_turretVanAimShare));
-            Mat3 turn;
-            Vec4 axis;
-            TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderPose->pos);
-            ComputeTurnBetweenRotations(&self->gun->initialRot, &rot, &turn);
-            TransformRotationBetweenFrames(self->gun->parent, self->riderBody->parent, &turn, &turn);
-            ConvertMatrixToAxisAngle(&turn, &angle, &axis);
-            BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->riderPose->rot);
-            ResetRootRestFrames(self);
+    if ((currentKey == TURRET_VAN_KEY_READY || currentKey == TURRET_VAN_KEY_FIRE)
+        && (targetKey == STATE_WALKER_KEY_NONE || targetKey == TURRET_VAN_KEY_READY || targetKey == TURRET_VAN_KEY_FIRE)) {
+        if (self->turretMode == TURRET_VAN_MODE_HIT) {
+            pad = &g_blankPadRecord;
         }
+        SteerTurretVanReticle(&g_aimReticle, pad);
+        // The turret turns about the van's up axis with the camera
+        Mat3 rot;
+        rot.r[2] = self->worldRot.r[2];
+        u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->forward)), Vu0::Q(self->worldRot.r[1]));
+        Vu0::Q(rot.r[1]) = side;
+        Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
+        TransformRotationBetweenFrames(NULL, self->turretMount->parent, &rot, &rot);
+        ApproachRotationWithRamp(&self->turretMount->rot, &rot, &g_turretVanRotationRamp, dt, &rot, NULL);
+        self->turretMount->descriptor()->setRotation(self->turretMount, &rot);
+        // The gun points at the reticle
+        Vec4 aimPoint;
+        Vec4 offset;
+        UnprojectCameraPoint(g_camera, &g_aimReticle.aim.x, &aimPoint);
+        Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->gun->worldPos));
+        BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
+        TransformRotationBetweenFrames(NULL, self->gun->parent, &rot, &rot);
+        self->gun->descriptor()->setRotation(self->gun, &rot);
+        // Sly's body follows it part of the way
+        u128 restOffset = Vu0::Q(self->riderOffset);
+        Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(Vu0::RotateXyz(rot, restOffset), restOffset), Vu0::LoadScalar(g_turretVanAimShare));
+        Mat3 turn;
+        Vec4 axis;
+        f32 angle;
+        TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderPose->pos);
+        ComputeTurnBetweenRotations(&self->gun->initialRot, &rot, &turn);
+        TransformRotationBetweenFrames(self->gun->parent, self->riderBody->parent, &turn, &turn);
+        ConvertMatrixToAxisAngle(&turn, &angle, &axis);
+        BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->riderPose->rot);
+        ResetRootRestFrames(self);
     }
 }
 
@@ -190,21 +188,17 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
 // second.
 void UpdateTurretVan(TurretVan* self, f32 dt)
 {
-    HitRequest request;
     UpdateVehicle(self, dt);
     if (self->hittingPartContacts) {
         for (BodyContact* contact = self->hittingPartContacts; contact; contact = contact->next) {
-            s32 selfIsSecond = GetContactEndOf(contact, self);
-            Collider* part = contact->end[1 - selfIsSecond].part;
+            Collider* part = contact->end[1 - GetContactEndOf(contact, self)].part;
             while (part && part->partMode == PART_MODE_NONE) {
                 part = (Collider*)part->parent;
             }
             if (part && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
+                HitRequest request;
                 InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
-                while (part) {
-                    if (part->descriptor()->prepareHit(part, contact, &request) != 0) {
-                        break;
-                    }
+                while (part && !part->descriptor()->prepareHit(part, contact, &request)) {
                     part = (Collider*)part->parent;
                 }
                 self->descriptor()->applyHit(self, &request);
@@ -232,9 +226,8 @@ void RecomputeTurretVanFrame(TurretVan* self)
         Mat3 restRot;
         Mat3 frameRot;
         PathCurve* curve = self->path->curve;
-        void (*sampleAtTime)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtTime;
-        if (sampleAtTime) {
-            sampleAtTime(curve, self->pathTime, &pos, &dir);
+        if (curve->vt->sampleAtTime) {
+            curve->vt->sampleAtTime(curve, self->pathTime, &pos, &dir);
         }
         ComputeTurnBetweenRotations(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
@@ -250,9 +243,8 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
 {
     HandleVehicleActivation(self, active);
     if (active) {
-        AimReticle* reticle = &g_aimReticle;
-        reticle->vt->setMode(reticle, SCREEN_ELEMENT_MODE_SHOWN);
-        Vu0::Q(reticle->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_SHOWN);
+        Vu0::Q(g_aimReticle.aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
     } else {
         g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_HIDDEN);
         self->pulseActive = 0;
@@ -266,17 +258,11 @@ void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transfor
     Rgba tint;
     tint.word = OUTLINE_PULSE_COLOR;
     if (self->pulseActive) {
-        f32 fade;
-        if (self->turretMode != TURRET_VAN_MODE_HIT) {
-            fade = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
-        } else {
-            fade = 0.0f;
-        }
+        f32 fade = self->turretMode != TURRET_VAN_MODE_HIT ? (g_gameClock.time - self->pulseFadeStart) * 0.5f : 0.0f;
         f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fadeWeight = g_unitRange.Limit(g_turretVanTintFadeCurve.Eval(fade));
         f32 waveWeight = g_unitRange.Limit(g_turretVanTintPulseCurve.Eval(wave));
-        f32 tintWeight = fadeWeight * waveWeight;
-        BlendOutlineColor(&color, tint, tintWeight);
+        BlendOutlineColor(&color, tint, fadeWeight * waveWeight);
     } else {
         color = g_defaultOutlineColor;
     }
@@ -319,8 +305,7 @@ void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
     TransformPointBetweenFrames(van, NULL, &g_turretVanThrowPoint, &landingPoint);
     ComputeColliderJumpVelocity(player, &landingPoint, &velocity, g_turretVanThrowApexHeight);
     player->descriptor()->setVelocity(player, &velocity);
-    f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
-    player->heading = WrapAngle(flightHeading + PI);
+    player->heading = WrapAngle(ArctangentOfRatio(velocity.y, velocity.x) + PI);
     TurnCharacterTowardHeading(player);
     SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
 }
@@ -329,8 +314,6 @@ void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
 // thrown off.
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
 {
-    HitRequestOrNotice message;
-
     if (self->descriptor()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
@@ -348,14 +331,15 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         ActivateControllable(g_player);
         SetTurretVanMode(self, TURRET_VAN_MODE_THROWN);
-        InitHitRequest(&message.request, HIT_KIND_KNOCKBACK, self);
-        Player* receiver = g_player;
-        message.request.onPlayerHit = (PlayerHitReactionFn)ThrowPlayerFromTurretVan;
-        receiver->descriptor()->applyHit(receiver, &message.request);
+        HitRequest throwRequest;
+        InitHitRequest(&throwRequest, HIT_KIND_KNOCKBACK, self);
+        throwRequest.onPlayerHit = (PlayerHitReactionFn)ThrowPlayerFromTurretVan;
+        g_player->descriptor()->applyHit(g_player, &throwRequest);
     }
-    message.notice.receiver = self;
-    message.notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &message.notice);
+    HitNotice notice;
+    notice.receiver = self;
+    notice.source = request->source;
+    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
     return 1;
 }
 

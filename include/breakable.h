@@ -35,7 +35,7 @@ enum BreakableContentKind {
 struct BreakableContent {
     s32 kind;               // a BreakableContentKind
     s32 id;                 // the id the child must have
-    Breakable* object;      // the child itself, which need not be a breakable
+    PlacedObject* object;   // the child itself
 };
 
 // Breakable::breakers: what can break it (CanObjectBreak); 0, anything can.

@@ -166,9 +166,8 @@ void ApplyPendingDisplayFlip(void)
         u32 field = GS_SHOWN_FIELD();
         g_displayFlipPending = 0;
         g_drawFieldParity = (field == 0);
-        DrawRegisterWrites* packet =
-            (g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes;
-        SetFieldDrawOffset(packet, GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
+        SetFieldDrawOffset((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes,
+                           GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncCache(CACHE_WRITE_BACK_DATA);
         SendDrawRegisterWrites((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.drawTag1 : &g_displayDoubleBuffer.drawTag0);
     }

@@ -34,6 +34,7 @@
 #include "animation.h"
 #include "state_graph.h"
 #include "aim_blend_grid.h"
+#include "object_finder.h"
 #include "object_pool.h"
 #include "oscillator.h"
 #include "player_command_queue.h"
@@ -2718,12 +2719,12 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, PlaceScriptAtArrivalPoint, 0);
 
     // CLASS_LEVEL_EXIT
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, arrivalPointId, -1);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_EXIT_KEY_SOURCE, LevelExit, keySource, -1);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, keyFoundArrivalPointId, -1);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, arrivalPointId, OBJECT_ID_NONE);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_EXIT_KEY_SOURCE, LevelExit, keySource, LEVEL_EXIT_KEY_NONE);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ID, LevelExit, keyFoundArrivalPointId, OBJECT_ID_NONE);
     FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_SCREEN_FADE_STYLE,
         LevelExit, exitFadeStyle, SCREEN_FADE_STYLE_QUICK);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_FLOAT, LevelExit, armDelay, 0);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, LevelExit, armDelay, 0.0f);
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, isDefaultExit, 0);
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, requiresKey, 0);
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, LevelExit, finishesSprint, 0);
@@ -2784,7 +2785,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAtRestBreakableContent));
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, Breakable, staysWhenBroken, 0);
     FIELD_PROPERTY(ARG_FLOAT, Breakable, knockScale);
-    PROPERTY_2(ARG_ID, LOAD_FIELD(Breakable, alwaysReleasedId), DEFAULT_INT(-1));
+    PROPERTY_2(ARG_ID, LOAD_FIELD(Breakable, alwaysReleasedId), DEFAULT_INT(OBJECT_ID_NONE));
     FIELD_PROPERTY(ARG_PAIR, Breakable, outwardScaleMin);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Breakable, flingSpeed, 300.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Breakable, flingSpin, 3.0f);
@@ -2883,7 +2884,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAlarmDeviceId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddAlarmGuardId));
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, Alarm, silent, 0);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_FLOAT, Alarm, resetDelay, 0);
+    FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Alarm, resetDelay, 0.0f);
     PROPERTY_1(ARG_ENUM | ENUM_ALARM_STATE, GET_FIELD(Alarm, state));
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_SECURITY_DEVICE, GET_FUNCTION(ListAlarmDevices));
     CALLABLE_PROPERTY(ARG_FUNCTION, SetScriptAlarmStateFromMessage, 1);
@@ -2925,15 +2926,15 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_INT, FloorSensor, armedFrames.first);
     FIELD_PROPERTY(ARG_INT, FloorSensor, armedFrames.last);
     FIELD_PROPERTY(ARG_FLOAT, FloorSensor, armedFrames.duration);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, armedFrames.mode, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, armedFrames.mode, FRAME_RANGE_MODE_LOOP);
     FIELD_PROPERTY(ARG_INT, FloorSensor, alarmFrames.first);
     FIELD_PROPERTY(ARG_INT, FloorSensor, alarmFrames.last);
     FIELD_PROPERTY(ARG_FLOAT, FloorSensor, alarmFrames.duration);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, alarmFrames.mode, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, alarmFrames.mode, FRAME_RANGE_MODE_LOOP);
     FIELD_PROPERTY(ARG_INT, FloorSensor, offFrames.first);
     FIELD_PROPERTY(ARG_INT, FloorSensor, offFrames.last);
     FIELD_PROPERTY(ARG_FLOAT, FloorSensor, offFrames.duration);
-    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, offFrames.mode, 0);
+    FIELD_INT_DEFAULT_PROPERTY(ARG_ENUM | ENUM_FRAME_RANGE_MODE, FloorSensor, offFrames.mode, FRAME_RANGE_MODE_LOOP);
     FIELD_PROPERTY(ARG_INT, FloorSensor, blinkFrame);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, FloorSensor, blinkRate, 8.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, FloorSensor, armedDuration, 2.0f);
@@ -3492,7 +3493,7 @@ void RegisterObjectProperties()
     // CLASS_CHAIN_LINK
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(ChainLink, bendStiffness), DEFAULT_FLOAT(50.0f));
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(ChainLink, drag), DEFAULT_FLOAT(25.0f));
-    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(ChainLink, relativeDrag), DEFAULT_INT(0));
+    PROPERTY_2(ARG_FLOAT, LOAD_FIELD(ChainLink, relativeDrag), DEFAULT_FLOAT(0.0f));
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(ChainLink, maxBend), DEFAULT_FLOAT(3.5f));
     PROPERTY_2(ARG_INT, LOAD_FIELD(ChainLink, iterations), DEFAULT_INT(1));
     FIELD_PROPERTY(ARG_VECTOR, ChainLink, gravity);
@@ -3588,7 +3589,7 @@ void RegisterObjectProperties()
 
     // CLASS_LEAP_TARGET_POINT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, LeapTargetPoint, radius, 100.0f);
-    PROPERTY_2(ARG_ID, LOAD_FIELD(LeapTargetPoint, passThroughColliderId), DEFAULT_INT(-1));
+    PROPERTY_2(ARG_ID, LOAD_FIELD(LeapTargetPoint, passThroughColliderId), DEFAULT_INT(OBJECT_ID_NONE));
 
     // CLASS_PATROL_STOP
     FIELD_PROPERTY(ARG_FLOAT, PatrolStop, stateDuration);

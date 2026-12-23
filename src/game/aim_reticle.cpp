@@ -64,8 +64,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
             continue;
         }
         f32 screenRadius = spot->radius / (screen.z * g_camera->projectionScaleX);
-        u128 offset = Vu0::Sub(Vu0::Q(screen), Vu0::Q(self->aim));
-        f32 score = Vu0::ToFloat(Vu0::LengthXY(offset)) - screenRadius;
+        f32 score = Vu0::DistanceXY(screen, self->aim) - screenRadius;
         score = MaxF(0.0001f, score);
         if (spot == self->target) {
             score *= 0.5f;
@@ -120,8 +119,8 @@ void DrawAimReticle(AimReticle* self)
     Mat3 spin;
     BuildAxisAngleMatrix(&g_unitZVector, g_gameClock.time * g_aimReticleSpinRate, &spin);
     BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
-    color.a = (u8)(s32)(self->alphaScale * color.a);
-    for (u32 i = 0; i < 4; i++) {
+    color.a = (s32)(self->alphaScale * color.a);
+    for (u32 i = 0; i < ARRAY_COUNT(g_aimReticleCorners); i++) {
         Vec4 corner;
         Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_aimReticleCorners[i]));
         corner.x += self->aim.x * SCREEN_CENTER_X + SCREEN_CENTER_X;

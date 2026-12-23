@@ -47,7 +47,7 @@ struct AimGridSlot {
     Animation* clip;
     u8 reserved[4];
     s32 id;                 // the clip's id
-    u8 keyRanges[16];       // the clip's two key ranges between its markers (FillBlendItemKeyRanges)
+    BlendKeyRange keyRanges[2]; // the clip's ranges between its markers (FillBlendItemKeyRanges)
 };
 
 struct AimBlendGrid : BaseObject {

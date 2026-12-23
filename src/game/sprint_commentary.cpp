@@ -23,7 +23,6 @@
 #include "font_frame.h"
 #include "text_reader.h"
 #include "functions/game_clock.h"
-#include "gs_color.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
 #include "functions/pad_input.h"
@@ -99,15 +98,11 @@ u16 g_emptyText[4] = { 0 };
 // Returns the entry of a level in g_levelBonuses, or null.
 const LevelBonus* FindLevelBonus(s32 levelId)
 {
-    const LevelBonus* entry = g_levelBonuses;
-    const LevelBonus* end = g_levelBonuses + LEVEL_BONUS_COUNT;
-    do {
-        if (levelId != entry->levelId) {
-            entry++;
-        } else {
-            return entry;
+    for (u32 i = 0; i < LEVEL_BONUS_COUNT; i++) {
+        if (levelId == g_levelBonuses[i].levelId) {
+            return &g_levelBonuses[i];
         }
-    } while (entry < end);
+    }
     return NULL;
 }
 
@@ -125,7 +120,7 @@ void InitSprintCaption(SprintCaption* self)
             g_currentWorld->commentaryKey = (DiscFileKey*)&entry->commentary;
         }
 #endif
-        if (!g_currentWorld->creditsText || !GetStringLength(g_currentWorld->creditsText)) {
+        if (!g_currentWorld->creditsText || GetStringLength(g_currentWorld->creditsText) == 0) {
             g_currentWorld->creditsText = entry->credits;
         }
     }
@@ -141,19 +136,15 @@ void InitSprintCaption(SprintCaption* self)
     } else {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_OFF);
     }
-    if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
-        if (HasDiscFile(g_currentWorld->commentaryKey)) {
+    if ((g_currentLevel->flags & LEVEL_FLAG_SPRINT) && HasDiscFile(g_currentWorld->commentaryKey)) {
 #ifdef VERSION_EU
-            self->vt->setText(self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
+        self->vt->setText(self, GetTextTableEntry(PAL_TEXT_COMMENTARY_PROMPT));
 #else
-            self->vt->setText(self, "Press &2L&. for Bonus Commentary");
+        self->vt->setText(self, "Press &2L&. for Bonus Commentary");
 #endif
-            SetScreenElementHoldTime(self, COMMENTARY_PROMPT_DURATION);
-            self->vt->show(self);
-            self->commentaryPrompt = 1;
-        } else {
-            self->commentaryPrompt = 0;
-        }
+        SetScreenElementHoldTime(self, COMMENTARY_PROMPT_DURATION);
+        self->vt->show(self);
+        self->commentaryPrompt = 1;
     } else {
         self->commentaryPrompt = 0;
     }
@@ -189,24 +180,21 @@ void UpdateSprintCaption(SprintCaption* self)
         }
         break;
     case SPRINT_CAPTION_STATE_RUNNING: {
-        TimerElement* timer = &g_timerElement;
-        if (timer->state == 0) {
+        if (g_timerElement.state == 0) {
             SetSprintCaptionState(self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
-        SetTimerRate(timer, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
+        SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         s32 visible = AreMenusAndFadeClear();
         if (visible) {
-            timer->vt->show(timer);
+            g_timerElement.vt->show(&g_timerElement);
         } else {
-            timer->vt->hide(timer);
+            g_timerElement.vt->hide(&g_timerElement);
         }
         if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
             // The best time shows for as long as it can still be beaten.
-            s32 showBest = 0;
-            if (visible && g_pauseMenuElement.open == 0 && g_currentLevel->sprintBestTimeLeft < g_timerElement.time) {
-                showBest = 1;
-            }
+            s32 showBest = visible && g_pauseMenuElement.open == 0
+                && g_currentLevel->sprintBestTimeLeft < g_timerElement.time;
             if (showBest) {
                 g_sprintCaption.vt->show(&g_sprintCaption);
             } else {
@@ -246,12 +234,11 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
         SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);
-        LevelProgress* level = g_currentLevel;
 #ifdef VERSION_EU
-        if (level->flags & LEVEL_FLAG_SPRINT) {
+        if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
             char time[32];
             u16 text[128];
-            f32 bestTimeLeft = level->sprintBestTimeLeft;
+            f32 bestTimeLeft = g_currentLevel->sprintBestTimeLeft;
             if (bestTimeLeft < 1.0f) {
                 FormatToString(time, " &10.%d", (s32)(bestTimeLeft * 10.0f));
             } else {
@@ -269,8 +256,8 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
             self->vt->setText(self, GetTextTableEntry(PAL_TEXT_SPRINT_BEGINNING));
         }
 #else
-        if (level->flags & LEVEL_FLAG_SPRINT) {
-            f32 bestTimeLeft = level->sprintBestTimeLeft;
+        if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+            f32 bestTimeLeft = g_currentLevel->sprintBestTimeLeft;
             if (bestTimeLeft < 1.0f) {
                 FormatToString(g_bestTimeText, "Best time: &10.%d", (s32)(bestTimeLeft * 10.0f));
             } else {
@@ -313,10 +300,8 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
                 }
             }
         } else {
-            page = PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
-            if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
-                page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
-            }
+            page = (g_currentLevel->flags & LEVEL_FLAG_SPRINT) ? PAUSE_MENU_PAGE_SPRINT_NOT_BEST
+                                                               : PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
         }
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);
         break;
@@ -330,76 +315,38 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
     self->active = self->state != SPRINT_CAPTION_STATE_OFF;
 }
 
+void DrawSprintCaption(SprintCaption* self)
+{
+    if (self->text[0] != 0) {
+        PushFontScale(self->font, self->scale, self->scale);
+        Rgba color = self->color;
+        FadeColorAlpha(&color, self->blend);
 #ifdef VERSION_EU
-void DrawSprintCaption(SprintCaption* self)
-{
-    Rgba color;
-    LayoutBuilder layout;
-    Rgba savedColor;
-
-    if (self->text[0] != 0) {
-        PalTextLines* lines = &self->lines;
-        PushFontScale(self->font, self->scale, self->scale);
-        color = self->color;
-        FadeColorAlpha(&color, self->blend);
-        f32 width = self->w;
-        f32 height = self->h;
-        s32 fadedColor = color.word;
-        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT);
-        layout.Size(width, height);
-        savedColor.word = fadedColor;
-        layout.Color(&savedColor);
-        layout.SetLines(lines);
-        layout.SetVerticalAlign(0);
-        layout.SetVerticalPlacement(0);
-
-        FrameStyle* frame = self->frame;
-        if (frame) {
-            savedColor = frame->color;
-            FadeColorAlpha(&frame->color, self->blend);
-            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
-            self->frame->color = savedColor;
-        }
-        PalTextReader reader(self->text, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
-        PopFontScale(self->font);
-    }
-}
+        LayoutBuilder layout(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT, self->w, self->h,
+                             color.word, &self->lines, TEXT_ALIGN_START, TEXT_ALIGN_START);
 #else
-void DrawSprintCaption(SprintCaption* self)
-{
-    Rgba color;
-    LayoutBuilder layout;
-    Rgba savedColor;
-
-    if (self->text[0] != 0) {
-        PushFontScale(self->font, self->scale, self->scale);
-        color = self->color;
-        FadeColorAlpha(&color, self->blend);
-        f32 width = self->w;
-        f32 height = self->h;
-        s32 fadedColor = color.word;
-        layout.Pos(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT);
-        layout.Size(width, height);
-        savedColor.word = fadedColor;
-        layout.Color(&savedColor);
-        layout.SetHorizontalAlign(TEXT_ALIGN_START);
-        layout.SetVerticalAlign(TEXT_ALIGN_START);
+        LayoutBuilder layout(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT, self->w, self->h,
+                             color.word, TEXT_ALIGN_START, TEXT_ALIGN_START);
+#endif
 
         // The frame fades with the caption; its style keeps its own color.
         FrameStyle* frame = self->frame;
-        if (frame != NULL) {
-            savedColor = frame->color;
+        if (frame) {
+            Rgba savedColor = frame->color;
             FadeColorAlpha(&frame->color, self->blend);
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
             self->frame->color = savedColor;
         }
-        TextReader reader(&self->text[0], self->font);
+#ifdef VERSION_EU
+        PalTextReader reader(self->text, self->font, 0);
+        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
+#else
+        TextReader reader(self->text, self->font);
         DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
+#endif
         PopFontScale(self->font);
     }
 }
-#endif
 
 void FinishSprint(SprintCaption* self)
 {

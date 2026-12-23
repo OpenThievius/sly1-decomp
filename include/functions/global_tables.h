@@ -28,7 +28,7 @@ extern const ClassHead* const g_classDescriptorTable[];
 extern const u32 g_crc32Table[];
 extern const DiscReadMode g_discReadMode;
 extern const u32 g_discCheckSector;
-extern const u32 g_discCheckExpectedCrc[];
+extern const u32 g_discCheckExpectedCrc;
 #ifdef VERSION_EU
 extern const DiscFileKey g_frontEndLevelKey[PAL_LANGUAGE_COUNT];
 #else
@@ -45,7 +45,7 @@ extern const s32 g_carmelitaBarkKeys[];
 #else
 extern const DiscFileKey g_carmelitaBarkKeys[];
 #endif
-extern const char g_scrambledPassword[24];
+extern const char g_scrambledPassword[];
 extern const Mat3 g_identityMatrix;
 extern const PaddedMat4A g_identityMatrix4;
 extern const DiscFileKey g_memoryCardIconKey;

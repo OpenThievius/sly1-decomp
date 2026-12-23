@@ -276,9 +276,9 @@ struct PlacedObject : BaseObject {
         u64 flags;
         struct {
             u8 surfaceKind; // a SurfaceKind (SetColliderSurfaceKind)
-            s8 defaultPositionMode; // the PoseSourceMode a new position source is given;
+            s32 defaultPositionMode : 8; // the PoseSourceMode a new position source is given;
                             // POSE_SOURCE_MODE_UNSET leaves it its own
-            s8 defaultRotationMode; // the same for a new rotation source's
+            s32 defaultRotationMode : 8; // the same for a new rotation source's
             u32 visibilityMaskMode : 2; // a PlacedVisibilityMaskMode
             u64 areaCullMode : 2; // a PlacedAreaCullMode
             u64 fadeCullMode : 2; // a PlacedFadeCullMode

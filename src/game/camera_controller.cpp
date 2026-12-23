@@ -129,7 +129,7 @@ void StartTargetCameraSounds(TargetCameraController* self)
 // Puts the camera in a mode (TargetCameraMode) until PopTargetCameraMode, unless too many are waiting.
 void PushTargetCameraMode(TargetCameraController* self, s32 mode)
 {
-    if ((u32)self->modeCount < TARGET_CAMERA_MODE_CAPACITY) {
+    if (self->modeCount < ARRAY_COUNT(self->modes)) {
         self->modes[self->modeCount++] = mode;
     }
 }
@@ -215,11 +215,10 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
     }
     s32 mode = GetTargetCameraMode(self);
     switch (mode) {
-    case TARGET_CAMERA_MODE_FREE_LOOK: {
+    case TARGET_CAMERA_MODE_FREE_LOOK:
         self->zoomSpeed = g_targetCameraZoomStickCurve.Eval(self->zoomFraction) * pad->secondStickY * fabsf(pad->secondStickY);
         self->zoomFraction = ClampBetween(self->zoomFraction + self->zoomSpeed * dt, 0.0f, 1.0f);
         break;
-    }
     // Ease toward the zoom that frames the object, or let the zoom come to rest once it is close enough
     case TARGET_CAMERA_MODE_KEEP_IN_VIEW:
     case TARGET_CAMERA_MODE_AIM: {
@@ -240,17 +239,16 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             fov = MaxF(self->fieldOfViewMin, fov);
             ComputeObjectFrameAhead(kept, NULL, 0.1f, &pos, NULL, NULL, NULL);
             Vu0::Q(span) = Vu0::Sub(Vu0::Vec::Of(pos), Vu0::Vec::Of(kept->worldPos)).q;
-            Camera* gc = g_camera;
             Vu0::Q(mid) = Vu0::Add(Vu0::Vec::Of(kept->worldPos), Vu0::MulX(Vu0::Vec::Of(span), Vu0::Vec::Scalar(0.5f))).q;
             f32 reach = size + Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(span))) * 0.5f;
-            Vu0::Q(toMid) = Vu0::Sub(Vu0::Vec::Of(mid), Vu0::Vec::Of(gc->position)).q;
-            Vu0::Q(toMid) = Vu0::RotateTransposed(gc->rotationMatrix, Vu0::Vec::Of(toMid)).q;
+            Vu0::Q(toMid) = Vu0::Sub(Vu0::Vec::Of(mid), Vu0::Vec::Of(g_camera->position)).q;
+            Vu0::Q(toMid) = Vu0::RotateTransposed(g_camera->rotationMatrix, Vu0::Vec::Of(toMid)).q;
             inView.x = -toMid.y;
             inView.y = toMid.z;
             inView.z = toMid.x;
             f32 fit;
             if (inView.z > 0.0001f) {
-                f32 across = 2.0f * Arctangent((fabsf(inView.x) + reach) / (inView.z * gc->aspectRatio));
+                f32 across = 2.0f * Arctangent((fabsf(inView.x) + reach) / (inView.z * g_camera->aspectRatio));
                 f32 up = 2.0f * Arctangent((fabsf(inView.y) + reach) / inView.z);
                 fit = MinF(self->fieldOfViewMax, MaxF(up, across));
             } else {
@@ -303,17 +301,16 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
     }
 
     // The faster the zoom, the louder and higher its sound
-    PlayingSound* sound = self->zoomSound;
-    if (sound) {
+    if (self->zoomSound) {
         if (self->zoomSpeed != 0.0f) {
             if (self->zoomSoundPaused != 0) {
-                ResumeIopVoice(sound->voice);
+                ResumeIopVoice(self->zoomSound->voice);
                 self->zoomSoundPaused = 0;
             }
             SetSoundPitch(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed), -1.0f, 1.0f));
             SetSoundVolume(self->zoomSound, ClampBetween(fabsf(self->zoomSpeed) * 0.5f + 0.5f, 0.0f, 1.0f));
         } else if (self->zoomSoundPaused == 0) {
-            PauseIopVoice(sound->voice);
+            PauseIopVoice(self->zoomSound->voice);
             self->zoomSoundPaused = 1;
         }
     }
@@ -360,8 +357,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
         self->yaw = WrapAngle(self->yaw + self->yawSpeed * dt);
         self->pitch = ClampBetween(self->pitch + self->pitchSpeed * dt, g_targetCameraPitchMin, g_targetCameraPitchMax);
         eye = GetTargetCameraEyePoint(self);
-        f32 sinceSwitch = (g_gameClock.time - cam->controllerSwitchTime) * 2.0f;
-        blend = ClampBetween(sinceSwitch, 0.0f, 1.0f);
+        blend = ClampBetween((g_gameClock.time - cam->controllerSwitchTime) * 2.0f, 0.0f, 1.0f);
         if (g_player && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
             orbitFlags = 0;
             orbitDamping = 0.0f;
@@ -476,9 +472,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             Vu0::Vec k = Vu0::Vec::Scalar(screenX);
             Vu0::Q(dir) = Vu0::Normalize(Vu0::MulAddX(fwd, Vu0::Vec::Of(obj->worldRot.r[1]), k)).q;
         }
-        CaptionSpeaker* speaker = portrait->speaker;
         Vu0::Q(target) = Vu0::Add(Vu0::Add(Vu0::Vec::Of(pos), Vu0::MulX(Vu0::Vec::Of(dir), Vu0::Vec::Scalar(reach * 2.0f))),
-                                  Vu0::Vec::Of(speaker->closeUpOffset)).q;
+                                  Vu0::Vec::Of(portrait->speaker->closeUpOffset)).q;
         f32 heading;
         f32 tilt;
         f32 length;

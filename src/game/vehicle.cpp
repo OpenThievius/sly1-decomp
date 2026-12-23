@@ -171,9 +171,8 @@ static inline void StartVehicleSounds(Vehicle* self)
                      NULL);
     StartSoundEffect(slideSound, &self->slideSound, self, NULL, farRange, nearRange, volume, pitch, dopplerScale, NULL,
                      NULL);
-    f32 pitchOffset = RandomFloatInRange(-0.1f, 0.1f);
-    self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset =
-        self->unusedPitchOffset = pitchOffset;
+    self->slidePitchOffset = self->engineRevPitchOffset = self->engineIdlePitchOffset = self->unusedPitchOffset =
+        RandomFloatInRange(-0.1f, 0.1f);
 }
 
 // Finds its parts and its driver, starts its engine and tires sounding and, for the tally contest, listens
@@ -185,17 +184,16 @@ void StartVehicle(Vehicle* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), g_vehicleLinks);
     self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
     if (self->walkerGraph) {
-        StateWalker* walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
-        self->walker = walker;
-        SetStateWalkerTarget(walker, self->kind == VEHICLE_KIND_TALLY ? WALKER_KEY_IDLE : WALKER_KEY_REST);
+        self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
+        SetStateWalkerTarget(self->walker, self->kind == VEHICLE_KIND_TALLY ? WALKER_KEY_IDLE : WALKER_KEY_REST);
     }
     StartVehicleSounds(self);
     Agent* partner = (Agent*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
                                                  OBJECT_ID_PARTNER, self);
     if (partner) {
-        self->collector.pickupReachRadius = 200.0f;
         self->partner = partner;
         self->collector.pickupReachObject = partner;
+        self->collector.pickupReachRadius = 200.0f;
     }
     if (self->kind == VEHICLE_KIND_TALLY) {
         s32 count = GatherObjectsWithId(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
@@ -284,11 +282,10 @@ void StepVehicle(Vehicle* self, f32 dt)
         if (push < 0.0f) {
             continue;
         }
-        f32 mass = self->mass;
-        push *= mass;
+        push *= self->mass;
         Vu0::Q(force) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(push));
         Vu0::Q(torque) = Vu0::Cross(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(self->worldPos)), Vu0::Q(force));
-        Vu0::Set(accel, Vu0::DivX(Vu0::Q(force), Vu0::Scalar(mass)));
+        Vu0::Set(accel, Vu0::DivX(Vu0::Q(force), Vu0::Scalar(self->mass)));
         ApplyColliderInverseInertia(self, &torque, &spin);
         AddColliderForce(self, &accel);
         AddColliderTorque(self, &spin);
@@ -331,10 +328,9 @@ void StepVehicle(Vehicle* self, f32 dt)
     f32 torqueArm = self->mass * fabsf(self->wheels[VEHICLE_WHEEL_FRONT_RIGHT].part->initialPos.x) / self->inertia.r[2].z;
     Vec4 localTorque;
     localTorque.x = localTorque.y = 0.0f;
-    f32 torqueZ = ClampToMagnitude((frontSideSpeed / wheelbase + steerRate * g_steerRateGain - localSpin.z) / dt,
-                                   torqueArm * gripLimit);
-    localTorque.z = torqueZ;
-    f32 yawGripUsed = torqueZ / torqueArm;
+    localTorque.z = ClampToMagnitude((frontSideSpeed / wheelbase + steerRate * g_steerRateGain - localSpin.z) / dt,
+                                     torqueArm * gripLimit);
+    f32 yawGripUsed = localTorque.z / torqueArm;
     Vec4 worldTorque;
     Vu0::Q(worldTorque) = Vu0::Rotate(self->rot, Vu0::Q(localTorque));
     gripLimit -= fabsf(yawGripUsed);
@@ -384,8 +380,8 @@ void StepVehicle(Vehicle* self, f32 dt)
     for (i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         wheel = &self->wheels[i];
         if (wheel->contactStamp == self->contactStamp) {
-            f32 spinAmount = g_wheelSpinRange.Limit(g_wheelSpinCurve.Eval(Vu0::ToFloat(Vu0::Length(Vu0::Q(delta))) * dt));
-            wheel->spinParticlesOwed += spinAmount * g_gameClock.dt;
+            wheel->spinParticlesOwed +=
+                g_wheelSpinRange.Limit(g_wheelSpinCurve.Eval(Vu0::ToFloat(Vu0::Length(Vu0::Q(delta))) * dt)) * g_gameClock.dt;
         }
     }
     // The force acts below the center of mass, so it pitches the body
@@ -403,7 +399,7 @@ f32 FindNearestValueOutsideSpans(s32 count, ValueRange* spans, f32 x)
         return x;
     }
     f32 bestDistance = F32_MAX;
-    f32 best = bestDistance;
+    f32 best = F32_MAX;
     for (s32 i = 0; i < count; i++) {
         ValueRange* span = &spans[i];
         f32 distance = fabsf(x - span->lo);
@@ -487,13 +483,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     s32 spanCount = 0;
     for (s32 i = 0; i < vehicleCount; i++) {
         Vehicle* other = vehicles[i];
-        if (other == self) {
-            continue;
-        }
-        if (other->path != self->path) {
-            continue;
-        }
-        if (IsVehicleAhead(self, other)) {
+        if (other == self || other->path != self->path || IsVehicleAhead(self, other)) {
             continue;
         }
         count++;
@@ -520,8 +510,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     if (curve->vt->sampleAtLength) {
         curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
     }
-    u128 side = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
-    Vu0::Q(sideDir) = Vu0::Normalize(side);
+    Vu0::Q(sideDir) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
     Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.lo));
     Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.hi));
     FindPathCurvePointNearestSegment(self->racingLine->curve, &rightEnd, &leftEnd, &linePoint, NULL,
@@ -532,16 +521,14 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     // It stays on this side of a span between where it is and where it wants to be
     if (!IsInsideRange(&g_sideOffsetRange, best)) {
         best = wanted;
-    } else if (spanCount > 0) {
-        f32 current = self->sideOffset;
-        ValueRange* blocker = spans;
-        for (s32 left = spanCount; left != 0; left--) {
-            if (current < best && current < blocker->lo && blocker->lo < best) {
+    } else {
+        for (s32 i = 0; i < spanCount; i++) {
+            ValueRange* blocker = &spans[i];
+            if (self->sideOffset < best && self->sideOffset < blocker->lo && blocker->lo < best) {
                 best = blocker->lo;
-            } else if (best < current && blocker->hi < current && best < blocker->lo) {
+            } else if (best < self->sideOffset && blocker->hi < self->sideOffset && best < blocker->lo) {
                 best = blocker->hi;
             }
-            blocker++;
         }
     }
     self->sideTarget = best;
@@ -555,22 +542,17 @@ void AimVehicleAlongPath(Vehicle* self)
     Vec4 tangent;
     Vec4 side;
     Vec4 toAim;
-    Vec4 probeTangent;
     if (self->path) {
         PathCurve* curve = self->path->curve;
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
         }
-        u128 base = Vu0::Q(pathPoint);
-        u128 sideRaw = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
-        u128 offset = Vu0::LoadX(self->sideTarget);
-        Vu0::Q(side) = Vu0::Normalize(sideRaw);
-        Vu0::Set(probeTangent, offset);
-        u128 aimPoint = Vu0::MulAddX(base, Vu0::Q(side), offset);
-        Vu0::Q(toAim) = Vu0::Sub(aimPoint, Vu0::Q(self->pos));
-        Vu0::Q(pathPoint) = aimPoint;
+        Vu0::Q(side) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
+        Vu0::Q(pathPoint) = Vu0::MulAddX(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(side), Vu0::Vec::LoadScalar(self->sideTarget)).q;
+        Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(pathPoint), Vu0::Q(self->pos));
         self->targetHeading = ArctangentOfRatio(toAim.y, toAim.x);
         // The path's direction further ahead shows the bend
+        Vec4 probeTangent;
         curve = self->path->curve;
         if (curve->vt->sampleAtLength) {
             curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead + g_turnProbeLength, NULL, &probeTangent);

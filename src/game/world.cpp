@@ -121,19 +121,8 @@
 
 struct RaccoonLogo;
 
-// The curve DrawProjectedCurve draws, as the points it draws lines between.
+// How many points of a curve DrawProjectedCurve draws lines between.
 #define PROJECTED_CURVE_SAMPLES 10
-struct SampledCurve {
-    Vec4 points[PROJECTED_CURVE_SAMPLES];
-    Rgba color;
-};
-
-// DrawProjectedLine's line: its ends in world space, then in clip space.
-struct ProjectedLine {
-    Vec4 world[2];
-    Vec4 clip[2];
-    Rgba color;
-};
 
 // How many copies FillPickupDropPool makes of the first object of a class.
 struct ClassCopyCount {
@@ -340,8 +329,10 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
         if (graph) {
             s32 key;
             GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
-            if (key <= RACE_KEY_RIVAL_FINISHED) {
-                if (key >= RACE_KEY_RACING && g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
+            switch (key) {
+            case RACE_KEY_RACING:
+            case RACE_KEY_RIVAL_FINISHED:
+                if (g_gameClock.time - self->placeChangeTime > 0.5f && self->path) {
                     Vehicle* vehicles[16];
                     s32 vehicleCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_VEHICLE,
                                                             NULL, ARRAY_COUNT(vehicles), vehicles);
@@ -357,6 +348,7 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
                         self->placeChangeTime = g_gameClock.time;
                     }
                 }
+                break;
             }
         }
         break;
@@ -397,10 +389,11 @@ void UpdateVehicleScreenElements(Vehicle* self)
         if (graph) {
             s32 key;
             GetStateWalkerDestinationKey((StateWalker*)graph->walkers.head, &key);
-            if (key <= RACE_KEY_RIVAL_FINISHED) {
-                if (key >= RACE_KEY_RACING) {
-                    showRace = AreMenusAndFadeClear();
-                }
+            switch (key) {
+            case RACE_KEY_RACING:
+            case RACE_KEY_RIVAL_FINISHED:
+                showRace = AreMenusAndFadeClear();
+                break;
             }
         }
         break;
@@ -439,7 +432,13 @@ static inline s32 IsLowerAlong(const Vec4& a, const Vec4& b, const Vec4& axis)
     return Vu0::ToFloat(Vu0::Dot(Vu0::Q(a), Vu0::Q(axis))) < Vu0::ToFloat(Vu0::Dot(Vu0::Q(b), Vu0::Q(axis)));
 }
 
-// A wheel's radius: the front pair (wheels 0, 1) and the rear pair (2, 3) have their own.
+// Wheels 0 and 1 are the front pair, 2 and 3 the rear.
+static inline s32 IsFrontWheel(s32 wheel)
+{
+    return wheel < 2;
+}
+
+// A wheel's radius: the front and the rear pair have their own.
 static inline f32 WheelRadius(Vehicle* self, s32 frontPair)
 {
     return frontPair ? self->frontWheelRadius : self->rearWheelRadius;
@@ -455,7 +454,7 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
         || (other->desc->flags & CLASS_FLAG_STRIKE_BREAKABLE) != 0) {
         for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
             VehicleWheel* wheel = &self->wheels[i];
-            s32 frontPair = (s32)i < 2;
+            s32 frontPair = IsFrontWheel(i);
             Vec4 from;
             Vec4 to;
             Vec4 radiusSplat;
@@ -499,10 +498,9 @@ void CollideVehicleWithObject(Vehicle* self, Collider* other, s32 faceCount, Fac
                         if (breakable->angularAnchorPreset != -1) {
                             SetColliderAngularAnchorPreset(other, breakable->angularAnchorPreset);
                         }
-                        f32 mass = other->mass;
                         breakable->breakPending = 1;
                         breakable->toucher = self;
-                        other->mass = mass * breakable->touchedMassScale;
+                        breakable->mass *= breakable->touchedMassScale;
                     }
                 }
             }
@@ -526,15 +524,11 @@ void ComputeVehicleContactMaterial(Vehicle* self, BodyContact* contact, s32 end)
     if ((contact->end[1 - end].body->colliderFlags & COLLIDER_FLAG_LOCKED_TO_BODY) == 0) {
         contact->friction = 0.15f;
         contact->bounce = 0.5f;
+    } else if (contact->normal.z * g_contactSideSigns[end] > FLOOR_MIN_NORMAL_Z
+               && Vu0::ToFloat(Vu0::Length(Vu0::Vec::Of(self->velocity))) > g_vehicleGripMinSpeed) {
+        contact->friction = 1.0f;
+        contact->bounce = 0.15f;
     } else {
-        if (contact->normal.z * g_contactSideSigns[end] > FLOOR_MIN_NORMAL_Z) {
-            s32 fast = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))) > g_vehicleGripMinSpeed;
-            if (fast) {
-                contact->friction = 1.0f;
-                contact->bounce = 0.15f;
-                return;
-            }
-        }
         contact->friction = contact->bounce = 0.0f;
     }
 }
@@ -552,13 +546,13 @@ void UpdateVehicleBoneMatrices(Vehicle* self, FadedTransform* transform)
         wheel->turnAngle += wheel->turnRate * g_gameClock.dt;
         if (wheel->contactStamp == self->contactStamp) {
             TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &wheel->placedPos);
-            wheel->placedPos.z += (((s32)i < 2) ? self->frontWheelRadius : self->rearWheelRadius);
+            wheel->placedPos.z += (IsFrontWheel(i) ? self->frontWheelRadius : self->rearWheelRadius);
         } else {
             Vu0::Q(wheel->placedPos) = ApproachPointWithRamp(Vu0::Q(wheel->placedPos),
                                                              Vu0::Q(wheel->part->initialPos), g_gameClock.dt,
                                                              &g_wheelReturnRamp.ramp, NULL);
         }
-        if ((s32)i < 2) {
+        if (IsFrontWheel(i)) {
             BuildAxisAngleMatrix(&g_unitZVector, self->steerAngle, &tilt);
         } else {
             tilt = g_identityMatrix;
@@ -624,7 +618,7 @@ void UpdateVehicleBounds(Vehicle* self)
         if (wheel->part) {
             Vec4 center = wheel->part->initialPos;
             TransformPointBetweenFrames(self, NULL, &center, &center);
-            ExpandColliderBoundsBySphere(self, &center, WheelRadius(self, (s32)i < 2));
+            ExpandColliderBoundsBySphere(self, &center, WheelRadius(self, IsFrontWheel(i)));
         }
     }
 }
@@ -653,8 +647,7 @@ void LocateVehicleOnPath(Vehicle* self)
             curve->vt->findNearestNearTime(curve, &self->pos, self->pathTime, NULL, &nearest, &tangent,
                                            &self->pathTime, NULL);
         }
-        u128 crossed = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent));
-        Vu0::Q(side) = Vu0::Normalize(crossed);
+        Vu0::Q(side) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
         self->pathDistance = self->path->curve->vt->lengthAtTime(self->path->curve, self->pathTime);
         Vu0::StoreX(self->sideOffset, Vu0::Dot(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(nearest)), Vu0::Q(side)));
     }
@@ -744,15 +737,11 @@ void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path)
 // Adds an object as a lap marker, in the ring of markers the vehicle passes in order.
 void AddVehicleLapMarker(Vehicle* self, PlacedObject* item)
 {
-    if (!item) {
+    if (!item || (u32)self->markerCount >= VEHICLE_MARKER_CAPACITY) {
         return;
     }
-    s32 index = self->markerCount;
-    if ((u32)index >= VEHICLE_MARKER_CAPACITY) {
-        return;
-    }
-    self->markerCount = index + 1;
-    PathMarker* marker = &self->markers[index];
+    PathMarker* marker = &self->markers[self->markerCount];
+    self->markerCount++;
     marker->item = item;
     marker->kind = PATH_MARKER_KIND_LAP;
     // Link it into the ring after the first marker.
@@ -804,20 +793,27 @@ void SetVehicleMode(Vehicle* self, s32 mode)
     }
 }
 
-// The sum of two vectors, each times its weight, into dst.
+// A float in x of a quadword, by value.
+static inline Quadword MakeFloatQuadword(f32 value)
+{
+    Quadword result;
+    StoreFloatAsQuadword((u128*)&result, value);
+    return result;
+}
+
+// The quadword at source, by value.
+static inline Quadword LoadQuadword(void* source)
+{
+    Quadword result;
+    CopyQuadword((u128*)&result, source);
+    return result;
+}
+
+// Stores the sum of two vectors, each times its weight, in dst.
 static inline void StoreWeightedSum(void* dst, f32 firstWeight, void* first, f32 secondWeight, void* second)
 {
-    Quadword firstWeightQuad, firstQuad, secondWeightQuad, secondQuad;
-    Quadword firstWeightArg, firstArg, secondWeightArg, secondArg;
-    StoreFloatAsQuadword((u128*)&firstWeightQuad, firstWeight);
-    firstWeightArg = firstWeightQuad;
-    CopyQuadword((u128*)&firstQuad, first);
-    firstArg = firstQuad;
-    StoreFloatAsQuadword((u128*)&secondWeightQuad, secondWeight);
-    secondWeightArg = secondWeightQuad;
-    CopyQuadword((u128*)&secondQuad, second);
-    secondArg = secondQuad;
-    StoreQuadword((u128*)dst, AddWeightedVectors(firstWeightArg, firstArg, secondWeightArg, secondArg));
+    StoreQuadword((u128*)dst, AddWeightedVectors(MakeFloatQuadword(firstWeight), LoadQuadword(first),
+                                                 MakeFloatQuadword(secondWeight), LoadQuadword(second)));
 }
 
 // Puts the vehicle back at the start of the race, with its pace for the level's assist level.
@@ -831,8 +827,7 @@ void ResetVehicle(Vehicle* self)
     self->pushedTime = -10.0f;
     self->placeChangeTime = -10.0f;
     // The race's pace: the hard and the easy one blended by the level's assist level.
-    f32 curveValue = self->assistCurve.Eval(g_currentLevel->assistLevel);
-    f32 easyWeight = g_unitRange.Limit(curveValue);
+    f32 easyWeight = g_unitRange.Limit(self->assistCurve.Eval(g_currentLevel->assistLevel));
     f32 hardWeight = 1.0f - easyWeight;
     StoreWeightedSum(&self->racePace.curve, hardWeight, &self->hardPace.curve, easyWeight, &self->easyPace.curve);
     self->racePace.range.Blend(hardWeight, self->hardPace.range, easyWeight, self->easyPace.range);
@@ -1039,9 +1034,9 @@ s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 matchesId)
 // Takes a collider attachment from the world's pool, zeroed.
 ColliderAttachment* TakeColliderAttachment(World* self)
 {
-    void* record = TakePoolSlot(&self->colliderAttachmentPool);
+    ColliderAttachment* record = (ColliderAttachment*)TakePoolSlot(&self->colliderAttachmentPool);
     FillMemory(record, 0, sizeof(ColliderAttachment));
-    return (ColliderAttachment*)record;
+    return record;
 }
 
 // Gives a chain of collider attachments, linked through nextOwn, back to the world.
@@ -1075,12 +1070,10 @@ void ReleaseCallRecords(World* self, QueuedCall* node)
 // Queues a call unless the same one is waiting already.
 void AppendQueuedCallOnce(World* self, QueuedCallFn fn, void* arg, s32 secondArg, s32 thirdArg)
 {
-    QueuedCall* call = self->queuedCallHead;
-    while (call) {
+    for (QueuedCall* call = self->queuedCallHead; call; call = call->next) {
         if (call->fn == fn && call->arg == arg && call->secondArg == secondArg && call->thirdArg == thirdArg) {
             return;
         }
-        call = call->next;
     }
     AppendQueuedCall(self, fn, arg, secondArg, thirdArg);
 }
@@ -1224,9 +1217,9 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 // Takes a link for a part that touches a collider from the world's pool, zeroed.
 TouchedPartLink* TakeTouchedPartLink(World* self)
 {
-    void* node = TakePoolSlot(&self->touchedPartLinkPool);
-    FillMemory(node, 0, sizeof(TouchedPartLink));
-    return (TouchedPartLink*)node;
+    TouchedPartLink* link = (TouchedPartLink*)TakePoolSlot(&self->touchedPartLinkPool);
+    FillMemory(link, 0, sizeof(TouchedPartLink));
+    return link;
 }
 
 // Gives a chain of those links back to the world.
@@ -1292,13 +1285,9 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
             if (body->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
-            if (skip) {
-                if (skip->descriptor()->ignoresContact(skip, body) != 0) {
-                    continue;
-                }
-                if (body->descriptor()->ignoresContact(body, skip) != 0) {
-                    continue;
-                }
+            if (skip && (skip->descriptor()->ignoresContact(skip, body) != 0
+                         || body->descriptor()->ignoresContact(body, skip) != 0)) {
+                continue;
             }
             for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
                 if (filter) {
@@ -1341,13 +1330,9 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             if (body->body()->colliderFlags & COLLIDER_FLAG_BODY_UNTOUCHABLE) {
                 continue;
             }
-            if (skip) {
-                if (skip->descriptor()->ignoresContact(skip, body) != 0) {
-                    continue;
-                }
-                if (body->descriptor()->ignoresContact(body, skip) != 0) {
-                    continue;
-                }
+            if (skip && (skip->descriptor()->ignoresContact(skip, body) != 0
+                         || body->descriptor()->ignoresContact(body, skip) != 0)) {
+                continue;
             }
             for (Collider* part = (Collider*)body->parts.head; part; part = (Collider*)part->partLink.next) {
                 if (filter) {
@@ -1367,15 +1352,11 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
 // Removes a contact table from the doubly linked list whose head is *head.
 void UnlinkContactTable(BodyContactTable* table, BodyContactTable** head)
 {
-    BodyContactTable* before;
-    if (!table->next) {
-        before = table->prev;
-    } else {
+    if (table->next) {
         table->next->prev = table->prev;
-        before = table->prev;
     }
-    if (before) {
-        before->next = table->next;
+    if (table->prev) {
+        table->prev->next = table->next;
     } else {
         *head = table->next;
     }
@@ -1420,38 +1401,33 @@ BodyContactTable* TakeContactTable(World* world, Collider* body)
 void ReleaseContactTable(World* world, BodyContactTable* table)
 {
     ContactRow* row = table->head;
-    if (row) {
-        do {
-            ContactRow* next = row->next;
-            ContactRow* mirror = UnlinkContactRow(world, &row->other->contacts->head, table);
-            if (row->head) {
-                FreePooledContactChain(world, row->head);
-                WakeUnlockedTree(row->other);
-                WakeUnlockedTree(mirror->other);
-            }
-            mirror->head = NULL;
-            row->head = NULL;
-            PushFreeSlot(&world->contactRowPool, row);
-            PushFreeSlot(&world->contactRowPool, mirror);
-            row = next;
-        } while (row);
+    while (row) {
+        ContactRow* next = row->next;
+        ContactRow* mirror = UnlinkContactRow(world, &row->other->contacts->head, table);
+        if (row->head) {
+            FreePooledContactChain(world, row->head);
+            WakeUnlockedTree(row->other);
+            WakeUnlockedTree(mirror->other);
+        }
+        mirror->head = NULL;
+        row->head = NULL;
+        PushFreeSlot(&world->contactRowPool, row);
+        PushFreeSlot(&world->contactRowPool, mirror);
+        row = next;
     }
     // Clear the table's flags with every other table, at both orders of the pair.
     table->head = NULL;
-    BodyContactTable** usedHead = &world->usedContactTables;
     s32 tableIndex = table - world->contactTables;
-    BodyContactTable* used = *usedHead;
-    while (used) {
+    for (BodyContactTable* used = world->usedContactTables; used; used = used->next) {
         s32 usedIndex = used - world->contactTables;
         u8* pairFlags = world->contactPairFlags;
         u8* tableRow = &pairFlags[tableIndex * WORLD_CONTACT_TABLE_COUNT];
         u8* usedRow = &pairFlags[usedIndex * WORLD_CONTACT_TABLE_COUNT];
         usedRow[tableIndex] = 0;
         tableRow[usedIndex] = 0;
-        used = used->next;
     }
     table->owner = NULL;
-    UnlinkContactTable(table, usedHead);
+    UnlinkContactTable(table, &world->usedContactTables);
     PushContactTable(table, &world->freeContactTables);
 }
 
@@ -1469,22 +1445,20 @@ static inline void SetDefaultLightLook(Light* light)
 // Creates lights for a level that has none, one of each kind of g_defaultLightKinds.
 void CreateDefaultLights(World* self)
 {
-    Light* light;
-
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL)) {
-        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_POINT)) {
-        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_POINT);
         SetDefaultLightLook(light);
         SetLightRange(light, &g_defaultPointLightRange);
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
-        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
@@ -1492,7 +1466,7 @@ void CreateDefaultLights(World* self)
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
-        light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
         SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
@@ -1521,7 +1495,7 @@ void LoadTextTable(BufferedStream* stream)
     g_textTableCount = ReadStreamU16(stream);
     g_textTableEntries = (u16**)AllocateFrontMemory(g_textTableCount * sizeof(u16*));
     for (s32 i = 0; i < g_textTableCount; i++) {
-        ReadStreamWideString(stream, (void**)&g_textTableEntries[i]);
+        ReadStreamWideString(stream, &g_textTableEntries[i]);
     }
 }
 
@@ -1569,7 +1543,6 @@ void LoadWorld(World* self, BufferedStream* stream)
 {
     Rgba clearColor;
     ListFrame postLoadFrame;
-    ListFrame startFrame;
     ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
     g_scriptStreamHasDebugInfo = ReadStreamU8(stream);
@@ -1592,7 +1565,7 @@ void LoadWorld(World* self, BufferedStream* stream)
     LoadScriptEntryTable(self, stream);
     ReadPropertyRecords(self, stream);
     ReadOptionalDiscFileKey(stream, &self->commentaryKey);
-    ReadStreamString(stream, (u8**)&self->creditsText);
+    ReadStreamString(stream, (char**)&self->creditsText);
     ReadOptionalDiscFileKey(stream, &self->levelMusicKey);
 #ifdef VERSION_EU
     for (s32 k = 0; k < WORLD_VOICE_KEY_COUNT; k++) {
@@ -1630,12 +1603,13 @@ void LoadWorld(World* self, BufferedStream* stream)
     }
     RunQueuedCalls(self);
     // Starting an object may change the list.
-    BeginListWalk(&startFrame, &self->rootObjects);
-    BaseObject* object;
-    while ((object = NextInList<BaseObject>(&startFrame))) {
-        object->desc->start(object);
+    {
+        ListWalk walk(&self->rootObjects);
+        BaseObject* object;
+        while ((object = NextInList<BaseObject>(&walk))) {
+            object->desc->start(object);
+        }
     }
-    EndListWalk(&startFrame);
     RunQueuedCalls(self);
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
@@ -1666,8 +1640,7 @@ s32 ClipSegmentToPlanes(Vec4* ends)
     for (u32 i = 0; i < ARRAY_COUNT(g_clipVolumePlanes); i++) {
         const Vec4* plane = &g_clipVolumePlanes[i];
         f32 distance[2];
-        s32 k;
-        for (k = 0; k < 2; k++) {
+        for (s32 k = 0; k < 2; k++) {
             distance[k] = ends[k].x * plane->x + ends[k].y * plane->y + ends[k].z * plane->z + ends[k].w * plane->w;
         }
         if (distance[0] >= 0.0f && distance[1] >= 0.0f) {
@@ -1698,30 +1671,30 @@ s32 ClipSegmentToPlanes(Vec4* ends)
 // Draws a line between two points of the world, for debugging paths (path_curve.cpp).
 void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest)
 {
-    ProjectedLine line;
+    Vec4 world[2];
+    Vec4 clip[2];
     s32 k;
-    line.world[0] = *from;
-    line.world[0].w = 1.0f;
-    line.world[1] = *to;
-    line.world[1].w = 1.0f;
+    world[0] = *from;
+    world[0].w = 1.0f;
+    world[1] = *to;
+    world[1].w = 1.0f;
     for (k = 0; k < 2; k++) {
-        Vu0::Q(line.clip[k]) = TransformVector4(&camera->viewProjection, Vu0::Q(line.world[k]));
+        Vu0::Q(clip[k]) = TransformVector4(&camera->viewProjection, Vu0::Q(world[k]));
     }
-    if (ClipSegmentToPlanes(line.clip) != 0) {
+    if (ClipSegmentToPlanes(clip) != 0) {
         // Divide by w and map to the screen. The projection's scale and offset leave the GS's
         // coordinates in the low bits of the floats, which DrawLineSegment takes as words.
-        Vec4* screen = line.clip;
         for (k = 0; k < 2; k++) {
+            Vec4* screen = &clip[k];
             f32 inverseW = 1.0f / screen->w;
             screen->x = screen->x * inverseW * g_projectionScale[0] + g_projectionOffset[0];
             screen->y = screen->y * inverseW * g_projectionScale[1] + g_projectionOffset[1];
             screen->z = screen->z * inverseW * g_projectionScale[2] + g_projectionOffset[2];
-            screen++;
         }
-        line.color = *color;
-        DrawLineSegment(*(s32*)&line.clip[0].x, *(s32*)&line.clip[0].y, *(s32*)&line.clip[0].z,
-                        *(s32*)&line.clip[1].x, *(s32*)&line.clip[1].y, *(s32*)&line.clip[1].z,
-                        &line.color, depthTest);
+        Rgba lineColor = *color;
+        DrawLineSegment(*(s32*)&clip[0].x, *(s32*)&clip[0].y, *(s32*)&clip[0].z,
+                        *(s32*)&clip[1].x, *(s32*)&clip[1].y, *(s32*)&clip[1].z,
+                        &lineColor, depthTest);
     }
 }
 
@@ -1730,13 +1703,12 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
 void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color,
                         Camera* camera, s32 unused, f32 duration)
 {
-    SampledCurve curve;
-
-    SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, curve.points,
+    Vec4 points[PROJECTED_CURVE_SAMPLES];
+    SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, points,
                       0.0f, duration);
     for (u32 i = 1; i < PROJECTED_CURVE_SAMPLES; i++) {
-        curve.color = *color;
-        DrawProjectedLine(&curve.points[i - 1], &curve.points[i], &curve.color, camera, 1);
+        Rgba lineColor = *color;
+        DrawProjectedLine(&points[i - 1], &points[i], &lineColor, camera, 1);
     }
 }
 
@@ -1845,12 +1817,11 @@ s32 GetLevelSavedValue(void* unused, s32 levelId, s32 key)
 {
     LevelProgress* record = GetLevelProgress(levelId);
     if (record) {
-        LevelSavedValue* slot = record->savedValues;
         for (u32 i = 0; i < LEVEL_SAVED_VALUE_COUNT; i++) {
+            LevelSavedValue* slot = &record->savedValues[i];
             if (slot->key == key) {
                 return slot->value;
             }
-            slot++;
         }
     }
     return 0;

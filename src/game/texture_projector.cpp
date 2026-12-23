@@ -92,11 +92,9 @@ void PrepareTextureProjector(TextureProjector* self)
         SetTextureProjectorNearHalfWidth(self, PROJECTOR_DEFAULT_NEAR_HALF_WIDTH);
         SetTextureProjectorFarHalfWidth(self, PROJECTOR_DEFAULT_FAR_HALF_WIDTH);
     }
-    if ((self->image->imageMask & IMAGE_MASK_RESIDENT) == 0) {
-        if (g_packetCopyCount < PACKET_COPY_CAPACITY) {
-            self->imageCopy = &g_packetCopies[g_packetCopyCount++];
-            FillMemory(self->imageCopy, 0, sizeof(PacketCopy));
-        }
+    if ((self->image->imageMask & IMAGE_MASK_RESIDENT) == 0 && g_packetCopyCount < PACKET_COPY_CAPACITY) {
+        self->imageCopy = &g_packetCopies[g_packetCopyCount++];
+        FillMemory(self->imageCopy, 0, sizeof(PacketCopy));
     }
 }
 
@@ -112,13 +110,10 @@ void InvalidateTextureProjectorPacket(TextureProjector* self)
 // Bug: the side's slope leaves out nearHalfWidth, so the near rim sticks out of the sphere a little.
 void UpdateTextureProjectorBounds(TextureProjector* self)
 {
-    Vec4 toCenter;
-    f32 radius;
     f32 centerDistance;
     if (AreFloatsNearlyEqual(self->nearHalfWidth, self->farHalfWidth, PROJECTOR_EPSILON)) {
-        radius = fabsf(self->farDistance - self->nearDistance) * 0.5f;
-        centerDistance = self->nearDistance + radius;
-        self->boundsRadius = radius;
+        self->boundsRadius = fabsf(self->farDistance - self->nearDistance) * 0.5f;
+        centerDistance = self->nearDistance + self->boundsRadius;
     } else {
         // Distances from the apex, the point on the axis where the sides meet
         f32 nearDistance = self->nearDistance;
@@ -133,10 +128,11 @@ void UpdateTextureProjectorBounds(TextureProjector* self)
         f32 nearSlant = nearFromApex * slant / length;
         f32 midSlant = nearSlant + slant * 0.5f;
         f32 centerFromApex = nearSlant * midSlant / nearFromApex;
-        radius = Fpu::Sqrt((farFromApex - centerFromApex) * (farFromApex - centerFromApex) + farHalfWidth * farHalfWidth);
+        self->boundsRadius =
+            Fpu::Sqrt((farFromApex - centerFromApex) * (farFromApex - centerFromApex) + farHalfWidth * farHalfWidth);
         centerDistance = centerFromApex - originFromApex;
-        self->boundsRadius = radius;
     }
+    Vec4 toCenter;
     Vu0::Q(toCenter) = Vu0::MulX(Vu0::Q(self->direction), Vu0::Scalar(centerDistance));
     Vu0::Q(self->boundsCenter) = Vu0::Add(Vu0::Q(self->origin), Vu0::Q(toCenter));
 }
@@ -265,10 +261,10 @@ static inline void AddProjectorToStrips(TextureProjector* self)
     Vec4 nearPoint;
     Vec4 farPoint;
     if (colliderCount != 0) {
-        Vu0::Q(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
-                                         Vu0::Vec::LoadScalar(self->nearDistance)).q;
-        Vu0::V(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
-                                        Vu0::Vec::LoadScalar(self->farDistance));
+        Vu0::V(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
+                                         Vu0::Vec::LoadScalar(self->nearDistance));
+        Vu0::Q(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
+                                        Vu0::Vec::LoadScalar(self->farDistance)).q;
     }
     ColliderSpan hit;
     for (s32 i = 0; i < colliderCount; i++) {
@@ -279,7 +275,7 @@ static inline void AddProjectorToStrips(TextureProjector* self)
             for (s32 j = collider->faceStarts[face]; j < end; j++) {
                 FaceStripRef* ref = &collider->faceStrips[j];
                 ModelPart* part = &collider->model.parts[ref->part];
-                if (DoesTextureProjectorAffectPart(self, part->flags) != 0) {
+                if (DoesTextureProjectorAffectPart(self, part->flags)) {
                     ModelPartState* state = &collider->model.partStates[ref->part];
                     StripDrawCache* strip = &state->strips[ref->strip];
                     if (strip->projectorTime != g_gameClock.time) {
@@ -333,7 +329,7 @@ void BuildTextureProjectorPacket(TextureProjector* self)
     Mat4A projection;
     Vec4 axis = self->direction;
     BuildBasisFromXAndZHint(&axis, &self->up, &basis);
-    if (AreFloatsNearlyEqual(self->nearHalfWidth, self->farHalfWidth, PROJECTOR_EPSILON) != 0) {
+    if (AreFloatsNearlyEqual(self->nearHalfWidth, self->farHalfWidth, PROJECTOR_EPSILON)) {
         // The slab's width onto 0 to 1 around the axis, at every depth
         eye = self->origin;
         InitIdentityMatrix(&projection);
@@ -353,8 +349,8 @@ void BuildTextureProjectorPacket(TextureProjector* self)
         f32 nearDepth = self->nearDistance - apexDistance;
         Vu0::Set(eye, Vu0::MulAddX(Vu0::Q(self->origin), Vu0::Q(axis), Vu0::Scalar(apexDistance)));
         f32 farDepth = self->farDistance - apexDistance;
-        BuildProjectionMatrix(&projection, 0.5f / (self->nearHalfWidth / nearDepth),
-                              0.5f / (self->nearHalfWidth / nearDepth), 0.5f, 0.5f, nearDepth, farDepth);
+        f32 scale = 0.5f / (self->nearHalfWidth / nearDepth);
+        BuildProjectionMatrix(&projection, scale, scale, 0.5f, 0.5f, nearDepth, farDepth);
         if (nearDepth < farDepth) {
             uniforms->nearZ = nearDepth;
             uniforms->farZ = farDepth;
@@ -375,16 +371,17 @@ void BuildTextureProjectorPacket(TextureProjector* self)
 // frame's VIF packet to the projector's own, built first when something changed.
 void QueueTextureProjectorPacket(TextureProjector* self)
 {
-    if (self->image && IsMaterialInAreas(self->image, g_camera->areaMask)) {
-        if (self->packetQuadwords == 0) {
-            BuildTextureProjectorPacket(self);
-            if (self->packetQuadwords == 0) {
-                return;
-            }
-        }
-        *(u64*)g_vifPacketWriter.cur = (u64)(s64)(self->packetQuadwords | DMA_TAG_REFS) | (u64)(u32)self->packet << 32;
-        g_vifPacketWriter.cur += 16;
+    if (!self->image || !IsMaterialInAreas(self->image, g_camera->areaMask)) {
+        return;
     }
+    if (self->packetQuadwords == 0) {
+        BuildTextureProjectorPacket(self);
+        if (self->packetQuadwords == 0) {
+            return;
+        }
+    }
+    *(u64*)g_vifPacketWriter.cur = (u64)(self->packetQuadwords | DMA_TAG_REFS) | (u64)(uptr)self->packet << 32;
+    g_vifPacketWriter.cur += sizeof(Quad16);
 }
 
 // Returns whether a point lies outside a sphere.
@@ -413,10 +410,9 @@ void CollectTextureProjectorsInReach(World* self, const Vec4* center, s32 max, s
     ListFrame frame;
     s32 count = 0;
     for (TextureProjector* projector = (TextureProjector*)self->projectors.head; projector; projector = projector->next) {
-        if (DoesTextureProjectorReachSphere(projector, center, radius) != 0) {
+        if (DoesTextureProjectorReachSphere(projector, center, radius)) {
             if (count < max) {
-                *out++ = projector;
-                count++;
+                out[count++] = projector;
             } else {
                 break;
             }
@@ -428,10 +424,9 @@ void CollectTextureProjectorsInReach(World* self, const Vec4* center, s32 max, s
 // Loads a path-curve object: its curve's kind and data, then its properties.
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 {
-    PathCurve* curve = CreatePathCurve(ReadStreamU8(stream));
-    self->curve = curve;
-    if (curve->vt->read) {
-        curve->vt->read(curve, stream);
+    self->curve = CreatePathCurve(ReadStreamU8(stream));
+    if (self->curve->vt->read) {
+        self->curve->vt->read(self->curve, stream);
     }
     ReadPropertyRecords(self, stream);
 }
@@ -450,8 +445,8 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
         oldFrame = g_identityMatrix4.m;
     }
     if (newParent) {
-        BuildMatrixFromRotationAndTranslation(&((PlacedObject*)newParent)->worldPos, &((PlacedObject*)newParent)->worldRot,
-                                              &newFrame);
+        PlacedObject* placedParent = (PlacedObject*)newParent;
+        BuildMatrixFromRotationAndTranslation(&placedParent->worldPos, &placedParent->worldRot, &newFrame);
     } else {
         newFrame = g_identityMatrix4.m;
     }

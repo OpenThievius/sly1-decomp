@@ -33,10 +33,10 @@
 // give an object (BaseObject::customProperties).
 #define PROPERTY_CUSTOM_ID_FIRST 0x495
 
-// The case labels of the ScriptArgKinds that are read and written as an int; no property has kind 8, 16 or 17.
+// The case labels of the ScriptArgKinds that are read and written as an int.
 #define CASE_INT_ARG_KINDS \
-    case ARG_INT: case ARG_ID: case ARG_CLASS_KIND: case 8: \
-    case ARG_SOUND_ID: case ARG_LEVEL: case 16: case 17
+    case ARG_INT: case ARG_ID: case ARG_CLASS_KIND: case ARG_RESERVED_8: \
+    case ARG_SOUND_ID: case ARG_LEVEL: case ARG_RESERVED_16: case ARG_RESERVED_17
 
 // A property's getter, a function or a method slot: fills `out` with the value of `obj`.
 typedef void (*PropertyGetterFn)(void* obj, void* out);
@@ -71,7 +71,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     s32 nameCount = ReadStreamU32(stream);
     s32 debugBlockCount = ReadStreamU32(stream);
     for (i = 0; i < self->scriptEntryCount; i++) {
-        WorldScriptEntry* entry = self->scriptEntries + i;
+        WorldScriptEntry* entry = &self->scriptEntries[i];
         entry->expr = ReadScriptList(stream);
         entry->scope = NULL;
         if (g_scriptStreamHasDebugInfo) {
@@ -170,10 +170,7 @@ ScriptValue BuildScriptListFromCallback(void* obj, s32 type, PropertyGetterFn fi
 ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
 {
     ScriptValue result;
-    s32 intResult, boolResult, wordResult, pointerResult;
-    f32 floatResult;
     char* source;           // the field's address, or the object the getter is called on
-    PropertyGetterFn getter;
     if (desc->flags & PROP_CALLABLE) {
         ScriptBoundMethod* method = NewScriptBoundMethod();
         method->self = base;
@@ -232,7 +229,7 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             if (desc->type & ARG_ENUM) {
                 SetScriptValueInt(&result, *(s32*)source);
             } else if (desc->type & ARG_OBJECT) {
-                SetScriptValueObject(&result, (void*)*(s32*)source);
+                SetScriptValueObject(&result, *(void**)source);
             }
             break;
         }
@@ -243,24 +240,31 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
         } else {
             source = (char*)base;
         }
+        PropertyGetterFn getter;
         if (desc->flags & PROP_GET_FUNCTION) {
             getter = (PropertyGetterFn)desc->getter;
         } else {
             getter = *(PropertyGetterFn*)(*(char**)base + desc->getter);
         }
         switch (desc->type) {
-        CASE_INT_ARG_KINDS:
+        CASE_INT_ARG_KINDS: {
+            s32 intResult;
             getter(source, &intResult);
             SetScriptValueInt(&result, intResult);
             break;
-        case ARG_FLOAT:
+        }
+        case ARG_FLOAT: {
+            f32 floatResult;
             getter(source, &floatResult);
             SetScriptValueFloat(&result, floatResult);
             break;
-        case ARG_BOOL:
+        }
+        case ARG_BOOL: {
+            s32 boolResult;
             getter(source, &boolResult);
             SetScriptValueBool(&result, boolResult);
             break;
+        }
         case ARG_VECTOR: {
             Vec4* payload = AcquireVectorPayload();
             getter(source, payload);
@@ -299,11 +303,13 @@ ScriptValue ReadPropertyValue(void* base, PropertyDescriptor* desc)
             if (desc->type < 0) {
                 result = BuildScriptListFromCallback(base, desc->type & ~ARG_LIST, getter);
             } else if (desc->type & ARG_ENUM) {
+                s32 wordResult;
                 getter(source, &wordResult);
                 SetScriptValueInt(&result, wordResult);
             } else if (desc->type & ARG_OBJECT) {
+                void* pointerResult;
                 getter(source, &pointerResult);
-                SetScriptValueObject(&result, (void*)pointerResult);
+                SetScriptValueObject(&result, pointerResult);
             }
             break;
         }
@@ -358,11 +364,10 @@ s32 IsValueInScriptList(ScriptListBuilder* list, void* value)
             }
             break;
         }
-        while (cell) {
+        for (; cell; cell = cell->next) {
             if (AreScriptValuesEqual(&cell->value, &probe)) {
                 return 1;
             }
-            cell = cell->next;
         }
     }
     return 0;
@@ -411,17 +416,17 @@ ScriptValue StoreScriptArguments(s32 count, ScriptValue* args, const s32* kinds,
         case ARG_TRIPLE:
             *(ScriptFloatTriple*)dst = *arg.triple;
             break;
-        default:
-            if (kind & ARG_ENUM) {
-                *(s32*)dst = arg.i;
-            } else if (kind & ARG_OBJECT) {
-                *(s32*)dst = arg.i;
-            }
-            break;
         case ARG_BOOL:
             *(s32*)dst = arg.i;
             break;
         case ARG_COLOR:
+            break;
+        default:
+            if (kind & ARG_ENUM) {
+                *(s32*)dst = arg.i;
+            } else if (kind & ARG_OBJECT) {
+                *(void**)dst = arg.p;
+            }
             break;
         }
     }
@@ -453,11 +458,9 @@ ScriptValue BuildScriptListFromValues(s32 count, const s32* kinds, void** values
 ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue* value)
 {
     ScriptValue result;
-    void* field;
-    PropertySetterFn setter;
-    void* target;
     result.tag = SCRIPT_TAG_NOTHING;
     if (desc->flags & PROP_SET_FIELD) {
+        void* field;
         if (desc->flags & PROP_IN_TARGET) {
             field = (char*)desc->target(base, PROPERTY_TARGET_WRITE) + desc->putter;
         } else {
@@ -465,9 +468,9 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
         }
         result = StoreScriptArguments(1, value, &desc->type, &field);
     } else {
-        target = (desc->flags & PROP_IN_TARGET) ? desc->target(base, PROPERTY_TARGET_WRITE) : base;
-        setter = (desc->flags & PROP_SET_FUNCTION) ? (PropertySetterFn)desc->putter
-                                                   : *(PropertySetterFn*)(*(char**)base + desc->putter);
+        void* target = (desc->flags & PROP_IN_TARGET) ? desc->target(base, PROPERTY_TARGET_WRITE) : base;
+        PropertySetterFn setter = (desc->flags & PROP_SET_FUNCTION) ? (PropertySetterFn)desc->putter
+                                                                    : *(PropertySetterFn*)(*(char**)base + desc->putter);
         switch (desc->type) {
         CASE_INT_ARG_KINDS: {
             s32 intArg;
@@ -490,26 +493,26 @@ ScriptValue WritePropertyValue(void* base, PropertyDescriptor* desc, ScriptValue
                 converted = ConvertScriptValueToFloat(value);
                 floatArg = converted.f;
             }
-            ((void (*)(void*, f32))setter)(target, floatArg);
+            ((PropertyFloatSetterFn)setter)(target, floatArg);
             break;
         }
         case ARG_BOOL:
             setter(target, value->i);
             break;
         case ARG_VECTOR:
-            ((PropertyPayloadSetterFn)setter)(target, value->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->vector);
             break;
         case ARG_MATRIX:
-            ((PropertyPayloadSetterFn)setter)(target, value->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->matrix);
             break;
         case ARG_QUADRATIC:
-            ((PropertyPayloadSetterFn)setter)(target, value->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->quadratic);
             break;
         case ARG_PAIR:
-            ((PropertyPayloadSetterFn)setter)(target, value->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->pair);
             break;
         case ARG_TRIPLE:
-            ((PropertyPayloadSetterFn)setter)(target, value->p);
+            ((PropertyPayloadSetterFn)setter)(target, value->triple);
             break;
         case ARG_COLOR:
             break;
@@ -570,7 +573,7 @@ ScriptValue SetCustomObjectProperty(BaseObject* object, s32 id, ScriptValue* val
 // object_host_functions.cpp pass the addresses of their locals.
 ScriptValue StoreScriptArgumentsVa(s32 count, ScriptValue* args, const s32* kinds, ...)
 {
-    void* values[32];
+    void* values[SCRIPT_CALL_MAX_ARGS];
     char* ap = VA_START(kinds);
     for (s32 i = 0; i < count; i++) {
         values[i] = VA_ARG_WORD(ap, void*);
@@ -625,25 +628,19 @@ void StartFromSprChain(void* firstDst, ...)
     void* dsts[SPR_TRANSFER_BLOCK_CAPACITY];
     SprTransfer* transfer = &g_sprTransfers[g_sprTransferIndex];
     s32 block = 0;
-    void* dst = firstDst;
     transfer->state = SPR_TRANSFER_SENDING_BACK;
     WaitDmaChannel(g_fromSprChannel, DMA_WAIT_BLOCK, 0);
     char* ap = VA_START(firstDst);
-    while (dst) {
-        dsts[block] = dst;
-        dst = VA_ARG_WORD(ap, void*);
-        block++;
+    for (void* dst = firstDst; dst; dst = VA_ARG_WORD(ap, void*)) {
+        dsts[block++] = dst;
     }
     s32 i = 0;
-    block = transfer->count - block;
-    while (block < transfer->count - 1) {
-        *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) =
+    for (block = transfer->count - block; block < transfer->count - 1; block++, i++) {
+        ((DmaTag*)transfer->addrs[block])[-1].lo =
             ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)(sptr)dsts[i] << 32);
-        block++;
-        i++;
     }
     DmaChannel* channel = g_fromSprChannel;
-    *(u64*)(transfer->addrs[block] - sizeof(DmaTag)) =
+    ((DmaTag*)transfer->addrs[block])[-1].lo =
         ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)(sptr)dsts[i] << 32);
     // The tags stay in the scratchpad
     channel->chcr.control.transferTags = 0;

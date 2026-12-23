@@ -80,17 +80,12 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* tra
     AlignedRgba pulseColor;
     pulseColor.word = OUTLINE_PULSE_COLOR;
     if (self->pulseActive) {
-        f32 fade;
-        if (self->state != PLAYER_STATE_HURT) {
-            fade = (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
-        } else {
-            fade = 0.0f;
-        }
+        f32 fade = self->state == PLAYER_STATE_HURT ? 0.0f
+                                                    : (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
         f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
         f32 fadeWeight = g_unitRange.Limit(g_charmPulseFadeCurve.Eval(fade));
         f32 waveWeight = g_unitRange.Limit(g_charmPulseWaveCurve.Eval(wave));
-        f32 pulse = fadeWeight * waveWeight;
-        BlendOutlineColor(&outline, pulseColor, pulse);
+        BlendOutlineColor(&outline, pulseColor, fadeWeight * waveWeight);
     } else {
         outline = g_defaultOutlineColor;
     }
@@ -118,7 +113,7 @@ void RecoverPlayerFromHit(Player* self)
         self->hitCounted = 0;
     }
     if (self->lastHit.onPlayerHit) {
-        void (*onHit)(void* context, Player* player) = self->lastHit.onPlayerHit;
+        PlayerHitReactionFn onHit = self->lastHit.onPlayerHit;
         self->lastHit.onPlayerHit = NULL;
         onHit(self->lastHit.context, self);
     } else {
@@ -131,19 +126,21 @@ void RecoverPlayerFromHit(Player* self)
     self->canDoubleJump = 0;
 }
 
+// How much lower his chest is tested once he floats in the water.
+#define FLOATING_CHEST_DROP 10.0f
+
 // Sly in a liquid volume deep enough to drown him: once he falls or wades in up to his chest it
 // hits him with HIT_KIND_WATER, and the emitters on his hands, feet and cane splash as they cross
 // its surface.
 void UpdatePlayerWaterContact(Player* self)
 {
-    u32 inWater;
+    s32 inWater;
     if (self->liquidVolume && self->liquidVolume->drownsPlayer) {
-        Vec4 chest;
+        Vec4 chest = self->worldPos;
         Vec4 moved;
-        chest = self->worldPos;
         chest.z += g_waterChestHeight;
         if (self->subState == PLAYER_SUBSTATE_WATER_SURVIVE || self->subState == PLAYER_SUBSTATE_DEATH_DROWN) {
-            chest.z -= 10.0f;
+            chest.z -= FLOATING_CHEST_DROP;
         }
         // The volume's faces do not move with its waves: take the wave back out of the point.
         if (self->liquidVolume->model.oscillatedParts) {
@@ -172,10 +169,7 @@ void UpdatePlayerWaterContact(Player* self)
     for (u32 i = 0; i < PLAYER_SPLASH_EMITTER_COUNT; i++) {
         SplashEmitter* splash = &self->splashEmitters[i];
         TriggeredEffect* emitter = splash->emitter;
-        if (!emitter) {
-            continue;
-        }
-        if (g_gameClock.time - splash->time < minInterval) {
+        if (!emitter || g_gameClock.time - splash->time < minInterval) {
             continue;
         }
         TriggeredEffect* members[TRIGGERED_EFFECT_GROUP_CAPACITY];
@@ -188,7 +182,7 @@ void UpdatePlayerWaterContact(Player* self)
             count = 1;
         }
         for (s32 j = 0; j < count; j++) {
-            EffectSource* member = (EffectSource*)members[j];
+            TriggeredEffect* member = members[j];
             Vec4 now;
             Vec4 next;
             s32 crosses = 0;
@@ -208,7 +202,7 @@ void UpdatePlayerWaterContact(Player* self)
                 message.point.z = surface.z;
                 message.flags = SPAWN_MESSAGE_POINT;
                 // Falling effects end at the liquid.
-                SpawnSettings* settings = member->settings;
+                SpawnSettings* settings = ((EffectSource*)member)->settings;
                 if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS
                     && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
                     message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_LINKED_OBJECT;
@@ -237,9 +231,8 @@ s32 ProbeColliderSurfaceAtPlayer(Player* self, Collider* collider, Vec4* surface
     } else {
         wave = g_zeroVector;
     }
-    u128 still = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(wave));
-    Vu0::Q(top) = still;
-    Vu0::Q(bottom) = still;
+    Vu0::Q(top) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(wave));
+    bottom = top;
     top.z += g_waterProbeTop;
     bottom.z += g_waterProbeBottom;
     if (!CollectFaceTreeSpans(collider->tree.nodes, &top, &bottom, NULL, 1, &span)) {
@@ -264,20 +257,18 @@ void ApplyPlayerLiquidContact(Player* self, LiquidVolume* liquid, f32 dt)
     case PLAYER_SUBSTATE_WATER_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_DROWN: {
         Vec4 surface;
+        if (!ProbeColliderSurfaceAtPlayer(self, liquid, &surface)) {
+            return;
+        }
         Vec4 ownMotion;
         Vec4 flowVelocity;
         Vec4 flowSpin;
         Vec4 force;
-        Vec4 drag;
         f32 riseSpeed;
-        if (!ProbeColliderSurfaceAtPlayer(self, liquid, &surface)) {
-            return;
-        }
         Vu0::Q(ownMotion) = Vu0::Rotate(self->headingMatrix, Vu0::Q(self->headingVelocity));
         GetLiquidFlowAtPoint(liquid, &surface, &flowVelocity, &flowSpin);
-        Vu0::Q(drag) = Vu0::LoadX(g_swimDrag);
         Vu0::Set(force, Vu0::MulX(Vu0::Sub(Vu0::Add(Vu0::Q(self->velocity), Vu0::Q(ownMotion)),
-                                           Vu0::Q(flowVelocity)), Vu0::Q(drag)));
+                                           Vu0::Q(flowVelocity)), Vu0::LoadScalar(g_swimDrag)));
         ApproachValueLimitingAcceleration(self->worldPos.z + g_waterChestHeight, self->velocity.z - flowVelocity.z,
                                       surface.z, dt, &g_swimSurfaceRamp, &riseSpeed);
         force.z = MaxF((riseSpeed - self->velocity.z) / dt - self->gravity.z, force.z);

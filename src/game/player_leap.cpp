@@ -121,13 +121,13 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
     endVelocity = g_zeroVector;
     TransformStateAhead(parent, NULL, duration, &endPos, NULL, &endVelocity, NULL);
     u128 end = Vu0::Add(Vu0::Q(endPos), Vu0::Q(endOffset));
-    u128 launch = Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(duration));
-    launch = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(duration * -0.5f));
+    u128 launch = Vu0::MulAddX(Vu0::DivX(Vu0::Sub(end, Vu0::Q(self->worldPos)), Vu0::Scalar(duration)),
+                               Vu0::Q(self->gravity), Vu0::Scalar(duration * -0.5f));
     Vu0::Q(endPos) = end;
     Vu0::Q(launchVelocity) = launch;
     Vu0::Q(endVelocity) = Vu0::MulAddX(launch, Vu0::Q(self->gravity), Vu0::Scalar(duration));
     if (outLaunchVelocity) {
-        Vu0::Q(*outLaunchVelocity) = launch;
+        *outLaunchVelocity = launchVelocity;
     }
     if (outEndPosition) {
         *outEndPosition = endPos;
@@ -163,7 +163,7 @@ void TossPlayerAtTarget(Player* self, TargetHit* target, f32 duration)
 // pass through none the gentlest.
 void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** list, f32* out)
 {
-    Vec4 start;
+    Vec4 start = self->worldPos;
     Vec4 endPos;
     Vec4 launchVelocity;
     Vec4 endVelocity;
@@ -171,8 +171,7 @@ void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** 
     Vec4 prev;
     ColliderSpan spans[8];
     f32 bestTime = F32_MAX;
-    f32 bestScore = bestTime;
-    start = self->worldPos;
+    f32 bestScore = F32_MAX;
     start.z -= PLAYER_FOOT_DEPTH;
     for (u32 i = 0; i < TARGET_ARC_DURATION_COUNT; i++) {
         ComputeTargetArc(self, target, g_targetArcDurations[i], &launchVelocity, &endPos, &endVelocity);
@@ -202,18 +201,17 @@ void ChooseTargetArcTime(Player* self, TargetHit* target, s32 count, Collider** 
 // how long to leap for.
 f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Character** guards, TargetHit* out, f32* outTime)
 {
-    typedef Vu0::Vec Vec;
     PushBackMemoryMark();
     Vec4 lo;
     Vec4 hi;
     Vec4 landing;
     ComputeTargetArc(self, candidate, TARGET_ARC_TRIAL_DURATION, NULL, &landing, NULL);
     f32 score = 0.0f;
-    Vu0::Q(hi) = Vu0::Max(Vec::Of(self->worldPos), Vec::Of(landing)).q;
-    Vu0::Q(lo) = Vu0::Min(Vec::Of(self->worldPos), Vec::Of(landing)).q;
+    Vu0::Q(hi) = Vu0::Max(Vu0::Q(self->worldPos), Vu0::Q(landing));
+    Vu0::Q(lo) = Vu0::Min(Vu0::Q(self->worldPos), Vu0::Q(landing));
     hi.z += 200.0f;
-    Vu0::Q(lo) = Vu0::Sub(Vec::Of(lo), Vec::Of(g_landingSearchMargin)).q;
-    Vu0::Q(hi) = Vu0::Add(Vec::Of(hi), Vec::Of(g_landingSearchMargin)).q;
+    Vu0::Q(lo) = Vu0::Sub(Vu0::Q(lo), Vu0::Q(g_landingSearchMargin));
+    Vu0::Q(hi) = Vu0::Add(Vu0::Q(hi), Vu0::Q(g_landingSearchMargin));
     s32 count;
     Collider** list;
     GatherCollidersInBox(self->world, self, &lo, &hi, NULL, NULL, &count, &list);
@@ -226,7 +224,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
         top = bottom = landing;
         top.z += 125.0f;
         bottom.z -= 175.0f;
-        if (!FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span) || span.time[0] == score ||
+        if (!FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span) || span.time[0] == 0.0f ||
             span.normal[0].z < FLOOR_MIN_NORMAL_Z) {
             score = MaxF(LANDING_COST_NO_FLOOR, score);
             hit.point = landing;
@@ -240,7 +238,7 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
             score = MaxF(LANDING_COST_NO_HEADROOM, score);
         }
         for (u32 i = 0; i < ARRAY_COUNT(g_landingFootingOffsets); i++) {
-            Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vec::Of(hit.point), Vec::Of(g_landingFootingOffsets[i])).q;
+            Vu0::Q(top) = Vu0::Q(bottom) = Vu0::Add(Vu0::Q(hit.point), Vu0::Q(g_landingFootingOffsets[i]));
             top.z += 50.0f;
             bottom.z -= 30.0f;
             if (!FindFirstColliderOnSegment(0, &top, &bottom, count, list, &span)) {
@@ -249,17 +247,17 @@ f32 ScoreTargetCandidate(Player* self, TargetHit* candidate, s32 guardCount, Cha
             }
         }
     }
-    for (s32 j = 0; j < guardCount; j++) {
-        Character* guard = guards[j];
+    for (s32 i = 0; i < guardCount; i++) {
+        Character* guard = guards[i];
         // Where the guard's position would be if it stood there
         Vec4 at;
         if (guard->mesh.verts) {
             f32 drop = -guard->probeDepth - guard->mesh.verts[guard->probeIndex].z;
-            Vu0::Q(at) = Vu0::MulAddX(Vec::Of(hit.point), Vec::Of(g_unitZVector), Vec::Scalar(drop)).q;
+            Vu0::Q(at) = Vu0::MulAddX(Vu0::Q(hit.point), Vu0::Q(g_unitZVector), Vu0::Scalar(drop));
         } else {
             at = hit.point;
         }
-        f32 dist = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vec::Of(guard->worldPos), Vec::Of(at))).q) - guard->outerRadius;
+        f32 dist = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vu0::Q(guard->worldPos), Vu0::Q(at)))) - guard->outerRadius;
         score = MaxF(g_landingCrowdCostRange.Limit(g_landingCrowdCostCurve.Eval(dist)), score);
     }
     f32 time;
@@ -308,7 +306,7 @@ static inline s32 ListTargetCandidates(Player* self, s32 itemCount, BaseObject**
             if (IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
                 FindDistanceAlongPath(self, node, &candidate->curveDistance);
             } else {
-                candidate->curveDistance = 0;
+                candidate->curveDistance = 0.0f;
             }
             ComputeTargetArc(self, candidate, TARGET_ARC_TRIAL_DURATION, NULL, &candidate->point, NULL);
         }
@@ -323,15 +321,14 @@ static inline void SearchTargetCandidates(Player* self, s32 itemCount, BaseObjec
     Character* guards[32];
     TargetHit hit;
     f32 arcTime;
-    f32 score;
     s32 guardCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL,
-                                          ARRAY_COUNT(guards), (PlacedObject**)guards);
+                                          ARRAY_COUNT(guards), guards);
     PushBackMemoryMark();
     TargetHit* candidates = (TargetHit*)AllocateZeroedBackMemory(itemCount * sizeof(TargetHit));
     s32 candidateCount = ListTargetCandidates(self, itemCount, items, candidates);
     f32 best = F32_MAX;
     for (s32 i = 0; i < candidateCount; i++) {
-        score = ScoreTargetCandidate(self, &candidates[i], guardCount, guards, &hit, &arcTime);
+        f32 score = ScoreTargetCandidate(self, &candidates[i], guardCount, guards, &hit, &arcTime);
         if (score < best) {
             best = score;
             *out = hit;
@@ -348,7 +345,7 @@ static inline void SearchTargetCandidates(Player* self, s32 itemCount, BaseObjec
         SafePlace* place = &self->safePlaces[i];
         if (!place->obj || IsObjectAttached(place->obj)) {
             // A safe place begins like a target
-            score = ScoreTargetCandidate(self, (TargetHit*)place, guardCount, guards, &hit, &arcTime);
+            f32 score = ScoreTargetCandidate(self, (TargetHit*)place, guardCount, guards, &hit, &arcTime);
             if (score < best) {
                 best = score;
                 *out = hit;
@@ -382,19 +379,14 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
 void RecordPlayerSafePlace(Player* self)
 {
     Vec4 pos = g_zeroVector;
-    union {
-        SafePlace saved;
-        Vec4 pointPos;
-    };
     BaseObject* obj = NULL;
     f32 curveDistance = 0.0f;
     switch (self->state) {
     case PLAYER_STATE_SWING: {
-        HookSpot* hook = self->swingHook;
-        if (hook->isUnsafePlace != 0) {
+        if (self->swingHook->isUnsafePlace) {
             return;
         }
-        obj = hook;
+        obj = self->swingHook;
         break;
     }
     case PLAYER_STATE_CONTEXT:
@@ -430,9 +422,11 @@ void RecordPlayerSafePlace(Player* self)
                     return;
                 }
                 obj = point;
-                ConvertPositionToWorld(point, &pointPos);
-                Vu0::Q(saved.point) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(pointPos));
-                curveDistance = ArctangentOfRatio(saved.point.y, saved.point.x) * self->sneakPoint->circleRadius;
+                Vec4 center;
+                Vec4 fromCenter;
+                ConvertPositionToWorld(point, &center);
+                Vu0::Q(fromCenter) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(center));
+                curveDistance = ArctangentOfRatio(fromCenter.y, fromCenter.x) * self->sneakPoint->circleRadius;
             }
             break;
         }
@@ -480,20 +474,17 @@ void RecordPlayerSafePlace(Player* self)
         obj = climbable;
         break;
     }
-    default:
-        break;
     }
     // The place he was at becomes the second. If the new one is in the list already it is taken from there, so
     // that going back and forth does not fill the list
     s32 i;
     for (i = 1; i < self->safePlaceCount; i++) {
         SafePlace* place = &self->safePlaces[i];
-        s32 isSamePlace = obj == place->obj
-            && Vu0::Distance(pos, place->point) < SAFE_PLACE_RADIUS
-                       && fabsf(curveDistance - place->curveDistance) < SAFE_PLACE_RADIUS;
+        s32 isSamePlace = obj == place->obj && Vu0::Distance(pos, place->point) < SAFE_PLACE_RADIUS
+            && fabsf(curveDistance - place->curveDistance) < SAFE_PLACE_RADIUS;
         if (isSamePlace) {
             if (i != 1) {
-                saved = *place;
+                SafePlace saved = *place;
                 MoveMemory(&self->safePlaces[2], &self->safePlaces[1], (i - 1) * sizeof(SafePlace));
                 self->safePlaces[1] = saved;
             }

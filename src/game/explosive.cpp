@@ -114,13 +114,9 @@ void StartExplosive(Explosive* self)
     StartPlacedObject(self);
     ListWalk walk(&self->children);
     for (Collider* child = NextInList<Collider>(&walk); child; child = NextInList<Collider>(&walk)) {
-        if (IsObjectOfKind(child, CLASS_DEBRIS)) {
-            s32 count = self->debrisCount;
-            if ((u32)count < EXPLOSIVE_DEBRIS_CAPACITY) {
-                self->debris[count] = child;
-                self->debrisCount = count + 1;
-                StartAndDetachObject(child);
-            }
+        if (IsObjectOfKind(child, CLASS_DEBRIS) && (u32)self->debrisCount < EXPLOSIVE_DEBRIS_CAPACITY) {
+            self->debris[self->debrisCount++] = child;
+            StartAndDetachObject(child);
         }
     }
     if (self->tracksAimSpots != 0) {
@@ -132,11 +128,8 @@ void StartExplosive(Explosive* self)
 void HandleExplosiveNotification(Explosive* self, s32 kind, ObjectNotice* notice)
 {
     HandlePlacedObjectNotification(self, kind, notice);
-    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN) {
-        Explosive* object = (Explosive*)notice->object;
-        if (object == self && object->contactMode == EXPLOSIVE_CONTACT_ANY) {
-            StartExplosiveCountdown(object, 0.0f);
-        }
+    if (kind == OBJECT_NOTIFY_CONTACT_BEGAN && notice->object == self && self->contactMode == EXPLOSIVE_CONTACT_ANY) {
+        StartExplosiveCountdown(self, 0.0f);
     }
 }
 
@@ -174,20 +167,14 @@ void RecordExplosiveAimSpotHits(Explosive* self)
     }
     self->aimSpotHitCount = 0;
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot; spot = (AimSpot*)spot->link.next) {
-        if (spot->enabled == 0) {
-            continue;
-        }
-        if ((spot->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
+        if (spot->enabled == 0 || !(spot->attackMask & ATTACK_KIND_PROJECTILE)) {
             continue;
         }
         PlacedObject* owner = (PlacedObject*)spot;
         while (owner && (owner->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
             owner = owner->parent;
         }
-        if (!owner) {
-            continue;
-        }
-        if (!IsObjectAttached(owner)) {
+        if (!owner || !IsObjectAttached(owner)) {
             continue;
         }
         GetObjectWorldPosition(spot, &spotPos);
@@ -197,11 +184,9 @@ void RecordExplosiveAimSpotHits(Explosive* self)
         SetContactPairFlags(self->world, self->contacts, ((Collider*)owner->root)->contacts, CONTACT_PAIR_FORCED, 0);
         ExplosiveAimSpotHit* hit = &self->aimSpotHits[self->aimSpotHitCount++];
         hit->object = owner;
-        u128 point = Vu0::Q(span.point[0]);
-        Vu0::Q(hit->point) = point;
-        u128 normal = Vu0::Q(span.normal[0]);
-        Vu0::StoreX(hit->depth, Vu0::Dot(point, normal));
-        Vu0::Q(hit->normal) = normal;
+        hit->point = span.point[0];
+        hit->normal = span.normal[0];
+        Vu0::StoreX(hit->depth, Vu0::Dot(Vu0::Q(hit->point), Vu0::Q(hit->normal)));
         if (self->aimSpotHitCount >= EXPLOSIVE_MAX_AIM_HITS) {
             return;
         }
@@ -212,18 +197,19 @@ void RecordExplosiveAimSpotHits(Explosive* self)
 void AddExplosiveAimSpotContact(Explosive* self, Collider* other, s32 count, FaceTreeNode* nodes, FaceTreeNode* last,
                                 BodyContact** result)
 {
+    if (!self->tracksAimSpots) {
+        return;
+    }
     s32 i;
-    if (self->tracksAimSpots) {
-        for (i = 0; i < self->aimSpotHitCount; i++) {
-            if (self->aimSpotHits[i].object == other) {
-                break;
-            }
+    for (i = 0; i < self->aimSpotHitCount; i++) {
+        if (self->aimSpotHits[i].object == other) {
+            break;
         }
-        if (i < self->aimSpotHitCount) {
-            ExplosiveAimSpotHit* hit = &self->aimSpotHits[i];
-            CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, CONTACT_KIND_SWEPT_SPHERE, NULL,
-                                NULL, result);
-        }
+    }
+    if (i < self->aimSpotHitCount) {
+        ExplosiveAimSpotHit* hit = &self->aimSpotHits[i];
+        CreatePooledContact(self, other, &hit->point, &hit->normal, hit->depth, CONTACT_KIND_SWEPT_SPHERE, NULL,
+                            NULL, result);
     }
 }
 
@@ -232,7 +218,6 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
     Vec4 pos;
     ColliderSpan span;
     Vec4 dir;
-    Vec4 negOne;
 
     if (self->hitRecorded != 0) {
         return;
@@ -258,14 +243,8 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
     default:
         return;
     }
-    u128 normal;
-    if (end == 0) {
-        normal = Vu0::Q(contact->normal);
-    } else {
-        Vu0::Q(negOne) = Vu0::FromFloat(-1.0f);
-        normal = Vu0::MulX(Vu0::Q(contact->normal), Vu0::Q(negOne));
-    }
-    Vu0::Q(dir) = normal;
+    Vu0::Set(dir, end == 0 ? Vu0::Vec::Of(contact->normal)
+                           : Vu0::MulX(Vu0::Vec::Of(contact->normal), Vu0::Vec::Scalar(-1.0f)));
     RecordExplosiveHit(self, hitter, &pos, &dir);
     StartExplosiveCountdown(self, 0.0f);
 }
@@ -377,10 +356,7 @@ void DetonateExplosive(Explosive* self)
     }
     for (s32 i = 0; i < count; i++) {
         Collider* collider = list[i];
-        if (collider->root == self->root) {
-            continue;
-        }
-        if (collider->id == OBJECT_ID_LEVEL) {
+        if (collider->root == self->root || collider->id == OBJECT_ID_LEVEL) {
             continue;
         }
         if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0
@@ -411,9 +387,8 @@ void DetonateExplosive(Explosive* self)
             Vec4 newVelocity;
             Vec4 spinKick;
             Vec4 newSpin;
-            Vec4 offset;
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->hitPos));
-            offset = dir;
+            Vec4 offset = dir;
             dir.z += EXPLOSIVE_PUSH_LIFT;
             Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
             f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
@@ -428,10 +403,9 @@ void DetonateExplosive(Explosive* self)
             collider->descriptor()->setVelocity(collider, &newVelocity);
             if (impulse > EXPLOSIVE_MIN_SPIN_IMPULSE) {
                 f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
-                f32 negJitter = -jitter;
-                f32 spinX = RandomFloatInRange(negJitter, jitter);
-                f32 spinY = RandomFloatInRange(negJitter, jitter);
-                f32 spinZ = RandomFloatInRange(negJitter, jitter);
+                f32 spinX = RandomFloatInRange(-jitter, jitter);
+                f32 spinY = RandomFloatInRange(-jitter, jitter);
+                f32 spinZ = RandomFloatInRange(-jitter, jitter);
                 Vu0::Q(spinKick) = Vu0::FromFloats(spinX, spinY, spinZ);
                 ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, NULL);
                 Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->spin), Vu0::Q(spinKick));
@@ -439,7 +413,7 @@ void DetonateExplosive(Explosive* self)
             }
         }
         ObjectEvent event;
-        FillMemory(&event, 0, sizeof(event));
+        event.Clear();
         event.target = collider;
         event.pos = self->hitPos;
         event.velocity = self->velocity;
@@ -450,12 +424,8 @@ void DetonateExplosive(Explosive* self)
     PopBackMemoryMark();
     // Go back to the position, rotation and motion it had when it was hit.
     Vec4 at;
-    PlacedObject* frame;
-    if (self->linkRecord && (self->linkRecord->flags & LINK_FOLLOW_POSITION) != 0) {
-        frame = self->linkRecord->followed;
-    } else {
-        frame = self->parent;
-    }
+    LinkRecord* link = self->linkRecord;
+    PlacedObject* frame = (link && (link->flags & LINK_FOLLOW_POSITION)) ? link->followed : self->parent;
     TransformPointBetweenFrames(NULL, frame, &self->hitPos, &at);
     self->descriptor()->setPosition(self, &at);
     self->descriptor()->setRotation(self, &self->hitRot);
@@ -484,14 +454,11 @@ void DetonateExplosive(Explosive* self)
     if (self->debrisCount > 0) {
         f32 launchSpeed = self->debrisSpeedRange.Limit(self->debrisSpeedCurve.Eval(self->blastRadius));
         f32 launchSpin = self->debrisSpinRange.Limit(self->debrisSpinCurve.Eval(self->blastRadius));
-        for (s32 j = 0; j < self->debrisCount; j++) {
-            Collider* piece = self->debris[j];
+        for (s32 i = 0; i < self->debrisCount; i++) {
+            Collider* piece = self->debris[i];
             if (IsObjectAttached(piece)) {
                 continue;
             }
-            f32 velX, velY, velZ;
-            f32 negSpeed = -launchSpeed;
-            f32 negSpin = -launchSpin;
             Vec4 launch;
             Vec4 pieceSpin;
             Vec4 rotatedLaunch;
@@ -499,15 +466,15 @@ void DetonateExplosive(Explosive* self)
             piece->desc->reparent(piece, NULL);
             SetDebrisState((Debris*)piece, 1);
             piece->descriptor()->setPosition(piece, &self->worldPos);
-            velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_DEBRIS_FORWARD_SCALE);
-            velY = RandomFloatInRange(negSpeed, launchSpeed);
-            velZ = RandomFloatInRange(negSpeed, launchSpeed);
+            f32 velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_DEBRIS_FORWARD_SCALE);
+            f32 velY = RandomFloatInRange(-launchSpeed, launchSpeed);
+            f32 velZ = RandomFloatInRange(-launchSpeed, launchSpeed);
             Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
             Vu0::Q(rotatedLaunch) = Vu0::Rotate(self->worldRot, Vu0::Q(launch));
             piece->descriptor()->setVelocity(piece, &rotatedLaunch);
-            f32 spinX = RandomFloatInRange(negSpin, launchSpin);
-            f32 spinY = RandomFloatInRange(negSpin, launchSpin);
-            f32 spinZ = RandomFloatInRange(negSpin, launchSpin);
+            f32 spinX = RandomFloatInRange(-launchSpin, launchSpin);
+            f32 spinY = RandomFloatInRange(-launchSpin, launchSpin);
+            f32 spinZ = RandomFloatInRange(-launchSpin, launchSpin);
             Vu0::Q(pieceSpin) = Vu0::FromFloats(spinX, spinY, spinZ);
             piece->descriptor()->setSpin(piece, &pieceSpin);
         }

@@ -87,9 +87,11 @@ s32 FindPathCurveSegment(f32 key, s32 count, f32* keys, s32 wrap, f32* outOffset
 {
     f32 wrapped = WrapCurveKey(count, keys, wrap, key);
     // The first key past it, or the last one, ends the segment.
-    s32 segment = 1;
-    while (segment < count && !(wrapped < keys[segment])) {
-        segment++;
+    s32 segment;
+    for (segment = 1; segment < count; segment++) {
+        if (wrapped < keys[segment]) {
+            break;
+        }
     }
     if (segment >= count) {
         segment--;
@@ -116,9 +118,8 @@ void InterpolatePolyline(f32 key, s32 count, Vec4* points, f32* keys, s32 wrap, 
         Vu0::Q(*outPos) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
     }
     if (outDir) {
-        Vu0::Vec delta = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
-        Vu0::Q(*outDir) = delta.q;
-        Vu0::Q(*outDir) = Vu0::NormalizeOr(delta, Vu0::Vec::Of(g_unitXVector)).q;
+        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
+        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
     }
 }
 
@@ -167,9 +168,8 @@ void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, 
         Vu0::Q(*outPoint) = Vu0::PointBetween(points[best], points[best + 1], bestFraction);
     }
     if (outDir) {
-        Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best]));
-        Vu0::Q(*outDir) = dir.q;
-        Vu0::Q(*outDir) = Vu0::NormalizeOr(dir, Vu0::Vec::Of(g_unitXVector)).q;
+        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best])).q;
+        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
     }
 }
 
@@ -185,7 +185,7 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
     Vec4 edge;
     for (;;) {
         Vec4 toPos;
-        *(Vu0::Vec*)&toPos = Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(points[segment]));
+        Vu0::Set(toPos, Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(points[segment])));
         Vu0::Q(edge) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
         if (anchor) {
             ConstrainVectorByAnchor(anchor, &toPos, &toPos, NULL);
@@ -240,9 +240,8 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
         Vu0::Q(*outPoint) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
     }
     if (outDir) {
-        Vu0::Vec dir = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment]));
-        Vu0::Q(*outDir) = dir.q;
-        Vu0::Q(*outDir) = Vu0::NormalizeOr(dir, Vu0::Vec::Of(g_unitXVector)).q;
+        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
+        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
     }
 }
 
@@ -311,17 +310,16 @@ f32 MeasurePathCurveDistanceToPoint(void* context, f32 time)
 {
     NearestToPointQuery* query = (NearestToPointQuery*)context;
     Vec4 sample;
-    Vec4 diff;
     if (query->curve->vt->sampleAtTime) {
         query->curve->vt->sampleAtTime(query->curve, time, &sample, NULL);
     }
     if (query->anchor) {
+        Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*query->point));
         ConstrainVectorByAnchor(query->anchor, &diff, &diff, NULL);
         return Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
     }
-    u128 diffQ = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*query->point));
-    return Vu0::ToFpuFloat(Vu0::Dot(diffQ, diffQ));
+    return Vu0::DistanceSquared(sample, *query->point);
 }
 
 // The curve's last time.
@@ -382,17 +380,15 @@ void FindPathCurvePointNearestSegment(PathCurve* self, Vec4* segStart, Vec4* seg
 // The first step in time of a search along the curve.
 f32 GetPathCurveSearchStep(PathCurve* self)
 {
-    f32* times = self->times;
-    return (times[1] - times[0]) * PATH_CURVE_SEARCH_STEP_FRACTION;
+    return (self->times[1] - self->times[0]) * PATH_CURVE_SEARCH_STEP_FRACTION;
 }
 
 // Reads the curve from the level stream: the wrap flag, the count, then each key's time and point.
 void ReadPolyline(PathCurve* self, BufferedStream* src)
 {
     self->wrap = ReadStreamU8(src);
-    s32 count = ReadStreamU8(src);
-    self->count = count;
-    self->times = (f32*)AllocateFrontMemory(count * sizeof(f32));
+    self->count = ReadStreamU8(src);
+    self->times = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
     self->lengths = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
     self->points = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     for (s32 i = 0; i < self->count; i++) {
@@ -422,7 +418,6 @@ void DrawPolylineSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera
 {
     Vec4 from;
     Vec4 to;
-    Rgba lineColor;
     s32 next;
     if (idx == self->count - 1) {
         if (self->wrap == 0) {
@@ -434,7 +429,7 @@ void DrawPolylineSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera
     }
     TransformByMatrixWithW(matrix, &self->points[idx], 1.0f, &from);
     TransformByMatrixWithW(matrix, &self->points[next], 1.0f, &to);
-    lineColor = *color;
+    Rgba lineColor = *color;
     DrawProjectedLine(&from, &to, &lineColor, camera, depthTest);
 }
 
@@ -518,9 +513,8 @@ void FindPolylineNearestPointNearLength(PathCurve* self, Vec4* pos, f32 length, 
 void ReadSpline(SplinePathCurve* self, BufferedStream* src)
 {
     self->wrap = ReadStreamU8(src);
-    s32 count = ReadStreamU8(src);
-    self->count = count;
-    self->times = (f32*)AllocateFrontMemory(count * sizeof(f32));
+    self->count = ReadStreamU8(src);
+    self->times = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
     self->lengths = (f32*)AllocateFrontMemory(self->count * sizeof(f32));
     self->points = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
     self->inTan = (Vec4*)AllocateFrontMemory(self->count * sizeof(Vec4));
@@ -548,8 +542,7 @@ void SampleSplineSegment(SplinePathCurve* self, s32 segment)
 {
     if (segment != self->sampledSegment) {
         f32 duration = self->times[segment + 1] - self->times[segment];
-        const Vec4* points = self->points;
-        SampleHermiteSegment(duration, &points[segment], &self->outTan[segment], &points[segment + 1],
+        SampleHermiteSegment(duration, &self->points[segment], &self->outTan[segment], &self->points[segment + 1],
                              &self->inTan[segment + 1], SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, 0.0f,
                              duration);
         MeasurePolylineLength(SPLINE_SEGMENT_SAMPLE_COUNT, self->samples, self->sampleLengths);
@@ -563,9 +556,8 @@ void SampleSplineAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir)
     f32 offset;
     f32 duration;
     s32 segment = FindPathCurveSegmentByTime(self, time, &offset, &duration);
-    const Vec4* points = self->points;
-    EvaluateHermiteVectorSegment(duration, offset, 1.0f, &points[segment], &self->outTan[segment],
-                                 &points[segment + 1], &self->inTan[segment + 1], pos, dir, NULL);
+    EvaluateHermiteVectorSegment(duration, offset, 1.0f, &self->points[segment], &self->outTan[segment],
+                                 &self->points[segment + 1], &self->inTan[segment + 1], pos, dir, NULL);
     if (dir) {
         Vu0::Q(*dir) = Vu0::NormalizeOr(Vu0::Q(*dir), Vu0::Q(g_unitXVector));
     }
@@ -620,9 +612,8 @@ f32 GetSplineLengthAtTime(SplinePathCurve* self, f32 time)
 {
     f32 offset, duration;
     s32 segment = FindPathCurveSegmentByTime(self, time, &offset, &duration);
-    const Vec4* points = self->points;
-    f32 partial = MeasureHermiteSegmentLength(&points[segment], &self->outTan[segment],
-                                            &points[segment + 1], &self->inTan[segment + 1], duration, offset);
+    f32 partial = MeasureHermiteSegmentLength(&self->points[segment], &self->outTan[segment],
+                                              &self->points[segment + 1], &self->inTan[segment + 1], duration, offset);
     return partial + self->lengths[segment];
 }
 
@@ -634,8 +625,7 @@ f32 GetSplineTimeAtLength(SplinePathCurve* self, f32 length)
     s32 segment = FindPathCurveSegmentByLength(self, length, &lengthIntoSegment, NULL);
     SampleSplineSegment(self, segment);
     s32 sample = FindPathCurveSegment(lengthIntoSegment, SPLINE_SEGMENT_SAMPLE_COUNT, self->sampleLengths, 0, &offset, &span);
-    f32 fraction = offset / span;
-    f32 segmentFraction = ((f32)sample + fraction) * SPLINE_SAMPLE_SPACING;
+    f32 segmentFraction = ((f32)sample + offset / span) * SPLINE_SAMPLE_SPACING;
     return INTERPOLATE_KEYS(self->times, segment, segmentFraction);
 }
 
@@ -646,9 +636,8 @@ void FillSplineLengths(SplinePathCurve* self)
     s32 segmentCount = self->count - 1;
     for (s32 i = 0; i < segmentCount; i++) {
         f32 duration = self->times[i + 1] - self->times[i];
-        const Vec4* points = self->points;
-        f32 segmentLength = MeasureHermiteSegmentLength(&points[i], &self->outTan[i],
-                                                      &points[i + 1], &self->inTan[i + 1], duration, duration);
+        f32 segmentLength = MeasureHermiteSegmentLength(&self->points[i], &self->outTan[i],
+                                                      &self->points[i + 1], &self->inTan[i + 1], duration, duration);
         self->lengths[i + 1] = self->lengths[i] + segmentLength;
     }
 }
@@ -668,8 +657,7 @@ void FindSplineNearestPoint(SplinePathCurve* self, Vec4* pos, VectorConstraint* 
             ConstrainVectorByAnchor(anchor, &diff, &diff, NULL);
             dist = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(diff)));
         } else {
-            u128 diffQ = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(self->points[i]));
-            dist = Vu0::ToFpuFloat(Vu0::Dot(diffQ, diffQ));
+            dist = Vu0::DistanceSquared(*pos, self->points[i]);
         }
         if (dist < bestDist) {
             bestDist = dist;

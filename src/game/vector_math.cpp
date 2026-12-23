@@ -19,34 +19,27 @@
 #include "scalar_math.h"
 #include "libm.h"
 
-// The sine and cosine of an angle (ComputeSinCos).
-struct SinCos {
-    f32 sine;
-    f32 cosine;
-};
-
 // The point at height z at a distance in the direction of a heading.
 void ComputePolarOffset(Vec4* out, f32 heading, f32 distance, f32 z)
 {
-    SinCos turn;
-    ComputeSinCos(heading, &turn.sine, &turn.cosine);
-    out->x = turn.cosine * distance;
-    out->y = turn.sine * distance;
+    f32 sine;
+    f32 cosine;
+    ComputeSinCos(heading, &sine, &cosine);
+    out->x = cosine * distance;
+    out->y = sine * distance;
     out->z = z;
 }
 
 // The vector of a length with a heading and an elevation above the xy plane (ConvertVectorToAngles goes back).
 void ComputeDirectionFromAngles(Vec4* out, f32 heading, f32 elevation, f32 length)
 {
-    struct {
-        SinCos heading;
-        SinCos elevation;
-    } turns;
-    ComputeSinCos(heading, &turns.heading.sine, &turns.heading.cosine);
-    ComputeSinCos(elevation, &turns.elevation.sine, &turns.elevation.cosine);
-    out->x = turns.elevation.cosine * turns.heading.cosine * length;
-    out->y = turns.elevation.cosine * turns.heading.sine * length;
-    out->z = turns.elevation.sine * length;
+    f32 sinHeading, cosHeading;
+    f32 sinElevation, cosElevation;
+    ComputeSinCos(heading, &sinHeading, &cosHeading);
+    ComputeSinCos(elevation, &sinElevation, &cosElevation);
+    out->x = cosElevation * cosHeading * length;
+    out->y = cosElevation * sinHeading * length;
+    out->z = sinElevation * length;
 }
 
 // Splits v into its parts along and across a unit axis, each optional. Returns the length along it, negative
@@ -111,8 +104,7 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
         w.z = 0.0f;
         w.y = -x;
     }
-    u128 cross = Vu0::Cross(Vu0::Q(*v), Vu0::Q(w));
-    Vu0::Q(*out) = Vu0::Normalize(cross);
+    Vu0::Q(*out) = Vu0::Normalize(Vu0::Cross(Vu0::Q(*v), Vu0::Q(w)));
 }
 
 // The angle between a and b, 0 to pi, and the unit axis (optional) about which a positive turn by it takes
@@ -120,20 +112,17 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
 // Bug: writes to a null axis in that case.
 f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)
 {
-    u128 lengthVecA = Vu0::Length(Vu0::Q(*a));
-    u128 lengthVecB = Vu0::Length(Vu0::Q(*b));
-    f32 lengthA = Vu0::ToFpuFloat(lengthVecA);
-    f32 lengthB = Vu0::ToFloat(lengthVecB);
+    f32 lengthA = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(*a)));
+    f32 lengthB = Vu0::ToFloat(Vu0::Length(Vu0::Q(*b)));
     if (lengthA < 0.0001f || lengthB < 0.0001f) {
         *axis = g_unitXVector;
         return 0.0f;
     }
     if (axis) {
-        u128 cross = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
-        Vu0::Q(*axis) = cross;
-        f32 length = Vu0::ToFloat(Vu0::Length(cross));
+        Vu0::Q(*axis) = Vu0::Cross(Vu0::Q(*a), Vu0::Q(*b));
+        f32 length = Vu0::ToFloat(Vu0::Length(Vu0::Q(*axis)));
         if (length > 1e-8f) {
-            Vu0::Q(*axis) = Vu0::MulX(cross, Vu0::Scalar(1.0f / length));
+            Vu0::Q(*axis) = Vu0::MulX(Vu0::Q(*axis), Vu0::Scalar(1.0f / length));
         } else {
             ComputeUnitPerpendicular(a, axis);
         }
@@ -159,17 +148,13 @@ void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Ve
         outParams[0] = outParams[1] = 0.0f;
         n.q = ac;
     } else {
-        u128 crossCd = Vu0::Cross(ac, cd);
-        u128 crossAb = Vu0::Cross(ac, ab);
-        f32 dotCd = Vu0::ToFpuFloat(Vu0::Dot(crossCd, n.q));
-        f32 dotAb = Vu0::ToFpuFloat(Vu0::Dot(crossAb, n.q));
-        outParams[0] = dotCd / normalSq;
-        outParams[1] = dotAb / normalSq;
+        outParams[0] = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Cross(ac, cd), n.q)) / normalSq;
+        outParams[1] = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Cross(ac, ab), n.q)) / normalSq;
         if (Vu0::ToFloat(Vu0::Dot(ac, n.q)) < 0.0f) {
             n.q = Vu0::MulX(n.q, Vu0::Scalar(-1.0f));
         }
     }
-    n = Vu0::NormalizeOr(n, Vu0::Vec::Of(g_unitZVector));
+    n.q = Vu0::NormalizeOr(n.q, Vu0::Q(g_unitZVector));
     Vu0::StoreX(*dist, Vu0::Dot(n.q, ac));
     Vu0::Q(*normal) = n.q;
 }
@@ -192,14 +177,13 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
     Vu0::Vec pointQ0 = Vu0::Vec::Of(*q0);
     Vu0::Vec weightQ1 = Vu0::Vec::Scalar(outParams[1]);
     Vu0::Vec pointQ1 = Vu0::Vec::Of(*q1);
-    u128 offset = Vu0::MulXSum4(pointP0, weightP0, pointP1, weightP1, pointQ0, weightQ0, pointQ1, weightQ1).q;
-    Vu0::Q(*dir) = offset;
+    Vu0::Q(*dir) = Vu0::MulXSum4(pointP0, weightP0, pointP1, weightP1, pointQ0, weightQ0, pointQ1, weightQ1).q;
     const Vec4* fallback = &g_unitXVector;
-    u128 length = Vu0::Length(offset);
+    u128 length = Vu0::Length(Vu0::Q(*dir));
     if (Vu0::ToFpuFloat(length) < 0.0001f) {
         *dir = *fallback;
     } else {
-        Vu0::Q(*dir) = Vu0::DivX(offset, length);
+        Vu0::Q(*dir) = Vu0::DivX(Vu0::Q(*dir), length);
     }
     Vu0::StoreX(*dist, length);
 }
@@ -211,8 +195,7 @@ void ConvertVectorToWrappedAngles(Vec4* v, f32* heading, f32* elevation)
         *heading = WrapAngle(ArctangentOfRatio(v->y, v->x));
     }
     if (elevation) {
-        f32 flatLength = Fpu::Sqrt(v->x * v->x + v->y * v->y);
-        *elevation = WrapAngle(ArctangentOfRatio(v->z, flatLength));
+        *elevation = WrapAngle(ArctangentOfRatio(v->z, Fpu::Sqrt(v->x * v->x + v->y * v->y)));
     }
 }
 
@@ -221,15 +204,13 @@ void ConvertVectorToWrappedAngles(Vec4* v, f32* heading, f32* elevation)
 // does, and rates.z about z.
 void ConvertEulerRatesToSpin(const Vec4* angles, const Vec4* rates, Vec4* out)
 {
-    struct {
-        SinCos aboutY;
-        SinCos aboutZ;
-    } turns;
-    ComputeSinCos(angles->y, &turns.aboutY.sine, &turns.aboutY.cosine);
-    ComputeSinCos(angles->z, &turns.aboutZ.sine, &turns.aboutZ.cosine);
-    out->x = turns.aboutY.cosine * turns.aboutZ.cosine * rates->x - turns.aboutZ.sine * rates->y;
-    out->y = turns.aboutY.cosine * turns.aboutZ.sine * rates->x + turns.aboutZ.cosine * rates->y;
-    out->z = -turns.aboutY.sine * rates->x + rates->z;
+    f32 sinY, cosY;
+    f32 sinZ, cosZ;
+    ComputeSinCos(angles->y, &sinY, &cosY);
+    ComputeSinCos(angles->z, &sinZ, &cosZ);
+    out->x = cosY * cosZ * rates->x - sinZ * rates->y;
+    out->y = cosY * sinZ * rates->x + cosZ * rates->y;
+    out->z = -sinY * rates->x + rates->z;
 }
 
 // The velocity that throws an object from `from` to `to` at a pitch, under the gravity of body (the world's
@@ -261,8 +242,7 @@ s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Co
     if (speed <= 0.0f) {
         return 0;
     }
-    speed = Fpu::Sqrt(speed);
-    f32 flatSpeed = distance * speed;
+    f32 flatSpeed = distance * Fpu::Sqrt(speed);
     speed = flatSpeed / Cosine(elevation);
     *out = toTarget;
     out->z = distance * Tangent(elevation);
@@ -293,28 +273,22 @@ s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Co
         Vu0::Q(*out) = Vu0::MulX(direction, speedVec);
         return 1;
     }
-    f32 minRise = 0.0f;
-    f32 height = toTarget.z;
+    f32 rise = MaxF(toTarget.z, 0.0f);
     f32 speedSq = speed * speed;
     toTarget.z = 0.0f;
-    f32 rise = MaxF(height, minRise);
     f32 accelRise = accel * rise;
     f32 riseSq = rise * rise;
-    f32 quarterAccel = accel * 0.25f;
     f32 distance = NormalizeVector(toTarget);
     f32 quadB = accelRise + speedSq;
-    f32 distanceSq = distance * distance;
-    f32 quadA = accel * quarterAccel;
-    f32 discriminant = (-quadB) * (-quadB) - quadA * ((distanceSq + riseSq) * 4.0f);
+    f32 quadA = accel * (accel * 0.25f);
+    f32 discriminant = (-quadB) * (-quadB) - quadA * ((distance * distance + riseSq) * 4.0f);
     if (discriminant < 0.0f) {
         return 0;
     }
     discriminant = Fpu::Sqrt(discriminant);
     f32 twoA = 2.0f * quadA;
-    f32 upper = quadB + discriminant;
-    f32 lower = quadB - discriminant;
-    f32 firstRoot = lower / twoA;
-    f32 secondRoot = upper / twoA;
+    f32 secondRoot = (quadB + discriminant) / twoA;
+    f32 firstRoot = (quadB - discriminant) / twoA;
     f32 time;
     if (firstRoot > 0.0f) {
         time = firstRoot;
@@ -325,10 +299,9 @@ s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Co
     }
     time = Fpu::Sqrt(time);
     Vu0::Q(toTarget) = Vu0::MulX(Vu0::Q(toTarget), Vu0::Scalar(distance / time));
-    f32 upSpeed = (rise - accel * (time * 0.5f) * time) / time;
     out->x = toTarget.x;
     out->y = toTarget.y;
-    out->z = upSpeed;
+    out->z = (rise - accel * (time * 0.5f) * time) / time;
     return 1;
 }
 
@@ -341,13 +314,10 @@ void ComputePoolLaunchVelocity(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Colli
 // Writes v to out, cut to length max when it is longer.
 void ClampVectorLength(Vec4* v, Vec4* out, f32 max)
 {
-    u128 vector = Vu0::Q(*v);
-    f32 length = Vu0::ToFloat(Vu0::Length(vector));
+    f32 length = Vu0::ToFloat(Vu0::Length(Vu0::Q(*v)));
     if (max < length) {
-        Vec4 scale;
-        Vu0::Q(scale) = Vu0::FromFloat(max / length);
-        Vu0::Q(*out) = Vu0::MulX(vector, Vu0::Q(scale));
+        Vu0::Q(*out) = Vu0::MulX(Vu0::Q(*v), Vu0::Scalar(max / length));
     } else if (v != out) {
-        Vu0::Q(*out) = vector;
+        *out = *v;
     }
 }

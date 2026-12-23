@@ -5,7 +5,7 @@
 #define FUNCTIONS_BINOCUCOM_H
 
 #include "common.h"
-#include <screen_element.h>
+#include <game_char.h>
 
 struct BinocucomScreen;
 struct GifWriter;
@@ -39,7 +39,7 @@ void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad);
 void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad);
 void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open);
 void ResetBinocucomScreen(BinocucomScreen* self);
-void SetBinocucomText(BinocucomScreen* self, const ElementChar* text);
+void SetBinocucomText(BinocucomScreen* self, const GameChar* text);
 s32 IsBinocucomTextTyped(BinocucomScreen* self);
 void SetBinocucomSubject(BinocucomScreen* self, PlacedObject* subject);
 void SetBinocucomTargetZoomPercent(BinocucomScreen* self, f32 percent);
@@ -53,6 +53,7 @@ void EndBinocucomScreen(BinocucomScreen* self);
 #include <placed_object.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
+#include <screen_element.h>
 
 extern s32 g_binocucomStickHintOffset;
 extern PaddedQuadratic g_binocucomTopEdgeParabola;

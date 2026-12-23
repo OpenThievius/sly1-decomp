@@ -13,13 +13,13 @@
 #define IOP_VOLUME_CHANNEL_MASTER 8
 #endif
 
-// The four channels g_volumeChannelFactors has a column for. The last, 3, is dimmed only by the world
-// fade and by a locked stream voice.
+// The four channels g_volumeChannelFactors has a column for.
 #define VOLUME_CHANNEL_COUNT 4
 enum VolumeChannel {
     VOLUME_CHANNEL_EFFECTS = 0,
     VOLUME_CHANNEL_MUSIC = 1,
     VOLUME_CHANNEL_VOICE = 2,       // the streamed voices, and a movie's audio
+    VOLUME_CHANNEL_OTHER = 3,       // dimmed only by the world fade and by a locked stream voice
 };
 
 // The rows of g_volumeChannelFactors, each set by one user; every factor is 1 but those below.
@@ -33,7 +33,7 @@ enum VolumeFactorRow {
     VOLUME_ROW_BINOCUCOM = 5,       // effects and music at 0.6 while Sly looks through the Binocucom
     VOLUME_ROW_WORLD_FADE = 6,      // SetWorldFadeVolume: every channel, as the screen fades between levels
     VOLUME_ROW_SOUND_LEVEL = 7,     // music faded while the sound level is below 0
-    VOLUME_ROW_STREAM_DUCK = 8,     // effects, music and channel 3 halved while a locked stream voice plays
+    VOLUME_ROW_STREAM_DUCK = 8,     // every channel but the voices' halved while a locked stream voice plays
     VOLUME_ROW_SEQUENCE_DIM = 9,    // effects and music at 0.6 during a cutscene that dims them (step_sequence.cpp)
     VOLUME_ROW_WORLD_LOAD = 10,     // effects muted while a world loads (camera_zone.cpp)
 };

@@ -556,10 +556,6 @@
 #define g_saveSlotPathFormat                       D_0024B3A0
 #define g_saveDirectoryName                        D_0024B3B0
 #define g_saveSlotBaseName                         D_0024B3C8
-#define g_iconSysMagic                             D_0024B3D0
-#define g_iconFileName                             D_0024B3D8
-#define g_pathJoinFormat                           D_0024B3E0
-#define g_iconSysFileName                          D_0024B3E8
 #define g_dmaStreamSinkMethods                     D_0024B598
 #define g_ringStreamSinkMethods                    D_0024B5B8
 #define g_submarineGunTurnRamp                     D_0024C9C0

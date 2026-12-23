@@ -136,7 +136,7 @@ void StartBreakable(Breakable* self)
 
 // Records one child of a breakable in its contents and takes it out of the world, unless it is one
 // that stays there.
-static inline void TakeBreakableChild(Breakable* self, Breakable* child)
+static inline void TakeBreakableChild(Breakable* self, PlacedObject* child)
 {
     s32 i;
     BreakableContent* content;
@@ -176,8 +176,7 @@ static inline void TakeBreakableChild(Breakable* self, Breakable* child)
     }
     if (i >= self->contentCount) {
         // Bug: the capacity is not checked, so with too many children this writes past the contents.
-        content = &self->contents[self->contentCount];
-        self->contentCount++;
+        content = &self->contents[self->contentCount++];
         content->kind = BREAKABLE_CONTENT_HIDDEN_FLUNG;
         content->object = child;
     }
@@ -190,15 +189,13 @@ static inline void TakeBreakableChild(Breakable* self, Breakable* child)
 // breaks again on its next update, and gives back only the clue bottles not found yet.
 void TakeBreakableContents(Breakable* self)
 {
-    ListFrame frame;
     if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
         self->breakPending = 1;
     }
-    BeginListWalk(&frame, &self->children);
-    for (Breakable* child = NextInList<Breakable>(&frame); child; child = NextInList<Breakable>(&frame)) {
+    ListWalk walk(&self->children);
+    while (PlacedObject* child = NextInList<PlacedObject>(&walk)) {
         TakeBreakableChild(self, child);
     }
-    EndListWalk(&frame);
 }
 
 // Updates a breakable and breaks it open when that is pending.
@@ -216,36 +213,27 @@ void UpdateBreakable(Breakable* self, f32 dt)
 // needed breaks it open. Returns 0 when it takes no notice of the attack.
 s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev)
 {
-    Vec4 push;
-    Vec4 impulseScale;
-    s32 i;
-
     if (self->broken != 0) {
         return 1;
     }
-    if (ev->eventFlags == 0) {
+    if (ev->eventFlags == 0 || !ev->source || (ev->source->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
         return 0;
     }
-    if (!ev->source) {
-        return 0;
-    }
-    if ((ev->source->desc->flags & CLASS_FLAG_COLLIDER) == 0) {
-        return 0;
-    }
+    s32 i;
     for (i = 0; i < self->attackerKindCount; i++) {
         if (IsObjectOfKind(ev->source, self->attackerKinds[i])) {
             break;
         }
     }
-    if (i >= self->attackerKindCount && !CanObjectBreak(self, (Vehicle*)ev->source)) {
+    if (i >= self->attackerKindCount && !CanObjectBreak(self, ev->source)) {
         return 0;
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_ABSORB) != 0) {
         return 1;
     }
     if ((ev->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
-        Vu0::Q(impulseScale) = Vu0::LoadX(self->knockScale);
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::Q(impulseScale));
+        Vec4 push;
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(ev->velocity), Vu0::LoadScalar(self->knockScale));
         SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
         KnockCollider(self, ev->strength, &ev->pos, &push);
     }
@@ -255,9 +243,9 @@ s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev)
     if (ev->source == GetActiveControllable() && (ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
         StartPadRecordPattern(&g_padRecord, BREAKABLE_HIT_PAD_PATTERN, BREAKABLE_HIT_PAD_SECONDS);
     }
-    s32* hitCount = &self->hitCount;
     self->hitCount++;
-    TriggerScriptEvent(self, SCRIPT_EVENT_HIT_COUNT, 1, &hitCount);
+    void* args[] = { &self->hitCount };
+    TriggerScriptEvent(self, SCRIPT_EVENT_HIT_COUNT, 1, args);
     if (self->hitCount >= self->hitsToBreak) {
         self->descriptor()->breakOpen(self);
     }
@@ -286,11 +274,8 @@ void BreakOpen(Breakable* self)
             if (content->kind == BREAKABLE_CONTENT_IGNORED) {
                 continue;
             }
-            Breakable* object = content->object;
-            if (!object) {
-                continue;
-            }
-            if (IsWorldBodyLimitReached(self->world, object, MatchesObjectId(object, self->alwaysReleasedId))) {
+            PlacedObject* object = content->object;
+            if (!object || IsWorldBodyLimitReached(self->world, object, MatchesObjectId(object, self->alwaysReleasedId))) {
                 continue;
             }
             // Fling it outward from the center, with a random push and spin.
@@ -305,13 +290,13 @@ void BreakOpen(Breakable* self)
                 f32 scale = RandomFloatInRange(self->outwardScaleMin, self->outwardScaleMax);
                 Vu0::Set(velocity, Vu0::MulAddX(push, Vu0::Q(object->pos), Vu0::Scalar(scale)));
                 object->descriptor()->setVelocity(object, &velocity);
-                randX = RandomFloatInRange(-self->flingSpin, self->flingSpin);
-                randY = RandomFloatInRange(-self->flingSpin, self->flingSpin);
-                randZ = RandomFloatInRange(-self->flingSpin, self->flingSpin);
-                Vu0::Q(spinVelocity) = Vu0::FromFloats(randX, randY, randZ);
+                f32 spinX = RandomFloatInRange(-self->flingSpin, self->flingSpin);
+                f32 spinY = RandomFloatInRange(-self->flingSpin, self->flingSpin);
+                f32 spinZ = RandomFloatInRange(-self->flingSpin, self->flingSpin);
+                Vu0::Q(spinVelocity) = Vu0::FromFloats(spinX, spinY, spinZ);
                 object->descriptor()->setSpin(object, &spinVelocity);
                 if (object->desc->flags & CLASS_FLAG_COLLIDER) {
-                    SetColliderAnchors(object, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
+                    SetColliderAnchors((Collider*)object, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
                 }
             }
             // Back into the world: a flung collider free in the level, anything else under the
@@ -334,16 +319,16 @@ void BreakOpen(Breakable* self)
                     object->descriptor()->setRotation(object, &upright);
                     object->descriptor()->setSpin(object, &g_zeroVector);
                     if (IsObjectOfKind(object, CLASS_CLUE_BOTTLE)) {
-                        SetColliderAnchors(object, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
+                        SetColliderAnchors((Collider*)object, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
                     } else if (IsObjectOfKind(object, CLASS_TREASURE_KEY)) {
-                        object->PlacedObject::descriptor()->setState(object, PICKUP_STATE_COLLECTED);
+                        object->descriptor()->setState(object, PICKUP_STATE_COLLECTED);
                     } else {
-                        object->PlacedObject::descriptor()->setState(object, PICKUP_STATE_FALLING);
+                        object->descriptor()->setState(object, PICKUP_STATE_FALLING);
                     }
                 }
             }
             msg.source = self;
-            msg.object = object;
+            msg.object = (Collider*)object;
             object->desc->sendNotification(object, OBJECT_NOTIFY_RELEASED, &msg);
         }
         if (!wasBroken) {
@@ -358,13 +343,12 @@ void BreakOpen(Breakable* self)
                 radius = Greater(self->boundRadius, self->outerRadius);
                 break;
             }
-            BaseObject* effect = self->breakEffect;
-            if (effect) {
+            if (self->breakEffect) {
                 message.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
                 message.owner = self;
                 message.scale = self->breakEffectScale;
                 message.percent = radius;
-                effect->desc->receiveMessage(effect, &message);
+                self->breakEffect->desc->receiveMessage(self->breakEffect, &message);
             } else {
                 SpawnSmokePuff(&self->worldPos, radius);
             }
@@ -497,7 +481,9 @@ void AddBreakableAttackerKind(Breakable* self, s32 kind)
 // Returns the breakable's own break sound, made on first use.
 SoundParams* GetBreakSoundParams(Breakable* self)
 {
-    if (!self->breakSound) InitSoundParams(&self->breakSound);
+    if (!self->breakSound) {
+        InitSoundParams(&self->breakSound);
+    }
     return self->breakSound;
 }
 
@@ -535,11 +521,14 @@ void UpdateDebris(Debris* self, f32 dt)
 {
     UpdateCollider(self, dt);
     s32 next = self->state;
-    if (next != DEBRIS_STATE_HELD) {
-        if (next == DEBRIS_STATE_FLYING
-            && (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameClock.time - self->stateStartTime)) {
+    switch (next) {
+    case DEBRIS_STATE_HELD:
+        break;
+    case DEBRIS_STATE_FLYING:
+        if (self->restFrames >= REST_FRAMES_SETTLED || self->maxFlightTime < g_gameClock.time - self->stateStartTime) {
             next = DEBRIS_STATE_FADING;
         }
+        break;
     }
     SetDebrisState(self, next);
 }
@@ -564,10 +553,8 @@ s32 TestDebrisIgnoresContact(Debris* self, Collider* other)
         return 1;
     }
     Breakable* holder = self->holder;
-    if (!holder || holder->debrisIgnoresDebris == 0) {
-        if (IsObjectOfKind(other, CLASS_DEBRIS)) {
-            return 0;
-        }
+    if ((!holder || holder->debrisIgnoresDebris == 0) && IsObjectOfKind(other, CLASS_DEBRIS)) {
+        return 0;
     }
     return 1;
 }
@@ -608,12 +595,22 @@ void InitContactBreakable(ContactBreakable* self)
 // next update, after its anchors and mass change for the fall.
 void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact, s32 end)
 {
-    if (self->broken != 0) return;
+    if (self->broken != 0) {
+        return;
+    }
     Collider* other = contact->end[1 - end].body;
-    if (self->breakPending != 0) return;
-    if (!CanObjectBreak(self, other)) return;
-    if (self->linearAnchorPreset != -1) SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
-    if (self->angularAnchorPreset != -1) SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
+    if (self->breakPending != 0) {
+        return;
+    }
+    if (!CanObjectBreak(self, other)) {
+        return;
+    }
+    if (self->linearAnchorPreset != -1) {
+        SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
+    }
+    if (self->angularAnchorPreset != -1) {
+        SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
+    }
     self->breakPending = 1;
     self->toucher = other;
     self->mass *= self->touchedMassScale;
@@ -636,16 +633,15 @@ void HandleLandMineContact(LandMine* self, BodyContact* contact, s32 end)
 // Updates a land mine, and hits its victim if that is still what the player controls.
 void UpdateLandMine(LandMine* self, f32 dt)
 {
-    HitRequest request;
     UpdateBreakable(self, dt);
     if (self->victim) {
         if (self->victim != GetActiveControllable()) {
             self->victim = NULL;
             return;
         }
+        HitRequest request;
         InitHitRequest(&request, self->hitKind, self);
-        Controllable* victim = self->victim;
-        victim->descriptor()->applyHit(victim, &request);
+        self->victim->descriptor()->applyHit(self->victim, &request);
         self->victim = NULL;
     }
 }
@@ -687,11 +683,7 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
                     (!groups || span->group == groups[cur.solid - root])) {
                     Vu0::Q(span->point[1]) = Vu0::PointBetween(*segStart, *segEnd, top->start);
                     span->exitFace = top->face;
-                    const Vec4* exitNormal = &top->face->normal;
-                    if (!exitNormal) {
-                        exitNormal = &g_zeroVector;
-                    }
-                    span->normal[1] = *exitNormal;
+                    span->normal[1] = top->face ? top->face->normal : g_zeroVector;
                     span->time[1] = top->start;
                 } else {
                     if (freeSpan - spans >= max) {
@@ -729,8 +721,8 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         f32 startDistance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
         f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->dist;
         if (startDistance <= 0.0f && endDistance <= 0.0f) {
-            cur.solid = node;
-            cur.node = node->back;
+            cur.solid = cur.node;
+            cur.node = cur.node->back;
             continue;
         }
         if (startDistance > 0.0f && endDistance > 0.0f) {
@@ -773,8 +765,7 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceT
     s32 answer;
     while (node) {
         MeshFace* face = node->face;
-        f32 dot = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*center), Vu0::Q(face->normal)));
-        distance = dot - face->dist;
+        distance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*center), Vu0::Q(face->normal))) - face->dist;
         if (radius < distance) {
             node = node->front;
             continue;
@@ -899,9 +890,8 @@ void FindTriggerClips(World* world, TriggerClips* side, BaseObject* context)
 // Whether an object has one of the ids of a list.
 s32 IsObjectInIdList(TriggerIdList* list, BaseObject* object)
 {
-    s32 i = list->count - 1;
     s32* ids = list->values;
-    for (; i >= 0; i--) {
+    for (s32 i = list->count - 1; i >= 0; i--) {
         if (MatchesObjectId(object, ids[i]) != 0) {
             return 1;
         }
@@ -935,17 +925,14 @@ void InitTrigger(Trigger* self)
 // play on turning on.
 void LoadTrigger(Trigger* self, Collider* collider)
 {
-    ListFrame it;
-    BeginListWalk(&it, &collider->children);
+    ListWalk walk(&collider->children);
     self->owner = collider;
-    BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it))) {
+    while (BaseObject* child = NextInList<BaseObject>(&walk)) {
         if (child->desc->flags & CLASS_FLAG_ANIMATION && !IsObjectInIdList(&self->sides[TRIGGER_SIDE_OFF].ids, child)
             && !IsObjectInIdList(&self->sides[TRIGGER_SIDE_ON].ids, child)) {
             AddTriggerClip(&self->sides[TRIGGER_SIDE_ON], child);
         }
     }
-    EndListWalk(&it);
 }
 
 // Starts a trigger: finds the clips of both sides, and turns a persistent one that was on before a
@@ -1014,12 +1001,11 @@ s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32
             return 1;
         }
     }
-    s32 used = *count;
     // Bug: the last entry of the table is never used.
-    if (used + 1 >= capacity) {
+    if (*count + 1 >= capacity) {
         return 0;
     }
-    *count = used + 1;
+    s32 used = (*count)++;
     table[used].id = id;
     table[used].graphId = graphId;
     if (isOn != 0) {
@@ -1078,12 +1064,8 @@ void RunTriggerSide(Trigger* self, s32 side, s32 seekToEnd, s32 restored)
             seek = self->clipSpeed >= 0.0f ? ANIM_SEEK_FROM_END : ANIM_SEEK_ABSOLUTE;
             FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, self->clipSpeed);
         } else if (self->reversed != 0) {
-            f32 speed = self->clipSpeed;
-            seek = ANIM_SEEK_ABSOLUTE;
-            if (speed < 0.0f) {
-                seek = ANIM_SEEK_FROM_END;
-            }
-            FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, speed);
+            seek = self->clipSpeed < 0.0f ? ANIM_SEEK_FROM_END : ANIM_SEEK_ABSOLUTE;
+            FindOrCreateSeekedAnimationPlayer(clip, target, seek, 0, 0.0f, self->clipSpeed);
         } else {
             FindOrCreateSeekedAnimationPlayer(clip, target, ANIM_SEEK_RELATIVE, 0, 0.0f, self->clipSpeed);
         }
@@ -1128,8 +1110,7 @@ void TurnTriggerOff(Trigger* self, s32 seekToEnd)
 {
     TriggerScriptEvent(self->owner, SCRIPT_EVENT_DEACTIVATED, 0, NULL);
     RunTriggerSide(self, TRIGGER_SIDE_OFF, seekToEnd, 0);
-    Collider* owner = self->owner;
-    owner->desc->sendNotification(owner, OBJECT_NOTIFY_TRIGGER_OFF, self);
+    self->owner->desc->sendNotification(self->owner, OBJECT_NOTIFY_TRIGGER_OFF, self);
 }
 
 void InitSwitch(Switch* self)
@@ -1160,7 +1141,7 @@ void AddSwitchSlidePoint(Switch* self, BaseObject* marker, Vec4* position)
         index = 0;
         if (count > 0) {
             // Bug: with two or more points already there, moves them up count places instead of one.
-            MoveItems(&self->slidePoints[count], &self->slidePoints[0], count);
+            MoveItems(&self->slidePoints[count], self->slidePoints, count);
         }
     } else {
         index = count;
@@ -1198,13 +1179,13 @@ static inline Vec4* RowOf(Mat3* matrix, s32 i)
 // axis. Any hook among its children is kept.
 void StartSwitch(Switch* self)
 {
-    ListWalk frame(&self->children);
+    ListWalk walk(&self->children);
     Vec4 work;
     StartPlacedObject(self);
     StartTrigger(&self->trigger);
     SetSwitchMode(self, TRIGGER_MODE_OFF);
     s32 kind = self->kind;
-    for (PlacedObject* child = NextInList<PlacedObject>(&frame); child; child = NextInList<PlacedObject>(&frame)) {
+    while (PlacedObject* child = NextInList<PlacedObject>(&walk)) {
         if (kind == SWITCH_KIND_SLIDER && IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
             TransformPointBetweenFrames(self, self->parent, &((TransformObject*)child)->pos, &work);
             AddSwitchSlidePoint(self, child, &work);
@@ -1226,14 +1207,15 @@ void StartSwitch(Switch* self)
             ConstrainColliderVector(self, &self->linearAnchor, &work, &work, NULL);
             Vu0::Q(self->slidePoints[i]) = Vu0::Add(Vu0::Q(self->pos), Vu0::Q(work));
         }
-        u128 span = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]), Vu0::Q(self->slidePoints[0]));
-        Vu0::Q(self->firstLimitNormal) = span;
-        Vu0::Q(self->firstLimitNormal) = Vu0::Normalize(span);
-        Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
+        Vu0::Q(self->limitNormals[0]) = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]),
+                                                 Vu0::Q(self->slidePoints[0]));
+        Vu0::Q(self->limitNormals[0]) = Vu0::Normalize(Vu0::Q(self->limitNormals[0]));
+        Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
         break;
     }
     case SWITCH_KIND_LEVER: {
-        Mat3 rows;
+        Vec4 normals[2];
+        Vec4 pivot;
         Vec4 firstTip;
         Vec4 lastTip;
         Vec4 axis;
@@ -1245,40 +1227,40 @@ void StartSwitch(Switch* self)
         // By the hinge axis (X, Y or else Z), the rows of the first and last rotations that are the
         // limit normals and the directions the lever points in, and the unit axis of the test point.
         if (axis.x > SWITCH_AXIS_PICK) {
-            rows.r[0] = self->leverRotations[0].r[2];
+            normals[0] = self->leverRotations[0].r[2];
             firstDirection = &self->leverRotations[0].r[1];
             testAxis = &g_unitYVector;
             lastDirection = RowOf(&self->leverRotations[lastIndex], 1);
-            rows.r[1] = self->leverRotations[lastIndex].r[2];
+            normals[1] = self->leverRotations[lastIndex].r[2];
         } else if (axis.y > SWITCH_AXIS_PICK) {
-            rows.r[0] = self->leverRotations[0].r[0];
+            normals[0] = self->leverRotations[0].r[0];
             firstDirection = &self->leverRotations[0].r[2];
             testAxis = &g_unitZVector;
             lastDirection = RowOf(&self->leverRotations[lastIndex], 2);
-            rows.r[1] = self->leverRotations[lastIndex].r[0];
+            normals[1] = self->leverRotations[lastIndex].r[0];
         } else {
-            rows.r[0] = self->leverRotations[0].r[1];
+            normals[0] = self->leverRotations[0].r[1];
             firstDirection = &self->leverRotations[0].r[0];
             testAxis = &g_unitXVector;
             lastDirection = RowOf(&self->leverRotations[lastIndex], 0);
-            rows.r[1] = self->leverRotations[lastIndex].r[1];
+            normals[1] = self->leverRotations[lastIndex].r[1];
         }
         if (self->parent) {
-            rows.r[2] = self->pos;
+            pivot = self->pos;
         } else {
-            rows.r[2] = self->worldPos;
+            pivot = self->worldPos;
         }
-        CopyMemory(&self->firstLimitNormal, &rows, 2 * sizeof(Vec4));
+        CopyMemory(self->limitNormals, normals, sizeof(normals));
         Vu0::Q(self->testPoint) = Vu0::MulX(Vu0::Q(*testAxis), Vu0::Scalar(SWITCH_TIP_LENGTH));
-        Vu0::Q(firstTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*firstDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
-        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(rows.r[2]), Vu0::Q(*lastDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
+        Vu0::Q(firstTip) = Vu0::MulAddX(Vu0::Q(pivot), Vu0::Q(*firstDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
+        Vu0::Q(lastTip) = Vu0::MulAddX(Vu0::Q(pivot), Vu0::Q(*lastDirection), Vu0::Scalar(SWITCH_TIP_LENGTH));
 
         // Turn the limit that faces toward the other one around.
         Vu0::Q(work) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(firstTip));
-        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->secondLimitNormal), Vu0::Q(work))) > 0.0f) {
-            Vu0::Q(self->secondLimitNormal) = Vu0::MulX(Vu0::Q(self->secondLimitNormal), Vu0::Scalar(-1.0f));
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->limitNormals[1]), Vu0::Q(work))) > 0.0f) {
+            Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[1]), Vu0::Scalar(-1.0f));
         } else {
-            Vu0::Q(self->firstLimitNormal) = Vu0::MulX(Vu0::Q(self->firstLimitNormal), Vu0::Scalar(-1.0f));
+            Vu0::Q(self->limitNormals[0]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
         }
         break;
     }
@@ -1457,7 +1439,7 @@ void RebuildSwitchLimitContacts(Switch* self)
         if (i < self->slidePointCount) {
             TransformPointBetweenFrames(self->parent, NULL, &self->slidePoints[i], &limitPoints[i]);
         }
-        TransformDirectionBetweenFrames(self->parent, NULL, &(&self->firstLimitNormal)[i], &limitNormals[i]);
+        TransformDirectionBetweenFrames(self->parent, NULL, &self->limitNormals[i], &limitNormals[i]);
     }
     if (self->kind == SWITCH_KIND_SLIDER) {
         // The two normals are opposite.
@@ -1474,15 +1456,15 @@ void RebuildSwitchLimitContacts(Switch* self)
         firstAlong = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(limitNormals[0])));
         secondAlong = Vu0::ToFloat(Vu0::Dot(Vu0::Q(testPos), Vu0::Q(limitNormals[1])));
     }
-    f32 gap = firstAlong - firstLimit;
-    if (gap < -SWITCH_WALL_SLACK) {
-        BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[0], gap,
+    f32 firstGap = firstAlong - firstLimit;
+    if (firstGap < -SWITCH_WALL_SLACK) {
+        BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[0], firstGap,
                                                    CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
         contact->bounce = 0.0f;
     } else {
-        gap = secondAlong - secondLimit;
-        if (gap < -SWITCH_WALL_SLACK) {
-            BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[1], gap,
+        f32 secondGap = secondAlong - secondLimit;
+        if (secondGap < -SWITCH_WALL_SLACK) {
+            BodyContact* contact = CreatePooledContact(self, NULL, where, &limitNormals[1], secondGap,
                                                        CONTACT_KIND_ONE_SIDED, NULL, NULL, &self->extraContacts);
             contact->bounce = 0.0f;
         }
@@ -1546,18 +1528,16 @@ void UpdateSwitch(Switch* self, f32 dt)
         case SWITCH_KIND_HOOK: {
             Player* player = g_player;
             nextMode = TRIGGER_MODE_OFF;
-            if (player && player->state == PLAYER_STATE_SWING) {
-                nextMode = player->swingHook == self->hook ? TRIGGER_MODE_ON : TRIGGER_MODE_OFF;
+            if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
+                nextMode = TRIGGER_MODE_ON;
             }
             break;
         }
         case SWITCH_KIND_PRESSURE_PLATE: {
             Collider* root = self->body();
-            ContactRow* row = root->contacts->head;
             nextMode = TRIGGER_MODE_OFF;
-            for (; row; row = row->next) {
-                BodyContact* contact = row->head;
-                for (; contact; contact = contact->next) {
+            for (ContactRow* row = root->contacts->head; row; row = row->next) {
+                for (BodyContact* contact = row->head; contact; contact = contact->next) {
                     s32 side = GetContactEndOf(contact, root);
                     if (contact->end[side].part == self && PassesSwitchFilters(self, contact->end[1 - side].body)) {
                         nextMode = TRIGGER_MODE_ON;
@@ -1569,17 +1549,18 @@ void UpdateSwitch(Switch* self, f32 dt)
         }
         default: {
             // A slider or lever switches when it reaches the other end.
-            f32 nearness[2];        // the distance to the nearest point, the angle to the nearest rotation
             s32 index;
             s32 close;
             s32 mode = self->trigger.mode;
             nextMode = mode;
             if (kind == SWITCH_KIND_SLIDER) {
-                index = FindNearestSwitchSlidePoint(self, &nearness[0]);
-                close = nearness[0] < SWITCH_POINT_NEAR;
+                f32 distance;
+                index = FindNearestSwitchSlidePoint(self, &distance);
+                close = distance < SWITCH_POINT_NEAR;
             } else {
-                index = FindNearestSwitchLeverRotation(self, &nearness[1]);
-                close = nearness[1] < SWITCH_ANGLE_NEAR;
+                f32 angle;
+                index = FindNearestSwitchLeverRotation(self, &angle);
+                close = angle < SWITCH_ANGLE_NEAR;
             }
             if (close) {
                 if (index == 0 && mode == TRIGGER_MODE_ON) {
@@ -1670,7 +1651,6 @@ void SetTriggerVolumeMode(TriggerVolume* self, s32 mode)
 void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
 {
     PlacedObject* found[TRIGGER_VOLUME_OBJECT_CAPACITY];
-    Vec4 pos;
     PlacedObject* candidate;
     UpdateCollider(self, dt);
     switch (self->trigger.mode) {
@@ -1703,6 +1683,7 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
     }
     for (s32 i = 0; i < self->watchedObjectCount; i++) {
         candidate = self->watchedObjects[i];
+        Vec4 pos;
         if (candidate->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             pos = candidate->worldPos;
         } else if (IsObjectOfKind(candidate, CLASS_CAMERA)) {
@@ -1712,11 +1693,8 @@ void UpdateTriggerVolume(TriggerVolume* self, f32 dt)
         } else if (IsObjectOfKind(candidate, CLASS_TRANSFORM_OBJECT)) {
             GetObjectWorldPosition(candidate, &pos);
         }
-        s32 inside = 0;
-        if (((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
-            || (self->tree.nodes && FindFaceTreeNodeForPoint(&pos, self->tree.nodes) != 0)) {
-            inside = 1;
-        }
+        bool inside = ((self->colliderFlags & COLLIDER_FLAG_SPHERE) && Vu0::Distance(pos, self->worldPos) < self->sphereRadius)
+            || (self->tree.nodes && FindFaceTreeNodeForPoint(&pos, self->tree.nodes) != 0);
         if (inside) {
             anyInside = 1;
             if (self->reportsInside == 0) {

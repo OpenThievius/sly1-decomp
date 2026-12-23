@@ -92,16 +92,15 @@ void SettleLiquidFloaters(World* world, ColliderAttachment** head)
     while (node) {
         Collider* floater = node->target;
         ColliderAttachment* next = node->nextOwn;
-        if (((floater->colliderFlags >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) !=
-            ((floater->colliderFlags >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
+        if (((floater->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) != 0)
+            != ((floater->colliderFlags & COLLIDER_FLAG_IN_LIQUID_AFTER) != 0)) {
             if (floater->colliderFlags & COLLIDER_FLAG_IN_LIQUID_BEFORE) {
                 RemoveColliderAttachment(floater, node);
             } else {
                 AddColliderAttachment(floater, node);
             }
         }
-        Collider* kept = node->target;
-        if (kept->colliderFlags & COLLIDER_FLAG_IN_LIQUID_AFTER) {
+        if (node->target->colliderFlags & COLLIDER_FLAG_IN_LIQUID_AFTER) {
             link = &node->nextOwn;
         } else {
             *link = next;
@@ -134,13 +133,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     // Find the bodies near the liquid that can float and are partly in it.
     for (ContactRow* row = self->body()->contacts->head; row; row = row->next) {
         c = row->other;
-        if (c->buoyancyFactor < 0.0001f) {
-            continue;
-        }
-        if (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE)) {
-            continue;
-        }
-        if (MeasureLiquidImmersion(self, c, NULL, NULL) == 0.0f) {
+        if (c->buoyancyFactor < 0.0001f
+            || (c->colliderFlags & (COLLIDER_FLAG_ANCHORS_LOCKED | COLLIDER_FLAG_BODY_UNTOUCHABLE))
+            || MeasureLiquidImmersion(self, c, NULL, NULL) == 0.0f) {
             continue;
         }
         c->colliderFlags |= COLLIDER_FLAG_IN_LIQUID_AFTER;
@@ -155,10 +150,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         link->target = c;
         link->nextOwn = self->floaters;
         self->floaters = link;
-        if (self->splashes == 0) {
-            continue;
-        }
-        if (!(c->velocity.z < -MIN_SPLASH_FALL_SPEED)) {
+        if (self->splashes == 0 || !(c->velocity.z < -MIN_SPLASH_FALL_SPEED)) {
             continue;
         }
         // It fell in: splash where the path of its lowest point crossed the surface, both without the
@@ -188,10 +180,9 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (CollectFaceTreeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0 || !spans[0].entryFace) {
             continue;
         }
-        f32 speed = c->velocity.z;
-        f32 strength = MinF(-speed, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
+        f32 strength = MinF(-c->velocity.z, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
         f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
-        if (speed < 0.0f) {
+        if (c->velocity.z < 0.0f) {
             StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].point[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].point[0]), Vu0::Vec::Of(waveOffset)).q;
             SpawnSplashAtPoint(&spans[0].point[0], self, size * strength);
@@ -201,7 +192,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         c = link->target;
         u64 marks = c->colliderFlags;
         if (((marks >> COLLIDER_FLAG_IN_LIQUID_BEFORE_BIT) & 1) != ((marks >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1)) {
-            c->inLiquid = (marks >> COLLIDER_FLAG_IN_LIQUID_AFTER_BIT) & 1;
+            c->inLiquid = (marks & COLLIDER_FLAG_IN_LIQUID_AFTER) != 0;
             ObjectNotice notice;
             notice.source = self;
             notice.object = c;
@@ -334,12 +325,9 @@ void UpdateLiquidVolumeBounds(LiquidVolume* self)
     if (part && part->oscillator) {
         Vec4 maxDisplacement;
         ComputeOscillatorMaxDisplacement(part->oscillator, &maxDisplacement);
-        u128 swing = Vu0::Q(maxDisplacement);
-        f32 reach = Vu0::ToFpuFloat(Vu0::Length(swing));
-        u128 boxMin = Vu0::Q(self->boundsMin);
-        u128 boxMax = Vu0::Q(self->boundsMax);
-        Vu0::Q(self->boundsMax) = Vu0::Add(boxMax, swing);
-        Vu0::Q(self->boundsMin) = Vu0::Sub(boxMin, swing);
+        Vu0::Q(self->boundsMin) = Vu0::Sub(Vu0::Q(self->boundsMin), Vu0::Q(maxDisplacement));
+        Vu0::Q(self->boundsMax) = Vu0::Add(Vu0::Q(self->boundsMax), Vu0::Q(maxDisplacement));
+        f32 reach = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(maxDisplacement)));
         self->outerRadius += reach;
         self->boundsRadius += reach;
     }
@@ -353,7 +341,7 @@ s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit)
 }
 
 // Returns the volume's return points, for the level's properties to set.
-void* GetLiquidVolumeReturnPoints(LiquidVolume* self)
+HazardReturnPoints* GetLiquidVolumeReturnPoints(LiquidVolume* self)
 {
     return &self->returnPoints;
 }

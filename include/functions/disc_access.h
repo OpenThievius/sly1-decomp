@@ -15,7 +15,7 @@ s32 RefreshDiscType(void);
 void SetMediaModeForGameDisc(void);
 void InitDiscAccessModule(void);
 void StepDiscSectorCheck(void);
-void FormatDiscPath(void* out, const char* name, s32 withDevice);
+void FormatDiscPath(char* out, const char* name, s32 withDevice);
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer);
 s32 TestDiscReadDone(s32 wait);

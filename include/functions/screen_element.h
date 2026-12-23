@@ -5,6 +5,7 @@
 #define FUNCTIONS_SCREEN_ELEMENT_H
 
 #include "common.h"
+#include <game_char.h>
 #include <glyph_char.h>
 #include <screen_element.h>
 
@@ -71,17 +72,17 @@ void InitBossGauge(BossGauge* self);
 void DecrementBossGauge(BossGauge* self);
 void DrawBossGauge(BossGauge* self);
 void InitFramedCaption(FramedCaption* self);
-void SetFramedCaptionText(FramedCaption* self, const ElementChar* text);
+void SetFramedCaptionText(FramedCaption* self, const GameChar* text);
 void DrawFramedCaption(FramedCaption* self);
 void InitSlidingCaption(SlidingCaption* self);
-void SetSlidingCaptionText(SlidingCaption* self, const ElementChar* text);
+void SetSlidingCaptionText(SlidingCaption* self, const GameChar* text);
 void SetSlidingCaptionMode(SlidingCaption* self, s32 mode);
 s32 IsSlidingCaptionOnScreenWith(SlidingCaption* self, ScreenElement* other);
 void ShowSlidingCaption(SlidingCaption* self);
 void HideSlidingCaption(SlidingCaption* self);
 void DrawSlidingCaption(SlidingCaption* self);
 void InitLocationCaption(LocationCaption* self);
-void SetLocationCaptionText(LocationCaption* self, const ElementChar* text);
+void SetLocationCaptionText(LocationCaption* self, const GameChar* text);
 void FormatLevelGoalIcons(char* text, const LevelProgress* progress, u32 goals);
 void SetElementTextToLevelId(ScreenElement* self, s32 levelId);
 void SetElementTextToLevel(ScreenElement* self, s32 episode, s32 level);

@@ -34,9 +34,10 @@
 #include "player_state.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
+#include "state_graph.h"
 
 // VAULT_REWARD_ALL as the mask a reward is tested against.
-#define VAULT_REWARD_MASK ((long)(u32)VAULT_REWARD_ALL)
+#define VAULT_REWARD_MASK ((s64)(u32)VAULT_REWARD_ALL)
 
 // What the pad asks of the dials.
 enum VaultMove {
@@ -125,10 +126,9 @@ void InitVault(Vault* self)
 
 void StartVaultDial(VaultDial* self, s32 startKey)
 {
-    BaseObject* stateGraph = FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
-                                                 VAULT_DIAL_GRAPH_ID, self->wheel);
-    self->stateGraph = (StateGraph*)stateGraph;
-    StartAndDetachObject(stateGraph);
+    self->stateGraph = (StateGraph*)FindFirstObjectById(
+        g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, VAULT_DIAL_GRAPH_ID, self->wheel);
+    StartAndDetachObject(self->stateGraph);
     self->walker = CreateStateWalker(self->stateGraph, self->wheel, startKey, 0);
 }
 
@@ -141,12 +141,11 @@ void StartVault(Vault* self)
     for (u32 i = 0; i < VAULT_DIAL_COUNT; i++) {
         StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
     }
-    StateWalker* walker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, ANIMATION_PLAYER_FOLLOW_CURVES);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, ANIMATION_PLAYER_FOLLOW_CURVES);
     self->rewardIndex = -1;
-    self->stateWalker = walker;
 
     if (g_currentLevel->flags & LEVEL_FLAG_VAULT) {
-        SetStateWalkerTarget(walker, VAULT_KEY_OPEN);
+        SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPEN);
         return;
     }
     self->world->vault = self;
@@ -164,9 +163,8 @@ void StartVault(Vault* self)
     }
     self->combinationLine = (StepSequence*)FindNearestObjectById(self->world, self->combinationLineId, self);
     self->approachZone = FindNearestObjectById(self->world, self->approachZoneId, self);
-    BaseObject* zone = self->approachZone;
-    if (zone) {
-        zone->desc->addListener(zone, self);
+    if (self->approachZone) {
+        self->approachZone->desc->addListener(self->approachZone, self);
     }
     if (GetCurrentLevelId() == LEVEL_PARIS_FRANCE) {
         self->reward = VAULT_REWARD_POLICE_FILE;
@@ -184,8 +182,9 @@ void StartVault(Vault* self)
             }
         }
         if ((self->reward & VAULT_REWARD_MASK) == 0) {
-            for (self->reward = VAULT_REWARD_DIVE;
-                 (self->reward & VAULT_REWARD_MASK) && (g_saveData->vaultRewards & self->reward); self->reward <<= 1) {
+            self->reward = VAULT_REWARD_DIVE;
+            while ((self->reward & VAULT_REWARD_MASK) && (g_saveData->vaultRewards & self->reward)) {
+                self->reward <<= 1;
             }
             self->reward &= VAULT_REWARD_ALL;
         }
@@ -207,9 +206,7 @@ void StartVault(Vault* self)
 static inline void QueueVaultLine(Vault* self, BaseObject* line)
 {
     if (line) {
-        s32 count = self->queueCount;
-        self->queue[count] = (StepSequence*)line;
-        self->queueCount = count + 1;
+        self->queue[self->queueCount++] = (StepSequence*)line;
     }
 }
 
@@ -218,8 +215,6 @@ static inline void QueueVaultLine(Vault* self, BaseObject* line)
 void HandleVaultActivation(Vault* self, s32 active)
 {
     s32 key;
-    s32 flags;
-
     GetStateWalkerTargetKey(self->stateWalker, &key);
     if (key == STATE_WALKER_KEY_NONE) {
         GetStateWalkerCurrentKey(self->stateWalker, &key);
@@ -229,7 +224,7 @@ void HandleVaultActivation(Vault* self, s32 active)
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
         }
         ResetPadStepRepeat(&g_padRecord);
-        flags = g_saveData->flags;
+        s32 flags = g_saveData->flags;
         if ((flags & GAME_FLAG_VAULT_FIRST_SCENE_PLAYED) == 0) {
             QueueVaultLine(self, FindNearestObjectById(g_currentWorld, SEQUENCE_VAULT_FIRST, self));
         } else if ((flags & GAME_FLAG_VAULT_SECOND_SCENE_PLAYED) == 0) {
@@ -416,50 +411,49 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
 void HandleVaultNotification(Vault* self, s32 kind, Trigger* trigger)
 {
     HandleControllableNotification(self, kind, trigger);
-    if (kind == OBJECT_NOTIFY_TRIGGER_ON && trigger->owner == self->approachZone) {
-        if (self->startsOnApproach != 0 && g_player) {
-            g_player->vault = self;
-            g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
-            SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+    if (kind != OBJECT_NOTIFY_TRIGGER_ON || trigger->owner != self->approachZone) {
+        return;
+    }
+    if (self->startsOnApproach != 0 && g_player) {
+        g_player->vault = self;
+        g_player->contextMode = PLAYER_CONTEXT_MODE_VAULT;
+        SetPlayerState(g_player, PLAYER_STATE_CONTEXT, PLAYER_SUBSTATE_CONTEXT_IDLE);
+        return;
+    }
+    g_clueBottleCaption.vt->show(&g_clueBottleCaption);
+    s32 found = g_currentLevel->clueBottlesFound;
+    s32 total = g_currentWorld->clueBottleCount;
+    s32 reaction = VAULT_REACTION_NONE;
+    if (found == total) {
+        reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
+    } else if ((g_saveData->vaultRewards & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {
+        if (found == total - 1) {
+            reaction = VAULT_REACTION_ONE_LEFT;
         } else {
-            g_clueBottleCaption.vt->show(&g_clueBottleCaption);
-            s32 found = g_currentLevel->clueBottlesFound;
-            s32 total = g_currentWorld->clueBottleCount;
-            s32 reaction = VAULT_REACTION_NONE;
-            if (found == total) {
-                reaction = IsLastVaultLocked(self->reward) ? VAULT_REACTION_LAST_VAULT_LOCKED : VAULT_REACTION_ALL_FOUND;
-            } else if ((g_saveData->vaultRewards & VAULT_REWARD_BLUEPRINTS_ANY) == 0) {
-                if (found == total - 1) {
-                    reaction = VAULT_REACTION_ONE_LEFT;
-                } else {
-                    f32 share = (f32)found / (f32)total;
-                    if (share < 0.5f) {
-                        reaction = VAULT_REACTION_UNDER_HALF;
-                    } else if (share < 0.8f) {
-                        reaction = VAULT_REACTION_UNDER_80_PERCENT;
-                    } else {
-                        reaction = VAULT_REACTION_MOST;
-                    }
-                }
-            }
-            // Clear the line's played mark, so that it can play again.
-            if (reaction != VAULT_REACTION_NONE) {
-                VaultReactionGroup* group = &self->reactionGroups[reaction];
-                *group->lines[group->nextLine]->playedSlot = 0;
-                TriggerStepSequence(group->lines[group->nextLine]);
-                group->nextLine = (group->nextLine + 1) % group->lineCount;
+            f32 share = (f32)found / (f32)total;
+            if (share < 0.5f) {
+                reaction = VAULT_REACTION_UNDER_HALF;
+            } else if (share < 0.8f) {
+                reaction = VAULT_REACTION_UNDER_80_PERCENT;
+            } else {
+                reaction = VAULT_REACTION_MOST;
             }
         }
+    }
+    // Clear the line's played mark, so that it can play again.
+    if (reaction != VAULT_REACTION_NONE) {
+        VaultReactionGroup* group = &self->reactionGroups[reaction];
+        *group->lines[group->nextLine]->playedSlot = 0;
+        TriggerStepSequence(group->lines[group->nextLine]);
+        group->nextLine = (group->nextLine + 1) % group->lineCount;
     }
 }
 
 void AddVaultReactionLine(Vault* self, u32 reaction, s32 lineId)
 {
     VaultReactionGroup* group = &self->reactionGroups[reaction];
-    u32 count = group->lineIdCount;
-    if (count < VAULT_REACTION_LINE_CAPACITY) {
-        group->lineIds[count] = lineId;
-        group->lineIdCount = count + 1;
+    if ((u32)group->lineIdCount < VAULT_REACTION_LINE_CAPACITY) {
+        group->lineIds[group->lineIdCount++] = lineId;
     }
 }
 
@@ -469,8 +463,7 @@ void OpenVault(Vault* self)
 {
     SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPENING);
     if (self->approachZone) {
-        BaseObject* zone = self->approachZone;
-        zone->desc->removeListener(zone, self);
+        self->approachZone->desc->removeListener(self->approachZone, self);
         self->approachZone = NULL;
     }
     self->queueCount = 0;
@@ -478,38 +471,39 @@ void OpenVault(Vault* self)
     if (g_binocucomScreen.open != 0) {
         PopStackElement(&g_elementStack);
     }
-    if ((self->reward & VAULT_REWARD_MASK) != 0) {
-        GameProgress* progress = g_saveData;
-        g_currentEpisode->vaultsOpened++;
-        progress->vaultRewards |= self->reward;
-        self->world->vault = NULL;
-        g_currentLevel->flags |= LEVEL_FLAG_VAULT;
+    if ((self->reward & VAULT_REWARD_MASK) == 0) {
+        return;
+    }
+    g_currentEpisode->vaultsOpened++;
+    g_saveData->vaultRewards |= self->reward;
+    self->world->vault = NULL;
+    g_currentLevel->flags |= LEVEL_FLAG_VAULT;
 
-        s32 options = progress->flags;
-        if ((options & GAME_FLAG_VAULT_FIRST_SCENE_PLAYED) == 0) {
-            progress->flags = options | GAME_FLAG_VAULT_FIRST_SCENE_PLAYED;
-        } else if ((options & GAME_FLAG_VAULT_SECOND_SCENE_PLAYED) == 0) {
-            progress->flags = options | GAME_FLAG_VAULT_SECOND_SCENE_PLAYED;
-        }
+    if ((g_saveData->flags & GAME_FLAG_VAULT_FIRST_SCENE_PLAYED) == 0) {
+        g_saveData->flags |= GAME_FLAG_VAULT_FIRST_SCENE_PLAYED;
+    } else if ((g_saveData->flags & GAME_FLAG_VAULT_SECOND_SCENE_PLAYED) == 0) {
+        g_saveData->flags |= GAME_FLAG_VAULT_SECOND_SCENE_PLAYED;
+    }
 
-        if (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) {
-            UnlockGoalRewards(LEVEL_FLAG_VAULT);
-        }
+    if (ComputeCompletedGoals() & LEVEL_FLAG_VAULT) {
+        UnlockGoalRewards(LEVEL_FLAG_VAULT);
+    }
 
-        s32 sequenceId = VAULT_OPENED_SEQUENCE_POLICE_FILE;
-        if (self->reward != VAULT_REWARD_POLICE_FILE) {
-            sequenceId = VAULT_OPENED_SEQUENCE_PAGE;
-            StartMemoryCardSave(&g_memoryCard);
-        }
+    s32 sequenceId;
+    if (self->reward == VAULT_REWARD_POLICE_FILE) {
+        sequenceId = VAULT_OPENED_SEQUENCE_POLICE_FILE;
+    } else {
+        sequenceId = VAULT_OPENED_SEQUENCE_PAGE;
+        StartMemoryCardSave(&g_memoryCard);
+    }
 
-        BaseObject* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
-                                                   sequenceId, self);
-        if (sequence) {
-            sequence->desc->addToParent(sequence);
-        }
+    BaseObject* sequence = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
+                                               sequenceId, self);
+    if (sequence) {
+        sequence->desc->addToParent(sequence);
+    }
 
-        if (self->rewardIndex >= 0) {
-            QueueVaultLine(self, self->rewardSequences[self->rewardIndex]);
-        }
+    if (self->rewardIndex >= 0) {
+        QueueVaultLine(self, self->rewardSequences[self->rewardIndex]);
     }
 }

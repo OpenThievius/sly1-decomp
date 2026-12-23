@@ -199,7 +199,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             s32 episode = LEVEL_EPISODE(levelId);
             s32 level = LEVEL_INDEX(levelId);
             if (g_warpMenu.current && levelId != LEVEL_NONE) {
-                s32 cursor = episode != EPISODE_PROLOGUE ? level : WARP_ENTRY_HIDEOUT;
+                s32 cursor = episode == EPISODE_PROLOGUE ? WARP_ENTRY_HIDEOUT : level;
                 SetWarpCursor(g_warpMenu.current, cursor, WARP_OPEN_FROM_FADE);
                 ShowLetterbox(g_currentWorld);
             } else {

@@ -22,17 +22,9 @@ struct LogoTriangle {
     s32 corners[3];
 };
 
-struct LogoColor : Rgba {
-    // Sets this color to a mix of two: from at amount 0, to at amount 1.
-    void Blend(const LogoColor& from, const LogoColor& to, f32 amount)
-    {
-        LerpColor(this, from, to, amount);
-    }
-};
-
 // A part of the logo in one color.
 struct LogoTriangleList {
-    LogoColor color;
+    GsColor color;
     s32 count;
     LogoTriangle* triangles;
 };
