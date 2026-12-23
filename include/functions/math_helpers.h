@@ -38,7 +38,7 @@ s32 IsInsideRange(ValueRange* range, f32 x);
 s32 IsInsideAnyRange(s32 count, ValueRange* ranges, f32 x);
 f32 ClampToRange(ValueRange* range, f32 x);
 s32 CompareFloats(f32* a, f32* b);
-void DebugCheckVector(Vec4* v);
+void IgnoreVector(Vec4* v);
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY);
 
 #include <quadratic_curve.h>

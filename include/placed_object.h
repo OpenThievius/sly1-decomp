@@ -216,7 +216,7 @@ struct PlacedObject : BaseObject {
                             // activation group runs while the camera is within it
     f32 innerFadeDistance;  // the same for its parts' outlines
     s32 visibilityMask;     // the visibility areas it can be seen from, a bit each
-    FaceTreeNode* faceTree; // its shape, as IsPointInsideObjectShape tests a point against it
+    FaceTreeNode* faceTree; // its shape, as IsPointInsideZoneShape tests a point against it
     s32 savedLinearAnchorMode; // the modes of Collider::linearAnchor and angularAnchor, kept while the
     s32 savedAngularAnchorMode; // collider is frozen or held still (SetColliderFrozen, SetColliderHeldStill)
     Vec4 frozenVelocity;    // velocity and spin, kept while it is frozen

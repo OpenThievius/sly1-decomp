@@ -35,7 +35,7 @@ enum VaultReaction {
 struct VaultDial {
     PlacedObject* wheel;    // the wheel with the digits
     StateGraph* stateGraph; // its clips from digit to digit, VAULT_DIAL_GRAPH_ID under the wheel
-    StateWalker* walker;    // rests on VAULT_KEY_DIGIT0 plus the digit
+    StateWalker* walker;    // rests on VAULT_DIAL_KEY_DIGIT0 plus the digit
 };
 
 #define VAULT_DIAL_COUNT 3

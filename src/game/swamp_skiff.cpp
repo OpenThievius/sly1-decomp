@@ -292,7 +292,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
         ColliderSpan span;
         PushBackMemoryMark();
         GatherCollidersInBox(self->world, NULL, &top, &bottom, CanColliderCarrySwampSkiff, self, &colliderCount, &colliders);
-        Collider* hit = FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &top, &bottom, colliderCount, colliders, &span);
+        Collider* hit = FindFirstColliderOnSegment(NEAREST_SPAN_SKIP_START, &top, &bottom, colliderCount, colliders, &span);
         Vec4 normal;
         if (hit) {
             normal = span.normal[0];
@@ -386,8 +386,8 @@ void EndSwampSkiffOnTimeout(TimerElement* timer, s32 event)
         s32 stage;
         GetStateWalkerTargetKey(g_swampSkiff->stageWalker, &targetStage);
         GetStateWalkerCurrentKey(g_swampSkiff->stageWalker, &stage);
-        if (targetStage != SWAMP_SKIFF_STAGE_WON && stage != SWAMP_SKIFF_STAGE_WON) {
-            SetStateWalkerTarget(g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_TIMED_OUT);
+        if (targetStage != SWAMP_SKIFF_STAGE_KEY_WON && stage != SWAMP_SKIFF_STAGE_KEY_WON) {
+            SetStateWalkerTarget(g_swampSkiff->stageWalker, SWAMP_SKIFF_STAGE_KEY_TIMED_OUT);
             RaiseAssistForSwampSkiffFailure(g_swampSkiff);
         }
     }
@@ -431,8 +431,8 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
             s32 stageTarget;
             GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
             GetStateWalkerTargetKey(self->stageWalker, &stageTarget);
-            if (stageKey != SWAMP_SKIFF_STAGE_TIMED_OUT && stageTarget != SWAMP_SKIFF_STAGE_TIMED_OUT) {
-                SetStateWalkerTarget(self->stageWalker, SWAMP_SKIFF_STAGE_WON);
+            if (stageKey != SWAMP_SKIFF_STAGE_KEY_TIMED_OUT && stageTarget != SWAMP_SKIFF_STAGE_KEY_TIMED_OUT) {
+                SetStateWalkerTarget(self->stageWalker, SWAMP_SKIFF_STAGE_KEY_WON);
             }
             StopTimer(&g_timerElement);
         }
@@ -459,7 +459,7 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
     }
     s32 stageNow;
     GetStateWalkerCurrentKey(self->stageWalker, &stageNow);
-    if (stageNow == SWAMP_SKIFF_STAGE_PLAYING) {
+    if (stageNow == SWAMP_SKIFF_STAGE_KEY_PLAYING) {
         SpawnPiranhaAtRandomPoint(self);
     }
 }
@@ -471,7 +471,7 @@ void ShowSwampSkiffDisplays(SwampSkiff* self)
     s32 stageKey;
     GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
     s32 visible = 0;
-    if (stageKey == SWAMP_SKIFF_STAGE_PLAYING) {
+    if (stageKey == SWAMP_SKIFF_STAGE_KEY_PLAYING) {
         visible = AreMenusAndFadeClear();
     }
     if (visible) {
@@ -628,7 +628,7 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, ObjectNotice* noti
         s32 stageKey;
         GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
         switch (stageKey) {
-        case SWAMP_SKIFF_STAGE_PLAYING:
+        case SWAMP_SKIFF_STAGE_KEY_PLAYING:
             g_piranhaCountCaption.target = &self->fuelShots;
             g_minigameCountCaption.target = &self->litTorchCount;
             g_minigameCountCaption.limit = &self->torchCount;
@@ -637,8 +637,8 @@ void HandleSwampSkiffNotification(SwampSkiff* self, s32 kind, ObjectNotice* noti
             SetTimerLimit(&g_timerElement, 0.0f, EndSwampSkiffOnTimeout);
             StartTimerCounting(&g_timerElement);
             break;
-        case SWAMP_SKIFF_STAGE_WON:
-        case SWAMP_SKIFF_STAGE_TIMED_OUT:
+        case SWAMP_SKIFF_STAGE_KEY_WON:
+        case SWAMP_SKIFF_STAGE_KEY_TIMED_OUT:
             StopTimer(&g_timerElement);
             g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
             g_piranhaCountCaption.vt->hide(&g_piranhaCountCaption);
@@ -814,7 +814,7 @@ void UpdatePiranha(Piranha* self, f32 dt)
 
     if (IsObjectOfKind(skiff, CLASS_SWAMP_SKIFF) && skiff->runOverZone
         && IsObjectAttached(skiff->runOverZone)
-        && IsPointInsideObjectShape(skiff->runOverZone, &self->worldPos)) {
+        && IsPointInsideZoneShape(skiff->runOverZone, &self->worldPos)) {
         ObjectEvent ev;
         ev.source = self;
         ev.attackMask = ATTACK_KIND_CANE;

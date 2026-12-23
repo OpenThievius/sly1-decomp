@@ -12,7 +12,7 @@ struct BlendAnimation;
 struct BlendKeyRange;
 struct Collider;
 
-void CheckEventsMatch(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB);
+void WalkAnimationEventPairs(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB);
 void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* items, s32 sequenceCount, s32* rangeOffsets, s32* rangeCounts, BlendAnimation** out);
 void FillBlendItemKeyRanges(s32 stride, s32 count, void* items, s32 rangeOffset, s32 markerCount, s32* markers);
 void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset, s32 rangeCount, BlendKeyRange* ranges, f32* outDuration);

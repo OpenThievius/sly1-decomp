@@ -1763,7 +1763,7 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
     Collider** list;
     GatherCollidersInBox(g_currentWorld, NULL, from, &end, (ColliderFilterFn)IsRayEffectObstacle, settings, &count,
                          &list);
-    if (FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, from, &end, count, list, &span)) {
+    if (FindFirstColliderOnSegment(NEAREST_SPAN_SKIP_START, from, &end, count, list, &span)) {
         scale *= span.time[0];
     }
     PopBackMemoryMark();

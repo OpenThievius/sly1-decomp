@@ -3,6 +3,6 @@ func_001F39F8	InitTransformObject	InitObject then copies the identity matrix int
 func_001F3A40	ReadTransformObject	reads a buffered rotation, a buffered vector and the property records of an object from a stream
 func_001F3A90	ReparentObjectKeepingTransform	converts the object's pos and rot from its old parent's frame to the new one (TransformPointBetweenFrames, TransformRotationBetweenFrames) and calls ReparentObject
 func_001F3AF0	ReframeTransformObject	TransformObject's reframe method: transforms its pos and rot by the other object's frame with TransformPointBetweenFrames and TransformRotationBetweenFrames
-func_001F3B48	ConvertPointIntoObjectFrame	converts a point into the object's parent frame (TransformPointBetweenFrames), subtracts the object's pos and turns it by the transpose of its rot: the point in the object's own frame; IsPointInsideObjectShape calls it
+func_001F3B48	ConvertPointIntoObjectFrame	converts a point into the object's parent frame (TransformPointBetweenFrames), subtracts the object's pos and turns it by the transpose of its rot: the point in the object's own frame; IsPointInsideZoneShape calls it
 func_001F3BD8	GetObjectWorldPosition	converts pos out of the object's parent frame (TransformPointBetweenFrames to frame NULL) into the output; used as the position getter by many callers
 func_001F3C08	GetObjectWorldRotation	converts rot out of the object's parent frame with TransformRotationBetweenFrames, into the output

@@ -25,5 +25,5 @@ func_00150008	FireHeldDart	throws the loaded dart (heldDart) at Sly's rig or the
 func_00150298	FreeEarliestStuckDart	unless one fades already, starts the dart stuck longest in any barrel of g_barrelList fading and keeps it as fadingDart
 func_00150338	FindRatInRange	the first of ratsInRange that is attached and neither caught nor hidden
 func_001503E0	AddDartShooterRatId	adds an id to ratIds (at most eight), which PostLoadDartShooter resolves to rats; the class's list property
-func_00150408	ClearDartShooterRange	clears ratsInRangeCount and playerInRange (script function ClearScriptDartShooterRange)
-func_00150418	NoteObjectInDartShooterRange	sets playerInRange for Sly, or adds one of the shooter's rats to ratsInRange (script function NoteScriptObjectInDartShooterRange, which the level calls for objects inside a zone)
+func_00150408	ClearDartShooterRange	clears ratsInRangeCount and playerInRange (script function ClearDartShooterRangeFromScript)
+func_00150418	NoteObjectInDartShooterRange	sets playerInRange for Sly, or adds one of the shooter's rats to ratsInRange (script function NoteObjectInDartShooterRangeFromScript, which the level calls for objects inside a zone)

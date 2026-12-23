@@ -32,7 +32,7 @@ void BouncePickupOffSurfaces(Pickup* self);
 void CollectPickupNearPlayer(Pickup* self);
 s32 HandlePickupObjectEvent(Pickup* self, ObjectEvent* event);
 void UpdatePickup(Pickup* self, f32 dt);
-void ApplyPickupTransform(Pickup* self, Camera* camera, FadedTransform* transform);
+void DrawPickupTree(Pickup* self, Camera* camera, FadedTransform* transform);
 void SetPickupState(Pickup* self, s32 state);
 void InitCoinPickup(CoinPickup* self);
 void FinishCoinVanish(CoinPickup* self);

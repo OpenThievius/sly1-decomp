@@ -351,7 +351,7 @@ void StartChickenHuntManager(ChickenHuntManager* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_chickenHuntManagerLinks), g_chickenHuntManagerLinks);
-    self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_START, 0);
+    self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_KEY_START, 0);
     GetStateWalkerCurrentKey(self->stageWalker, &self->lastStage);
     AddStateWalkerListener(self->stageWalker, self);
     for (s32 i = 0; i < self->spawnCount; i++) {
@@ -409,8 +409,8 @@ void EndChickenHuntOnTimeout(TimerElement* timer, s32 event)
         s32 currentKey;
         GetStateWalkerTargetKey(g_chickenHuntManager->stageWalker, &targetKey);
         GetStateWalkerCurrentKey(g_chickenHuntManager->stageWalker, &currentKey);
-        if (targetKey != CHICKEN_HUNT_STAGE_WON && currentKey != CHICKEN_HUNT_STAGE_WON) {
-            SetStateWalkerTarget(g_chickenHuntManager->stageWalker, CHICKEN_HUNT_STAGE_TIMED_OUT);
+        if (targetKey != CHICKEN_HUNT_STAGE_KEY_WON && currentKey != CHICKEN_HUNT_STAGE_KEY_WON) {
+            SetStateWalkerTarget(g_chickenHuntManager->stageWalker, CHICKEN_HUNT_STAGE_KEY_TIMED_OUT);
             RaiseAssistForChickenHuntFailure(g_chickenHuntManager);
         }
     }
@@ -421,7 +421,7 @@ void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
     s32 stage;
     UpdatePlacedObject(self, dt);
     GetStateWalkerCurrentKey(self->stageWalker, &stage);
-    if (stage == CHICKEN_HUNT_STAGE_PLAYING) {
+    if (stage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
         if (self->nextRoosterTime < g_gameClock.time) {
             ReleaseBombRoosterPair(self);
         }
@@ -440,7 +440,7 @@ void ShowChickenHuntDisplays(ChickenHuntManager* self)
     s32 stage;
     GetStateWalkerCurrentKey(self->stageWalker, &stage);
     s32 visible = 0;
-    if (stage == CHICKEN_HUNT_STAGE_PLAYING) {
+    if (stage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
         visible = AreMenusAndFadeClear();
     }
     if (visible) {
@@ -598,9 +598,9 @@ void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
         Controllable* player = GetActiveControllable();
         s32 hitPhase = player->descriptor()->getHitPhase(player);
-        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT
+        if (currentKey != CHICKEN_HUNT_STAGE_KEY_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_KEY_TIMED_OUT
             && hitPhase != HIT_PHASE_DOWN) {
-            SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
+            SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_KEY_WON);
             s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL,
                                                     ARRAY_COUNT(roosters), roosters);
             for (s32 i = 0; i < roosterCount; i++) {
@@ -637,7 +637,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
         if (arg == self->stageWalker) {
             s32 stage;
             GetStateWalkerCurrentKey(self->stageWalker, &stage);
-            if (stage == CHICKEN_HUNT_STAGE_PLAYING) {
+            if (stage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
                 g_minigameCountCaption.target = &self->chickensWhacked;
                 g_minigameCountCaption.limit = &self->chickenGoal;
                 SetWorldHudOwner(self->world, self);
@@ -645,7 +645,7 @@ void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, vo
                 SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);
                 StartTimerCounting(&g_timerElement);
             }
-            if (self->lastStage == CHICKEN_HUNT_STAGE_PLAYING) {
+            if (self->lastStage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
                 g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
                 g_timerElement.vt->hide(&g_timerElement);
                 SetWorldHudOwner(self->world, NULL);

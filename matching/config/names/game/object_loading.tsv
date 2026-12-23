@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0011E560	InitObjectProperties	entry 12 of the startup table g_startupInitializers: calls RegisterObjectProperties, which fills the table g_objectPropertyDescriptors with the object built-ins (IsScriptObjectOfKind, RemoveScriptObjectFromParentList, ...)
+func_0011E560	InitObjectProperties	entry 12 of the startup table g_startupInitializers: calls RegisterObjectProperties, which fills the table g_objectPropertyDescriptors with the object built-ins (IsObjectOfKindFromScript, RemoveObjectFromParentListFromScript, ...)
 func_0011E580	CreateObject	allocates a record of the size in g_classDescriptorTable[classIndex], stores its descriptor, id, parent, world and script scope, links it into the world's lists by id and by class (World::objectsByClass[classIndex]) and runs the class's init method
 func_0011E680	ApplyPropertyRecord	reads one value from the stream per the record's type and flags and stores it to a field at an offset, passes it to a setter at a table slot or a given function, or calls a multi-value setter with an array of script values
 func_0011EC40	ReadPropertyRecords	reads indices from the stream while they are not negative and applies each to the record g_objectPropertyDescriptors + (index << 5) with ApplyPropertyRecord

@@ -9,7 +9,7 @@
 struct PlacedObject;
 
 void SolveTwoBoneChain(PlacedObject* self);
-extern const f32 g_unusedChainLimitLow;
-extern const f32 g_unusedChainLimitHigh;
+extern const f32 g_unusedChainLowestFloat0;
+extern const f32 g_unusedChainLowestFloat1;
 
 #endif

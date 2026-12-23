@@ -243,7 +243,7 @@ void UpdateRat(Rat* self, f32 dt)
                 state = RAT_STATE_WANDER;
                 break;
             }
-            if (self->hole && IsPointInsideObjectShape((PlacedObject*)self->hole, &self->worldPos)) {
+            if (self->hole && IsPointInsideZoneShape((PlacedObject*)self->hole, &self->worldPos)) {
                 state = RAT_STATE_HIDDEN;
             }
             break;

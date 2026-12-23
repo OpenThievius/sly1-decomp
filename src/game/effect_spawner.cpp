@@ -96,16 +96,16 @@ struct SplashParticles {
 };
 
 // The splashes of a body moving through a liquid (SpawnLiquidSplashes).
-struct LiquidSplashSounds {
+struct LiquidSplashes {
     s32 ids[4];             // the splash sounds, of which one is picked at random
     SplashParticles largeDrops;
     u8 largeDropsPadding[8];
     SplashParticles smallDrops;
 };
-typedef char check_LiquidSplashSounds[sizeof(LiquidSplashSounds) == 0x128 ? 1 : -1];
+typedef char check_LiquidSplashSounds[sizeof(LiquidSplashes) == 0x128 ? 1 : -1];
 
 extern SpawnOutput g_defaultSpawnOutput;
-extern LiquidSplashSounds g_liquidSplashSounds;
+extern LiquidSplashes g_liquidSplashes;
 
 // The systems of a spawn that keeps none.
 struct ClearedSpawnSystems : SpawnSystems {
@@ -785,7 +785,7 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
             if (sound) {
                 sound->baseVolume = volume;
             } else {
-                StartSoundEffect(g_liquidSplashSounds.ids[RandomIntInRange(0, ARRAY_COUNT(g_liquidSplashSounds.ids) - 1)],
+                StartSoundEffect(g_liquidSplashes.ids[RandomIntInRange(0, ARRAY_COUNT(g_liquidSplashes.ids) - 1)],
                                  &controllable->splashSound, controllable, NULL, 10.0f, 1.0f, volume,
                                  0.0f, 0.0f, NULL, NULL);
             }
@@ -1514,7 +1514,7 @@ SpawnOutput g_defaultSpawnOutput = {
         { 1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f }, NULL, NULL, NULL, 0, 0.0f, { 0 },
     },
 };
-LiquidSplashSounds g_liquidSplashSounds = {
+LiquidSplashes g_liquidSplashes = {
     { SOUND_EFFECT_SPLASH_1, SOUND_EFFECT_SPLASH_2, SOUND_EFFECT_SPLASH_3, SOUND_EFFECT_SPLASH_4 },
     { PARTICLE_MOTION_MOVING, 46, { 0 }, { 30.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 0.0f, 0.0f, 0.0f }, { 0.0f, 1.0f, 0.0f, 0.0f },
       1, 0.0f, 0, 0, NULL, 0, OBJECT_ID_NONE, NULL, PARTICLE_SPRITE_PLAIN, 1.0f, 0, { 0.0f, 0.0f }, 0, { 0 } },

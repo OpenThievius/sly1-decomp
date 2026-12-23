@@ -141,7 +141,7 @@ void StartVault(Vault* self)
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_vaultLinks.links), g_vaultLinks.links);
     for (u32 i = 0; i < VAULT_DIAL_COUNT; i++) {
-        StartVaultDial(&self->dials[i], VAULT_KEY_DIGIT0);
+        StartVaultDial(&self->dials[i], VAULT_DIAL_KEY_DIGIT0);
     }
     self->stateWalker = CreateStateWalker(self->stateGraph, self, WALKER_KEY_REST, ANIMATION_PLAYER_FOLLOW_CURVES);
     self->rewardIndex = -1;
@@ -389,7 +389,7 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
                 break;
             }
             GetStateWalkerCurrentKey(dial->walker, &dialKey);
-            if (dialKey - VAULT_KEY_DIGIT0 != code / 100 % 10) {
+            if (dialKey - VAULT_DIAL_KEY_DIGIT0 != code / 100 % 10) {
                 break;
             }
         }

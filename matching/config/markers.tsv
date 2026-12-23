@@ -59,7 +59,7 @@ src/game/iop_commands.cpp	}	61	void SendIopSoundLevel(s32 level)	\nLINKER_REMNAN
 src/game/iop_commands.cpp	}	62	s32 SendIopCommandAndWait(s32 id, s32 size, void* data)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
 src/game/iop_commands.cpp	}	86	void StopAllIopSounds()	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011E0C0);\n#endif\n	\n
 src/game/iop_commands.cpp	}	87	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
-src/game/iop_commands.cpp	#endif	7	void QueryIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
+src/game/iop_commands.cpp	#endif	7	void SendIopStreamVoiceCommand2E(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
 src/game/iop_commands.cpp	}	107	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
 src/game/iop_commands.cpp	}	110	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
 src/game/iop_commands.cpp	}	115	#endif	\nLINKER_REMNANT(func_eu_0011E650);\n	\n

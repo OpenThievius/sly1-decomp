@@ -55,7 +55,7 @@ struct ChickenHuntManager : PlacedObject {
     ObjectPool* bombRoosterPool;
     ObjectPool* chickenPool;
     StateGraph* stageGraph;
-    StateWalker* stageWalker; // the stage of the hunt (CHICKEN_HUNT_STAGE_PLAYING)
+    StateWalker* stageWalker; // the stage of the hunt (CHICKEN_HUNT_STAGE_KEY_PLAYING)
     s32 lastStage;
     ValueRange chickenDelay; // the values of tuning at the hunt's progress
     ValueRange roosterDelay;

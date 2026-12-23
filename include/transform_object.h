@@ -18,8 +18,8 @@ struct TransformObject : BaseObject {
     Mat3 rot;
 };
 
-// A volume: what is inside it is told by its face tree (IsPointInsideObjectShape).
-struct MeshObject : TransformObject {
+// A volume: what is inside it is told by its face tree (IsPointInsideZoneShape).
+struct ZoneShape : TransformObject {
     s32 facePlaneCount;
     FaceTreePlane* facePlanes;
     s32 faceTreeNodeCount;
@@ -27,7 +27,7 @@ struct MeshObject : TransformObject {
 };
 
 // A place the rats run to and hide in (ChooseRatHole).
-struct RatHole : MeshObject {
+struct RatHole : ZoneShape {
     ListLink holeLink;      // in World::ratHoles
     u8 reserved[8];
 };

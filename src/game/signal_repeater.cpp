@@ -156,7 +156,7 @@ void ClearFlagTableBit(FlagTable* table, s32 index)
 }
 
 // Reads a zone shape or a rat hole: its place, its volume and its properties.
-void LoadMeshObject(MeshObject* self, BufferedStream* stream)
+void LoadZoneShape(ZoneShape* self, BufferedStream* stream)
 {
     ReadStreamRotation(stream, &self->rot);
     ReadStreamVector3(stream, &self->pos);
@@ -165,7 +165,7 @@ void LoadMeshObject(MeshObject* self, BufferedStream* stream)
 }
 
 // Returns whether a point of the world lies inside the object's shape.
-s32 IsPointInsideObjectShape(PlacedObject* self, const Vec4* point)
+s32 IsPointInsideZoneShape(PlacedObject* self, const Vec4* point)
 {
     Vec4 localPoint;
     ConvertPointIntoObjectFrame((TransformObject*)self, point, &localPoint);
@@ -245,9 +245,9 @@ void StartSignalRepeater(SignalRepeater* self)
         self->arrivalPoint = FindNearestObjectById(self->world, self->arrivalId, self);
     }
     if (self->stateGraph) {
-        self->walker = CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_STATE_INACTIVE, 0);
+        self->walker = CreateStateWalker(self->stateGraph, self, SIGNAL_REPEATER_KEY_INACTIVE, 0);
         if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
-            SetStateWalkerTarget(self->walker, SIGNAL_REPEATER_STATE_ACTIVE_BEFORE);
+            SetStateWalkerTarget(self->walker, SIGNAL_REPEATER_KEY_ACTIVE_BEFORE);
         }
     }
 }
@@ -293,7 +293,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
     }
     for (s32 i = 0; i < self->triggerCount; i++) {
         BaseObject* shape = self->triggers[i];
-        if (IsPointInsideObjectShape((PlacedObject*)shape, &player->worldPos)) {
+        if (IsPointInsideZoneShape((PlacedObject*)shape, &player->worldPos)) {
             GetObjectWorldPosition(shape, &g_flagTable.point);
             ActivateSignalRepeater(self);
             break;
@@ -321,8 +321,8 @@ void ActivateSignalRepeater(SignalRepeater* self)
     LowerAssistForProgress(&g_assistController, self);
     s32 stateKey;
     if (self->walker) {
-        stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_STATE_REACTIVATED
-                                                                   : SIGNAL_REPEATER_STATE_ACTIVATED;
+        stateKey = TestFlagTableBit(&g_flagTable, self->flagIndex) ? SIGNAL_REPEATER_KEY_REACTIVATED
+                                                                   : SIGNAL_REPEATER_KEY_ACTIVATED;
     }
     SetFlagTableBit(&g_flagTable, self->flagIndex);
     // The arrival point is looked up in the outermost group that holds the repeater.

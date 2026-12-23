@@ -508,7 +508,7 @@ void ResumeAtSavedLevel(void)
             ApplyMusicOption(g_saveData->flags & GAME_FLAG_MUSIC_OFF);
             ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
             Animation* animation = (Animation*)FindFirstObjectById(
-                g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, RESUME_ANIMATIONS_ID, NULL);
+                g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, TITLE_ANIMATION_ID, NULL);
             if (animation) {
                 ListWalk walk(&animation->players);
                 for (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk); player;

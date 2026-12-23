@@ -24,7 +24,7 @@ struct SignalRepeater : Collider {
     s32 arrivalId;          // the id of arrivalPoint, or OBJECT_ID_NONE for the one among its children
     BaseObject* arrivalPoint; // where Sly comes back
     StateGraph* stateGraph;
-    StateWalker* walker;    // SIGNAL_REPEATER_STATE_INACTIVE and the following keys
+    StateWalker* walker;    // SIGNAL_REPEATER_KEY_INACTIVE and the following keys
     s32 flagIndex;          // its flag in g_flagTable: it was activated
     s32 ordinal;            // its place among the level's repeaters, a mark of progress (LowerAssistForProgress)
     u8 reserved[8];

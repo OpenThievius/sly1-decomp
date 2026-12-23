@@ -550,7 +550,7 @@ void StartPlayer(Player* self)
     InsertPoseSource(self->bodyRoot, self->bodyPoseSource);
     // The cane's trail reaches as far past its tip as the cane catches things.
     self->trail.target = self->cane;
-    self->trail.material = FindMaterial(CANE_TRAIL_RECORD);
+    self->trail.material = FindMaterial(CANE_TRAIL_MATERIAL);
     self->trail.edgeAlphaScale = 0.5f;
     self->trail.speedAlphaCurve = g_caneTrailSpeedAlphaCurve;
     self->trail.ageAlphaCurve = g_caneTrailAgeAlphaCurve;
@@ -1035,38 +1035,38 @@ void HandlePlayerNotification(Player* self, s32 kind, void* arg)
                 Padlock* padlock = self->keyLock->padlocks[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (allFound) {
-                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_KEY_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_SOME);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_KEY_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget(padlock->walker, KEY_LOCK_MISSING);
+                    SetStateWalkerTarget(padlock->walker, KEY_LOCK_KEY_MISSING);
                 }
             }
             if (allFound) {
-                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_KEY_OPEN_ALL);
                 g_currentEpisode->flags |= self->keyLock->episodeFlag;
             } else {
-                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_KEY_OPEN_SOME);
             }
 #else
             for (i = 0; i < self->keyLock->padlockCount; i++) {
                 Padlock* padlock = self->keyLock->padlocks[i];
                 if (i < g_currentEpisode->keysFound) {
                     if (g_currentEpisode->keysFound >= self->keyLock->padlockCount) {
-                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_ALL);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_KEY_OPEN_ALL);
                     } else {
-                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_OPEN_SOME);
+                        SetStateWalkerTarget(padlock->walker, KEY_LOCK_KEY_OPEN_SOME);
                     }
                 } else {
-                    SetStateWalkerTarget(padlock->walker, KEY_LOCK_MISSING);
+                    SetStateWalkerTarget(padlock->walker, KEY_LOCK_KEY_MISSING);
                 }
             }
             if (g_currentEpisode->keysFound >= self->keyLock->padlockCount) {
-                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_ALL);
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_KEY_OPEN_ALL);
                 g_currentEpisode->flags |= self->keyLock->episodeFlag;
             } else {
-                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_OPEN_SOME);
+                SetStateWalkerTarget(self->keyLock->walker, KEY_LOCK_KEY_OPEN_SOME);
             }
 #endif
             // The keys fly back to Sly, all to arrive at the same time.
@@ -1382,7 +1382,7 @@ void MeasurePlayerFootProbe(Player* self, PlacedObject* footTip, PlacedObject* a
         return;
     }
     probe->animation = player->anim;
-    AnimEvent* marker = FindAnimationMarkerEvent(player->anim, FOOT_PROBE_MARKER_EVENT);
+    AnimEvent* marker = FindAnimationMarkerEvent(player->anim, FOOT_PROBE_MARKER_PLANTED);
     f32 markerTime = marker ? marker->time.f : 0.0f;
     Vec4 footPoint;
     Vec4 hipPoint;
@@ -1461,8 +1461,8 @@ void UpdatePlayerStanding(Player* self)
         return;
     }
     if (!self->edgeEntered && self->stateGraph) {
-        if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_EDGE) >= 0) {
-            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_EDGE);
+        if (FindGraphStateIndex(self->stateGraph, PLAYER_KEY_EDGE) >= 0) {
+            TeleportStateWalker(self->stateWalker, PLAYER_KEY_EDGE);
         }
         self->edgeEntered = 1;
     }
@@ -1526,7 +1526,7 @@ void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction)
 
 // Culls, fades and draws Sly: he is faint while invisible to the guards, and not drawn while the
 // Binocucom or the map fills the screen. Also adds this frame's point to the cane's trail.
-void ApplyPlayerTransform(Player* self, Camera* camera, FadedTransform* transform)
+void DrawPlayerTree(Player* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform faded;
     Vec4 canePos;
@@ -3200,7 +3200,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
 
         switch (state) {
         case PLAYER_STATE_STAND:
-            walkerEntry = PLAYER_WALKER_ENTRY_STAND;
+            walkerEntry = PLAYER_KEY_STAND;
             self->edgeEntered = 0;
             walkerGraph = self->stateGraph;
             if (self->state == PLAYER_STATE_AIR) {
@@ -3212,10 +3212,10 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 }
                 // Bug: takes a graph without the entry (-1) for one that has it, and one whose first state
                 // it is (0) for one without.
-                if (hard == 1 && FindGraphStateIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND_HARD)) {
-                    walkerEntry = PLAYER_WALKER_ENTRY_LAND_HARD;
-                } else if (FindGraphStateIndex(walkerGraph, PLAYER_WALKER_ENTRY_LAND)) {
-                    walkerEntry = PLAYER_WALKER_ENTRY_LAND;
+                if (hard == 1 && FindGraphStateIndex(walkerGraph, PLAYER_KEY_LAND_HARD)) {
+                    walkerEntry = PLAYER_KEY_LAND_HARD;
+                } else if (FindGraphStateIndex(walkerGraph, PLAYER_KEY_LAND)) {
+                    walkerEntry = PLAYER_KEY_LAND;
                 }
             }
             partLayers = PLAYER_PART_LAYER_BODY | PLAYER_PART_LAYER_FEET;
@@ -3789,7 +3789,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 break;
             case PLAYER_CONTEXT_MODE_SPIRE:
                 walkerGraph = self->stateGraph;
-                walkerEntry = PLAYER_WALKER_ENTRY_SPIRE_ENTER;
+                walkerEntry = PLAYER_KEY_SPIRE_ENTER;
                 break;
             case PLAYER_CONTEXT_MODE_RAIL:
                 if (self->rail->slides && self->railLeanBlend) {
@@ -3797,7 +3797,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                     self->railLean = self->railLeanRate = 0.0f;
                 } else {
                     walkerGraph = self->stateGraph;
-                    walkerEntry = PLAYER_WALKER_ENTRY_RAIL_ENTER;
+                    walkerEntry = PLAYER_KEY_RAIL_ENTER;
                 }
                 partLayers = PLAYER_PART_LAYER_BODY | PLAYER_PART_LAYER_FEET;
                 break;
@@ -4023,7 +4023,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             break;
         case PLAYER_SUBSTATE_SWING_HANG_STILL:
             walkerGraph = self->stateGraph;
-            walkerEntry = PLAYER_WALKER_ENTRY_SWING_HANG_STILL;
+            walkerEntry = PLAYER_KEY_SWING_HANG_STILL;
             break;
         case PLAYER_SUBSTATE_ROLL: {
             Vec4 velocity;
@@ -4097,7 +4097,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
     }
 }
 
-// Does nothing; a script function calls it (IgnoreScriptPlayerArgument).
+// Does nothing; a script function calls it (IgnorePlayerArgumentFromScript).
 void IgnorePlayerArgument(Player* self, s32 value)
 {
 }
@@ -4427,7 +4427,7 @@ void RunPlayerPendingInteractions(Player* self)
     s32 target;
     GetStateWalkerCurrentKey(lock->walker, &current);
     GetStateWalkerTargetKey(lock->walker, &target);
-    if (current != KEY_LOCK_LOCKED || (target != current && target != STATE_WALKER_KEY_NONE)) {
+    if (current != KEY_LOCK_KEY_LOCKED || (target != current && target != STATE_WALKER_KEY_NONE)) {
         return;
     }
     if (g_currentEpisode->keysFound > 0) {
@@ -4436,7 +4436,7 @@ void RunPlayerPendingInteractions(Player* self)
         return;
     }
     for (s32 i = 0; i < lock->padlockCount; i++) {
-        SetStateWalkerTarget(lock->padlocks[i]->walker, KEY_LOCK_MISSING);
+        SetStateWalkerTarget(lock->padlocks[i]->walker, KEY_LOCK_KEY_MISSING);
     }
     Vec4 toLock;
     Vu0::Q(toLock) = Vu0::Sub(Vu0::Q(lock->worldPos), Vu0::Q(g_player->worldPos));
@@ -4451,7 +4451,7 @@ void QueuePlayerKeyLock(Player* self, KeyLock* lock)
     if (self->state != PLAYER_STATE_KEY_SCENE) {
         GetStateWalkerCurrentKey(lock->walker, &current);
         GetStateWalkerTargetKey(lock->walker, &target);
-        if (current == KEY_LOCK_LOCKED && (target == current || target == STATE_WALKER_KEY_NONE)) {
+        if (current == KEY_LOCK_KEY_LOCKED && (target == current || target == STATE_WALKER_KEY_NONE)) {
             self->pendingKeyLock = lock;
         }
     }

@@ -11,4 +11,4 @@ func_001EF5B8	MeasureLiquidImmersion	cuts the segment through a collider's heigh
 func_001EF768	UpdateLiquidVolumeBounds	LiquidVolume's updateBounds method, its override of UpdateColliderBounds: grows the box and radii by the oscillator's largest displacement (ComputeOscillatorMaxDisplacement)
 func_001EF808	PrepareLiquidVolumeHit	LiquidVolume's prepareHit method: the volume deals its own hit kind (HIT_KIND_WATER, set at set-up) with ReturnPlayerFromHazard as the callback (PrepareHazardHit), which puts the player back at one of its return points, and returns 1
 func_001EF828	GetLiquidVolumeReturnPoints	returns the returnPoints of a LiquidVolume (the script built-in RegisterObjectProperties calls it)
-func_001EF830	ClearLiquidVolumeReturnPoints	sets the pointCount of a LiquidVolume's returnPoints to 0, as ClearHazardReturnPoints does (the script built-in ClearScriptLiquidVolumeReturnPoints calls it)
+func_001EF830	ClearLiquidVolumeReturnPoints	sets the pointCount of a LiquidVolume's returnPoints to 0, as ClearHazardReturnPoints does (the script built-in ClearLiquidVolumeReturnPointsFromScript calls it)

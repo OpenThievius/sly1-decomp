@@ -100,7 +100,7 @@ void StartMuggshotBoss(MuggshotBoss* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_muggshotBossStartLinks), g_muggshotBossStartLinks);
     CreateGaitBlend(self, self->gaitClips, &self->gaitBlend);
     self->stateClips[AGENT_STATE_CHASE].obj = self->gaitBlend;
-    self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_START, 0);
+    self->walker = CreateStateWalker(self->walkerGraph, NULL, MUGGSHOT_STAGE_KEY_START, 0);
     for (s32 phase = 0; phase < MUGGSHOT_PHASE_COUNT; phase++) {
         self->phaseEndClips[phase] = ResolveAgentClip(self, g_muggshotBossPhaseEndClipIds[phase]);
     }
@@ -133,7 +133,7 @@ f32 g_muggshotBossAimLookaheadTime = 0.25f;
 // How far ahead in time he leads his target at most: with full assist, then with none.
 f32 g_muggshotBossLeadTimeLimits[] = { 0.0f, 0.25f };
 s32 g_muggshotBossPhaseEndStates[] = { AGENT_STATE_HURT, AGENT_STATE_HURT, AGENT_STATE_DEFEATED };
-s32 g_muggshotBossRetreatStages[] = { MUGGSHOT_STAGE_RETREAT_1, MUGGSHOT_STAGE_RETREAT_2, MUGGSHOT_STAGE_DEFEATED };
+s32 g_muggshotBossRetreatStages[] = { MUGGSHOT_STAGE_KEY_RETREAT_1, MUGGSHOT_STAGE_KEY_RETREAT_2, MUGGSHOT_STAGE_KEY_DEFEATED };
 // The share of his run in his chase by the distance to his target: with no assist, then with full.
 PaddedQuadratic g_muggshotBossPaceCurve = { { 0.0f, 0.00125f, 0.0f } };
 PaddedQuadratic g_muggshotBossAssistedPaceCurve = { { 0.0f, 0.0004f, 0.0f } };
@@ -159,7 +159,7 @@ void DrawMuggshotBoss(MuggshotBoss* self, Camera* camera, FadedTransform* transf
 }
 
 // Returns which of the listed colliders the segment from start to end, widened by radius, meets first, with that
-// hit in *hitOut (optional), or null when it meets none. With NEAREST_SPAN_LEAVING, a collider the segment
+// hit in *hitOut (optional), or null when it meets none. With NEAREST_SPAN_SKIP_START, a collider the segment
 // starts inside of counts only where the segment enters it again.
 Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32 count, Collider** colliders,
                                           ColliderSpan* hitOut, f32 radius)
@@ -172,7 +172,7 @@ Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32
         Collider* collider = colliders[i];
         s32 hitCount = CollectSweptColliderSpans(collider, start, end, radius, 2, hits);
         s32 first = 0;
-        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_SPAN_LEAVING)) {
+        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_SPAN_SKIP_START)) {
             first = 1;
         }
         if (first < hitCount) {
@@ -244,8 +244,8 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     s32 stage;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
-    case MUGGSHOT_STAGE_FIGHT_1:
-    case MUGGSHOT_STAGE_FIGHT_2:
+    case MUGGSHOT_STAGE_KEY_FIGHT_1:
+    case MUGGSHOT_STAGE_KEY_FIGHT_2:
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
             return 1;
         }
@@ -255,7 +255,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
             return 1;
         }
         break;
-    case MUGGSHOT_STAGE_FIGHT_3:
+    case MUGGSHOT_STAGE_KEY_FIGHT_3:
         return 1;
     }
     return 0;
@@ -273,9 +273,9 @@ s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
     switch (stage) {
     default:
         return 0;
-    case MUGGSHOT_STAGE_FIGHT_1:
-    case MUGGSHOT_STAGE_FIGHT_2:
-    case MUGGSHOT_STAGE_FIGHT_3:
+    case MUGGSHOT_STAGE_KEY_FIGHT_1:
+    case MUGGSHOT_STAGE_KEY_FIGHT_2:
+    case MUGGSHOT_STAGE_KEY_FIGHT_3:
         return 1;
     }
 }
@@ -303,7 +303,7 @@ s32 ChooseMuggshotBossState(MuggshotBoss* self)
     if (self->state == AGENT_STATE_RETURN) {
         s32 stage;
         GetStateWalkerCurrentKey(self->walker, &stage);
-        if (stage == MUGGSHOT_STAGE_START && GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM) {
+        if (stage == MUGGSHOT_STAGE_KEY_START && GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM) {
             return AGENT_STATE_IDLE;
         }
     }
@@ -332,9 +332,9 @@ void ShowMuggshotBossGauge(MuggshotBoss* self)
     GetStateWalkerCurrentKey(self->walker, &stage);
     s32 visible = 0;
     switch (stage) {
-    case MUGGSHOT_STAGE_FIGHT_1:
-    case MUGGSHOT_STAGE_FIGHT_2:
-    case MUGGSHOT_STAGE_FIGHT_3:
+    case MUGGSHOT_STAGE_KEY_FIGHT_1:
+    case MUGGSHOT_STAGE_KEY_FIGHT_2:
+    case MUGGSHOT_STAGE_KEY_FIGHT_3:
         visible = AreMenusAndFadeClear();
         break;
     }
@@ -359,8 +359,8 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 onEntry)
             s32 stage;
             GetStateWalkerCurrentKey(self->walker, &stage);
             switch (stage) {
-            case MUGGSHOT_STAGE_START:
-            case MUGGSHOT_STAGE_INTRO:
+            case MUGGSHOT_STAGE_KEY_START:
+            case MUGGSHOT_STAGE_KEY_INTRO:
                 SetAgentGoalPoint(self, &self->worldPos);
                 break;
             default:
@@ -471,12 +471,12 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 kind, ObjectNotice* 
             GetStateWalkerCurrentKey(self->walker, &stage);
             switch (stage) {
             // On his own floor he fires level.
-            case MUGGSHOT_STAGE_FIGHT_1:
-            case MUGGSHOT_STAGE_FIGHT_2:
+            case MUGGSHOT_STAGE_KEY_FIGHT_1:
+            case MUGGSHOT_STAGE_KEY_FIGHT_2:
                 pool->target.point = self->aimPoint;
                 pool->target.point.z = self->worldPos.z + g_muggshotBossShotHeight;
                 break;
-            case MUGGSHOT_STAGE_FIGHT_3:
+            case MUGGSHOT_STAGE_KEY_FIGHT_3:
                 pool->target.point = self->aimPoint;
                 pool->target.point.z += g_muggshotBossShotRaise;
                 break;
@@ -508,10 +508,10 @@ void GetMuggshotBossAssistFactor(MuggshotBoss* self, f32* factorOut)
     s32 stage;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
-    case MUGGSHOT_STAGE_FIGHT_1:
+    case MUGGSHOT_STAGE_KEY_FIGHT_1:
         *factorOut = EarlyFightAssistFactor();
         break;
-    case MUGGSHOT_STAGE_FIGHT_2:
+    case MUGGSHOT_STAGE_KEY_FIGHT_2:
         *factorOut = EarlyFightAssistFactor();
         break;
     default:

@@ -100,7 +100,7 @@ void CopyContactHazard(ContactHazard* self, ContactHazard* source)
     self->returnPoints.owner = self;
 }
 
-void ApplyContactHazardTransform(ContactHazard* self, Camera* camera, FadedTransform* transform)
+void DrawContactHazardTree(ContactHazard* self, Camera* camera, FadedTransform* transform)
 {
     DrawPlacedObjectTree(self, camera, transform);
 }

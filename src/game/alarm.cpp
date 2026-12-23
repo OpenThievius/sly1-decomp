@@ -186,14 +186,14 @@ void SetAlarmState(Alarm* self, s32 state)
     switch (state) {
     case ALARM_STATE_IDLE:
         if (self->walker) {
-            SetStateWalkerTarget(self->walker, ALARM_GRAPH_IDLE);
+            SetStateWalkerTarget(self->walker, ALARM_KEY_IDLE);
         }
         ResetAlarmDevices(self);
         break;
     case ALARM_STATE_DISABLED:
         // The walker jumps to its node; the script hears whether it was disabled before
         if (self->walker) {
-            TeleportStateWalker(self->walker, ALARM_GRAPH_DISABLED);
+            TeleportStateWalker(self->walker, ALARM_KEY_DISABLED);
         }
         ShutDownAlarmDevices(self);
         if (TestFlagTableBit(&g_flagTable, self->flagIndex)) {
@@ -205,7 +205,7 @@ void SetAlarmState(Alarm* self, s32 state)
         break;
     case ALARM_STATE_SOUNDING:
         if (self->walker) {
-            SetStateWalkerTarget(self->walker, ALARM_GRAPH_SOUNDING);
+            SetStateWalkerTarget(self->walker, ALARM_KEY_SOUNDING);
         }
         if (!self->silent) {
             StartSoundEffect(SOUND_EFFECT_ALARM_SIREN, &self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL,

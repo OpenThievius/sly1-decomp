@@ -88,7 +88,7 @@ void LaunchExplosiveShot(ExplosiveShot* self, PlacedObject* anchor, Vec4* offset
 
 // Its draw method: draws it and its children where it is, moved and turned by its pose sources, unless it
 // is hidden.
-void ApplyExplosiveShotPoseSources(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform)
+void DrawExplosiveShotTree(ExplosiveShot* self, Camera* camera, FadedTransform* parentTransform)
 {
     Vec4 position;
     Vec4 positionVector;

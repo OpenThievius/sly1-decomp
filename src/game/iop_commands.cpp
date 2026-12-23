@@ -82,7 +82,7 @@ enum IopCommandId {
     IOP_CMD_SET_VOICE_PARAM = 0x29,
     IOP_CMD_ENABLE_DISC_ACCESS = 0x2A,
     IOP_CMD_START_STREAMED_VOICE = 0x2C,
-    IOP_CMD_QUERY_STREAM_VOICE = 0x2E,
+    IOP_CMD_STREAM_VOICE_2E = 0x2E,
     IOP_CMD_STOP_ALL_SOUNDS = 0x34,
     IOP_CMD_WAIT_SOUND_STOP = 0x36,
     IOP_CMD_CLOSE_DISC_STREAM = 0x37,
@@ -874,9 +874,9 @@ s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 vo
 
 // Asks the IOP about a stream voice whose start it has answered, without taking the reply. The game
 // does so each time it checks on the voice (CheckStreamVoicePending).
-void QueryIopStreamVoice(s32 voice)
+void SendIopStreamVoiceCommand2E(s32 voice)
 {
-    QueueIopCommand(IOP_CMD_QUERY_STREAM_VOICE, sizeof(voice), &voice, NULL, 0);
+    QueueIopCommand(IOP_CMD_STREAM_VOICE_2E, sizeof(voice), &voice, NULL, 0);
 }
 
 // Asks for the callback to be called with the argument once the IOP has answered for a stream just

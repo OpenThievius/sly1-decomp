@@ -18,7 +18,7 @@ struct StateWalker;         // state_walker.h
 struct KeyLock : PlacedObject {
     s32 episodeFlag;        // its EpisodeFlag: set once it has been opened
     StateGraph* stateGraph;
-    StateWalker* walker;    // its keys are KEY_LOCK_LOCKED, _OPEN_ALL and _OPEN_SOME
+    StateWalker* walker;    // its keys are KEY_LOCK_KEY_LOCKED, _OPEN_ALL and _OPEN_SOME
     s32 padlockIdCount;
     s32 padlockIds[KEY_LOCK_MAX_PADLOCKS]; // padlocks outside it
     s32 padlockCount;

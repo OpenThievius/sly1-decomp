@@ -1,13 +1,13 @@
 symbol	name	evidence
-func_001E88D0	InitRaleighBoss	RaleighBoss's init method: runs InitConeGuard, sets phase to RALEIGH_PHASE_1 and its ranges (leashHeight 30000.0, leashDistance 3e7, nearRange 3e6, farRange 3e6) and a full turn (2 pi) in nearAngle
+func_001E88D0	InitRaleighBoss	RaleighBoss's init method: runs InitConeGuard, sets phase to RALEIGH_KEY_PHASE_1 and its ranges (leashHeight 30000.0, leashDistance 3e7, nearRange 3e6, farRange 3e6) and a full turn (2 pi) in nearAngle
 func_001E8948	StartRaleighBoss	RaleighBoss's start method: resolves its links (g_raleighBossLinks), makes itself the world's HUD owner (SetWorldHudOwner), creates its stateWalker, takes four flag-table indices into hitFlagIndices and starts the cone guard
 func_001E89F0	FindNearestRaleighPlatform	returns the one of a RaleighBoss's six platforms whose worldPos is nearest a point in x and y
 func_001E8A50	EnterRaleighBossState	RaleighBoss's enterState method, its override of EnterAgentState. Boss of world 1: one of the five calls of MarkBossBeaten, with EPISODE_TIDE_OF_TERROR, and the class's only object in retail's levels is in level 0x108, the last of world 1
 func_001E8D58	ChooseRaleighBossState	RaleighBoss's chooseState method: with bouncesLeft used up sets tauntTime to F32_MAX; keeps AGENT_STATE_TAUNT while statePlayer is set (else AGENT_STATE_LOSE_TARGET), otherwise asks ChooseAgentState
 func_001E8DB0	CanRaleighBossSeeTarget	RaleighBoss's canSeeTarget method, the method of CanConeGuardSeeTarget and CanMuggshotBossSeeTarget: 0 while disabled is set, else whether bouncesLeft is nonzero
-func_001E8DD0	CanRaleighBossAttackTarget	RaleighBoss's canAttackTarget method: true only in RALEIGH_PHASE_4 with bouncesLeft neither 0 nor RALEIGH_BOUNCES
-func_001E8E08	LeapRaleighBossToPathPoint	RaleighBoss's leapToPathPoint method: outside RALEIGH_PHASE_3 lowers bouncesLeft by one (not below 0), then runs LeapAgentToPathPoint
-func_001E8E48	LandRaleighBossLeap	RaleighBoss's landLeap method: in RALEIGH_PHASE_3 and AGENT_STATE_CHASE, with a floor contact, when the nearest platform (FindNearestRaleighPlatform) is not lastPlatform, lowers bouncesLeft and, if any are left, sets that platform's state walker to RALEIGH_PLATFORM_SINKING; then runs LandAgentLeap
+func_001E8DD0	CanRaleighBossAttackTarget	RaleighBoss's canAttackTarget method: true only in RALEIGH_KEY_PHASE_4 with bouncesLeft neither 0 nor RALEIGH_BOUNCES
+func_001E8E08	LeapRaleighBossToPathPoint	RaleighBoss's leapToPathPoint method: outside RALEIGH_KEY_PHASE_3 lowers bouncesLeft by one (not below 0), then runs LeapAgentToPathPoint
+func_001E8E48	LandRaleighBossLeap	RaleighBoss's landLeap method: in RALEIGH_KEY_PHASE_3 and AGENT_STATE_CHASE, with a floor contact, when the nearest platform (FindNearestRaleighPlatform) is not lastPlatform, lowers bouncesLeft and, if any are left, sets that platform's state walker to RALEIGH_PLATFORM_KEY_SINKING; then runs LandAgentLeap
 func_001E8EF8	UpdateRaleighBossGoal	RaleighBoss's updateGoal method: in AGENT_STATE_RETURN heads for initialPos or returnObject, in AGENT_STATE_LOSE_TARGET for the object its selectTarget returns, else runs UpdateAgentGoal
 func_001E8FA8	UpdateRaleighBossState	RaleighBoss's updateState method: in AGENT_STATE_LOSE_TARGET runs FaceAgentTowardGoalPoint, else UpdateAgentState
 func_001E8FE8	ShowRaleighBossGauge	RaleighBoss's showScreenElements method: calls the show method of g_bossGauge when AreMenusAndFadeClear is true and its hide method otherwise

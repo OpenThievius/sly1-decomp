@@ -92,7 +92,7 @@ f32 g_mzRubyKnockbackLift = 650.0f;
 
 // The dodge that answers each note, by MzRubyNote, and its sound.
 s32 g_mzRubyDodgeStates[MZ_RUBY_NOTE_COUNT] = {
-    MZ_RUBY_DODGE_STATE_RIGHT, MZ_RUBY_DODGE_STATE_DUCK, MZ_RUBY_DODGE_STATE_LEFT, MZ_RUBY_DODGE_STATE_JUMP
+    MZ_RUBY_DODGE_KEY_RIGHT, MZ_RUBY_DODGE_KEY_DUCK, MZ_RUBY_DODGE_KEY_LEFT, MZ_RUBY_DODGE_KEY_JUMP
 };
 s32 g_mzRubyDodgeSounds[MZ_RUBY_NOTE_COUNT] = {
     SOUND_EFFECT_MZ_RUBY_DODGE_RIGHT, SOUND_EFFECT_MZ_RUBY_DODGE_DUCK,
@@ -151,7 +151,7 @@ void StartMzRubyDodgeCollider(MzRubyDodgeCollider* self)
 {
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_mzRubyDodgeColliderStartLinks), g_mzRubyDodgeColliderStartLinks);
-    self->walker = CreateStateWalker(self->walkerGraph, self, MZ_RUBY_DODGE_STATE_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
+    self->walker = CreateStateWalker(self->walkerGraph, self, MZ_RUBY_DODGE_KEY_IDLE, ANIMATION_PLAYER_FOLLOW_CURVES);
     AppendQueuedCall(self->world, (QueuedCallFn)CopyPlayerDataToMzRubyDodgeCollider, self, 0, 0);
 }
 
@@ -161,11 +161,11 @@ void HandleMzRubyDodgeColliderActivation(MzRubyDodgeCollider* self, s32 active)
     HandleControllableActivation(self, active);
     MzRubyBoss* boss = (MzRubyBoss*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_MZ_RUBY_BOSS, NULL);
     if (active) {
-        SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_JUDGING);
+        SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_KEY_JUDGING);
         boss->dodgeCollider = self;
         self->boss = boss;
     } else {
-        SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_STATE_IDLE);
+        SetStateWalkerTarget(self->walker, MZ_RUBY_DODGE_KEY_IDLE);
         g_player->pulseFadeDuration = 2.0f;
     }
 }
@@ -431,18 +431,18 @@ s32 CanMzRubyBossAttackTarget(MzRubyBoss* self)
     s32 stage;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
-    case MZ_RUBY_STAGE_CAST_1:
-    case MZ_RUBY_STAGE_CAST_2:
-    case MZ_RUBY_STAGE_CAST_3:
-    case MZ_RUBY_STAGE_CAST_4:
+    case MZ_RUBY_STAGE_KEY_CAST_1:
+    case MZ_RUBY_STAGE_KEY_CAST_2:
+    case MZ_RUBY_STAGE_KEY_CAST_3:
+    case MZ_RUBY_STAGE_KEY_CAST_4:
         if (self->castClip) {
             return 1;
         }
         break;
-    case MZ_RUBY_STAGE_SLAM_1:
-    case MZ_RUBY_STAGE_SLAM_2:
-    case MZ_RUBY_STAGE_SLAM_3:
-    case MZ_RUBY_STAGE_SLAM_4:
+    case MZ_RUBY_STAGE_KEY_SLAM_1:
+    case MZ_RUBY_STAGE_KEY_SLAM_2:
+    case MZ_RUBY_STAGE_KEY_SLAM_3:
+    case MZ_RUBY_STAGE_KEY_SLAM_4:
         switch (self->slamGate) {
         case MZ_RUBY_SLAM_GATE_WAITING:
             break;
@@ -492,7 +492,7 @@ s32 g_mzRubyPendingMusicSection = MZ_RUBY_SECTION_INTRO;
 s32 g_mzRubyMusicParams[4] = { MUSIC_PARAM_PLAYING_SECTION, MUSIC_PARAM_SONG_STOPPED }; // unused
 
 // Burning, she stays solid inside the ring of fire.
-void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
+void DrawMzRubyBossTree(MzRubyBoss* self, Camera* camera, FadedTransform* transform)
 {
     FadedTransform own;
     if (self->state == AGENT_STATE_HURT) {
@@ -529,14 +529,14 @@ void LeaveMzRubyBossState(MzRubyBoss* self, s32 nextState)
         self->slamGate = MZ_RUBY_SLAM_GATE_CLOSED;
         GetStateWalkerCurrentKey(self->walker, &stage);
         switch (stage) {
-        case MZ_RUBY_STAGE_SLAM_1:
-            nextStage = MZ_RUBY_STAGE_AFTER_HIT_1;
+        case MZ_RUBY_STAGE_KEY_SLAM_1:
+            nextStage = MZ_RUBY_STAGE_KEY_AFTER_HIT_1;
             break;
-        case MZ_RUBY_STAGE_SLAM_2:
-            nextStage = MZ_RUBY_STAGE_AFTER_HIT_2;
+        case MZ_RUBY_STAGE_KEY_SLAM_2:
+            nextStage = MZ_RUBY_STAGE_KEY_AFTER_HIT_2;
             break;
-        case MZ_RUBY_STAGE_SLAM_3:
-            nextStage = MZ_RUBY_STAGE_AFTER_HIT_3;
+        case MZ_RUBY_STAGE_KEY_SLAM_3:
+            nextStage = MZ_RUBY_STAGE_KEY_AFTER_HIT_3;
             break;
         }
         SetStateWalkerTarget(self->walker, nextStage);
@@ -564,10 +564,10 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
         s32 stage;
         GetStateWalkerCurrentKey(self->walker, &stage);
         switch (stage) {
-        case MZ_RUBY_STAGE_CAST_1:
-        case MZ_RUBY_STAGE_CAST_2:
-        case MZ_RUBY_STAGE_CAST_3:
-        case MZ_RUBY_STAGE_CAST_4:
+        case MZ_RUBY_STAGE_KEY_CAST_1:
+        case MZ_RUBY_STAGE_KEY_CAST_2:
+        case MZ_RUBY_STAGE_KEY_CAST_3:
+        case MZ_RUBY_STAGE_KEY_CAST_4:
             clip = self->castClip;
             self->castClip = NULL;
             break;
@@ -591,13 +591,13 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
         GetStateWalkerCurrentKey(self->walker, &stage);
         f32 startTime;
         switch (stage) {
-        case MZ_RUBY_STAGE_SLAM_1:
+        case MZ_RUBY_STAGE_KEY_SLAM_1:
             startTime = 1.0f / 12.0f;
             self->statePlayer->speed = self->statePlayer->anim->length / (2.0f * self->beatLength);
             break;
-        case MZ_RUBY_STAGE_SLAM_2:
-        case MZ_RUBY_STAGE_SLAM_3:
-        case MZ_RUBY_STAGE_SLAM_4:
+        case MZ_RUBY_STAGE_KEY_SLAM_2:
+        case MZ_RUBY_STAGE_KEY_SLAM_3:
+        case MZ_RUBY_STAGE_KEY_SLAM_4:
             startTime = 1.0f / 12.0f;
             self->statePlayer->speed = self->statePlayer->anim->length / (self->beatLength * MZ_RUBY_BEATS_PER_BAR);
             break;
@@ -614,9 +614,9 @@ void EnterMzRubyBossState(MzRubyBoss* self, s32 previousState, Animation* clip)
         s32 beatsPerLoop = MZ_RUBY_BEATS_PER_BAR;
         GetStateWalkerCurrentKey(self->walker, &stage);
         switch (stage) {
-        case MZ_RUBY_STAGE_INTRO:
-        case MZ_RUBY_STAGE_CAST_1:
-        case MZ_RUBY_STAGE_SLAM_1:
+        case MZ_RUBY_STAGE_KEY_INTRO:
+        case MZ_RUBY_STAGE_KEY_CAST_1:
+        case MZ_RUBY_STAGE_KEY_SLAM_1:
             beatsPerLoop = 2;
             break;
         }
@@ -703,39 +703,39 @@ void HandleMzRubyBossNotification(MzRubyBoss* self, s32 kind, ObjectNotice* noti
             s32 section;
             GetStateWalkerCurrentKey(self->walker, &stage);
             switch (stage) {
-            case MZ_RUBY_STAGE_INTRO:
+            case MZ_RUBY_STAGE_KEY_INTRO:
                 section = MZ_RUBY_SECTION_INTRO;
                 break;
-            case MZ_RUBY_STAGE_CAST_1:
+            case MZ_RUBY_STAGE_KEY_CAST_1:
                 section = MZ_RUBY_SECTION_CAST_1;
                 break;
-            case MZ_RUBY_STAGE_SLAM_1:
+            case MZ_RUBY_STAGE_KEY_SLAM_1:
                 section = MZ_RUBY_SECTION_SLAM_1;
                 break;
-            case MZ_RUBY_STAGE_AFTER_HIT_1:
+            case MZ_RUBY_STAGE_KEY_AFTER_HIT_1:
                 section = MZ_RUBY_SECTION_AFTER_HIT_1;
                 break;
-            case MZ_RUBY_STAGE_CAST_2:
+            case MZ_RUBY_STAGE_KEY_CAST_2:
                 section = MZ_RUBY_SECTION_CAST_2;
                 break;
-            case MZ_RUBY_STAGE_SLAM_2:
-            case MZ_RUBY_STAGE_AFTER_HIT_2:
+            case MZ_RUBY_STAGE_KEY_SLAM_2:
+            case MZ_RUBY_STAGE_KEY_AFTER_HIT_2:
                 section = MZ_RUBY_SECTION_SLAM_2;
                 break;
-            case MZ_RUBY_STAGE_CAST_3:
+            case MZ_RUBY_STAGE_KEY_CAST_3:
                 section = MZ_RUBY_SECTION_CAST_3;
                 break;
-            case MZ_RUBY_STAGE_SLAM_3:
-            case MZ_RUBY_STAGE_AFTER_HIT_3:
+            case MZ_RUBY_STAGE_KEY_SLAM_3:
+            case MZ_RUBY_STAGE_KEY_AFTER_HIT_3:
                 section = MZ_RUBY_SECTION_SLAM_3;
                 break;
-            case MZ_RUBY_STAGE_CAST_4:
+            case MZ_RUBY_STAGE_KEY_CAST_4:
                 section = MZ_RUBY_SECTION_CAST_4;
                 break;
-            case MZ_RUBY_STAGE_SLAM_4:
+            case MZ_RUBY_STAGE_KEY_SLAM_4:
                 section = MZ_RUBY_SECTION_SLAM_4;
                 break;
-            case MZ_RUBY_STAGE_DEFEATED:
+            case MZ_RUBY_STAGE_KEY_DEFEATED:
                 section = MZ_RUBY_SECTION_DEFEATED;
                 break;
             }
@@ -808,10 +808,10 @@ void UpdateMzRubyBoss(MzRubyBoss* self, f32 dt)
         if (self->slamGate == MZ_RUBY_SLAM_GATE_WAITING) {
             GetStateWalkerCurrentKey(self->walker, &stage);
             switch (stage) {
-            case MZ_RUBY_STAGE_SLAM_1:
-            case MZ_RUBY_STAGE_SLAM_2:
-            case MZ_RUBY_STAGE_SLAM_3:
-            case MZ_RUBY_STAGE_SLAM_4:
+            case MZ_RUBY_STAGE_KEY_SLAM_1:
+            case MZ_RUBY_STAGE_KEY_SLAM_2:
+            case MZ_RUBY_STAGE_KEY_SLAM_3:
+            case MZ_RUBY_STAGE_KEY_SLAM_4:
                 self->slamGate = MZ_RUBY_SLAM_GATE_OPEN;
                 break;
             }
@@ -838,10 +838,10 @@ void ShowMzRubyBossGauge(MzRubyBoss* self)
     GetStateWalkerCurrentKey(self->walker, &stage);
     s32 shown = 0;
     switch (stage) {
-    case MZ_RUBY_STAGE_SLAM_1:
-    case MZ_RUBY_STAGE_SLAM_2:
-    case MZ_RUBY_STAGE_SLAM_3:
-    case MZ_RUBY_STAGE_SLAM_4:
+    case MZ_RUBY_STAGE_KEY_SLAM_1:
+    case MZ_RUBY_STAGE_KEY_SLAM_2:
+    case MZ_RUBY_STAGE_KEY_SLAM_3:
+    case MZ_RUBY_STAGE_KEY_SLAM_4:
         shown = AreMenusAndFadeClear();
         break;
     }
@@ -879,16 +879,16 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
     s32 stage;
     GetStateWalkerCurrentKey(self->walker, &stage);
     switch (stage) {
-    case MZ_RUBY_STAGE_CAST_1:
-    case MZ_RUBY_STAGE_CAST_2:
-    case MZ_RUBY_STAGE_CAST_3:
-    case MZ_RUBY_STAGE_CAST_4:
+    case MZ_RUBY_STAGE_KEY_CAST_1:
+    case MZ_RUBY_STAGE_KEY_CAST_2:
+    case MZ_RUBY_STAGE_KEY_CAST_3:
+    case MZ_RUBY_STAGE_KEY_CAST_4:
         FaceAgentTowardPoint(self, GetActiveControllable()->worldPos);
         return;
-    case MZ_RUBY_STAGE_INTRO:
-    case MZ_RUBY_STAGE_AFTER_HIT_1:
-    case MZ_RUBY_STAGE_AFTER_HIT_2:
-    case MZ_RUBY_STAGE_AFTER_HIT_3:
+    case MZ_RUBY_STAGE_KEY_INTRO:
+    case MZ_RUBY_STAGE_KEY_AFTER_HIT_1:
+    case MZ_RUBY_STAGE_KEY_AFTER_HIT_2:
+    case MZ_RUBY_STAGE_KEY_AFTER_HIT_3:
         switch (self->state) {
         case AGENT_STATE_FACE_TARGET:
         case AGENT_STATE_ATTACK:
@@ -899,10 +899,10 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
             break;
         }
         break;
-    case MZ_RUBY_STAGE_SLAM_1:
-    case MZ_RUBY_STAGE_SLAM_2:
-    case MZ_RUBY_STAGE_SLAM_3:
-    case MZ_RUBY_STAGE_SLAM_4:
+    case MZ_RUBY_STAGE_KEY_SLAM_1:
+    case MZ_RUBY_STAGE_KEY_SLAM_2:
+    case MZ_RUBY_STAGE_KEY_SLAM_3:
+    case MZ_RUBY_STAGE_KEY_SLAM_4:
         switch (self->state) {
         case AGENT_STATE_FACE_TARGET:
         case AGENT_STATE_ATTACK:

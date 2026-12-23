@@ -342,7 +342,7 @@ s32 CheckStreamVoicePending(void)
         if (g_streamVoicePending != 0) {
             return 1;
         }
-        QueryIopStreamVoice(g_streamVoice);
+        SendIopStreamVoiceCommand2E(g_streamVoice);
     }
     return 0;
 }

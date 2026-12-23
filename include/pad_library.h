@@ -6,9 +6,9 @@
 
 /* A slot's state (GetPadSlotState). */
 enum PadSlotState {
-    PAD_SLOT_STATE_DISCONNECT = 0,  /* no controller */
-    PAD_SLOT_STATE_FINDCTP1 = 2,    /* the controller is being identified */
-    PAD_SLOT_STATE_EXECCMD = 5,     /* a request is running */
+    PAD_SLOT_STATE_DISCONNECTED = 0,  /* no controller */
+    PAD_SLOT_STATE_IDENTIFYING = 2,    /* the controller is being identified */
+    PAD_SLOT_STATE_BUSY = 5,     /* a request is running */
     PAD_SLOT_STATE_STABLE = 6,      /* connected and idle */
     PAD_SLOT_STATE_ERROR = 7,
     PAD_SLOT_STATE_CLOSED = 0x63,   /* the slot is not open */

@@ -256,12 +256,12 @@ void UpdatePadConnection(PadRecord* self)
         return;
     }
     s32 slotState = GetPadSlotState(self->port, self->slot);
-    s32 ready = slotState == PAD_SLOT_STATE_STABLE || slotState == PAD_SLOT_STATE_FINDCTP1;
+    s32 ready = slotState == PAD_SLOT_STATE_STABLE || slotState == PAD_SLOT_STATE_IDENTIFYING;
     if (self->connectionMode != PAD_MODE_READY && self->connectionStep != PAD_STEP_IDENTIFY
         && g_gameClock.elapsed - self->connectionChangeTime >= PAD_SETUP_TIMEOUT) {
-        slotState = PAD_SLOT_STATE_DISCONNECT;
+        slotState = PAD_SLOT_STATE_DISCONNECTED;
     }
-    if (self->connectionStep != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_STATE_DISCONNECT) {
+    if (self->connectionStep != PAD_STEP_IDENTIFY && slotState == PAD_SLOT_STATE_DISCONNECTED) {
         SetPadConnectionState(self, PAD_MODE_SEARCHING, PAD_STEP_IDENTIFY);
     }
     // Bug: while the pad is away the record keeps its last buttons, presses and sticks as if they were still held.

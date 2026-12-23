@@ -225,7 +225,7 @@ struct Player : Character {
     f32 railLeanRate;
     Animation* subStateAnims[PLAYER_SUBSTATE_COUNT]; // by PlayerSubState: the hurt states' and the key scene's
                             //  clips
-    StateGraph* stateGraph; // standing still and what goes with it (PLAYER_WALKER_ENTRY_STAND ...)
+    StateGraph* stateGraph; // standing still and what goes with it (PLAYER_KEY_STAND ...)
     s32 edgeEntered;        // he already teeters at an edge; cleared on PLAYER_STATE_STAND
     FootProbe leftFootProbe;
     FootProbe rightFootProbe;
@@ -404,7 +404,7 @@ struct Player : Character {
     s32 climbDrive;         // a ClimbDrive (SetPlayerClimbDrive)
     TriggeredEffect* landingEffect; // the dust of a landing on the ground
     TriggeredEffect* perchLandingEffect; // of a landing on a rail or a spire
-    f32 outerFadeScale;     // the scales of his two fades, under 1 while invisible (ApplyPlayerTransform)
+    f32 outerFadeScale;     // the scales of his two fades, under 1 while invisible (DrawPlayerTree)
     f32 innerFadeScale;
     BaseObject* invisibilityObject; // the effect of the Invisibility move, in the world while it
                             //  lasts

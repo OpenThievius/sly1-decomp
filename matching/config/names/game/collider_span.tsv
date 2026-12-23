@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_001419E8	FindFirstColliderOnSegment	asks each listed collider for up to two spans of the segment (CollectColliderSpans) and returns the one whose first usable span starts earliest (its time[0]; with NEAREST_SPAN_LEAVING a first span starting at 0 is skipped), copying that span to out
+func_001419E8	FindFirstColliderOnSegment	asks each listed collider for up to two spans of the segment (CollectColliderSpans) and returns the one whose first usable span starts earliest (its time[0]; with NEAREST_SPAN_SKIP_START a first span starting at 0 is skipped), copying that span to out
 func_00141B48	CollectSpansOfColliders	for each collider of the list whose colliderFlags lack COLLIDER_FLAG_BODY_UNTOUCHABLE and COLLIDER_FLAG_PART_UNTOUCHABLE, collects its spans of the segment with CollectColliderSpans into consecutive ColliderSpan entries, merging them with the earlier ones by MergeOverlappingSpans
 func_00141C28	CollectColliderSpans	if the collider has face tree nodes it queries them with CollectFaceTreeSpans, else when colliderFlags has COLLIDER_FLAG_SPHERE it queries the sphere at worldPos with CollectSphereSpans; returns the number of ColliderSpan records written
 func_00141C90	CollectColliderSpansInCut	CollectColliderSpans with the face tree's nodes given (a cut from ClassifySphereInFaceTree) instead of read from the collider

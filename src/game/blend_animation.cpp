@@ -27,7 +27,7 @@ static inline BlendKeyRange* GetEntryRanges(BlendEntry* entry, s32 rangeOffset)
 }
 
 // A debug check that two animations have the same events. A release build compares nothing.
-void CheckEventsMatch(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB)
+void WalkAnimationEventPairs(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB)
 {
     for (s32 i = 0; i < (countA < countB ? countA : countB); i++) {
     }
@@ -177,7 +177,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
     if (sequenceCount == 0) {
         blend->timedEventCount = firstClip->timedEventCount;
         blend->timedEvents = firstClip->timedEvents;
-        CheckEventsMatch(blend->timedEventCount, blend->timedEvents, firstClip->timedEventCount, firstClip->timedEvents);
+        WalkAnimationEventPairs(blend->timedEventCount, blend->timedEvents, firstClip->timedEventCount, firstClip->timedEvents);
     }
     *out = blend;
     PopBackMemoryMark();

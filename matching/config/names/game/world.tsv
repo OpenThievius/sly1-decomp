@@ -5,7 +5,7 @@ func_001DB838	ResetWorldSubsystems	when its argument is nonzero, runs a series o
 func_001DB928	ReadLevelFileHeader	reads the level file's first two words (RunPendingWorldLoad calls it on the new stream before the world's load slot): the image data's size and a key; allocates the image data's front-memory buffer and decides whether to read it, from its argument (whether the level changes) for a sector stream, cutting the stream short by g_levelImageTailBytes when not
 func_001DBA38	ReadLevelImageData	LoadWorld's last read: when g_levelImageDataWanted is set, saves the stream's bytesToRead in g_levelImageTailBytes, aligns the stream to 16 (AlignStreamPosition) and reads g_levelImageDataSize bytes into g_levelImageData, the data the image and palette records point into
 func_001DBA90	SetWorldGravityZ	stores the vector (0, 0, z) as the world's gravity; InitWorld, its only caller, gives -1500, or -900 with BUTTON_CODE_FLAG_LOW_GRAVITY
-func_001DBAC0	SetMusicParamBuiltin	the script built-in SetScriptMusicParam calls: passes its two arguments to SetMusicParam
+func_001DBAC0	SetMusicParamBuiltin	the script built-in SetMusicParamFromScript calls: passes its two arguments to SetMusicParam
 func_001DBAE0	GetMusicParamBuiltin	returns GetMusicParam of the index, for the script built-ins
 func_001DBB00	ReadBackMusicParamBuiltin	calls ReadBackMusicParam with its two arguments, for the script built-ins
 func_001DBB20	IsWorldBodyLimitReached	returns 1 when the object's class has CLASS_FLAG_COLLIDER, the world's bodyCount is already WORLD_BODY_LIMIT (0xF7) or more and matchesId is 0; BreakOpen asks it

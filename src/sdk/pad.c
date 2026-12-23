@@ -277,7 +277,7 @@ s32 OpenPadPort(s32 port, s32 slot, u8* buffer)
     frame = (PadFrame*)buffer;
     for (i = 0; i < 2; i++) {
         frame->count = 0;
-        frame->state = PAD_SLOT_STATE_EXECCMD;
+        frame->state = PAD_SLOT_STATE_BUSY;
         frame->requestState = PAD_REQUEST_BUSY;
         frame->unused2 = 0;
         FillMemory(frame, 0xFF, sizeof(frame->report));
@@ -337,7 +337,7 @@ s32 GetPadSlotState(s32 port, s32 slot)
     frame = GetNewerPadFrame(port, slot);
     if (frame->state == PAD_SLOT_STATE_STABLE) {
         if (frame->requestState == PAD_REQUEST_BUSY) {
-            return PAD_SLOT_STATE_EXECCMD;
+            return PAD_SLOT_STATE_BUSY;
         }
     }
     return frame->state;

@@ -993,7 +993,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     // Bug: the box reaches from Sly to the root of the light's tree and not to the light, so it can miss what blocks it.
     GatherCollidersInBox(self->world, NULL, &player->worldPos, &self->root->worldPos,
                          (ColliderFilterFn)CanColliderBlockSearchlight, self, &count, &list);
-    if (!FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &self->worldPos, &player->worldPos, count, list, NULL)) {
+    if (!FindFirstColliderOnSegment(NEAREST_SPAN_SKIP_START, &self->worldPos, &player->worldPos, count, list, NULL)) {
         *state = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_TRIPPED
                                                              : SECURITY_DEVICE_STATE_ALARM_TRIPPED;
     }

@@ -134,7 +134,7 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     PopBackMemoryMark();
 }
 
-// Queues the draw of the shadow caster's parts into the texture (DrawPlacedObjectParts).
+// Queues the draw of the shadow caster's parts into the texture (DrawShadowCasterParts).
 void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform)
 {
     if (!self->targetProjector) {
@@ -143,7 +143,7 @@ void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transfor
     self->descriptor()->updateBoneMatrices(self, transform);
     DeferredRequest request;
     FillMemory(&request, 0, sizeof(request));
-    request.callback = DrawPlacedObjectParts;
+    request.callback = DrawShadowCasterParts;
     request.group = DRAW_GROUP_TEXTURE_TARGETS;
     BuildPlacedObjectTransform(self, transform, &request.transform);
     request.shadowCaster = self;
@@ -153,7 +153,7 @@ void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transfor
 // Deferred draw callback of a texture render object (QueueShadowCasterDraw): draws the object's parts, as
 // its draw range projects them, between the packets that set up its texture as the target and set the
 // screen back.
-void DrawPlacedObjectParts(DeferredRequest* self)
+void DrawShadowCasterParts(DeferredRequest* self)
 {
     ModelPartRequest request;
     Mat4A matrix;

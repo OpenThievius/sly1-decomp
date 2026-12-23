@@ -197,13 +197,13 @@ WarpCursorMoves* g_warpCursorTables[EPISODE_COUNT] = {
 BuiltFrameStyle g_warpMenuStyle(FRAME_BOX_SHADED, 2, 1, 0.3f);
 #endif
 f32 g_warpKeyIconScale = 0.3f;
-f32 g_warpUnusedIconScale = 0.3f;
-f32 g_warpUnusedHintScale = 0.6f;
+f32 g_warpUnusedScale0 = 0.3f;
+f32 g_warpUnusedScale1 = 0.6f;
 f32 g_warpRingRadius = 24.0f;       // in screen units
 f32 g_warpInnerRingRadius = g_warpRingRadius * 0.75f;
 s32 g_pendingWarpEntryReversed = 0;
 // Who made the build, and when.
-char g_builderText[] = "jojo";
+char g_unusedJojoText[] = "jojo";
 #ifdef VERSION_EU
 #define BUILD_DATE "11/21/02 21:05"
 #define BUILD_STAMP "1121.2105"

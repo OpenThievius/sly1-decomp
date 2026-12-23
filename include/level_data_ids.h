@@ -258,18 +258,18 @@ enum LevelDataId {
     ANIMATION_MARKER_HIT_IMMUNE_OFF = 0x1B3,
 
     // Where in a clip the foot is planted, the pose the foot probes are measured at.
-    FOOT_PROBE_MARKER_EVENT = 0x142,
+    FOOT_PROBE_MARKER_PLANTED = 0x142,
 
     // The player's state graph.
     PLAYER_GRAPH_ID = 0x145,
-    PLAYER_WALKER_ENTRY_STAND = 0x146,
-    PLAYER_WALKER_ENTRY_EDGE = 0x148,             // teetering at an edge
-    PLAYER_WALKER_ENTRY_LAND = 0x149,
-    PLAYER_WALKER_ENTRY_LAND_HARD = 0x14A,        // landing after a long fall
-    PLAYER_WALKER_ENTRY_SWING_HANG_STILL = 0x14B,
-    PLAYER_WALKER_ENTRY_SPIRE_ENTER = 0x14C,
-    PLAYER_WALKER_ENTRY_RAIL_ENTER = 0x14D,
-    PLAYER_WALKER_ENTRY_STANDING_ATTACK = 0x14F,
+    PLAYER_KEY_STAND = 0x146,
+    PLAYER_KEY_EDGE = 0x148,             // teetering at an edge
+    PLAYER_KEY_LAND = 0x149,
+    PLAYER_KEY_LAND_HARD = 0x14A,        // landing after a long fall
+    PLAYER_KEY_SWING_HANG_STILL = 0x14B,
+    PLAYER_KEY_SPIRE_ENTER = 0x14C,
+    PLAYER_KEY_RAIL_ENTER = 0x14D,
+    PLAYER_KEY_STANDING_ATTACK = 0x14F,
 
     // The Decoy power-up's cutout and what goes off as it goes away, and Sly's clips of the power-ups.
     DECOY_ID = 0x151,
@@ -285,7 +285,7 @@ enum LevelDataId {
     PLAYER_SWING_IDLE_CLIP = 0x159,
 
     // The texture of the cane's trail.
-    CANE_TRAIL_RECORD = 0x15A,
+    CANE_TRAIL_MATERIAL = 0x15A,
 
     // The textures of the rings around Sly when a shock or fire hurts him; Muggshot's fire has them too.
     RING_TEXTURE_ELECTRIC = 0x15C,
@@ -430,9 +430,9 @@ enum LevelDataId {
     TRIGGERED_EFFECT_GROUP_ID = 0x202,
 
     // An alarm's state graph.
-    ALARM_GRAPH_IDLE = 0x21A,
-    ALARM_GRAPH_SOUNDING = 0x21F,
-    ALARM_GRAPH_DISABLED = 0x220,
+    ALARM_KEY_IDLE = 0x21A,
+    ALARM_KEY_SOUNDING = 0x21F,
+    ALARM_KEY_DISABLED = 0x220,
 
     // The aim spot of a placed object.
     AIM_SPOT_ID = 0x22A,
@@ -442,10 +442,10 @@ enum LevelDataId {
     PADLOCK_GRAPH_ID = 0x22B,
     KEY_LOCK_GRAPH_ID = 0x22C,
     PADLOCK_KEY_TARGET_ID = 0x22D,
-    KEY_LOCK_LOCKED = 0x22E,            // the lock waits for Sly
-    KEY_LOCK_OPEN_ALL = 0x22F,          // every key found: the lock and each padlock open
-    KEY_LOCK_OPEN_SOME = 0x230,         // a padlock given a key, or the lock, while keys are still missing
-    KEY_LOCK_MISSING = 0x231,           // a padlock whose key is not found yet
+    KEY_LOCK_KEY_LOCKED = 0x22E,            // the lock waits for Sly
+    KEY_LOCK_KEY_OPEN_ALL = 0x22F,          // every key found: the lock and each padlock open
+    KEY_LOCK_KEY_OPEN_SOME = 0x230,         // a padlock given a key, or the lock, while keys are still missing
+    KEY_LOCK_KEY_MISSING = 0x231,           // a padlock whose key is not found yet
 
     // The first of the 16 frames a flying bee is drawn with, and of the 8 of a perched one.
     BEE_FLY_FRAME_FIRST_ID = 0x23C,
@@ -559,18 +559,18 @@ enum LevelDataId {
 
     // The state graph of Sir Raleigh's fight: a phase for each hit he takes, by what his platforms do.
     RALEIGH_GRAPH_ID = 0x2D5,
-    RALEIGH_PHASE_INTRO = 0x2D7,
-    RALEIGH_PHASE_1 = 0x2D8,              // all stay up
-    RALEIGH_PHASE_2 = 0x2D9,              // all sink but the one nearest Sly
-    RALEIGH_PHASE_3 = 0x2DA,              // each sinks as he lands on it, but the last
-    RALEIGH_PHASE_4 = 0x2DB,              // all sink but Sly's, and he spins his tongue at him
-    RALEIGH_PHASE_AFTER_LAST_HIT = 0x2DC,
-    RALEIGH_PHASE_DEFEATED = 0x2DD,
+    RALEIGH_KEY_INTRO = 0x2D7,
+    RALEIGH_KEY_PHASE_1 = 0x2D8,              // all stay up
+    RALEIGH_KEY_PHASE_2 = 0x2D9,              // all sink but the one nearest Sly
+    RALEIGH_KEY_PHASE_3 = 0x2DA,              // each sinks as he lands on it, but the last
+    RALEIGH_KEY_PHASE_4 = 0x2DB,              // all sink but Sly's, and he spins his tongue at him
+    RALEIGH_KEY_AFTER_LAST_HIT = 0x2DC,
+    RALEIGH_KEY_DEFEATED = 0x2DD,
 
     // The state graph of each of his platforms.
-    RALEIGH_PLATFORM_RAISED = 0x2DE,
-    RALEIGH_PLATFORM_SUNK = 0x2DF,
-    RALEIGH_PLATFORM_SINKING = 0x2E0,
+    RALEIGH_PLATFORM_KEY_RAISED = 0x2DE,
+    RALEIGH_PLATFORM_KEY_SUNK = 0x2DF,
+    RALEIGH_PLATFORM_KEY_SINKING = 0x2E0,
 
     // His platforms, and the dais in the middle of their ring.
     RALEIGH_PLATFORM0_ID = 0x2E1,
@@ -638,7 +638,7 @@ enum LevelDataId {
     SEQUENCE_LAST_BOTTLE = 0x34A,
 
     // The node of a speaker's state graph while its portrait is up.
-    SPEAKER_PORTRAIT_STATE = 0x34C,
+    SPEAKER_KEY_PORTRAIT = 0x34C,
 
     // The hover blaster's collision shape, and the model of Sly on it.
     HOVER_BLASTER_SHAPE_ID = 0x34D,
@@ -658,7 +658,7 @@ enum LevelDataId {
     TURRET_KEY_OFF = 0x358,
     TURRET_KEY_AIMING = 0x359,
     TURRET_KEY_FIRE = 0x35A,
-    TURRET_MESSAGE_LAUNCH = 0x35B,
+    TURRET_MARKER_FIRE = 0x35B,
     TURRET_CAMERA_ANCHOR_ID = 0x35C,
 
     // The turret van's state graph.
@@ -699,7 +699,7 @@ enum LevelDataId {
     VAULT_OPENED_SEQUENCE_PAGE = 0x37F,
 
     // A vault's state graph: at rest, each of the three dials selected and turned, opening and open. A
-    // dial's own has a node for each digit, from VAULT_KEY_DIGIT0.
+    // dial's own has a node for each digit, from VAULT_DIAL_KEY_DIGIT0.
     WALKER_KEY_REST = 0x384,            // also where most vehicles start
     VAULT_KEY_DIAL0 = 0x385,
     VAULT_KEY_DIAL0_UP = 0x386,
@@ -712,7 +712,7 @@ enum LevelDataId {
     VAULT_KEY_DIAL2_DOWN = 0x38D,
     VAULT_KEY_OPENING = 0x38E,
     VAULT_KEY_OPEN = 0x38F,
-    VAULT_KEY_DIGIT0 = 0x390,
+    VAULT_DIAL_KEY_DIGIT0 = 0x390,
 
     // Bentley's lines the first and the second time Sly works a lock.
     SEQUENCE_VAULT_FIRST = 0x39A,
@@ -768,9 +768,9 @@ enum LevelDataId {
 
     // The state graph of the game of Piranha Lake.
     SWAMP_SKIFF_STAGE_GRAPH_ID = 0x3F1,
-    SWAMP_SKIFF_STAGE_PLAYING = 0x3F3,
-    SWAMP_SKIFF_STAGE_WON = 0x3F4,          // every torch is lit
-    SWAMP_SKIFF_STAGE_TIMED_OUT = 0x3F5,
+    SWAMP_SKIFF_STAGE_KEY_PLAYING = 0x3F3,
+    SWAMP_SKIFF_STAGE_KEY_WON = 0x3F4,          // every torch is lit
+    SWAMP_SKIFF_STAGE_KEY_TIMED_OUT = 0x3F5,
 
     // What a chicken spawn has under it: where the chickens come out, and the clip that lets one out.
     CHICKEN_SPAWN_EXIT_POINT_ID = 0x3F6,
@@ -782,10 +782,10 @@ enum LevelDataId {
 
     // The state graph of the chicken hunt of Down Home Cooking.
     CHICKEN_HUNT_STAGE_GRAPH_ID = 0x3FA,
-    CHICKEN_HUNT_STAGE_START = 0x3FB,
-    CHICKEN_HUNT_STAGE_PLAYING = 0x3FD,
-    CHICKEN_HUNT_STAGE_WON = 0x3FE,         // enough chickens are whacked
-    CHICKEN_HUNT_STAGE_TIMED_OUT = 0x3FF,
+    CHICKEN_HUNT_STAGE_KEY_START = 0x3FB,
+    CHICKEN_HUNT_STAGE_KEY_PLAYING = 0x3FD,
+    CHICKEN_HUNT_STAGE_KEY_WON = 0x3FE,         // enough chickens are whacked
+    CHICKEN_HUNT_STAGE_KEY_TIMED_OUT = 0x3FF,
 
     // A vehicle's wheels, the highest each can go, and the bones of the body that move with them. Then its shadow,
     // its effects, its axles, its state graph and the ram it touches others with.
@@ -828,14 +828,14 @@ enum LevelDataId {
 
     // The state graph of Muggshot's fight: three fights, each in its own place.
     MUGGSHOT_STAGE_GRAPH_ID = 0x437,
-    MUGGSHOT_STAGE_START = 0x438,       // Sly is not there yet
-    MUGGSHOT_STAGE_INTRO = 0x439,
-    MUGGSHOT_STAGE_FIGHT_1 = 0x43A,
-    MUGGSHOT_STAGE_RETREAT_1 = 0x43B,
-    MUGGSHOT_STAGE_FIGHT_2 = 0x43C,
-    MUGGSHOT_STAGE_RETREAT_2 = 0x43D,
-    MUGGSHOT_STAGE_FIGHT_3 = 0x43E,
-    MUGGSHOT_STAGE_DEFEATED = 0x43F,
+    MUGGSHOT_STAGE_KEY_START = 0x438,       // Sly is not there yet
+    MUGGSHOT_STAGE_KEY_INTRO = 0x439,
+    MUGGSHOT_STAGE_KEY_FIGHT_1 = 0x43A,
+    MUGGSHOT_STAGE_KEY_RETREAT_1 = 0x43B,
+    MUGGSHOT_STAGE_KEY_FIGHT_2 = 0x43C,
+    MUGGSHOT_STAGE_KEY_RETREAT_2 = 0x43D,
+    MUGGSHOT_STAGE_KEY_FIGHT_3 = 0x43E,
+    MUGGSHOT_STAGE_KEY_DEFEATED = 0x43F,
 
     // The shots of Muggshot's two guns, and the clips in which he burns at the end of each fight.
     MUGGSHOT_LEFT_GUN_POOL_ID = 0x440,
@@ -888,7 +888,7 @@ enum LevelDataId {
     JETPACK_FLAME_SPAWNER1_ID = 0x466,
 
     // The marker of the jetpack's fall where Sly lets go.
-    JETPACK_CLIP_EVENT_RELEASE = 0x467,
+    JETPACK_MARKER_RELEASE = 0x467,
 
     // Clockwerk's clips in the air (ClockwerkFlightClip, ClockwerkHoverClip, ClockwerkLookClip).
     CLOCKWERK_FLIGHT_REST_CLIP = 0x468,
@@ -921,19 +921,19 @@ enum LevelDataId {
     TITLE_LOGO_MATERIAL = 0x493,
 
     // The animation that stops when play goes on from the title screen.
-    RESUME_ANIMATIONS_ID = 0x494,
+    TITLE_ANIMATION_ID = 0x494,
 
     // The animation that stands still while the Binocucom is up.
     FROZEN_ANIMATIONS_ID = 0x495,
 
     // The state graph of Sly's dodges in Mz. Ruby's fight, by the notes they answer (MzRubyNote).
     MZ_RUBY_DODGE_GRAPH_ID = 0x4C9,
-    MZ_RUBY_DODGE_STATE_IDLE = 0x4CA,
-    MZ_RUBY_DODGE_STATE_JUDGING = 0x4CB,
-    MZ_RUBY_DODGE_STATE_RIGHT = 0x4CC,
-    MZ_RUBY_DODGE_STATE_LEFT = 0x4CD,
-    MZ_RUBY_DODGE_STATE_DUCK = 0x4CE,
-    MZ_RUBY_DODGE_STATE_JUMP = 0x4CF,
+    MZ_RUBY_DODGE_KEY_IDLE = 0x4CA,
+    MZ_RUBY_DODGE_KEY_JUDGING = 0x4CB,
+    MZ_RUBY_DODGE_KEY_RIGHT = 0x4CC,
+    MZ_RUBY_DODGE_KEY_LEFT = 0x4CD,
+    MZ_RUBY_DODGE_KEY_DUCK = 0x4CE,
+    MZ_RUBY_DODGE_KEY_JUMP = 0x4CF,
 
     // Mz. Ruby's notes (MzRubyNote): where each flies to, the clip she casts it with and its projectiles.
     MZ_RUBY_NOTE_TARGET_SQUARE_ID = 0x4D0,
@@ -953,19 +953,19 @@ enum LevelDataId {
     // slams her tail and can be hit; after each hit she goes to her next place. In the first round she
     // sends the temple's crocodile jaws at him, in the others the notes he answers on her beat.
     MZ_RUBY_STAGE_GRAPH_ID = 0x4EB,
-    MZ_RUBY_STAGE_INTRO = 0x4EC,
-    MZ_RUBY_STAGE_CAST_1 = 0x4ED,
-    MZ_RUBY_STAGE_SLAM_1 = 0x4EE,
-    MZ_RUBY_STAGE_AFTER_HIT_1 = 0x4EF,
-    MZ_RUBY_STAGE_CAST_2 = 0x4F0,       // riding Chumley
-    MZ_RUBY_STAGE_SLAM_2 = 0x4F1,
-    MZ_RUBY_STAGE_AFTER_HIT_2 = 0x4F2,
-    MZ_RUBY_STAGE_CAST_3 = 0x4F3,       // on rising spires
-    MZ_RUBY_STAGE_SLAM_3 = 0x4F4,
-    MZ_RUBY_STAGE_AFTER_HIT_3 = 0x4F5,
-    MZ_RUBY_STAGE_CAST_4 = 0x4F6,       // riding a mosquito
-    MZ_RUBY_STAGE_SLAM_4 = 0x4F7,
-    MZ_RUBY_STAGE_DEFEATED = 0x4F8,
+    MZ_RUBY_STAGE_KEY_INTRO = 0x4EC,
+    MZ_RUBY_STAGE_KEY_CAST_1 = 0x4ED,
+    MZ_RUBY_STAGE_KEY_SLAM_1 = 0x4EE,
+    MZ_RUBY_STAGE_KEY_AFTER_HIT_1 = 0x4EF,
+    MZ_RUBY_STAGE_KEY_CAST_2 = 0x4F0,       // riding Chumley
+    MZ_RUBY_STAGE_KEY_SLAM_2 = 0x4F1,
+    MZ_RUBY_STAGE_KEY_AFTER_HIT_2 = 0x4F2,
+    MZ_RUBY_STAGE_KEY_CAST_3 = 0x4F3,       // on rising spires
+    MZ_RUBY_STAGE_KEY_SLAM_3 = 0x4F4,
+    MZ_RUBY_STAGE_KEY_AFTER_HIT_3 = 0x4F5,
+    MZ_RUBY_STAGE_KEY_CAST_4 = 0x4F6,       // riding a mosquito
+    MZ_RUBY_STAGE_KEY_SLAM_4 = 0x4F7,
+    MZ_RUBY_STAGE_KEY_DEFEATED = 0x4F8,
 
     // The hideout's state graphs, for the camera, Bentley, the place Murray stands at and Murray, and its camera
     // shot.
@@ -976,18 +976,18 @@ enum LevelDataId {
     HIDEOUT_CAMERA_OBJECT_ID = 0x4FD,
 
     // The states of those graphs at each choice, the movies or an episode, and once it is confirmed.
-    HIDEOUT_MOVIES_BROWSE = 0x4FF,
-    HIDEOUT_EPISODE_1_BROWSE = 0x500,
-    HIDEOUT_EPISODE_2_BROWSE = 0x501,
-    HIDEOUT_EPISODE_3_BROWSE = 0x502,
-    HIDEOUT_EPISODE_4_BROWSE = 0x503,
-    HIDEOUT_EPISODE_5_BROWSE = 0x504,
-    HIDEOUT_MOVIES_CONFIRMED = 0x505,
-    HIDEOUT_EPISODE_1_CONFIRMED = 0x506,
-    HIDEOUT_EPISODE_2_CONFIRMED = 0x507,
-    HIDEOUT_EPISODE_3_CONFIRMED = 0x508,
-    HIDEOUT_EPISODE_4_CONFIRMED = 0x509,
-    HIDEOUT_EPISODE_5_CONFIRMED = 0x50A,
+    HIDEOUT_KEY_MOVIES_BROWSE = 0x4FF,
+    HIDEOUT_KEY_EPISODE_1_BROWSE = 0x500,
+    HIDEOUT_KEY_EPISODE_2_BROWSE = 0x501,
+    HIDEOUT_KEY_EPISODE_3_BROWSE = 0x502,
+    HIDEOUT_KEY_EPISODE_4_BROWSE = 0x503,
+    HIDEOUT_KEY_EPISODE_5_BROWSE = 0x504,
+    HIDEOUT_KEY_MOVIES_CONFIRMED = 0x505,
+    HIDEOUT_KEY_EPISODE_1_CONFIRMED = 0x506,
+    HIDEOUT_KEY_EPISODE_2_CONFIRMED = 0x507,
+    HIDEOUT_KEY_EPISODE_3_CONFIRMED = 0x508,
+    HIDEOUT_KEY_EPISODE_4_CONFIRMED = 0x509,
+    HIDEOUT_KEY_EPISODE_5_CONFIRMED = 0x50A,
 
     // What the hideout plays as an episode starts, and the panel of each.
     HIDEOUT_EPISODE_1_START_CLIP = 0x50B,
@@ -1033,10 +1033,10 @@ enum LevelDataId {
 
     // A signal repeater's state graph.
     SIGNAL_REPEATER_GRAPH_ID = 0x545,
-    SIGNAL_REPEATER_STATE_INACTIVE = 0x546,
-    SIGNAL_REPEATER_STATE_ACTIVE_BEFORE = 0x547, // already active as the level was reloaded
-    SIGNAL_REPEATER_STATE_ACTIVATED = 0x548,
-    SIGNAL_REPEATER_STATE_REACTIVATED = 0x549,   // saves once more
+    SIGNAL_REPEATER_KEY_INACTIVE = 0x546,
+    SIGNAL_REPEATER_KEY_ACTIVE_BEFORE = 0x547, // already active as the level was reloaded
+    SIGNAL_REPEATER_KEY_ACTIVATED = 0x548,
+    SIGNAL_REPEATER_KEY_REACTIVATED = 0x549,   // saves once more
 
     // A speaker's talking animation.
     SPEAKER_TALK_ANIMATION_ID = 0x54A,

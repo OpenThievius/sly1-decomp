@@ -40,7 +40,7 @@ It is cut by role, and every cut inside it is a choice:
   literals and jump tables. shadow_caster.cpp's .data provably starts a file:
   g_unitSquareToClipMatrix is 16-aligned (read with lqc2), and packet_writer.cpp's .data starts at
   0x261F14, 4 mod 16, so the matrix cannot lie inside it; the 8 zero bytes before it are the
-  linker's padding. Its one reader is DrawPlacedObjectParts (0x1533A8), the draw callback that
+  linker's padding. Its one reader is DrawShadowCasterParts (0x1533A8), the draw callback that
   QueueShadowCasterDraw, just before it, queues; so the two are one file and the cut comes after
   them (by role). It could lie from 0x153528 to 0x153A50 (PivotActiveSet, the jump table's
   reader); it is at 0x153528, InitActiveSetSolver.

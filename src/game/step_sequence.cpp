@@ -358,7 +358,7 @@ void StartSequenceStep(StepSequence* self, SequenceStep* step)
             body = NULL;
         }
         if (speaker && speaker->stateWalker) {
-            SetStateWalkerTarget(speaker->stateWalker, SPEAKER_PORTRAIT_STATE);
+            SetStateWalkerTarget(speaker->stateWalker, SPEAKER_KEY_PORTRAIT);
         }
         switch (step->type) {
         case STEP_LEFT_SPEAKER:

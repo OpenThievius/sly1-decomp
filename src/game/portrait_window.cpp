@@ -89,7 +89,7 @@
 #define PORTRAIT_SCISSOR_FULL_SCREEN GS_SCISSOR(0, GS_FIELD_WIDTH - 1, 0, GS_FIELD_HEIGHT - 1)
 
 extern GsColor g_binocucomBlueColor;
-extern GsColor g_binocucomDarkBlue;
+extern GsColor g_binocucomDarkBlueColor;
 
 // The color a scan line takes at full brightness.
 GsColor g_scanLineBrightColor(0x80, 0x80, 0x80, 0x80);
@@ -280,7 +280,7 @@ void WritePortraitRim(PortraitWindow* self, GifWriter* packet)
         break;
     }
     BeginGifTag(packet, 0, 1, GIF_REG_RGBAQ);
-    GsColor color = GsColor::Blend(g_binocucomBlueColor, g_binocucomDarkBlue, darkness);
+    GsColor color = GsColor::Blend(g_binocucomBlueColor, g_binocucomDarkBlueColor, darkness);
     AddGifRgbaEntry(packet, color.word);
     BeginGifTag(packet, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 1, GIF_REG_XYZF2);
     f32 centerX = self->x + self->centerOffsetX;

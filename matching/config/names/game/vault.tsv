@@ -1,9 +1,9 @@
 symbol	name	evidence
 func_0019A148	InitVault	Vault's init method (a level's vault): InitControllable, its approachZoneId and combinationLineId unset
-func_0019A178	StartVaultDial	finds the state graph of one of the vault's three dials (VAULT_DIAL_GRAPH_ID under its wheel) and starts its walker on digit 0 (startKey, VAULT_KEY_DIGIT0 from StartVault)
+func_0019A178	StartVaultDial	finds the state graph of one of the vault's three dials (VAULT_DIAL_GRAPH_ID under its wheel) and starts its walker on digit 0 (startKey, VAULT_DIAL_KEY_DIGIT0 from StartVault)
 func_0019A1E0	StartVault	Vault's start method: starts its dials and stateWalker, stays open (VAULT_KEY_OPEN) when the level's vault is opened, else picks its reaction lines and its reward: the police file in Paris, the episode's blueprints for its third vault, else the next page
 func_0019A520	HandleVaultActivation	Vault's handleActivation method: turning to the vault starts the dial walker and, the first two times, its instructions (flags GAME_FLAG_VAULT_FIRST_SCENE_PLAYED and GAME_FLAG_VAULT_SECOND_SCENE_PLAYED); turning away resets it, and when every vault is open queues the movies of FadeOutToGoalMovie(LEVEL_FLAG_VAULT)
 func_0019A6A8	ControlVaultDials	Vault's control method: left and right pick a dial, up and down turn it; when the three digits spell the combination it opens (OpenVault) and shows the new move's label
 func_0019AB78	HandleVaultNotification	after HandleControllableNotification, the trigger's message 12 shows the bottle counter and plays a reaction group by the share of bottles found (VaultReaction), or puts Sly at the vault
-func_0019AD30	AddVaultReactionLine	adds the id of a line to one of the six reactions of class 0x17; the script built-in AddScriptVaultReactionLine calls it
+func_0019AD30	AddVaultReactionLine	adds the id of a line to one of the six reactions of class 0x17; the script built-in AddVaultReactionLineFromScript calls it
 func_0019AD68	OpenVault	records the level's vault opened (LEVEL_FLAG_VAULT, EpisodeProgress::vaultsOpened), adds its reward to GameProgress::vaultRewards, unlocks the every-vault reward when due and saves the game (not for the Paris file)

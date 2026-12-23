@@ -18,10 +18,10 @@ func_00199138	CollectPersistentCollectible	PersistentCollectible's collect metho
 func_00199170	LoadPadlock	Padlock's load method (a key lock's padlock): LoadPlacedObject, then resolves the one table g_padlockLoadLinks (its state graph, ResolveObjectLinks)
 func_001991A8	StartPadlock	Padlock's start method: StartPlacedObject, then resolves the table g_padlockStartLinks (keyTarget, where the key scene's key effects fly; ResolveObjectLinks)
 func_001991E0	LoadKeyLock	KeyLock's load method: LoadPlacedObject, then resolves the table g_keyLockLoadLinks (its state graph, ResolveObjectLinks)
-func_00199218	StartKeyLock	KeyLock's start method: StartPlacedObject, gathers up to 8 padlocks, those under it (GatherObjectsOfClass, CLASS_PADLOCK) and those its padlockIds name (FindFirstObjectById), and gives each and itself a state walker (CreateStateWalker) set to KEY_LOCK_OPEN_ALL when the current episode's flags have its episodeFlag, else KEY_LOCK_LOCKED (SetStateWalkerTarget)
+func_00199218	StartKeyLock	KeyLock's start method: StartPlacedObject, gathers up to 8 padlocks, those under it (GatherObjectsOfClass, CLASS_PADLOCK) and those its padlockIds name (FindFirstObjectById), and gives each and itself a state walker (CreateStateWalker) set to KEY_LOCK_KEY_OPEN_ALL when the current episode's flags have its episodeFlag, else KEY_LOCK_KEY_LOCKED (SetStateWalkerTarget)
 func_00199380	SetKeyLockNumber	sets the key lock's episodeFlag to the single bit EPISODE_FLAG_KEY_LOCK gives for the number
 func_00199398	AddKeyLockPadlockId	appends a padlock id to the key lock's padlockIds while its padlockIdCount is below 8
-func_001993C0	TryKeyLock	QueuePlayerKeyLock of the key lock on g_player when there is one; the script built-in TryScriptKeyLock calls it
+func_001993C0	TryKeyLock	QueuePlayerKeyLock of the key lock on g_player when there is one; the script built-in TryKeyLockFromScript calls it
 func_001993F0	InitClueBottle	ClueBottle's init method: InitCollectible, then takes the next number of the level's bottles (World::clueBottleCount, post-incremented) as its bottleNumber
 func_00199428	LoadClueBottle	ClueBottle's load method: LoadCollectible, its links, and up to 0x20 keyframes (object ids 0x318..0x337) for its bob
 func_001994C8	CopyClueBottle	ClueBottle's copyFrom method: CopyCollider keeping its own bottleNumber
@@ -29,7 +29,7 @@ func_00199500	StartClueBottle	ClueBottle's start method: random spin and bob; ta
 func_00199698	UpdateClueBottle	ClueBottle's update method: UpdateCollectible, then, with VAULT_REWARD_CLUE_BOTTLE_MAGNET usable and the bottle active (COLLECTIBLE_ACTIVE), collects it when the active pickup collector's pickupReachObject is within g_clueBottleMagnetRadius and the bottle is not moving toward it faster than 50 (relative motion along the direction away from it above -50), as CollectPickupNearPlayer does for coins under Coin Magnet
 func_00199850	RecordClueBottleFound	the end callback of a bottle's collect effect (g_clueBottleEffectParams): sets its bit and count in the level's progress, plays the first-bottle and the last-bottle sequences once (GameProgress::flags 1 and 4 ) and SOUND_EFFECT_LAST_BOTTLE_RECORDED on the last
 func_001999D0	CollectClueBottle	ClueBottle's collect method: shows the bottle counter and starts the collect effect (SOUND_EFFECT_LAST_BOTTLE_COLLECTED on the last bottle) that ends in RecordClueBottleFound, or calls it when no effect is free
-func_00199AF0	TakeClueBottle	calls the bottle's collect slot (73); the script built-in CollectScriptClueBottle calls it
+func_00199AF0	TakeClueBottle	calls the bottle's collect slot (73); the script built-in CollectClueBottleFromScript calls it
 func_00199B18	MarkClueBottleFound	turns the bottle off, sets its bit and count in the level's progress and starts its found animations: CollectAllClueBottles's step
 func_00199C10	GetClueBottleFound	writes 1 when the bottle's bit is set in the level's progress, else 0
 func_00199C58	ApplyClueBottlePendingImpulse	ClueBottle's applyPendingImpulse method: applies the impulse it was given

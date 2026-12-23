@@ -114,7 +114,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1048776",
-      "demangled_name": "IsScriptObjectOfKind"
+      "demangled_name": "IsObjectOfKindFromScript"
      }
     },
     {
@@ -124,7 +124,7 @@
      "address": "176",
      "metadata": {
       "virtual_address": "1048952",
-      "demangled_name": "QueueScriptObjectRemovalAtStart"
+      "demangled_name": "QueueObjectRemovalAtStartFromScript"
      }
     },
     {
@@ -134,7 +134,7 @@
      "address": "336",
      "metadata": {
       "virtual_address": "1049112",
-      "demangled_name": "RemoveScriptObjectFromParentList"
+      "demangled_name": "RemoveObjectFromParentListFromScript"
      }
     },
     {
@@ -144,7 +144,7 @@
      "address": "504",
      "metadata": {
       "virtual_address": "1049280",
-      "demangled_name": "AddScriptObjectToParentList"
+      "demangled_name": "AddObjectToParentListFromScript"
      }
     },
     {
@@ -154,7 +154,7 @@
      "address": "672",
      "metadata": {
       "virtual_address": "1049448",
-      "demangled_name": "CreateScriptObjectCopy"
+      "demangled_name": "CreateObjectCopyFromScript"
      }
     },
     {
@@ -164,7 +164,7 @@
      "address": "880",
      "metadata": {
       "virtual_address": "1049656",
-      "demangled_name": "ReparentScriptObject"
+      "demangled_name": "ReparentObjectFromScript"
      }
     },
     {
@@ -174,7 +174,7 @@
      "address": "1064",
      "metadata": {
       "virtual_address": "1049840",
-      "demangled_name": "IsScriptObjectDescendantOf"
+      "demangled_name": "IsObjectDescendantOfFromScript"
      }
     },
     {
@@ -184,7 +184,7 @@
      "address": "1240",
      "metadata": {
       "virtual_address": "1050016",
-      "demangled_name": "MatchesScriptObjectId"
+      "demangled_name": "MatchesObjectIdFromScript"
      }
     },
     {
@@ -194,7 +194,7 @@
      "address": "1416",
      "metadata": {
       "virtual_address": "1050192",
-      "demangled_name": "SetScriptCustomObjectPropertyBool"
+      "demangled_name": "SetCustomObjectPropertyBoolFromScript"
      }
     },
     {
@@ -204,7 +204,7 @@
      "address": "1624",
      "metadata": {
       "virtual_address": "1050400",
-      "demangled_name": "SetScriptCustomObjectPropertyInt"
+      "demangled_name": "SetCustomObjectPropertyIntFromScript"
      }
     },
     {
@@ -214,7 +214,7 @@
      "address": "1832",
      "metadata": {
       "virtual_address": "1050608",
-      "demangled_name": "SetScriptCustomObjectPropertyFloat"
+      "demangled_name": "SetCustomObjectPropertyFloatFromScript"
      }
     },
     {
@@ -224,7 +224,7 @@
      "address": "2032",
      "metadata": {
       "virtual_address": "1050808",
-      "demangled_name": "SetScriptCustomObjectPropertyQuadratic"
+      "demangled_name": "SetCustomObjectPropertyQuadraticFromScript"
      }
     },
     {
@@ -234,7 +234,7 @@
      "address": "2256",
      "metadata": {
       "virtual_address": "1051032",
-      "demangled_name": "SetScriptCustomObjectPropertyPair"
+      "demangled_name": "SetCustomObjectPropertyPairFromScript"
      }
     },
     {
@@ -244,7 +244,7 @@
      "address": "2480",
      "metadata": {
       "virtual_address": "1051256",
-      "demangled_name": "SetScriptCustomObjectPropertyId"
+      "demangled_name": "SetCustomObjectPropertyIdFromScript"
      }
     },
     {
@@ -254,7 +254,7 @@
      "address": "2688",
      "metadata": {
       "virtual_address": "1051464",
-      "demangled_name": "SetScriptCustomObjectPropertyVector"
+      "demangled_name": "SetCustomObjectPropertyVectorFromScript"
      }
     },
     {
@@ -264,7 +264,7 @@
      "address": "2912",
      "metadata": {
       "virtual_address": "1051688",
-      "demangled_name": "InvalidateScriptObjectLighting"
+      "demangled_name": "InvalidateObjectLightingFromScript"
      }
     },
     {
@@ -274,7 +274,7 @@
      "address": "3072",
      "metadata": {
       "virtual_address": "1051848",
-      "demangled_name": "ClearScriptAimHold"
+      "demangled_name": "ClearAimHoldFromScript"
      }
     },
     {
@@ -284,7 +284,7 @@
      "address": "3232",
      "metadata": {
       "virtual_address": "1052008",
-      "demangled_name": "SetScriptAimHold"
+      "demangled_name": "SetAimHoldFromScript"
      }
     },
     {
@@ -294,7 +294,7 @@
      "address": "3392",
      "metadata": {
       "virtual_address": "1052168",
-      "demangled_name": "SetScriptVelocityAim"
+      "demangled_name": "SetVelocityAimFromScript"
      }
     },
     {
@@ -304,7 +304,7 @@
      "address": "3608",
      "metadata": {
       "virtual_address": "1052384",
-      "demangled_name": "SetScriptObjectScrollScale"
+      "demangled_name": "SetObjectScrollScaleFromScript"
      }
     },
     {
@@ -314,7 +314,7 @@
      "address": "3808",
      "metadata": {
       "virtual_address": "1052584",
-      "demangled_name": "SetScriptObjectTreeCrossfadeRatio"
+      "demangled_name": "SetObjectTreeCrossfadeRatioFromScript"
      }
     },
     {
@@ -324,7 +324,7 @@
      "address": "3984",
      "metadata": {
       "virtual_address": "1052760",
-      "demangled_name": "PlayScriptObjectSound"
+      "demangled_name": "PlayObjectSoundFromScript"
      }
     },
     {
@@ -334,7 +334,7 @@
      "address": "4256",
      "metadata": {
       "virtual_address": "1053032",
-      "demangled_name": "StopScriptObjectSound"
+      "demangled_name": "StopObjectSoundFromScript"
      }
     },
     {
@@ -344,7 +344,7 @@
      "address": "4416",
      "metadata": {
       "virtual_address": "1053192",
-      "demangled_name": "FadeInScriptPlacedObject"
+      "demangled_name": "FadeInPlacedObjectFromScript"
      }
     },
     {
@@ -354,7 +354,7 @@
      "address": "4592",
      "metadata": {
       "virtual_address": "1053368",
-      "demangled_name": "FadeOutScriptPlacedObject"
+      "demangled_name": "FadeOutPlacedObjectFromScript"
      }
     },
     {
@@ -364,7 +364,7 @@
      "address": "4768",
      "metadata": {
       "virtual_address": "1053544",
-      "demangled_name": "FindScriptObjectStateWalker"
+      "demangled_name": "FindObjectStateWalkerFromScript"
      }
     },
     {
@@ -374,7 +374,7 @@
      "address": "4944",
      "metadata": {
       "virtual_address": "1053720",
-      "demangled_name": "FindScriptObjectAnimationPlayer"
+      "demangled_name": "FindObjectAnimationPlayerFromScript"
      }
     },
     {
@@ -384,7 +384,7 @@
      "address": "5120",
      "metadata": {
       "virtual_address": "1053896",
-      "demangled_name": "FindScriptDrivingAnimationPlayer"
+      "demangled_name": "FindDrivingAnimationPlayerFromScript"
      }
     },
     {
@@ -394,7 +394,7 @@
      "address": "5280",
      "metadata": {
       "virtual_address": "1054056",
-      "demangled_name": "CopyScriptPlacedObjectFrame"
+      "demangled_name": "CopyPlacedObjectFrameFromScript"
      }
     },
     {
@@ -404,7 +404,7 @@
      "address": "5464",
      "metadata": {
       "virtual_address": "1054240",
-      "demangled_name": "SetScriptFollowObjects"
+      "demangled_name": "SetFollowObjectsFromScript"
      }
     },
     {
@@ -414,7 +414,7 @@
      "address": "5672",
      "metadata": {
       "virtual_address": "1054448",
-      "demangled_name": "SetScriptColliderLedgeClass"
+      "demangled_name": "SetColliderLedgeClassFromScript"
      }
     },
     {
@@ -424,7 +424,7 @@
      "address": "5848",
      "metadata": {
       "virtual_address": "1054624",
-      "demangled_name": "IsScriptPointInsideCollider"
+      "demangled_name": "IsPointInsideColliderFromScript"
      }
     },
     {
@@ -434,7 +434,7 @@
      "address": "6040",
      "metadata": {
       "virtual_address": "1054816",
-      "demangled_name": "SetScriptArrivalPointWalkerTarget"
+      "demangled_name": "SetArrivalPointWalkerTargetFromScript"
      }
     },
     {
@@ -444,7 +444,7 @@
      "address": "6280",
      "metadata": {
       "virtual_address": "1055056",
-      "demangled_name": "PlaceScriptAtArrivalPoint"
+      "demangled_name": "PlacePlayerAtArrivalPointFromScript"
      }
     },
     {
@@ -454,7 +454,7 @@
      "address": "6440",
      "metadata": {
       "virtual_address": "1055216",
-      "demangled_name": "StartScriptLevelExitFinish"
+      "demangled_name": "TakeLevelExitFromScript"
      }
     },
     {
@@ -464,7 +464,7 @@
      "address": "6600",
      "metadata": {
       "virtual_address": "1055376",
-      "demangled_name": "CreateScriptAnimationPlayer"
+      "demangled_name": "CreateAnimationPlayerFromScript"
      }
     },
     {
@@ -474,7 +474,7 @@
      "address": "6840",
      "metadata": {
       "virtual_address": "1055616",
-      "demangled_name": "FindOrCreateScriptSeekedAnimationPlayer"
+      "demangled_name": "FindOrCreateSeekedAnimationPlayerFromScript"
      }
     },
     {
@@ -484,7 +484,7 @@
      "address": "7104",
      "metadata": {
       "virtual_address": "1055880",
-      "demangled_name": "GetScriptAnimationMarkerTime"
+      "demangled_name": "GetAnimationMarkerTimeFromScript"
      }
     },
     {
@@ -494,7 +494,7 @@
      "address": "7280",
      "metadata": {
       "virtual_address": "1056056",
-      "demangled_name": "SeekScriptAnimationPlayer"
+      "demangled_name": "SeekAnimationPlayerFromScript"
      }
     },
     {
@@ -504,7 +504,7 @@
      "address": "7496",
      "metadata": {
       "virtual_address": "1056272",
-      "demangled_name": "StopScriptAnimationPlayer"
+      "demangled_name": "StopAnimationPlayerFromScript"
      }
     },
     {
@@ -514,7 +514,7 @@
      "address": "7656",
      "metadata": {
       "virtual_address": "1056432",
-      "demangled_name": "ApplyScriptAnimationPlayerPoseSources"
+      "demangled_name": "ApplyAnimationPlayerPoseSourcesFromScript"
      }
     },
     {
@@ -524,7 +524,7 @@
      "address": "7832",
      "metadata": {
       "virtual_address": "1056608",
-      "demangled_name": "ReleaseScriptAnimationPlayerPoseSource"
+      "demangled_name": "ReleaseAnimationPlayerPoseSourceFromScript"
      }
     },
     {
@@ -534,7 +534,7 @@
      "address": "8040",
      "metadata": {
       "virtual_address": "1056816",
-      "demangled_name": "ClearScriptLiquidVolumeReturnPoints"
+      "demangled_name": "ClearLiquidVolumeReturnPointsFromScript"
      }
     },
     {
@@ -544,7 +544,7 @@
      "address": "8200",
      "metadata": {
       "virtual_address": "1056976",
-      "demangled_name": "BreakOpenScriptBreakable"
+      "demangled_name": "BreakOpenBreakableFromScript"
      }
     },
     {
@@ -554,7 +554,7 @@
      "address": "8368",
      "metadata": {
       "virtual_address": "1057144",
-      "demangled_name": "SetScriptSwitchWalkerTarget"
+      "demangled_name": "SetSwitchWalkerTargetFromScript"
      }
     },
     {
@@ -564,7 +564,7 @@
      "address": "8608",
      "metadata": {
       "virtual_address": "1057384",
-      "demangled_name": "SetScriptTriggerVolumeWalkerTarget"
+      "demangled_name": "SetTriggerVolumeWalkerTargetFromScript"
      }
     },
     {
@@ -574,7 +574,7 @@
      "address": "8848",
      "metadata": {
       "virtual_address": "1057624",
-      "demangled_name": "ActivateScriptControllableUnlessActive"
+      "demangled_name": "ActivateControllableUnlessActiveFromScript"
      }
     },
     {
@@ -584,7 +584,7 @@
      "address": "9008",
      "metadata": {
       "virtual_address": "1057784",
-      "demangled_name": "IsScriptControllableImmuneToHit"
+      "demangled_name": "IsControllableImmuneToHitFromScript"
      }
     },
     {
@@ -594,7 +594,7 @@
      "address": "9192",
      "metadata": {
       "virtual_address": "1057968",
-      "demangled_name": "SetScriptAlarmStateFromMessage"
+      "demangled_name": "SetAlarmStateFromMessageFromScript"
      }
     },
     {
@@ -604,7 +604,7 @@
      "address": "9368",
      "metadata": {
       "virtual_address": "1058144",
-      "demangled_name": "AddScriptAlarmWalkerTarget"
+      "demangled_name": "AddAlarmWalkerTargetFromScript"
      }
     },
     {
@@ -614,7 +614,7 @@
      "address": "9608",
      "metadata": {
       "virtual_address": "1058384",
-      "demangled_name": "SetScriptSecurityDeviceAlarmMode"
+      "demangled_name": "SetSecurityDeviceAlarmModeFromScript"
      }
     },
     {
@@ -624,7 +624,7 @@
      "address": "9800",
      "metadata": {
       "virtual_address": "1058576",
-      "demangled_name": "ShutDownScriptSecurityDevice"
+      "demangled_name": "ShutDownSecurityDeviceFromScript"
      }
     },
     {
@@ -634,7 +634,7 @@
      "address": "9976",
      "metadata": {
       "virtual_address": "1058752",
-      "demangled_name": "SetScriptLaserFadeInTime"
+      "demangled_name": "SetLaserFadeInTimeFromScript"
      }
     },
     {
@@ -644,7 +644,7 @@
      "address": "10152",
      "metadata": {
       "virtual_address": "1058928",
-      "demangled_name": "SetScriptLaserFadeOutTime"
+      "demangled_name": "SetLaserFadeOutTimeFromScript"
      }
     },
     {
@@ -654,7 +654,7 @@
      "address": "10328",
      "metadata": {
       "virtual_address": "1059104",
-      "demangled_name": "HoldScriptEffectSpawnerFor"
+      "demangled_name": "HoldEffectSpawnerForFromScript"
      }
     },
     {
@@ -664,7 +664,7 @@
      "address": "10504",
      "metadata": {
       "virtual_address": "1059280",
-      "demangled_name": "StopScriptEffectSpawner"
+      "demangled_name": "StopEffectSpawnerFromScript"
      }
     },
     {
@@ -674,7 +674,7 @@
      "address": "10664",
      "metadata": {
       "virtual_address": "1059440",
-      "demangled_name": "ResumeScriptEffectSpawner"
+      "demangled_name": "ResumeEffectSpawnerFromScript"
      }
     },
     {
@@ -684,7 +684,7 @@
      "address": "10824",
      "metadata": {
       "virtual_address": "1059600",
-      "demangled_name": "AddScriptEffectSpawnerSegment"
+      "demangled_name": "AddEffectSpawnerSegmentFromScript"
      }
     },
     {
@@ -694,7 +694,7 @@
      "address": "11104",
      "metadata": {
       "virtual_address": "1059880",
-      "demangled_name": "AddScriptEffectSourceSegment"
+      "demangled_name": "AddEffectSourceSegmentFromScript"
      }
     },
     {
@@ -704,7 +704,7 @@
      "address": "11384",
      "metadata": {
       "virtual_address": "1060160",
-      "demangled_name": "TriggerScriptEffect"
+      "demangled_name": "TriggerEffectFromScript"
      }
     },
     {
@@ -714,7 +714,7 @@
      "address": "11544",
      "metadata": {
       "virtual_address": "1060320",
-      "demangled_name": "TriggerScriptEffectWithMessage"
+      "demangled_name": "TriggerEffectWithMessageFromScript"
      }
     },
     {
@@ -724,7 +724,7 @@
      "address": "11848",
      "metadata": {
       "virtual_address": "1060624",
-      "demangled_name": "TriggerScriptEffectGroup"
+      "demangled_name": "TriggerEffectGroupFromScript"
      }
     },
     {
@@ -734,7 +734,7 @@
      "address": "12008",
      "metadata": {
       "virtual_address": "1060784",
-      "demangled_name": "TriggerScriptEffectGroupWithMessage"
+      "demangled_name": "TriggerEffectGroupWithMessageFromScript"
      }
     },
     {
@@ -744,7 +744,7 @@
      "address": "12312",
      "metadata": {
       "virtual_address": "1061088",
-      "demangled_name": "CreateScriptStateWalker"
+      "demangled_name": "CreateStateWalkerFromScript"
      }
     },
     {
@@ -754,7 +754,7 @@
      "address": "12536",
      "metadata": {
       "virtual_address": "1061312",
-      "demangled_name": "DestroyScriptStateWalker"
+      "demangled_name": "DestroyStateWalkerFromScript"
      }
     },
     {
@@ -764,7 +764,7 @@
      "address": "12696",
      "metadata": {
       "virtual_address": "1061472",
-      "demangled_name": "ScatterScriptRandomCoins"
+      "demangled_name": "ScatterRandomCoinsFromScript"
      }
     },
     {
@@ -774,7 +774,7 @@
      "address": "12936",
      "metadata": {
       "virtual_address": "1061712",
-      "demangled_name": "SetScriptIopChannel2Setting"
+      "demangled_name": "SetIopChannel2SettingFromScript"
      }
     },
     {
@@ -784,7 +784,7 @@
      "address": "13144",
      "metadata": {
       "virtual_address": "1061920",
-      "demangled_name": "PushScriptIopChannel2Setting"
+      "demangled_name": "PushIopChannel2SettingFromScript"
      }
     },
     {
@@ -794,7 +794,7 @@
      "address": "13352",
      "metadata": {
       "virtual_address": "1062128",
-      "demangled_name": "PopScriptIopChannel2Setting"
+      "demangled_name": "PopIopChannel2SettingFromScript"
      }
     },
     {
@@ -804,7 +804,7 @@
      "address": "13512",
      "metadata": {
       "virtual_address": "1062288",
-      "demangled_name": "IsScriptLevelVisited"
+      "demangled_name": "IsLevelVisitedFromScript"
      }
     },
     {
@@ -814,7 +814,7 @@
      "address": "13688",
      "metadata": {
       "virtual_address": "1062464",
-      "demangled_name": "IsScriptKeyFound"
+      "demangled_name": "IsKeyFoundFromScript"
      }
     },
     {
@@ -824,7 +824,7 @@
      "address": "13864",
      "metadata": {
       "virtual_address": "1062640",
-      "demangled_name": "IsScriptVaultOpened"
+      "demangled_name": "IsVaultOpenedFromScript"
      }
     },
     {
@@ -834,7 +834,7 @@
      "address": "14040",
      "metadata": {
       "virtual_address": "1062816",
-      "demangled_name": "IsScriptSprintBeaten"
+      "demangled_name": "IsSprintBeatenFromScript"
      }
     },
     {
@@ -844,7 +844,7 @@
      "address": "14216",
      "metadata": {
       "virtual_address": "1062992",
-      "demangled_name": "IsScriptKeyUnlocked"
+      "demangled_name": "IsKeyUnlockedFromScript"
      }
     },
     {
@@ -854,7 +854,7 @@
      "address": "14392",
      "metadata": {
       "virtual_address": "1063168",
-      "demangled_name": "IsScriptVaultUnlocked"
+      "demangled_name": "IsVaultUnlockedFromScript"
      }
     },
     {
@@ -864,7 +864,7 @@
      "address": "14568",
      "metadata": {
       "virtual_address": "1063344",
-      "demangled_name": "IsScriptSprintUnlocked"
+      "demangled_name": "IsSprintUnlockedFromScript"
      }
     },
     {
@@ -874,7 +874,7 @@
      "address": "14744",
      "metadata": {
       "virtual_address": "1063520",
-      "demangled_name": "SetScriptLevelSavedValue"
+      "demangled_name": "SetLevelSavedValueFromScript"
      }
     },
     {
@@ -884,7 +884,7 @@
      "address": "14968",
      "metadata": {
       "virtual_address": "1063744",
-      "demangled_name": "GetScriptLevelSavedValue"
+      "demangled_name": "GetLevelSavedValueFromScript"
      }
     },
     {
@@ -894,7 +894,7 @@
      "address": "15176",
      "metadata": {
       "virtual_address": "1063952",
-      "demangled_name": "IsScriptEpisodeVisited"
+      "demangled_name": "IsEpisodeVisitedFromScript"
      }
     },
     {
@@ -904,7 +904,7 @@
      "address": "15352",
      "metadata": {
       "virtual_address": "1064128",
-      "demangled_name": "IsScriptBossBeaten"
+      "demangled_name": "IsBossBeatenFromScript"
      }
     },
     {
@@ -914,7 +914,7 @@
      "address": "15528",
      "metadata": {
       "virtual_address": "1064304",
-      "demangled_name": "GetScriptSaveCompletionPercent"
+      "demangled_name": "GetSaveCompletionPercentFromScript"
      }
     },
     {
@@ -924,7 +924,7 @@
      "address": "15688",
      "metadata": {
       "virtual_address": "1064464",
-      "demangled_name": "PopScriptActiveSequenceElement"
+      "demangled_name": "PopActiveSequenceElementFromScript"
      }
     },
     {
@@ -934,7 +934,7 @@
      "address": "15848",
      "metadata": {
       "virtual_address": "1064624",
-      "demangled_name": "ShowScriptPauseMenuPageForWalker"
+      "demangled_name": "ShowPauseMenuPageForWalkerFromScript"
      }
     },
     {
@@ -944,7 +944,7 @@
      "address": "16056",
      "metadata": {
       "virtual_address": "1064832",
-      "demangled_name": "ShowScriptLetterbox"
+      "demangled_name": "ShowLetterboxFromScript"
      }
     },
     {
@@ -954,7 +954,7 @@
      "address": "16216",
      "metadata": {
       "virtual_address": "1064992",
-      "demangled_name": "HideScriptLetterbox"
+      "demangled_name": "HideLetterboxFromScript"
      }
     },
     {
@@ -964,7 +964,7 @@
      "address": "16376",
      "metadata": {
       "virtual_address": "1065152",
-      "demangled_name": "PushScriptSoundLevel"
+      "demangled_name": "PushSoundLevelFromScript"
      }
     },
     {
@@ -974,7 +974,7 @@
      "address": "16552",
      "metadata": {
       "virtual_address": "1065328",
-      "demangled_name": "RemoveScriptSoundLevel"
+      "demangled_name": "RemoveSoundLevelFromScript"
      }
     },
     {
@@ -984,7 +984,7 @@
      "address": "16728",
      "metadata": {
       "virtual_address": "1065504",
-      "demangled_name": "SetScriptMusicParam"
+      "demangled_name": "SetMusicParamFromScript"
      }
     },
     {
@@ -994,7 +994,7 @@
      "address": "16936",
      "metadata": {
       "virtual_address": "1065712",
-      "demangled_name": "GetScriptMusicParam"
+      "demangled_name": "GetMusicParamFromScript"
      }
     },
     {
@@ -1004,7 +1004,7 @@
      "address": "17112",
      "metadata": {
       "virtual_address": "1065888",
-      "demangled_name": "ReadBackScriptMusicParam"
+      "demangled_name": "ReadBackMusicParamFromScript"
      }
     },
     {
@@ -1014,7 +1014,7 @@
      "address": "17320",
      "metadata": {
       "virtual_address": "1066096",
-      "demangled_name": "AcquireScriptPadSelectFlag"
+      "demangled_name": "AcquirePadSelectFlagFromScript"
      }
     },
     {
@@ -1024,7 +1024,7 @@
      "address": "17480",
      "metadata": {
       "virtual_address": "1066256",
-      "demangled_name": "ReleaseScriptPadSelectFlag"
+      "demangled_name": "ReleasePadSelectFlagFromScript"
      }
     },
     {
@@ -1034,7 +1034,7 @@
      "address": "17640",
      "metadata": {
       "virtual_address": "1066416",
-      "demangled_name": "DisallowScriptVaultReward"
+      "demangled_name": "DisallowVaultRewardFromScript"
      }
     },
     {
@@ -1044,7 +1044,7 @@
      "address": "17816",
      "metadata": {
       "virtual_address": "1066592",
-      "demangled_name": "AllowScriptVaultReward"
+      "demangled_name": "AllowVaultRewardFromScript"
      }
     },
     {
@@ -1054,7 +1054,7 @@
      "address": "17992",
      "metadata": {
       "virtual_address": "1066768",
-      "demangled_name": "PushScriptCameraViewMode"
+      "demangled_name": "PushCameraViewModeFromScript"
      }
     },
     {
@@ -1064,7 +1064,7 @@
      "address": "18168",
      "metadata": {
       "virtual_address": "1066944",
-      "demangled_name": "PopScriptCameraViewMode"
+      "demangled_name": "PopCameraViewModeFromScript"
      }
     },
     {
@@ -1074,7 +1074,7 @@
      "address": "18328",
      "metadata": {
       "virtual_address": "1067104",
-      "demangled_name": "GetScriptCameraViewMode"
+      "demangled_name": "GetCameraViewModeFromScript"
      }
     },
     {
@@ -1084,7 +1084,7 @@
      "address": "18488",
      "metadata": {
       "virtual_address": "1067264",
-      "demangled_name": "SetScriptCameraFramedObject"
+      "demangled_name": "SetCameraFramedObjectFromScript"
      }
     },
     {
@@ -1094,7 +1094,7 @@
      "address": "18704",
      "metadata": {
       "virtual_address": "1067480",
-      "demangled_name": "StartScriptCameraShake"
+      "demangled_name": "StartCameraShakeFromScript"
      }
     },
     {
@@ -1104,7 +1104,7 @@
      "address": "18864",
      "metadata": {
       "virtual_address": "1067640",
-      "demangled_name": "SnapScriptCameraWithoutAngle"
+      "demangled_name": "SnapCameraWithoutAngleFromScript"
      }
     },
     {
@@ -1114,7 +1114,7 @@
      "address": "19024",
      "metadata": {
       "virtual_address": "1067800",
-      "demangled_name": "IsScriptSphereInCameraView"
+      "demangled_name": "IsSphereInCameraViewFromScript"
      }
     },
     {
@@ -1124,7 +1124,7 @@
      "address": "19256",
      "metadata": {
       "virtual_address": "1068032",
-      "demangled_name": "StartScriptCameraShotView"
+      "demangled_name": "StartCameraShotViewFromScript"
      }
     },
     {
@@ -1134,7 +1134,7 @@
      "address": "19416",
      "metadata": {
       "virtual_address": "1068192",
-      "demangled_name": "StopScriptCameraShotView"
+      "demangled_name": "StopCameraShotViewFromScript"
      }
     },
     {
@@ -1144,7 +1144,7 @@
      "address": "19576",
      "metadata": {
       "virtual_address": "1068352",
-      "demangled_name": "ClearScriptHazardReturnPoints"
+      "demangled_name": "ClearHazardReturnPointsFromScript"
      }
     },
     {
@@ -1154,7 +1154,7 @@
      "address": "19736",
      "metadata": {
       "virtual_address": "1068512",
-      "demangled_name": "CollectScriptClueBottle"
+      "demangled_name": "CollectClueBottleFromScript"
      }
     },
     {
@@ -1164,7 +1164,7 @@
      "address": "19896",
      "metadata": {
       "virtual_address": "1068672",
-      "demangled_name": "SetScriptAgentStateClipId"
+      "demangled_name": "SetAgentStateClipIdFromScript"
      }
     },
     {
@@ -1174,7 +1174,7 @@
      "address": "20104",
      "metadata": {
       "virtual_address": "1068880",
-      "demangled_name": "SetScriptAgentStateClip"
+      "demangled_name": "SetAgentStateClipFromScript"
      }
     },
     {
@@ -1184,7 +1184,7 @@
      "address": "20312",
      "metadata": {
       "virtual_address": "1069088",
-      "demangled_name": "GetScriptAgentStateClip"
+      "demangled_name": "GetAgentStateClipFromScript"
      }
     },
     {
@@ -1194,7 +1194,7 @@
      "address": "20488",
      "metadata": {
       "virtual_address": "1069264",
-      "demangled_name": "AddScriptAgentClipGroup"
+      "demangled_name": "AddAgentClipGroupFromScript"
      }
     },
     {
@@ -1204,7 +1204,7 @@
      "address": "20728",
      "metadata": {
       "virtual_address": "1069504",
-      "demangled_name": "AddScriptAgentAttackPart"
+      "demangled_name": "AddAgentAttackPartFromScript"
      }
     },
     {
@@ -1214,7 +1214,7 @@
      "address": "20936",
      "metadata": {
       "virtual_address": "1069712",
-      "demangled_name": "AddScriptAgentHitClip"
+      "demangled_name": "AddAgentHitClipFromScript"
      }
     },
     {
@@ -1224,7 +1224,7 @@
      "address": "21144",
      "metadata": {
       "virtual_address": "1069920",
-      "demangled_name": "ForceScriptAgentState"
+      "demangled_name": "ForceAgentStateFromScript"
      }
     },
     {
@@ -1234,7 +1234,7 @@
      "address": "21352",
      "metadata": {
       "virtual_address": "1070128",
-      "demangled_name": "SetScriptAgentStateShapeId"
+      "demangled_name": "SetAgentStateShapeIdFromScript"
      }
     },
     {
@@ -1244,7 +1244,7 @@
      "address": "21560",
      "metadata": {
       "virtual_address": "1070336",
-      "demangled_name": "LeapScriptAgentToPathPoint"
+      "demangled_name": "LeapAgentToPathPointFromScript"
      }
     },
     {
@@ -1254,7 +1254,7 @@
      "address": "21728",
      "metadata": {
       "virtual_address": "1070504",
-      "demangled_name": "SetScriptAgentPatrolClip"
+      "demangled_name": "SetAgentPatrolClipFromScript"
      }
     },
     {
@@ -1264,7 +1264,7 @@
      "address": "21904",
      "metadata": {
       "virtual_address": "1070680",
-      "demangled_name": "SetScriptFlashlightGuardLookTargetId"
+      "demangled_name": "SetFlashlightGuardLookTargetIdFromScript"
      }
     },
     {
@@ -1274,7 +1274,7 @@
      "address": "22112",
      "metadata": {
       "virtual_address": "1070888",
-      "demangled_name": "StartScriptExplosiveCountdown"
+      "demangled_name": "StartExplosiveCountdownFromScript"
      }
     },
     {
@@ -1284,7 +1284,7 @@
      "address": "22288",
      "metadata": {
       "virtual_address": "1071064",
-      "demangled_name": "DetonateScriptExplosive"
+      "demangled_name": "DetonateExplosiveFromScript"
      }
     },
     {
@@ -1294,7 +1294,7 @@
      "address": "22448",
      "metadata": {
       "virtual_address": "1071224",
-      "demangled_name": "LaunchScriptPlayerOnArc"
+      "demangled_name": "LaunchPlayerOnArcFromScript"
      }
     },
     {
@@ -1304,7 +1304,7 @@
      "address": "22680",
      "metadata": {
       "virtual_address": "1071456",
-      "demangled_name": "DropScriptPlayerFromHold"
+      "demangled_name": "DropPlayerFromHoldFromScript"
      }
     },
     {
@@ -1314,7 +1314,7 @@
      "address": "22840",
      "metadata": {
       "virtual_address": "1071616",
-      "demangled_name": "IgnoreScriptPlayerArgument"
+      "demangled_name": "IgnorePlayerArgumentFromScript"
      }
     },
     {
@@ -1324,7 +1324,7 @@
      "address": "23016",
      "metadata": {
       "virtual_address": "1071792",
-      "demangled_name": "GrabScriptPlayerClimbable"
+      "demangled_name": "GrabPlayerClimbableFromScript"
      }
     },
     {
@@ -1334,7 +1334,7 @@
      "address": "23192",
      "metadata": {
       "virtual_address": "1071968",
-      "demangled_name": "SetScriptPlayerScripted"
+      "demangled_name": "SetPlayerScriptedFromScript"
      }
     },
     {
@@ -1344,7 +1344,7 @@
      "address": "23368",
      "metadata": {
       "virtual_address": "1072144",
-      "demangled_name": "SetScriptStunActive"
+      "demangled_name": "SetStunActiveFromScript"
      }
     },
     {
@@ -1354,7 +1354,7 @@
      "address": "23544",
      "metadata": {
       "virtual_address": "1072320",
-      "demangled_name": "DropScriptPlayerExplosiveHat"
+      "demangled_name": "DropPlayerExplosiveHatFromScript"
      }
     },
     {
@@ -1364,7 +1364,7 @@
      "address": "23704",
      "metadata": {
       "virtual_address": "1072480",
-      "demangled_name": "QueueScriptPlayerKeyLock"
+      "demangled_name": "QueuePlayerKeyLockFromScript"
      }
     },
     {
@@ -1374,7 +1374,7 @@
      "address": "23880",
      "metadata": {
       "virtual_address": "1072656",
-      "demangled_name": "QueueScriptPlayerTreasureKey"
+      "demangled_name": "QueuePlayerTreasureKeyFromScript"
      }
     },
     {
@@ -1384,7 +1384,7 @@
      "address": "24056",
      "metadata": {
       "virtual_address": "1072832",
-      "demangled_name": "QueueScriptPlayerPickup"
+      "demangled_name": "QueuePlayerPickupFromScript"
      }
     },
     {
@@ -1394,7 +1394,7 @@
      "address": "24232",
      "metadata": {
       "virtual_address": "1073008",
-      "demangled_name": "SetScriptAimBlendGridRestCoord"
+      "demangled_name": "SetAimBlendGridRestCoordFromScript"
      }
     },
     {
@@ -1404,7 +1404,7 @@
      "address": "24448",
      "metadata": {
       "virtual_address": "1073224",
-      "demangled_name": "SetScriptAimBlendGridOriginCoord"
+      "demangled_name": "SetAimBlendGridOriginCoordFromScript"
      }
     },
     {
@@ -1414,7 +1414,7 @@
      "address": "24664",
      "metadata": {
       "virtual_address": "1073440",
-      "demangled_name": "ClearScriptDartShooterRange"
+      "demangled_name": "ClearDartShooterRangeFromScript"
      }
     },
     {
@@ -1424,7 +1424,7 @@
      "address": "24824",
      "metadata": {
       "virtual_address": "1073600",
-      "demangled_name": "NoteScriptObjectInDartShooterRange"
+      "demangled_name": "NoteObjectInDartShooterRangeFromScript"
      }
     },
     {
@@ -1434,7 +1434,7 @@
      "address": "25000",
      "metadata": {
       "virtual_address": "1073776",
-      "demangled_name": "AddScriptShotIgnoredId"
+      "demangled_name": "AddShotIgnoredIdFromScript"
      }
     },
     {
@@ -1444,7 +1444,7 @@
      "address": "25176",
      "metadata": {
       "virtual_address": "1073952",
-      "demangled_name": "AddScriptShotIgnoredKind"
+      "demangled_name": "AddShotIgnoredKindFromScript"
      }
     },
     {
@@ -1454,7 +1454,7 @@
      "address": "25352",
      "metadata": {
       "virtual_address": "1074128",
-      "demangled_name": "AddScriptPatrolStopWalkerTarget"
+      "demangled_name": "AddPatrolStopWalkerTargetFromScript"
      }
     },
     {
@@ -1464,7 +1464,7 @@
      "address": "25592",
      "metadata": {
       "virtual_address": "1074368",
-      "demangled_name": "SetScriptCurrentCarmelita"
+      "demangled_name": "SetCurrentCarmelitaFromScript"
      }
     },
     {
@@ -1474,7 +1474,7 @@
      "address": "25752",
      "metadata": {
       "virtual_address": "1074528",
-      "demangled_name": "ClearScriptCurrentCarmelita"
+      "demangled_name": "ClearCurrentCarmelitaFromScript"
      }
     },
     {
@@ -1484,7 +1484,7 @@
      "address": "25912",
      "metadata": {
       "virtual_address": "1074688",
-      "demangled_name": "AddScriptObjectPoolEntry"
+      "demangled_name": "AddObjectPoolEntryFromScript"
      }
     },
     {
@@ -1494,7 +1494,7 @@
      "address": "26152",
      "metadata": {
       "virtual_address": "1074928",
-      "demangled_name": "EnableScriptObjectPoolEntry"
+      "demangled_name": "EnableObjectPoolEntryFromScript"
      }
     },
     {
@@ -1504,7 +1504,7 @@
      "address": "26328",
      "metadata": {
       "virtual_address": "1075104",
-      "demangled_name": "DisableScriptObjectPoolEntry"
+      "demangled_name": "DisableObjectPoolEntryFromScript"
      }
     },
     {
@@ -1514,7 +1514,7 @@
      "address": "26504",
      "metadata": {
       "virtual_address": "1075280",
-      "demangled_name": "SetScriptObjectPoolEntryCount"
+      "demangled_name": "SetObjectPoolEntryCountFromScript"
      }
     },
     {
@@ -1524,7 +1524,7 @@
      "address": "26712",
      "metadata": {
       "virtual_address": "1075488",
-      "demangled_name": "ChooseScriptObjectPoolItem"
+      "demangled_name": "ChooseObjectPoolItemFromScript"
      }
     },
     {
@@ -1534,7 +1534,7 @@
      "address": "26872",
      "metadata": {
       "virtual_address": "1075648",
-      "demangled_name": "LaunchScriptChosenPoolObject"
+      "demangled_name": "LaunchChosenPoolObjectFromScript"
      }
     },
     {
@@ -1544,7 +1544,7 @@
      "address": "27048",
      "metadata": {
       "virtual_address": "1075824",
-      "demangled_name": "ResetScriptObjectPoolLaunch"
+      "demangled_name": "ResetObjectPoolLaunchFromScript"
      }
     },
     {
@@ -1554,7 +1554,7 @@
      "address": "27208",
      "metadata": {
       "virtual_address": "1075984",
-      "demangled_name": "ResetScriptObjectPoolTarget"
+      "demangled_name": "ResetObjectPoolTargetFromScript"
      }
     },
     {
@@ -1564,7 +1564,7 @@
      "address": "27368",
      "metadata": {
       "virtual_address": "1076144",
-      "demangled_name": "ClearScriptObjectPoolHeading"
+      "demangled_name": "ClearObjectPoolHeadingFromScript"
      }
     },
     {
@@ -1574,7 +1574,7 @@
      "address": "27528",
      "metadata": {
       "virtual_address": "1076304",
-      "demangled_name": "SetScriptStepSequenceFramedCaptionMode"
+      "demangled_name": "SetStepSequenceFramedCaptionModeFromScript"
      }
     },
     {
@@ -1584,7 +1584,7 @@
      "address": "27688",
      "metadata": {
       "virtual_address": "1076464",
-      "demangled_name": "SetScriptStepSequenceCutsceneMode"
+      "demangled_name": "SetStepSequenceCutsceneModeFromScript"
      }
     },
     {
@@ -1594,7 +1594,7 @@
      "address": "27848",
      "metadata": {
       "virtual_address": "1076624",
-      "demangled_name": "AddScriptStepSequencePlayedSlot"
+      "demangled_name": "AddStepSequencePlayedSlotFromScript"
      }
     },
     {
@@ -1604,7 +1604,7 @@
      "address": "28056",
      "metadata": {
       "virtual_address": "1076832",
-      "demangled_name": "TriggerScriptStepSequence"
+      "demangled_name": "TriggerStepSequenceFromScript"
      }
     },
     {
@@ -1614,7 +1614,7 @@
      "address": "28216",
      "metadata": {
       "virtual_address": "1076992",
-      "demangled_name": "ResetScriptStepSequence"
+      "demangled_name": "ResetStepSequenceFromScript"
      }
     },
     {
@@ -1624,7 +1624,7 @@
      "address": "28376",
      "metadata": {
       "virtual_address": "1077152",
-      "demangled_name": "TryScriptKeyLock"
+      "demangled_name": "TryKeyLockFromScript"
      }
     },
     {
@@ -1634,7 +1634,7 @@
      "address": "28536",
      "metadata": {
       "virtual_address": "1077312",
-      "demangled_name": "AddScriptOscillatorWave"
+      "demangled_name": "AddOscillatorWaveFromScript"
      }
     },
     {
@@ -1644,7 +1644,7 @@
      "address": "28696",
      "metadata": {
       "virtual_address": "1077472",
-      "demangled_name": "AddScriptOscillatorWobble"
+      "demangled_name": "AddOscillatorWobbleFromScript"
      }
     },
     {
@@ -1654,7 +1654,7 @@
      "address": "28856",
      "metadata": {
       "virtual_address": "1077632",
-      "demangled_name": "AddScriptWobbleTurnOctave"
+      "demangled_name": "AddWobbleTurnOctaveFromScript"
      }
     },
     {
@@ -1664,7 +1664,7 @@
      "address": "29088",
      "metadata": {
       "virtual_address": "1077864",
-      "demangled_name": "AddScriptWobbleTiltOctave"
+      "demangled_name": "AddWobbleTiltOctaveFromScript"
      }
     },
     {
@@ -1674,7 +1674,7 @@
      "address": "29320",
      "metadata": {
       "virtual_address": "1078096",
-      "demangled_name": "AdvanceScriptMuggshotBossPhase"
+      "demangled_name": "AdvanceMuggshotBossPhaseFromScript"
      }
     },
     {
@@ -1684,7 +1684,7 @@
      "address": "29480",
      "metadata": {
       "virtual_address": "1078256",
-      "demangled_name": "AddScriptVaultReactionLine"
+      "demangled_name": "AddVaultReactionLineFromScript"
      }
     },
     {
@@ -1694,7 +1694,7 @@
      "address": "29688",
      "metadata": {
       "virtual_address": "1078464",
-      "demangled_name": "AddScriptVehicleLapMarker"
+      "demangled_name": "AddVehicleLapMarkerFromScript"
      }
     },
     {
@@ -1704,7 +1704,7 @@
      "address": "29864",
      "metadata": {
       "virtual_address": "1078640",
-      "demangled_name": "AddScriptVehicleZoneMarker"
+      "demangled_name": "AddVehicleZoneMarkerFromScript"
      }
     },
     {
@@ -1714,7 +1714,7 @@
      "address": "30128",
      "metadata": {
       "virtual_address": "1078904",
-      "demangled_name": "ResetScriptVehicle"
+      "demangled_name": "ResetVehicleFromScript"
      }
     },
     {
@@ -1724,7 +1724,7 @@
      "address": "30288",
      "metadata": {
       "virtual_address": "1079064",
-      "demangled_name": "IsScriptPointInsideZoneShape"
+      "demangled_name": "IsPointInsideZoneShapeFromScript"
      }
     },
     {
@@ -1734,7 +1734,7 @@
      "address": "30480",
      "metadata": {
       "virtual_address": "1079256",
-      "demangled_name": "IsScriptPointInFlashlightBeam"
+      "demangled_name": "IsPointInFlashlightBeamFromScript"
      }
     },
     {
@@ -1744,7 +1744,7 @@
      "address": "30672",
      "metadata": {
       "virtual_address": "1079448",
-      "demangled_name": "AddScriptMurrayThreat"
+      "demangled_name": "AddMurrayThreatFromScript"
      }
     },
     {
@@ -1754,7 +1754,7 @@
      "address": "30848",
      "metadata": {
       "virtual_address": "1079624",
-      "demangled_name": "SetScriptRoboFalconPath"
+      "demangled_name": "SetRoboFalconPathFromScript"
      }
     },
     {
@@ -1764,7 +1764,7 @@
      "address": "31048",
      "metadata": {
       "virtual_address": "1079824",
-      "demangled_name": "ResetScriptPlayerCommandQueue"
+      "demangled_name": "ResetPlayerCommandQueueFromScript"
      }
     },
     {
@@ -1774,7 +1774,7 @@
      "address": "31208",
      "metadata": {
       "virtual_address": "1079984",
-      "demangled_name": "BindScriptPlayerCommandQueue"
+      "demangled_name": "BindPlayerCommandQueueFromScript"
      }
     },
     {
@@ -1784,7 +1784,7 @@
      "address": "31384",
      "metadata": {
       "virtual_address": "1080160",
-      "demangled_name": "UnbindScriptPlayerCommandQueue"
+      "demangled_name": "UnbindPlayerCommandQueueFromScript"
      }
     },
     {
@@ -1794,7 +1794,7 @@
      "address": "31544",
      "metadata": {
       "virtual_address": "1080320",
-      "demangled_name": "AddScriptFindObjectCommand"
+      "demangled_name": "AddFindObjectCommandFromScript"
      }
     },
     {
@@ -1804,7 +1804,7 @@
      "address": "31720",
      "metadata": {
       "virtual_address": "1080496",
-      "demangled_name": "AddScriptPlaceCommand"
+      "demangled_name": "AddPlaceCommandFromScript"
      }
     },
     {
@@ -1814,7 +1814,7 @@
      "address": "31896",
      "metadata": {
       "virtual_address": "1080672",
-      "demangled_name": "AddScriptLookAtNodeCommand"
+      "demangled_name": "AddLookAtNodeCommandFromScript"
      }
     },
     {
@@ -1824,7 +1824,7 @@
      "address": "32072",
      "metadata": {
       "virtual_address": "1080848",
-      "demangled_name": "AddScriptScriptEventCommand"
+      "demangled_name": "AddScriptEventCommandFromScript"
      }
     },
     {
@@ -1834,7 +1834,7 @@
      "address": "32248",
      "metadata": {
       "virtual_address": "1081024",
-      "demangled_name": "AddScriptForceCameraZoneCommand"
+      "demangled_name": "AddForceCameraZoneCommandFromScript"
      }
     },
     {
@@ -1844,7 +1844,7 @@
      "address": "32424",
      "metadata": {
       "virtual_address": "1081200",
-      "demangled_name": "AddScriptWaitCommand"
+      "demangled_name": "AddWaitCommandFromScript"
      }
     },
     {
@@ -1854,7 +1854,7 @@
      "address": "32624",
      "metadata": {
       "virtual_address": "1081400",
-      "demangled_name": "AddScriptJumpCommand"
+      "demangled_name": "AddJumpCommandFromScript"
      }
     },
     {
@@ -1864,7 +1864,7 @@
      "address": "32864",
      "metadata": {
       "virtual_address": "1081640",
-      "demangled_name": "AddScriptWalkToNodeCommand"
+      "demangled_name": "AddWalkToNodeCommandFromScript"
      }
     },
     {
@@ -1874,7 +1874,7 @@
      "address": "33088",
      "metadata": {
       "virtual_address": "1081864",
-      "demangled_name": "AddScriptFollowClimbCurveCommand"
+      "demangled_name": "AddFollowClimbCurveCommandFromScript"
      }
     },
     {
@@ -1884,7 +1884,7 @@
      "address": "33312",
      "metadata": {
       "virtual_address": "1082088",
-      "demangled_name": "AddScriptMoveCommand"
+      "demangled_name": "AddMoveCommandFromScript"
      }
     },
     {
@@ -1894,7 +1894,7 @@
      "address": "33536",
      "metadata": {
       "virtual_address": "1082312",
-      "demangled_name": "AddScriptPlayAnimationCommand"
+      "demangled_name": "AddPlayAnimationCommandFromScript"
      }
     },
     {
@@ -1904,7 +1904,7 @@
      "address": "33744",
      "metadata": {
       "virtual_address": "1082520",
-      "demangled_name": "AddScriptClockScaleCommand"
+      "demangled_name": "AddClockScaleCommandFromScript"
      }
     },
     {
@@ -1914,7 +1914,7 @@
      "address": "33920",
      "metadata": {
       "virtual_address": "1082696",
-      "demangled_name": "AddScriptWaitLeapEndCommand"
+      "demangled_name": "AddWaitLeapEndCommandFromScript"
      }
     },
     {
@@ -1924,7 +1924,7 @@
      "address": "34080",
      "metadata": {
       "virtual_address": "1082856",
-      "demangled_name": "StartScriptScreenFlash"
+      "demangled_name": "StartScreenFlashFromScript"
      }
     },
     {
@@ -1934,7 +1934,7 @@
      "address": "34240",
      "metadata": {
       "virtual_address": "1083016",
-      "demangled_name": "PlayScriptClockwerkBossHitAnimation"
+      "demangled_name": "PlayClockwerkBossHitAnimationFromScript"
      }
     },
     {
@@ -1944,7 +1944,7 @@
      "address": "34400",
      "metadata": {
       "virtual_address": "1083176",
-      "demangled_name": "SetScriptClockwerkBossHitAnimation"
+      "demangled_name": "SetClockwerkBossHitAnimationFromScript"
      }
     },
     {
@@ -1954,7 +1954,7 @@
      "address": "34576",
      "metadata": {
       "virtual_address": "1083352",
-      "demangled_name": "PlaceScriptJetpackAtAnchor"
+      "demangled_name": "PlaceJetpackAtAnchorFromScript"
      }
     },
     {
@@ -1964,7 +1964,7 @@
      "address": "34736",
      "metadata": {
       "virtual_address": "1083512",
-      "demangled_name": "SetScriptMzRubyBossPendingTimeline"
+      "demangled_name": "SetMzRubyBossPendingTimelineFromScript"
      }
     },
     {
@@ -1974,7 +1974,7 @@
      "address": "34912",
      "metadata": {
       "virtual_address": "1083688",
-      "demangled_name": "EndScriptMzRubyBossTimeline"
+      "demangled_name": "EndMzRubyBossTimelineFromScript"
      }
     },
     {
@@ -1984,7 +1984,7 @@
      "address": "35072",
      "metadata": {
       "virtual_address": "1083848",
-      "demangled_name": "AddScriptMzRubyBossSyncedPlayer"
+      "demangled_name": "AddMzRubyBossSyncedPlayerFromScript"
      }
     },
     {
@@ -1994,7 +1994,7 @@
      "address": "35280",
      "metadata": {
       "virtual_address": "1084056",
-      "demangled_name": "RemoveScriptMzRubyBossSyncedPlayer"
+      "demangled_name": "RemoveMzRubyBossSyncedPlayerFromScript"
      }
     },
     {
@@ -2004,7 +2004,7 @@
      "address": "35456",
      "metadata": {
       "virtual_address": "1084232",
-      "demangled_name": "SkipScriptMzRubyBossFirstRound"
+      "demangled_name": "SkipMzRubyBossFirstRoundFromScript"
      }
     },
     {
@@ -2014,7 +2014,7 @@
      "address": "35616",
      "metadata": {
       "virtual_address": "1084392",
-      "demangled_name": "AppendScriptMzRubyTimelineNote"
+      "demangled_name": "AppendMzRubyTimelineNoteFromScript"
      }
     },
     {
@@ -2024,7 +2024,7 @@
      "address": "35840",
      "metadata": {
       "virtual_address": "1084616",
-      "demangled_name": "AppendScriptMzRubyTimelineScriptEvent"
+      "demangled_name": "AppendMzRubyTimelineScriptEventFromScript"
      }
     },
     {
@@ -2034,7 +2034,7 @@
      "address": "36064",
      "metadata": {
       "virtual_address": "1084840",
-      "demangled_name": "AppendScriptMzRubyTimelineResponseStart"
+      "demangled_name": "AppendMzRubyTimelineResponseStartFromScript"
      }
     },
     {
@@ -2044,7 +2044,7 @@
      "address": "36264",
      "metadata": {
       "virtual_address": "1085040",
-      "demangled_name": "AppendScriptMzRubyTimelineResponseEnd"
+      "demangled_name": "AppendMzRubyTimelineResponseEndFromScript"
      }
     },
     {
@@ -2054,7 +2054,7 @@
      "address": "36464",
      "metadata": {
       "virtual_address": "1085240",
-      "demangled_name": "AppendScriptMzRubyTimelineCallStart"
+      "demangled_name": "AppendMzRubyTimelineCallStartFromScript"
      }
     },
     {
@@ -2064,7 +2064,7 @@
      "address": "36664",
      "metadata": {
       "virtual_address": "1085440",
-      "demangled_name": "AppendScriptMzRubyTimelineCallEnd"
+      "demangled_name": "AppendMzRubyTimelineCallEndFromScript"
      }
     },
     {
@@ -2074,7 +2074,7 @@
      "address": "36864",
      "metadata": {
       "virtual_address": "1085640",
-      "demangled_name": "SetScriptPandaKingBossHitAnimations"
+      "demangled_name": "SetPandaKingBossHitAnimationsFromScript"
      }
     },
     {
@@ -2084,7 +2084,7 @@
      "address": "37088",
      "metadata": {
       "virtual_address": "1085864",
-      "demangled_name": "KnockBackScriptHackingAvatar"
+      "demangled_name": "KnockBackHackingAvatarFromScript"
      }
     },
     {
@@ -2094,7 +2094,7 @@
      "address": "37264",
      "metadata": {
       "virtual_address": "1086040",
-      "demangled_name": "AddScriptHackingAvatarPlacePoint"
+      "demangled_name": "AddHackingAvatarPlacePointFromScript"
      }
     },
     {
@@ -2104,7 +2104,7 @@
      "address": "37440",
      "metadata": {
       "virtual_address": "1086216",
-      "demangled_name": "PlaceScriptHackingAvatarItem"
+      "demangled_name": "PlaceHackingAvatarItemFromScript"
      }
     },
     {
@@ -2114,7 +2114,7 @@
      "address": "37616",
      "metadata": {
       "virtual_address": "1086392",
-      "demangled_name": "TakeScriptDecoyHit"
+      "demangled_name": "TakeDecoyHitFromScript"
      }
     },
     {
@@ -5370,7 +5370,7 @@
      "address": "5576",
      "metadata": {
       "virtual_address": "1171840",
-      "demangled_name": "QueryIopStreamVoice"
+      "demangled_name": "SendIopStreamVoiceCommand2E"
      }
     },
     {
@@ -11092,7 +11092,7 @@
      "address": "0",
      "metadata": {
       "virtual_address": "1282800",
-      "demangled_name": "CheckEventsMatch"
+      "demangled_name": "WalkAnimationEventPairs"
      }
     },
     {
@@ -12888,7 +12888,7 @@
      "address": "888",
      "metadata": {
       "virtual_address": "1315848",
-      "demangled_name": "LoadMeshObject"
+      "demangled_name": "LoadZoneShape"
      }
     },
     {
@@ -12898,7 +12898,7 @@
      "address": "992",
      "metadata": {
       "virtual_address": "1315952",
-      "demangled_name": "IsPointInsideObjectShape"
+      "demangled_name": "IsPointInsideZoneShape"
      }
     },
     {
@@ -14275,7 +14275,7 @@
      "address": "5552",
      "metadata": {
       "virtual_address": "1342448",
-      "demangled_name": "ApplyPickupTransform"
+      "demangled_name": "DrawPickupTree"
      }
     },
     {
@@ -16910,7 +16910,7 @@
      "address": "1408",
      "metadata": {
       "virtual_address": "1390176",
-      "demangled_name": "DrawPlacedObjectParts"
+      "demangled_name": "DrawShadowCasterParts"
      }
     }
    ],
@@ -22321,7 +22321,7 @@
      "address": "11192",
      "metadata": {
       "virtual_address": "1517584",
-      "demangled_name": "ApplyPlayerTransform"
+      "demangled_name": "DrawPlayerTree"
      }
     },
     {
@@ -22920,7 +22920,7 @@
      "address": "5064",
      "metadata": {
       "virtual_address": "1551848",
-      "demangled_name": "ApplyJetpackHurtTint"
+      "demangled_name": "DrawJetpackTree"
      }
     },
     {
@@ -26870,7 +26870,7 @@
      "address": "576",
      "metadata": {
       "virtual_address": "1630640",
-      "demangled_name": "ApplyExplosiveShotPoseSources"
+      "demangled_name": "DrawExplosiveShotTree"
      }
     },
     {
@@ -44937,7 +44937,7 @@
      "address": "3416",
      "metadata": {
       "virtual_address": "2015704",
-      "demangled_name": "DebugCheckVector"
+      "demangled_name": "IgnoreVector"
      }
     },
     {
@@ -45196,7 +45196,7 @@
      "address": "3872",
      "metadata": {
       "virtual_address": "2020344",
-      "demangled_name": "ApplyMzRubyBossTransform"
+      "demangled_name": "DrawMzRubyBossTree"
      }
     },
     {
@@ -47400,7 +47400,7 @@
      "address": "600",
      "metadata": {
       "virtual_address": "2056648",
-      "demangled_name": "ApplyContactHazardTransform"
+      "demangled_name": "DrawContactHazardTree"
      }
     },
     {

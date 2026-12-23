@@ -113,7 +113,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_FOREHAND_RECOIL:
     case PLAYER_CANE_MODE_BACKHAND_RECOIL:
         if (self->state == PLAYER_STATE_STAND) {
-            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STAND);
+            TeleportStateWalker(self->stateWalker, PLAYER_KEY_STAND);
         }
         break;
     case PLAYER_CANE_MODE_NONE:
@@ -204,8 +204,8 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
         anim = self->standingForehandBlend;
-        if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
-            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
+        if (FindGraphStateIndex(self->stateGraph, PLAYER_KEY_STANDING_ATTACK) >= 0) {
+            TeleportStateWalker(self->stateWalker, PLAYER_KEY_STANDING_ATTACK);
         }
         self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
@@ -216,8 +216,8 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
         anim = self->standingBackhandBlend;
-        if (FindGraphStateIndex(self->stateGraph, PLAYER_WALKER_ENTRY_STANDING_ATTACK) >= 0) {
-            TeleportStateWalker(self->stateWalker, PLAYER_WALKER_ENTRY_STANDING_ATTACK);
+        if (FindGraphStateIndex(self->stateGraph, PLAYER_KEY_STANDING_ATTACK) >= 0) {
+            TeleportStateWalker(self->stateWalker, PLAYER_KEY_STANDING_ATTACK);
         }
         self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;

@@ -3,10 +3,10 @@ func_001F4F70	InitContactHazard	ContactHazard's init method: runs InitCollider, 
 func_001F4FD8	StartContactHazard	ContactHazard's start method: runs StartPlacedObject, then FillHazardReturnPoints on its returnPoints
 func_001F5008	UpdateContactHazard	ContactHazard's update method: walks the body's contacts, and for each contact whose own part is a descendant of itself and whose other part is a rat (CLASS_RAT, not yet caught) adds it to ratContacts (up to 10), then sends each an object event (DeliverObjectEvent), on which HandleRatObjectEvent marks the rat RAT_STATE_CAUGHT
 func_001F51A0	CopyContactHazard	ContactHazard's copyFrom method: runs CopyCollider and points the owner of its returnPoints at itself
-func_001F51C8	ApplyContactHazardTransform	ContactHazard's drawTree method: only calls the base DrawPlacedObjectTree
+func_001F51C8	DrawContactHazardTree	ContactHazard's drawTree method: only calls the base DrawPlacedObjectTree
 func_001F51E8	PrepareContactHazardHit	ContactHazard's prepareHit method (UpdatePlayer calls it on the knockback hit of a touched hitting part): the hit becomes the hazard's own returnPoints.hitKind with ReturnPlayerFromHazard as the callback (PrepareHazardHit), and it returns 1
 func_001F5208	GetHazardReturnPoints	returns returnPoints of the contact hazard, the property target of its return-point properties (AddHazardReturnPointId, AddHazardReturnPoint, RemoveHazardReturnPoint)
-func_001F5210	ClearHazardReturnPoints	sets the count of return points to 0 (ClearScriptHazardReturnPoints)
+func_001F5210	ClearHazardReturnPoints	sets the count of return points to 0 (ClearHazardReturnPointsFromScript)
 func_001F5218	InitHazardZone	HazardZone's init method: runs InitContactHazard, sets COLLIDER_FLAG_PART_UNTOUCHABLE in colliderFlags and sets the collider's anchors to ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL
 func_001F5268	UpdateHazardZone	HazardZone's update method: runs UpdateCollider and, when the active controllable is not immune to returnPoints.hitKind and overlaps the zone (center inside, or a sphere or mesh contact; with HIT_KIND_PIT only falling or at rest and wholly inside, the bottomless pit), hits it with that kind and the return-point callback (InitHitRequest, PrepareHazardHit, applyHit)
 func_001F5590	InitHazardReturnPoints	sets the return points' owner, hitKind to HIT_KIND_KNOCKBACK and unusedProperty to 150.0

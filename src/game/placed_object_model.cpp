@@ -1424,7 +1424,7 @@ namespace VifPacketWriter {
 }
 
 // The alpha a model's outline is drawn with: at most half, but for full.
-static inline u8 LimitModelAlpha(u8 a)
+static inline u8 LimitOutlineAlpha(u8 a)
 {
     if (a <= MODEL_ALPHA_HALF) {
         return a;
@@ -1707,11 +1707,11 @@ drawStrips:
         ModelOutline* outline = &part->outlines[outlineIndex];
         GifAdWrite color;
         if (model && (model->outlineFlags & MODEL_OUTLINE_OWN_COLOR)) {
-            u8 alpha = LimitModelAlpha((s32)(model->outlineColor[3] * self->transform.innerFade));
+            u8 alpha = LimitOutlineAlpha((s32)(model->outlineColor[3] * self->transform.innerFade));
             color.address = GS_RGBAQ;
             color.data = PackRgbaq(alpha, model->outlineColor[0], model->outlineColor[1], model->outlineColor[2]);
         } else {
-            u8 alpha = LimitModelAlpha((s32)(g_defaultOutlineColor.a * self->transform.innerFade));
+            u8 alpha = LimitOutlineAlpha((s32)(g_defaultOutlineColor.a * self->transform.innerFade));
             color.address = GS_RGBAQ;
             color.data = PackRgbaq(alpha, g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
         }

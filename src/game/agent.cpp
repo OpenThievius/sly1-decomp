@@ -813,7 +813,7 @@ void BuildAgentPath(Agent* self)
         Vu0::Set(probeBelow, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(-500.0f)));
         Vu0::Set(probeAbove, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(500.0f)));
         GatherCollidersInBox(self->world, self, &probeBelow, &probeAbove, IsAgentLandingSurface, self, &foundCount, &found);
-        if (FindFirstColliderOnSegment(NEAREST_SPAN_LEAVING, &probeAbove, &probeBelow, foundCount, found, &span)) {
+        if (FindFirstColliderOnSegment(NEAREST_SPAN_SKIP_START, &probeAbove, &probeBelow, foundCount, found, &span)) {
             f32 footHeight = -self->mesh.verts[self->probeIndex].z - 1.0f;
             if (self->contactsDisabled != 0) {
                 footHeight += self->probeDepth;

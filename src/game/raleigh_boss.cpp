@@ -53,7 +53,7 @@ ObjectLink g_raleighBossLinks[] = {
 void InitRaleighBoss(RaleighBoss* self)
 {
     InitConeGuard(self);
-    self->phase = RALEIGH_PHASE_1;
+    self->phase = RALEIGH_KEY_PHASE_1;
     self->leashHeight = 30000.0f;
     self->leashDistance = 30000000.0f;
     self->nearRange = 3000000.0f;
@@ -67,7 +67,7 @@ void StartRaleighBoss(RaleighBoss* self)
     ResolveObjectLinks(self, ARRAY_COUNT(g_raleighBossLinks), g_raleighBossLinks);
     SetWorldHudOwner(self->world, self);
     if (self->stateGraph) {
-        self->stateWalker = CreateStateWalker(self->stateGraph, NULL, RALEIGH_PHASE_INTRO, 0);
+        self->stateWalker = CreateStateWalker(self->stateGraph, NULL, RALEIGH_KEY_INTRO, 0);
     }
     self->phasesLeft = RALEIGH_HIT_COUNT;
     for (u32 i = 0; i < RALEIGH_HIT_COUNT; i++) {
@@ -107,16 +107,16 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
                 PlacedObject* platform = self->platforms[i];
                 s32 platformState;
                 switch (self->phase) {
-                case RALEIGH_PHASE_INTRO:
-                case RALEIGH_PHASE_1:
-                case RALEIGH_PHASE_3:
-                    platformState = RALEIGH_PLATFORM_RAISED;
+                case RALEIGH_KEY_INTRO:
+                case RALEIGH_KEY_PHASE_1:
+                case RALEIGH_KEY_PHASE_3:
+                    platformState = RALEIGH_PLATFORM_KEY_RAISED;
                     break;
-                case RALEIGH_PHASE_2:
-                case RALEIGH_PHASE_4:
-                case RALEIGH_PHASE_AFTER_LAST_HIT:
-                case RALEIGH_PHASE_DEFEATED:
-                    platformState = platform == spared ? RALEIGH_PLATFORM_RAISED : RALEIGH_PLATFORM_SUNK;
+                case RALEIGH_KEY_PHASE_2:
+                case RALEIGH_KEY_PHASE_4:
+                case RALEIGH_KEY_AFTER_LAST_HIT:
+                case RALEIGH_KEY_DEFEATED:
+                    platformState = platform == spared ? RALEIGH_PLATFORM_KEY_RAISED : RALEIGH_PLATFORM_KEY_SUNK;
                     break;
                 }
                 StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
@@ -125,7 +125,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
                 }
             }
         }
-        if (self->phase != RALEIGH_PHASE_3
+        if (self->phase != RALEIGH_KEY_PHASE_3
             && Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos)))) < RALEIGH_START_RADIUS) {
             self->bouncesLeft = RALEIGH_BOUNCES_FROM_START;
         } else {
@@ -136,20 +136,20 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
     case AGENT_STATE_HURT: {
         s32 hit;
         switch (self->phase) {
-        case RALEIGH_PHASE_1:
-            self->phase = RALEIGH_PHASE_2;
+        case RALEIGH_KEY_PHASE_1:
+            self->phase = RALEIGH_KEY_PHASE_2;
             hit = 0;
             break;
-        case RALEIGH_PHASE_2:
-            self->phase = RALEIGH_PHASE_3;
+        case RALEIGH_KEY_PHASE_2:
+            self->phase = RALEIGH_KEY_PHASE_3;
             hit = 1;
             break;
-        case RALEIGH_PHASE_3:
-            self->phase = RALEIGH_PHASE_4;
+        case RALEIGH_KEY_PHASE_3:
+            self->phase = RALEIGH_KEY_PHASE_4;
             hit = 2;
             break;
-        case RALEIGH_PHASE_4:
-            self->phase = RALEIGH_PHASE_AFTER_LAST_HIT;
+        case RALEIGH_KEY_PHASE_4:
+            self->phase = RALEIGH_KEY_AFTER_LAST_HIT;
             hit = 3;
             break;
         }
@@ -163,12 +163,12 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
     }
     case AGENT_STATE_DEFEATED:
         if (self->stateWalker) {
-            SetStateWalkerTarget(self->stateWalker, RALEIGH_PHASE_DEFEATED);
+            SetStateWalkerTarget(self->stateWalker, RALEIGH_KEY_DEFEATED);
         }
         for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
             StateWalker* walker = FindObjectStateWalker(self->platforms[i], OBJECT_ID_NONE);
             if (walker) {
-                SetStateWalkerTarget(walker, RALEIGH_PLATFORM_RAISED);
+                SetStateWalkerTarget(walker, RALEIGH_PLATFORM_KEY_RAISED);
             }
         }
         self->phasesLeft = 0;
@@ -213,7 +213,7 @@ s32 CanRaleighBossSeeTarget(RaleighBoss* self)
 // His tongue spin comes only in the fourth phase, and not before his first bounce.
 s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 {
-    if (self->phase != RALEIGH_PHASE_4) {
+    if (self->phase != RALEIGH_KEY_PHASE_4) {
         return 0;
     }
     s32 bounces = self->bouncesLeft;
@@ -226,7 +226,7 @@ s32 CanRaleighBossAttackTarget(RaleighBoss* self)
 // Outside the third phase each leap costs him a bounce.
 void LeapRaleighBossToPathPoint(RaleighBoss* self)
 {
-    if (self->phase != RALEIGH_PHASE_3) {
+    if (self->phase != RALEIGH_KEY_PHASE_3) {
         self->bouncesLeft = MaxInt(0, self->bouncesLeft - 1);
     }
     LeapAgentToPathPoint(self);
@@ -235,14 +235,14 @@ void LeapRaleighBossToPathPoint(RaleighBoss* self)
 // In the third phase each new platform he lands on costs him a bounce and sinks, but for the last.
 void LandRaleighBossLeap(RaleighBoss* self)
 {
-    if (self->phase == RALEIGH_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, NULL)) {
+    if (self->phase == RALEIGH_KEY_PHASE_3 && self->state == AGENT_STATE_CHASE && FindColliderFloorContact(self, 0, NULL)) {
         PlacedObject* platform = FindNearestRaleighPlatform(self, &self->worldPos);
         if (platform != self->lastPlatform) {
             self->bouncesLeft = MaxInt(0, self->bouncesLeft - 1);
             if (self->bouncesLeft > 0) {
                 StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
                 if (walker) {
-                    SetStateWalkerTarget(walker, RALEIGH_PLATFORM_SINKING);
+                    SetStateWalkerTarget(walker, RALEIGH_PLATFORM_KEY_SINKING);
                 }
                 self->lastPlatform = platform;
             }

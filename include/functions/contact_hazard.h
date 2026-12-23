@@ -20,7 +20,7 @@ void InitContactHazard(ContactHazard* self);
 void StartContactHazard(ContactHazard* self);
 void UpdateContactHazard(ContactHazard* self, f32 dt);
 void CopyContactHazard(ContactHazard* self, ContactHazard* source);
-void ApplyContactHazardTransform(ContactHazard* self, Camera* camera, FadedTransform* transform);
+void DrawContactHazardTree(ContactHazard* self, Camera* camera, FadedTransform* transform);
 int PrepareContactHazardHit(ContactHazard* self, void* source, HitRequest* offer);
 HazardReturnPoints* GetHazardReturnPoints(ContactHazard* self);
 void ClearHazardReturnPoints(ContactHazard* self);

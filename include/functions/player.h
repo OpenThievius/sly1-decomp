@@ -47,7 +47,7 @@ void UpdatePlayerStanding(Player* self);
 void LaunchPlayerOnArc(Player* self, Vec4* target, f32 angle, f32 steerScale);
 void DropPlayerFromHold(Player* self);
 void BuildPlayerSpinRotation(Player* self, Mat3* out, f32 frameFraction);
-void ApplyPlayerTransform(Player* self, Camera* camera, FadedTransform* transform);
+void DrawPlayerTree(Player* self, Camera* camera, FadedTransform* transform);
 void RecomputePlayerFrame(Player* self);
 void DrawPlayer(Player* self, Camera* camera, FadedTransform* transform);
 void UpdatePlayerSpin(Player* self);

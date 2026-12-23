@@ -45,7 +45,7 @@ void RegisterMzRubyBoss(MzRubyBoss* self);
 s32 CanMzRubyBossAttackTarget(MzRubyBoss* self);
 s32 CanMzRubyBossSeeTarget(MzRubyBoss* self);
 void DrawMzRubyBossBurnRing(DeferredRequest* request);
-void ApplyMzRubyBossTransform(MzRubyBoss* self, Camera* camera, FadedTransform* transform);
+void DrawMzRubyBossTree(MzRubyBoss* self, Camera* camera, FadedTransform* transform);
 void DrawMzRubyBoss(MzRubyBoss* self, Camera* camera, FadedTransform* transform);
 void LeaveMzRubyBossState(MzRubyBoss* self, s32 nextState);
 void SkipMzRubyBossFirstRound(MzRubyBoss* self);

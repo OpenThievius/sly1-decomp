@@ -425,7 +425,7 @@ s32 CompareFloats(f32* a, f32* b)
 }
 
 // Probably a check of a vector for debug builds; it does nothing in this one.
-void DebugCheckVector(Vec4* v)
+void IgnoreVector(Vec4* v)
 {
 }
 

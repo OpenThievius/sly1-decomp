@@ -566,7 +566,7 @@ static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 }
 
 // Draws a pickup: a lucky charm shrinks as it starts to orbit Sly and again as it arrives.
-void ApplyPickupTransform(Pickup* self, Camera* camera, FadedTransform* transform)
+void DrawPickupTree(Pickup* self, Camera* camera, FadedTransform* transform)
 {
     if (self->flags & PLACED_FLAG_HIDDEN) {
         return;

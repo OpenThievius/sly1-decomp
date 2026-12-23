@@ -195,7 +195,7 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
         PathMarker* marker = &self->markers[i];
-        s32 inside = IsPointInsideObjectShape(marker->item, &self->pos);
+        s32 inside = IsPointInsideZoneShape(marker->item, &self->pos);
         if (inside == marker->inside) {
             continue;
         }

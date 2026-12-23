@@ -1694,7 +1694,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
                 spin[depth] = sumSpin;
             }
         }
-        DebugCheckVector(&sumPos);
+        IgnoreVector(&sumPos);
     }
 }
 

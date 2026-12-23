@@ -281,7 +281,7 @@ void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* notice)
         StateWalker* walker = self->stateWalker;
         AnimationPlayer* source = notice->player;
         if (source == walker->animationPlayer) {
-            if (notice->code == TURRET_MESSAGE_LAUNCH) {
+            if (notice->code == TURRET_MARKER_FIRE) {
                 LaunchChosenPoolObject(self->pool, 1);
             }
         } else if (self->coveredAgent && source == self->coveredAgent->statePlayer) {

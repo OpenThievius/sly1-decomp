@@ -56,12 +56,12 @@ extern WarpCursorMoves g_fireInTheSkyWarpCursors[];
 extern WarpCursorMoves g_coldHeartOfHateWarpCursors[];
 extern WarpCursorMoves* g_warpCursorTables[EPISODE_COUNT];
 extern f32 g_warpKeyIconScale;
-extern f32 g_warpUnusedIconScale;
-extern f32 g_warpUnusedHintScale;
+extern f32 g_warpUnusedScale0;
+extern f32 g_warpUnusedScale1;
 extern f32 g_warpRingRadius;
 extern f32 g_warpInnerRingRadius;
 extern s32 g_pendingWarpEntryReversed;
-extern char g_builderText[];
+extern char g_unusedJojoText[];
 extern char g_buildDateText[16];
 extern char g_buildStampText[12];
 

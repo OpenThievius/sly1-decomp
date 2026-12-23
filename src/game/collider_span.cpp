@@ -25,7 +25,7 @@ struct SpanEnd {
 };
 
 // Returns which of the listed colliders the segment meets first, or null when it meets none. *out (optional)
-// receives the span inside it. With NEAREST_SPAN_LEAVING, a collider the segment starts inside of counts only
+// receives the span inside it. With NEAREST_SPAN_SKIP_START, a collider the segment starts inside of counts only
 // where the segment enters it again.
 Collider* FindFirstColliderOnSegment(s32 flags, Vec4* from, Vec4* to, s32 count, Collider** list, ColliderSpan* out)
 {
@@ -35,7 +35,7 @@ Collider* FindFirstColliderOnSegment(s32 flags, Vec4* from, Vec4* to, s32 count,
     for (s32 i = 0; i < count; i++) {
         Collider* candidate = list[i];
         s32 spanCount = CollectColliderSpans(candidate, from, to, ARRAY_COUNT(spans), spans);
-        s32 chosen = spanCount > 0 && spans[0].time[0] == 0.0f && (flags & NEAREST_SPAN_LEAVING);
+        s32 chosen = spanCount > 0 && spans[0].time[0] == 0.0f && (flags & NEAREST_SPAN_SKIP_START);
         if (chosen < spanCount && spans[chosen].time[0] < nearestTime) {
             nearestTime = spans[chosen].time[0];
             nearest = candidate;

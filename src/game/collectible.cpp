@@ -311,7 +311,7 @@ void StartKeyLock(KeyLock* self)
             self->padlocks[self->padlockCount++] = padlock;
         }
     }
-    s32 startKey = (g_currentEpisode->flags & self->episodeFlag) ? KEY_LOCK_OPEN_ALL : KEY_LOCK_LOCKED;
+    s32 startKey = (g_currentEpisode->flags & self->episodeFlag) ? KEY_LOCK_KEY_OPEN_ALL : KEY_LOCK_KEY_LOCKED;
     for (s32 i = 0; i < self->padlockCount; i++) {
         padlock = self->padlocks[i];
         padlock->walker = CreateStateWalker(padlock->stateGraph, padlock, STATE_WALKER_KEY_NONE, 0);

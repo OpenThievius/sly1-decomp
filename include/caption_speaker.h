@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // CaptionSpeaker: a speaker of caption scenes, the talking head that a portrait window shows. A step
 // sequence's STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps give it to the left or right window and
-// send its state walker to its portrait state (SPEAKER_PORTRAIT_STATE); a STEP_LINE of its types the
+// send its state walker to its portrait state (SPEAKER_KEY_PORTRAIT); a STEP_LINE of its types the
 // line in its color. The other fields place it in the window (QueuePortraitDraw) and in a cutscene's
 // close-up (TARGET_CAMERA_MODE_CLOSE_UP).
 #ifndef CAPTION_SPEAKER_H

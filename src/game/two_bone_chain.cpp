@@ -19,8 +19,8 @@
 #include "normalize.h"
 
 // Unused.
-extern const f32 g_unusedChainLimitLow = -F32_MAX;
-extern const f32 g_unusedChainLimitHigh = -F32_MAX;
+extern const f32 g_unusedChainLowestFloat0 = -F32_MAX;
+extern const f32 g_unusedChainLowestFloat1 = -F32_MAX;
 
 // Poses the chain of an arm or a leg, given in the link record of the hand or ankle: turns the upper bone at
 // the shoulder and the lower one at the elbow so that the chain's end is at chainTarget. The elbow bends as

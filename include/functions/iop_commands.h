@@ -53,7 +53,7 @@ s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 vo
 #else
 s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6);
 #endif
-void QueryIopStreamVoice(s32 voice);
+void SendIopStreamVoiceCommand2E(s32 voice);
 void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
 void WaitForIopSoundStop(s32 value);
 s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode);

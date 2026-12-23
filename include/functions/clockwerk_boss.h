@@ -26,7 +26,7 @@ void UpdateJetpack(Jetpack* self, f32 dt);
 void ControlJetpack(Jetpack* self, PadRecord* pad, f32 dt);
 void FinishJetpackHit(Jetpack* self);
 void HandleJetpackActivation(Jetpack* self, s32 active);
-void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transform);
+void DrawJetpackTree(Jetpack* self, Camera* camera, FadedTransform* transform);
 s32 IsJetpackImmuneToHit(Jetpack* self, s32 hitKind);
 s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request);
 void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* notice);

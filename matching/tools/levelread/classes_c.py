@@ -268,9 +268,9 @@ def read_spawn_record_colors(s, count):
         s.u32()
 
 
-@loader("LoadMeshObject")
+@loader("LoadZoneShape")
 def read_object_transform_and_tables(s, obj, ctx):
-    """LoadMeshObject (src/game/signal_repeater.cpp)."""
+    """LoadZoneShape (src/game/signal_repeater.cpp)."""
     read_transform(s, obj)
     common.read_mesh_tables(s)
     props.read_property_records(s, obj, ctx)

@@ -59,7 +59,7 @@ struct SwampSkiff : Controllable {
     ObjectList freeSpawnPoints; // the piranhas' spawn points (SpawnPoint::link)
     ObjectList usedSpawnPoints;
     StateGraph* stageGraph;
-    StateWalker* stageWalker; // the stage of the game (SWAMP_SKIFF_STAGE_PLAYING)
+    StateWalker* stageWalker; // the stage of the game (SWAMP_SKIFF_STAGE_KEY_PLAYING)
 };
 
 typedef char check_Piranha[sizeof(Piranha) == 0xC20 ? 1 : -1];

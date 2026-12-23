@@ -15,7 +15,7 @@ struct TextureProjector;
 void InitShadowCaster(ShadowCaster* self);
 void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector);
 void QueueShadowCasterDraw(ShadowCaster* self, Camera*, FadedTransform* transform);
-void DrawPlacedObjectParts(DeferredRequest* self);
+void DrawShadowCasterParts(DeferredRequest* self);
 
 #include <shapes.h>
 

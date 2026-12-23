@@ -491,7 +491,7 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
 }
 
 // Flashes the jetpack red after a hit.
-void ApplyJetpackHurtTint(Jetpack* self, Camera* camera, FadedTransform* transform)
+void DrawJetpackTree(Jetpack* self, Camera* camera, FadedTransform* transform)
 {
     Rgba tint;
     Rgba hurtColor;
@@ -572,7 +572,7 @@ void HandleJetpackNotification(Jetpack* self, s32 kind, ObjectNotice* notice)
         case ANIMATION_MARKER_PRESS_DISARM:
             self->pressArmed = 0;
             break;
-        case JETPACK_CLIP_EVENT_RELEASE:
+        case JETPACK_MARKER_RELEASE:
             self->fallReleasePending = 1;
             break;
         }

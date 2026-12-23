@@ -157,7 +157,7 @@ PaddedQuadratic g_binocucomBottomEdgeParabola = { LENS_BOTTOM_Y, 376.0f, -376.0f
 PaddedQuadratic g_binocucomReticleParabola = { -8.0f, -40.0f, 40.0f };             // -18 at the middle
 GsColor g_binocucomMaskColor(0x00, 0x00, 0x00, 0x80);
 GsColor g_binocucomBlueColor(0x00, 0x52, 0x7E, 0x80);
-GsColor g_binocucomDarkBlue(0x19, 0x1E, 0x6E, 0x80);
+GsColor g_binocucomDarkBlueColor(0x19, 0x1E, 0x6E, 0x80);
 GsColor g_binocucomReticleOrange(0x7E, 0x28, 0x0A, 0x80);
 GsColor g_binocucomReticleDarkRed(0x50, 0x28, 0x28, 0x80);
 GsColor g_binocucomReticleYellow(0xF0, 0xF0, 0x00, 0x80);
@@ -386,7 +386,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
     BeginGifTag(gs, 0, 3, GIF_REGS3(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ));
     AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COMPASS_WINDOW);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRgbaEntry(gs, g_binocucomDarkBlue.word);
+    AddGifRgbaEntry(gs, g_binocucomDarkBlueColor.word);
     BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_ANTIALIAS, 1, GIF_REG_XYZF2);
     f32 windowLeft = COMPASS_WINDOW_LEFT;
     f32 tickBottom = COMPASS_WINDOW_BOTTOM;
@@ -516,7 +516,7 @@ void DrawBinocucomZoomGaugeAndStickHints(BinocucomScreen* self, GifWriter* gs)
     for (s32 i = 0; i < ZOOM_GAUGE_BANDS; i++) {
         f32 zoom = g_camera->targetController.zoomFraction;
         const GsColor* const lit = &g_binocucomBlueColor;
-        const GsColor* const dim = &g_binocucomDarkBlue;
+        const GsColor* const dim = &g_binocucomDarkBlueColor;
         f32 bandHeight = 1.0f / 15.0f;
         f32 gaugeBottom = ZOOM_GAUGE_BOTTOM;
         f32 meanWeight = 0.5f;
@@ -628,7 +628,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
         if (self->state == BINOCUCOM_STATE_TURRET_SIGHT) {
             SetReticleColors(&darkColor, &brightColor, g_binocucomReticleLightGray, g_binocucomReticleWhite, alpha);
         } else {
-            SetReticleColors(&darkColor, &brightColor, g_binocucomDarkBlue, g_binocucomBlueColor, alpha);
+            SetReticleColors(&darkColor, &brightColor, g_binocucomDarkBlueColor, g_binocucomBlueColor, alpha);
         }
         break;
     case RETICLE_PALETTE_YELLOW:
@@ -748,11 +748,11 @@ void DrawBinocucomRim(BinocucomScreen* self, GifWriter* gs)
     GsColor edgeColor;
     f32 stepWidth = 1.0f / NOTCHED_EDGE_STEPS;
     f32 t = 0.5f - Cosine(self->colorPhase) * 0.5f;
-    outerColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
+    outerColor = GsColor::Blend(g_binocucomDarkBlueColor, g_binocucomBlueColor, t);
     t = 0.5f - Cosine(self->colorPhase + PI / 2.0f) * 0.5f;
-    middleColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
+    middleColor = GsColor::Blend(g_binocucomDarkBlueColor, g_binocucomBlueColor, t);
     t = 0.5f - Cosine(self->colorPhase + PI) * 0.5f;
-    edgeColor = GsColor::Blend(g_binocucomDarkBlue, g_binocucomBlueColor, t);
+    edgeColor = GsColor::Blend(g_binocucomDarkBlueColor, g_binocucomBlueColor, t);
 
     BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_ANTIALIAS, 2,
                 GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
