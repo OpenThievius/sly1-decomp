@@ -24,7 +24,7 @@
 #define OBJECT_GROUP_MEMBER_CAPACITY 64
 
 // Stands in the level data in place of a member's class id: the member is a clone.
-#define MEMBER_IS_CLONE -1
+#define MEMBER_IS_CLONE (-1)
 
 void InitObjectGroup(ObjectGroup* self)
 {
@@ -32,13 +32,57 @@ void InitObjectGroup(ObjectGroup* self)
     AppendToList(&self->world->objectGroups, self);
 }
 
-// Loads a group: its frame, its members, each a clone of one loaded before or a new object that
-// reads itself, then what a level changes of single members (script scope, visibility, fade
-// distance, properties). A group of one member also reads the objects attached to it.
+// Returns the next member: a clone of one loaded before, or a new object that reads itself.
+static inline PlacedObject* LoadGroupMember(ObjectGroup* self, BufferedStream* stream)
+{
+    PlacedObject* member;
+    s32 classId = ReadStreamS16(stream);
+    if (classId == MEMBER_IS_CLONE) {
+        member = PopCloneFromBatch(self->world, ReadStreamS16(stream));
+    } else {
+        s32 objectId = ReadStreamS16(stream);
+        member = (PlacedObject*)CreateObject(classId, self->world, NULL, objectId, ReadStreamS16(stream));
+        member->desc->load(member, stream);
+        PushCloneBatch(self->world, member, ReadStreamS16(stream));
+    }
+    return member;
+}
+
+// Reads what the level changes of one object of the group: its script scope, visibility, fade distance and
+// properties.
+// Bug: the fade is set on an object of any class, though only placed objects have its fields.
+static inline void ReadGroupMemberOverride(ObjectGroup* self, PlacedObject* target, BufferedStream* stream)
+{
+    s32 scopeId = ReadStreamS16(stream);
+    if (scopeId != SCRIPT_ENTRY_NONE) {
+        ScriptScope* scope = GetScriptEntryScope(scopeId, self->world);
+        if (target->scriptScope) {
+            AddScriptScopeParent(scope, target->scriptScope);
+        }
+        target->scriptScope = scope;
+    }
+    u32 visibilityMask = ReadStreamU32(stream);
+    if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+        target->visibilityMask = visibilityMask;
+    }
+    s32 fadeMode = ReadStreamS8(stream);
+    if (fadeMode == PLACED_FADE_CULL_WHOLE) {
+        target->fadeCullMode = fadeMode;
+        target->outerFadeDistance = ReadStreamFloat(stream);
+        if (target->outerFadeDistance == FADE_DISTANCE_UNSET) {
+            target->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
+        }
+    }
+    ReadPropertyRecords(target, stream);
+}
+
+// Loads a group: its frame, its members, then what the level changes of single ones. A group of one member
+// also reads the objects attached to it.
+// Bug: the level's count of members is not held to the array's size.
 void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
 {
     PlacedObject* members[OBJECT_GROUP_MEMBER_CAPACITY];
-    PlacedObject* object;
+    PlacedObject* member;
     s32 i;
 
     SetListLinkOffset(&self->members, offsetof(ObjectGroupMember, next));
@@ -47,64 +91,36 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     s32 memberCount = ReadStreamU8(stream);
     RecomputeObjectFrame(self);
     for (i = 0; i < memberCount; i++) {
-        s32 classId = ReadStreamS16(stream);
-        if (classId == MEMBER_IS_CLONE) {
-            object = PopCloneFromBatch(self->world, ReadStreamS16(stream));
-        } else {
-            s32 objectId = ReadStreamS16(stream);
-            object = (PlacedObject*)CreateObject(classId, self->world, NULL, objectId, ReadStreamS16(stream));
-            object->desc->load(object, stream);
-            PushCloneBatch(self->world, object, ReadStreamS16(stream));
-        }
-        ObjectGroupMember* member = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(*member));
-        member->object = object;
-        member->groupId = self->id;
-        object->groupRecord = (ObjectGroupRecord*)member;
-        AppendToList(&self->members, member);
-        members[i] = object;
+        member = LoadGroupMember(self, stream);
+        ObjectGroupMember* link = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(ObjectGroupMember));
+        link->member = member;
+        link->groupId = self->id;
+        member->groupRecord = link;
+        AppendToList(&self->members, link);
+        members[i] = member;
     }
     // Each override names a member, or an object under one, by its id.
+    // Bug: when no object has the id, the override is applied through a null pointer.
     s32 overrideCount = ReadStreamU8(stream);
     for (s32 j = 0; j < overrideCount; j++) {
         PlacedObject* target = NULL;
-        f32 noFadeLimit = DEFAULT_OUTER_FADE_DISTANCE;
         s32 memberId = ReadStreamS16(stream);
         for (i = 0; i < memberCount; i++) {
-            object = members[i];
-            if (object->id == memberId) {
-                target = object;
-            } else if (object->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
+            member = members[i];
+            if (member->id == memberId) {
+                target = member;
+            } else if (member->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 target = (PlacedObject*)FindFirstObjectById(
-                    self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, memberId, object);
+                    self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, memberId, member);
             }
             if (target) {
                 break;
             }
         }
-        s32 scopeId = ReadStreamS16(stream);
-        if (scopeId != OBJECT_ID_NONE) {
-            ScriptScope* scope = GetScriptEntryScope(scopeId, self->world);
-            if (target->scriptScope) {
-                AddScriptScopeParent(scope, target->scriptScope);
-            }
-            target->scriptScope = scope;
-        }
-        s32 visibilityMask = ReadStreamU32(stream);
-        if (target->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
-            target->visibilityMask = visibilityMask;
-        }
-        s32 fadeMode = ReadStreamS8(stream);
-        if (fadeMode == PLACED_FADE_CULL_WHOLE) {
-            target->fadeCullMode = fadeMode;
-            target->outerFadeDistance = ReadStreamFloat(stream);
-            if (target->outerFadeDistance == FADE_DISTANCE_UNSET) {
-                target->outerFadeDistance = noFadeLimit;
-            }
-        }
-        ReadPropertyRecords(target, stream);
+        ReadGroupMemberOverride(self, target, stream);
     }
     for (i = 0; i < memberCount; i++) {
-        PlacedObject* member = members[i];
+        member = members[i];
         if (member->desc->reframe) {
             member->desc->reframe(member, self);
         }
@@ -113,10 +129,9 @@ void LoadObjectGroup(ObjectGroup* self, BufferedStream* stream)
     if (memberCount == 1) {
         LoadChildObjects(self->world, self, stream);
         if (!IsListEmpty(&self->children)) {
-            ListWalk frame(&self->children);
-            PlacedObject* member = members[0];
-            PlacedObject* child;
-            while ((child = NextInList<PlacedObject>(&frame))) {
+            ListWalk walk(&self->children);
+            member = members[0];
+            while (PlacedObject* child = NextInList<PlacedObject>(&walk)) {
                 child->desc->reparent(child, member);
             }
         }
@@ -135,20 +150,20 @@ void CopyObjectGroup(ObjectGroup* self, ObjectGroup* src)
     ObjectList oldMembers = self->members;
     ClearList(&self->members);
     ListFrame frame;
-    for (ObjectGroupMember* oldMember = (ObjectGroupMember*)oldMembers.head; oldMember; oldMember = oldMember->next) {
+    for (ObjectGroupMember* oldLink = (ObjectGroupMember*)oldMembers.head; oldLink; oldLink = oldLink->next) {
         PlacedObject* copy = (PlacedObject*)self->parent->children.head;
-        while (copy && copy->groupRecord != (ObjectGroupRecord*)oldMember) {
+        while (copy && copy->groupRecord != oldLink) {
             copy = (PlacedObject*)copy->next;
         }
-        ObjectGroupMember* member = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(ObjectGroupMember));
-        member->groupId = self->id;
+        ObjectGroupMember* link = (ObjectGroupMember*)AllocateZeroedFrontMemory(sizeof(ObjectGroupMember));
+        link->groupId = self->id;
         if (copy) {
-            member->object = copy;
-            copy->groupRecord = (ObjectGroupRecord*)member;
+            link->member = copy;
+            copy->groupRecord = link;
         } else {
-            member->object = oldMember->object;
+            link->member = oldLink->member;
         }
-        AppendToList(&self->members, member);
+        AppendToList(&self->members, link);
     }
 }
 

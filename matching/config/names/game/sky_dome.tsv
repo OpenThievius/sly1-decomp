@@ -1,3 +1,3 @@
 symbol	name	evidence
-func_001B5CD8	StartSkyDome	SkyDome's start method: StartPlacedObject, then clears the PLACED_FLAG_GROUP_MODE_MASK bits of flags and sets PLACED_FLAG_GROUP_FORCE_ON
+func_001B5CD8	StartSkyDome	SkyDome's start method: StartPlacedObject, then sets groupMode to PLACED_GROUP_MODE_FORCE_ON
 func_001B5D28	UpdateSkyDome	SkyDome's update method: UpdatePlacedObject, then sets its position (setPosition) to the camera's position, keeping its own height unless followHeight is set

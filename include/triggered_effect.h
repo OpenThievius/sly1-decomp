@@ -7,6 +7,7 @@
 #include "effect_spawner.h"
 #include "object_message.h"
 #include "transform_object.h"
+#include "value_range.h"
 
 struct EffectSystem;   // effect_system.h
 struct ParticleSystem; // particle_system.h
@@ -41,8 +42,7 @@ struct EffectSource : TriggeredEffect {
 // A triggered effect that spawns a burst of effects or particles and plays a sound (SpawnEffectBurst).
 struct EffectBurst : EffectSource {
     SoundParams* soundParams; // made on first use, null for no sound
-    f32 countMin;           // how many are spawned, unless the message says
-    f32 countMax;
+    ValueRange countRange;  // how many are spawned, unless the message says
     s32 shownObjectId;      // SpawnEffectParams::shownObject
     s32 hitMarkId;          // SpawnEffectParams::hitMarkObject
     s32 colliderId;         // SpawnEffectParams::collider

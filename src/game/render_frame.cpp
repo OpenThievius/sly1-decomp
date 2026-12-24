@@ -37,6 +37,7 @@
 #include "functions/world.h"
 #include "gs_registers.h"
 #include "ee_registers.h"
+#include "float_bits.h"
 #include "screen_to_gs.h"
 #include "screen_owner.h"
 #include "gs_display.h"
@@ -110,12 +111,12 @@ void InitRenderFrames(void)
     SetListLinkOffset(&g_releasedParticleSystems, offsetof(ParticleSystem, next));
     SetListLinkOffset(&g_detachedParticleChunks, offsetof(ParticleChunk, next));
     SetListLinkOffset(&g_releasedProjectors, offsetof(TextureProjector, next));
-    AddInterruptHandler(INTC_CAUSE_VIF1, (void (*)(void))CaptureStaticLighting, 0);
+    AddInterruptHandler(INTC_CAUSE_VIF1, CaptureStaticLighting, 0);
     EnableInterruptCause(INTC_CAUSE_VIF1);
-    g_frameReadySemaphore = CreateLockSemaphore(0, 2);
-    g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
+    g_frameReadySemaphore = CreateLockSemaphore(0, RENDER_FRAME_COUNT);
+    g_frameDoneSemaphore = CreateLockSemaphore(RENDER_FRAME_COUNT, RENDER_FRAME_COUNT);
     // No packet is built before the render thread has checked the code, so the table can go there
-    BuildCrc32Table(g_sharedBuffers.render.gsPackets[0]);
+    BuildCrc32Table((u32*)g_sharedBuffers.render.gsPackets[0]);
     RunThread(g_threadIds.render, NULL);
 }
 
@@ -126,16 +127,15 @@ void BeginRenderFrame(void)
     SetScreenOwner(SCREEN_OWNER_RENDER_FRAMES);
     AwaitSemaphore(g_frameDoneSemaphore);
     g_buildFrame = &g_renderFrames[g_nextBuildFrameIndex++];
-    if ((u32)g_nextBuildFrameIndex >= RENDER_FRAME_COUNT) {
+    if (g_nextBuildFrameIndex >= RENDER_FRAME_COUNT) {
         g_nextBuildFrameIndex = 0;
     }
     RecycleFrameObjects(g_buildFrame);
     s32 areaMask = g_camera->areaMask;
-    RenderFrame* frame = g_buildFrame;
-    frame->uploadedFonts = 0;
-    frame->imageMask = areaMask;
-    frame->needsSkyImages = 0;
-    UsePacketBufferMemory(&g_gsPacketWriter, GS_PACKET_QUADWORDS, frame->gsPacket);
+    g_buildFrame->uploadedFonts = 0;
+    g_buildFrame->imageMask = areaMask;
+    g_buildFrame->needsSkyImages = 0;
+    UsePacketBufferMemory(&g_gsPacketWriter, GS_PACKET_QUADWORDS, g_buildFrame->gsPacket);
     UsePacketBufferMemory(&g_vifPacketWriter, VIF_PACKET_QUADWORDS, g_buildFrame->vifPacket);
     g_buildLightCaptures = g_buildFrame->lightCaptures;
     BeginDmaTag(&g_gsPacketWriter);
@@ -211,7 +211,7 @@ void ActivateRenderFrame(RenderFrame* self)
 // CRC-32 0.
 void VerifyCodeChecksum(void)
 {
-    const u8* table = g_sharedBuffers.render.gsPackets[0];
+    const u32* table = (const u32*)g_sharedBuffers.render.gsPackets[0];
     s32 remaining = (s32)g_codeChecksumSize;
     u32 crc = CRC32_INITIAL;
     for (u32* cursor = (u32*)CODE_START_ADDRESS; remaining > 0; cursor++) {
@@ -294,6 +294,9 @@ void RecycleFrameObjects(RenderFrame* self)
     }
 }
 
+// How many times DrainRenderFrames draws the last frame again.
+#define DRAIN_REDRAW_COUNT 3
+
 // Waits until the render thread has drawn everything, for something else to use the screen or the frames'
 // buffers. With redraws the last frame is drawn a few times more, so that both buffers show it.
 void DrainRenderFrames(s32 redraws)
@@ -307,7 +310,7 @@ void DrainRenderFrames(s32 redraws)
     while (g_renderThreadWaiting == 0) {
     }
     if (redraws != 0 && g_drawingFrame) {
-        for (s32 redraw = 0; redraw < 3; redraw++) {
+        for (s32 redraw = 0; redraw < DRAIN_REDRAW_COUNT; redraw++) {
             SendRenderFrameToDma(g_drawingFrame, 1);
             BlendPreviousFrame();
             FlipDisplayFrame();
@@ -324,27 +327,27 @@ void DrainRenderFrames(s32 redraws)
 // Returns a ZBUF value's base page and format, without its write mask.
 static inline u64 GetZbufBaseAndFormat(const u64& zbuf)
 {
-    return (zbuf & 0x1FF) | (((zbuf >> 24) & 0xF) << 24);
+    return GS_ZBUF(GS_ZBUF_ZBP(zbuf), GS_ZBUF_PSM(zbuf), 0);
 }
 
-// Returns the TEX0 value that reads the frame buffer of a FRAME value as a texture. A page is 32 of TEX0's blocks.
-static inline u64 BuildTex0FromFrame(const u64& frame)
+// Returns the TEX0 value that reads the frame buffer of a FRAME value as a texture.
+static inline u64 BuildTex0FromFrame(u64 frame)
 {
-    return ((frame & 0x1FF) << 5) | (((frame >> 16) & 0x3F) << 14) | (((frame >> 24) & 0x3F) << 20)
-         | GS_TEX0(0, 0, 0, 10, 10, 0, 0);
+    return GS_TEX0(GS_FRAME_FBP(frame) * GS_BLOCKS_PER_PAGE, GS_FRAME_FBW(frame), GS_FRAME_PSM(frame), 10, 10, 0, 0);
 }
 
 // BlendPreviousFrame's picture, copied in columns.
 #define BLIT_WIDTH GS_FIELD_WIDTH
 #define BLIT_HEIGHT GS_FIELD_HEIGHT
 #define BLIT_COLUMN_WIDTH 32
-#define GS_ZBUF_ZMSK ((u64)1 << 32)
+// Added to a ZBUF value: depth is not written.
+#define GS_ZBUF_NO_WRITE GS_ZBUF(0, 0, 1)
 // Its drawing settings: filtered, not depth tested, and 0x30 / 0x80 opaque.
 #define BLIT_TEX1 (GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR))
 #define BLIT_CLAMP GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP)
 #define BLIT_TEST GS_TEST(0, GS_ATEST_ALWAYS, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define BLIT_ALPHA GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_DEST, GS_BLEND_FIX, GS_BLEND_DEST, 0x30)
-#define BLIT_RGBAQ GS_RGBAQ_BITS(0x80, 0x80, 0x80, 0x80, 0x3F800000)     // untinted, q 1.0
+#define BLIT_RGBAQ GS_RGBAQ_BITS(0x80, 0x80, 0x80, 0x80, FLOAT_ONE_BITS)   // untinted, q 1.0
 #define BLIT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV)
 #define BLIT_FIELD_HALF_LINE 8
 
@@ -359,7 +362,7 @@ void BlendPreviousFrame(void)
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     u64 zbuf = *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1.zbuf : &g_displayDoubleBuffer.draw0.writes.zbuf);
     AddGifRegisterWrite(&writer, GS_TEXFLUSH, 0);
-    AddGifRegisterWrite(&writer, GS_ZBUF_1, GetZbufBaseAndFormat(zbuf) | GS_ZBUF_ZMSK);
+    AddGifRegisterWrite(&writer, GS_ZBUF_1, GetZbufBaseAndFormat(zbuf) | GS_ZBUF_NO_WRITE);
     u64 sourceFrame =
         *((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw0.writes.frame : &g_displayDoubleBuffer.draw1.frame);
     AddGifRegisterWrite(&writer, GS_TEX0_1, BuildTex0FromFrame(sourceFrame));
@@ -373,10 +376,10 @@ void BlendPreviousFrame(void)
     s32 fieldV = (g_displayFieldParity & 1) ? 0 : BLIT_FIELD_HALF_LINE;
     for (s32 column = 0; column < BLIT_WIDTH; column += BLIT_COLUMN_WIDTH) {
         AddGifUvEntry(&writer, column << 4, fieldV);
-        AddGifXyzfEntry(&writer, (column + GS_DRAW_CENTER - BLIT_WIDTH / 2) << 4, (GS_DRAW_CENTER - BLIT_HEIGHT / 2) << 4, 0, 0);
+        AddGifXyzfEntry(&writer, GS_DRAW_COORD(column - BLIT_WIDTH / 2), GS_DRAW_COORD(-BLIT_HEIGHT / 2), 0, 0);
         AddGifUvEntry(&writer, (column + BLIT_COLUMN_WIDTH) << 4, fieldV + (BLIT_HEIGHT << 4));
-        AddGifXyzfEntry(&writer, (column + BLIT_COLUMN_WIDTH + GS_DRAW_CENTER - BLIT_WIDTH / 2) << 4,
-                        (GS_DRAW_CENTER + BLIT_HEIGHT / 2) << 4, 0, 0);
+        AddGifXyzfEntry(&writer, GS_DRAW_COORD(column + BLIT_COLUMN_WIDTH - BLIT_WIDTH / 2),
+                        GS_DRAW_COORD(BLIT_HEIGHT / 2), 0, 0);
     }
     BeginGifTag(&writer, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&writer, GS_ZBUF_1, GetZbufBaseAndFormat(zbuf));
@@ -405,7 +408,7 @@ s32 g_codeChecksumFailed = 0;
 s32 g_bootSwapWarningClosed = 0; // set but never read
 #endif
 u32 g_renderFrameIndex = 0;
-s32 g_nextBuildFrameIndex = 0;
+u32 g_nextBuildFrameIndex = 0;
 RenderFrame* g_drawingFrame = NULL;
 RenderFrame g_renderFrames[RENDER_FRAME_COUNT] = {};
 s32 g_frameReadySemaphore = 0;

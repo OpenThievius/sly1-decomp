@@ -127,7 +127,7 @@ void FitLineThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* intercept, f32* s
 }
 
 // The curve y = offset + scale / x through two points; level at y0 when there is none.
-void FitReciprocalThroughPoints(f32* offset, f32* scale, f32 x0, f32 y0, f32 x1, f32 y1)
+void FitReciprocalThroughPoints(f32 x0, f32 y0, f32 x1, f32 y1, f32* offset, f32* scale)
 {
     if (AreFloatsNearlyEqual(x0, x1, LIGHT_EPSILON) || fabsf(x0) < LIGHT_EPSILON || fabsf(x1) < LIGHT_EPSILON) {
         *scale = 0.0f;
@@ -164,11 +164,39 @@ void NoteStaticLightChange(Light* self)
     }
 }
 
-// Rebuilds the packet that lights a batch, and the spot's volume, after any change.
-void RebuildLightPacket(Light* self)
+// One number for each falloff of a spot: across a square one's two directions, across a round one, and with the
+// distance.
+struct SpotFalloffs {
+    f32 sideX;
+    f32 sideY;
+    f32 round;
+    f32 range;
+};
+
+// The lines of a spot's falloffs (FitFalloffLine), as its microprogram takes them.
+struct SpotFalloffLines {
+    SpotFalloffs intercepts;
+    SpotFalloffs slopes;
+};
+
+// Works the planes of a spot's volume out from its frame.
+static inline void UpdateSpotPlanes(Light* self)
 {
-    VifWriter writer;
-    NoteStaticLightChange(self);
+    BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
+    for (s32 i = 0; i < LIGHT_PLANE_SIDE_COUNT; i++) {
+        self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
+    }
+    Vec4& far = self->planes[LIGHT_PLANE_FAR];
+    Vec4& near = self->planes[LIGHT_PLANE_NEAR];
+    far = self->basis.r[0];
+    far.w = -self->range.zeroAt - Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(far)));
+    Vu0::Q(near) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
+    near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(near)));
+}
+
+// Finds the brightest tone the light gives: one of some width and some level.
+static inline void UpdateBrightestTone(Light* self)
+{
     if (self->brightAngle > LIGHT_EPSILON && self->hsv.z > LIGHT_EPSILON) {
         self->brightestTone = LIGHT_TONE_BRIGHT;
     } else if (self->midAngle > LIGHT_EPSILON && self->midLevel > LIGHT_EPSILON) {
@@ -176,6 +204,20 @@ void RebuildLightPacket(Light* self)
     } else {
         self->brightestTone = LIGHT_TONE_DARK;
     }
+}
+
+// The lines of the three tones, each at its LightTone. The fourth of each is not set.
+struct ToneLines {
+    f32 slopes[4];
+    f32 intercepts[4];
+};
+
+// Rebuilds the packet that lights a batch, and the spot's volume, after any change.
+void RebuildLightPacket(Light* self)
+{
+    VifWriter writer;
+    NoteStaticLightChange(self);
+    UpdateBrightestTone(self);
 
     // The color at full strength; the bright tone's level carries its value.
     UsePacketBufferMemory(&writer, LIGHT_PACKET_CAPACITY, self->packet);
@@ -189,11 +231,14 @@ void RebuildLightPacket(Light* self)
     WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 1, &color, LIGHT_VU_COLOR);
 
     // The tones' lines, dark, middle and bright: the slopes, then the intercepts.
-    f32 fit[2][4];
-    FitLineThroughAngleSamples(self->brightAngle, 0.0f, 0.0f, self->hsv.z, &fit[1][2], &fit[0][2]);
-    FitLineThroughAngleSamples(self->midAngle, 0.0f, 0.0f, self->midLevel, &fit[1][1], &fit[0][1]);
-    FitLineThroughAngleSamples(360.0f - self->darkAngle, 0.0f, 360.0f, self->darkLevel, &fit[1][0], &fit[0][0]);
-    WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, fit, LIGHT_VU_FALLOFF_LINES);
+    ToneLines lines;
+    FitLineThroughAngleSamples(self->brightAngle, 0.0f, 0.0f, self->hsv.z,
+                               &lines.intercepts[LIGHT_TONE_BRIGHT], &lines.slopes[LIGHT_TONE_BRIGHT]);
+    FitLineThroughAngleSamples(self->midAngle, 0.0f, 0.0f, self->midLevel,
+                               &lines.intercepts[LIGHT_TONE_MID], &lines.slopes[LIGHT_TONE_MID]);
+    FitLineThroughAngleSamples(360.0f - self->darkAngle, 0.0f, 360.0f, self->darkLevel,
+                               &lines.intercepts[LIGHT_TONE_DARK], &lines.slopes[LIGHT_TONE_DARK]);
+    WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, &lines, LIGHT_VU_FALLOFF_LINES);
 
     switch (self->kind) {
     case LIGHT_KIND_DIRECTIONAL: {
@@ -205,7 +250,7 @@ void RebuildLightPacket(Light* self)
     }
     case LIGHT_KIND_POINT: {
         f32 reciprocal[2];
-        FitReciprocalThroughPoints(&reciprocal[0], &reciprocal[1], self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f);
+        FitReciprocalThroughPoints(self->range.fullAt, 1.0f, self->range.zeroAt, 0.0f, &reciprocal[0], &reciprocal[1]);
         WriteVifUnpack(&writer, VIF_UNPACK_V2_32, 1, reciprocal, LIGHT_VU_MODE_DATA);
         WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &self->worldPos, LIGHT_VU_POINT_POSITION);
         WriteVifMscal(&writer, g_pointLightProgram);
@@ -216,40 +261,33 @@ void RebuildLightPacket(Light* self)
         Vec4 dir;
         Vec4 up;
         TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
+        // The frame's x points along the beam, away from the light.
         Vu0::Q(dir) = Vu0::Negate(Vu0::Q(dir));
         TransformDirectionBetweenFrames(self, NULL, &self->upVector, &up);
         BuildBasisFromXAndZHint(&dir, &up, &self->basis);
-        BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
-        for (s32 i = 0; i < 4; i++) {
-            self->planes[i].w = -Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->planes[i])));
-        }
-        Vec4& far = self->planes[4];
-        Vec4& near = self->planes[5];
-        far = self->basis.r[0];
-        far.w = -self->range.zeroAt - Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(far)));
+        UpdateSpotPlanes(self);
         Mat4A proj;
         Mat4A view;
-        f32 ramp[2][4];
-        Vu0::Q(near) = Vu0::MulX(Vu0::Q(self->basis.r[0]), Vu0::ScalarInGpr(-1.0f));
-        near.w = LIGHT_SPOT_NEAR_DISTANCE - Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(near)));
         BuildProjectionMatrix(&proj, 1.0f / self->tangentX, 1.0f / self->tangentY, 0.0f, 0.0f,
                               LIGHT_SPOT_NEAR_DISTANCE, self->range.zeroAt);
         BuildViewProjectionMatrix(&self->worldPos, &self->basis, &proj, &view);
+        // The packet takes the direction toward the light again.
         Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::ScalarInGpr(-1.0f));
+        SpotFalloffLines falloffs;
         if (self->kind == LIGHT_KIND_SPOT_SQUARE) {
-            FitFalloffLine(&self->squareFalloffX, &ramp[0][0], &ramp[1][0]);
-            FitFalloffLine(&self->squareFalloffY, &ramp[0][1], &ramp[1][1]);
-            ramp[0][2] = 1.0f;
-            ramp[1][2] = 0.0f;
+            FitFalloffLine(&self->squareFalloffX, &falloffs.intercepts.sideX, &falloffs.slopes.sideX);
+            FitFalloffLine(&self->squareFalloffY, &falloffs.intercepts.sideY, &falloffs.slopes.sideY);
+            falloffs.intercepts.round = 1.0f;
+            falloffs.slopes.round = 0.0f;
         } else {
-            ramp[0][0] = 1.0f;
-            ramp[1][0] = 0.0f;
-            ramp[0][1] = 1.0f;
-            ramp[1][1] = 0.0f;
-            FitFalloffLine(&self->roundFalloff, &ramp[0][2], &ramp[1][2]);
+            falloffs.intercepts.sideX = 1.0f;
+            falloffs.slopes.sideX = 0.0f;
+            falloffs.intercepts.sideY = 1.0f;
+            falloffs.slopes.sideY = 0.0f;
+            FitFalloffLine(&self->roundFalloff, &falloffs.intercepts.round, &falloffs.slopes.round);
         }
-        FitFalloffLine(&self->range, &ramp[0][3], &ramp[1][3]);
-        WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, ramp, LIGHT_VU_MODE_DATA);
+        FitFalloffLine(&self->range, &falloffs.intercepts.range, &falloffs.slopes.range);
+        WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 2, &falloffs, LIGHT_VU_MODE_DATA);
         WriteVifUnpack(&writer, VIF_UNPACK_V3_32, 1, &dir, LIGHT_VU_SPOT_DIRECTION);
         WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 4, &view, LIGHT_VU_SPOT_VIEW);
         WriteVifMscal(&writer, g_spotLightProgram);
@@ -267,7 +305,7 @@ void SetLightKind(Light* self, s32 kind)
     if (kind == LIGHT_KIND_DIRECTIONAL) {
         ForceGroupOn(self);
     } else {
-        self->flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
+        self->groupMode = PLACED_GROUP_MODE_NEAR_CAMERA;
     }
     RebuildLightPacket(self);
     UpdateLightAreaMask(self);
@@ -331,6 +369,7 @@ void SetLightDirection(Light* self, Vec4* dir)
 }
 
 // Sets whether the light moves or changes.
+// Bug: a static light that turns dynamic stays in the parts' cached lighting too, which lights them twice.
 void SetLightDynamic(Light* self, s32 dynamic)
 {
     if (dynamic != self->dynamic) {
@@ -373,8 +412,8 @@ void SetLightUpVector(Light* self, Vec4* up)
 }
 
 // Works the spot's tangents and falloffs out from its two angles.
-// Bug: the round spot's falloff goes by the square of the distance from the axis, so fullAt takes the ratio's square
-// root in place of its square, and the light is at full strength well past the inner angle.
+// Bug: the round spot's falloff goes by the square of the distance from the axis, but fullAt gets the ratio's square
+// root, not its square, so the light is at full strength well past the inner angle.
 void UpdateLightConeTangents(Light* self)
 {
     f32 outer = ClampBetween(self->outerAngle, 0.0f, LIGHT_SPOT_MAX_ANGLE);
@@ -391,7 +430,7 @@ void UpdateLightConeTangents(Light* self)
 }
 
 // Finds the visibility areas a dynamic light reaches: every one when directional, else those its range or a
-// sphere around the spot's cone reaches into.
+// sphere around the spot's cone reaches into. The mask is unused.
 void UpdateLightAreaMask(Light* self)
 {
     if (self->dynamic == 0) {
@@ -406,7 +445,7 @@ void UpdateLightAreaMask(Light* self)
         break;
     case LIGHT_KIND_SPOT_SQUARE:
     case LIGHT_KIND_SPOT_ROUND: {
-        Vec4 middle;       // the sphere's center and the cone's rim, in the spot's frame
+        Vec4 middle;       // the sphere's center and the cone's rim, seen from the light, with z along its axis
         Vec4 rim;
         Vec4 offset;
         Vec4 center;

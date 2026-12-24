@@ -1027,7 +1027,7 @@ ScriptValue AreScriptNumbersNearlyEqual(s32 count, ScriptValue* args, ScriptScop
 ScriptValue IsScriptFalse(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
-    SetScriptValueBool(&result, args[0].tag == SCRIPT_TAG_BOOL && args[0].i == 0);
+    SetScriptValueBool(&result, IS_BOOL_FALSE(args[0]));
     return result;
 }
 
@@ -1141,7 +1141,7 @@ ScriptValue IsScriptListMember(s32 count, ScriptValue* args, ScriptScope* scope)
         for (ScriptCell* cell = args[1].list; cell; cell = cell->next) {
             compared[1] = cell->value;
             equal = AreScriptValuesDeeplyEqual(2, compared, scope);
-            if (equal.tag == SCRIPT_TAG_BOOL && equal.i != 0) {
+            if (IS_BOOL_TRUE(equal)) {
                 SetScriptValueBool(&found, 1);
                 break;
             }
@@ -1274,7 +1274,7 @@ ScriptValue FilterScriptList(s32 count, ScriptValue* args, ScriptScope* scope)
         for (ScriptCell* item = list->list; item; item = item->next) {
             operands[1]->value = item->value;
             answer = EvalScriptExpression(&call[0], scope);
-            if (answer.tag == SCRIPT_TAG_BOOL && answer.i != 0) {
+            if (IS_BOOL_TRUE(answer)) {
                 ScriptCell* cell = NewScriptCell();
                 cell->value = item->value;
                 if (!kept) {

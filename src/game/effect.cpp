@@ -61,6 +61,20 @@
 #include "normalize.h"
 #include "vector_tests.h"
 
+#define EFFECT_BOUNCE 0.7f              // the share of its speed an effect other than debris keeps as it bounces
+#define EFFECT_FRICTION 0.8f            // and the friction it slides with
+#define EFFECT_MIN_BOUNCE_RADIUS 10.0f  // an effect turns as it bounces as a ball of this radius at least
+// The inverse moment of inertia of a solid ball is this over its mass and the square of its radius.
+#define BALL_INVERSE_INERTIA 2.5f
+
+#define DROPPING_EFFECT_HANG_TIME 0.15f // how long a dropping effect hangs, in seconds
+#define BLAST_SMOKE_DELAY 0.15f         // how long after its start a blast makes its smoke, in seconds
+#define BUBBLE_DRIFT_CHANCE 0.3f        // the share of its frames a moving bubble drifts in
+#define TRAIL_MIN_ANCHOR_SPEED 200.0f   // a trail segment lets go of a slower anchor
+#define TRAIL_SEGMENT_LENGTH 25.0f      // how far its anchor goes before the next segment is laid
+#define TRAIL_WIDTH_PER_SIZE 100.0f     // a trail segment's width at a size of 1
+#define RAY_LENGTH_PER_SIZE 100.0f      // a ray's length at a size of 1
+
 // An effect's alpha until its kind sets its own.
 PaddedQuadratic g_defaultEffectAlphaCurve = { { 1.0f, 1.666667f, -2.666667f } };
 
@@ -125,6 +139,9 @@ ValueRange g_glintDistanceSizeRange = { 1.0f, 5.0f };
 PaddedQuadratic g_glintDistanceAlphaCurve = { { 0.5f, 0.0f, 0.5f } };
 ValueRange g_glintDistanceAlphaRange = { 0.5f, 1.0f };
 
+// ---------------------------------------------------------------------------------------------
+// The effect systems.
+
 // Returns an effect system to put effects in: an exclusive one, or the world's shared one, which is taken from the
 // free ones when there is none yet. Returns null when the world has no free one left.
 EffectSystem* AcquireEffectSystem(World* world, s32 exclusive)
@@ -150,7 +167,7 @@ void InitEffectSystem(EffectSystem* self)
 {
     InitCollider(self);
     SetListLinkOffset(&self->effects, offsetof(Effect, next));
-    self->flags = self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK | PLACED_FLAG_FADE_CULL_WHOLE;
+    self->flags = (self->flags & ~PLACED_FLAG_FADE_CULL_MODE_MASK) | PLACED_FLAG_FADE_CULL_WHOLE;
     self->bodyUntouchable = 1;
     self->gravityDisabled = 1;
     self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
@@ -178,6 +195,15 @@ void UnregisterEffectSystem(EffectSystem* self)
     UnregisterCollider(self);
 }
 
+// Makes all the spheres of an effect system one size.
+static inline void SetEffectSystemRadius(EffectSystem* system, f32 radius)
+{
+    system->outerRadius = radius;
+    system->sphereRadius = radius;
+    system->boundRadius = radius;
+    system->extentRadius = radius;
+}
+
 // The effect system's move method: moves every effect that has started, then fits the system's box and
 // spheres around the effects' paths this frame, grown by boundsMargin.
 void MoveEffectSystem(EffectSystem* self, f32 dt)
@@ -203,17 +229,14 @@ void MoveEffectSystem(EffectSystem* self, f32 dt)
     Vu0::Q(center) = Vu0::PointBetween(self->boundsMin, self->boundsMax, 0.5f);
     self->descriptor()->setPosition(self, &center);
     f32 radius = Vu0::Distance(center, self->boundsMax);
-    self->outerRadius = radius;
-    self->sphereRadius = radius;
-    self->boundRadius = radius;
-    self->extentRadius = radius;
+    SetEffectSystemRadius(self, radius);
 }
 
 // The effect system's bounds method. It has nothing to do, as MoveEffectSystem keeps the bounds.
 void UpdateEffectSystemBounds(void) {}
 
-// The effect system's update method: updates every effect that has started, then collides them. A system
-// with no effects left ends.
+// The effect system's update method: updates every effect that has started, then collides them. A frozen system,
+// or one with no effects left, ends.
 void UpdateEffectSystem(EffectSystem* self, f32 dt)
 {
     ListWalk walk(&self->effects);
@@ -313,6 +336,9 @@ void DrawEffectSystem(EffectSystem* self, Camera* camera, FadedTransform* transf
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// What all kinds share.
+
 // Returns the methods of an effect kind, or null for a number that is no kind.
 const EffectMethods* GetEffectMethods(u32 kind)
 {
@@ -385,11 +411,20 @@ void InitEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
     EffectSystem* system = self->system;
     f32 dist = Vu0::Distance(self->pos, system->worldPos);
     if (system->extentRadius < dist) {
-        system->outerRadius = dist;
-        system->sphereRadius = dist;
-        system->boundRadius = dist;
-        system->extentRadius = dist;
+        SetEffectSystemRadius(system, dist);
     }
+}
+
+// Returns the fraction of an effect's life that is gone.
+static inline f32 GetEffectLifeFraction(const Effect* self)
+{
+    return (g_gameClock.time - self->start) / self->life;
+}
+
+// Returns an effect's alpha when a fraction of its life is gone.
+static inline f32 GetEffectAlpha(const Effect* self, f32 lifeFraction)
+{
+    return g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
 }
 
 // Takes the effect out of its system; it is freed once nothing else uses it.
@@ -448,6 +483,30 @@ void ShortenEffectLife(Effect* self, f32 newRemaining)
     }
 }
 
+// Carries an effect along with the liquid it touches: draws it toward the flow at the contact, leaves a ripple and soon
+// ends it.
+static inline void CarryEffectWithLiquid(Effect* self, PlacedObject* liquid, Vec4* point, f32 radius)
+{
+    Vec4 flow;
+    GetLiquidFlowAtPoint((LiquidVolume*)liquid, point, &flow, NULL);
+    Vu0::Vec vel =
+        Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(flow), Vu0::Vec::Of(self->velocity)),
+                     Vu0::Vec::LoadScalar(g_liquidHitBlend));
+    f32 duration = g_liquidHitDuration;
+    Vu0::Q(self->velocity) = vel.q;
+    Vu0::Q(self->velocityStep.acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(flow), vel), Vu0::Vec::Scalar(duration)).q;
+    ShortenEffectLife(self, duration);
+    SpawnRippleEffect(point, liquid, radius * g_liquidHitRippleScale);
+}
+
+// Returns a direction tilted by an amount along another, or along x when that one is almost 0.
+static inline Vu0::Vec TiltDirection(Vu0::Vec direction, Vu0::Vec toward, f32 amount)
+{
+    Vu0::Vec scale;
+    scale.q = Vu0::Scalar(amount);
+    return Vu0::MulAddX(direction, Vu0::NormalizeOr(toward, Vu0::Vec::Of(g_unitXVector)), scale);
+}
+
 // The contact method of most kinds. In a liquid volume the effect is carried along with the liquid,
 // leaves a ripple and soon ends. Off anything else it bounces as a solid ball that touches at its
 // object's vertex deepest in the surface (or at the ball's own point): one impulse along the normal, one
@@ -464,23 +523,13 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* no
         friction = self->friction;
     } else {
         radius = ((PlacedObject*)self->object)->boundRadius;
-        bounce = 0.7f;
-        friction = 0.8f;
+        bounce = EFFECT_BOUNCE;
+        friction = EFFECT_FRICTION;
     }
-    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
+    f32 lifeFraction = GetEffectLifeFraction(self);
     radius *= self->sizeCurve.Eval(lifeFraction);
     if (other->desc->flags & CLASS_FLAG_LIQUID_VOLUME) {
-        // Carried by the liquid: drawn toward its flow at the contact.
-        Vec4 flow;
-        GetLiquidFlowAtPoint((LiquidVolume*)other, point, &flow, NULL);
-        Vu0::Vec vel =
-            Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Sub(Vu0::Vec::Of(flow), Vu0::Vec::Of(self->velocity)),
-                         Vu0::Vec::LoadScalar(g_liquidHitBlend));
-        f32 duration = g_liquidHitDuration;
-        Vu0::Q(self->velocity) = vel.q;
-        Vu0::Q(self->velocityStep.acceleration) = Vu0::DivX(Vu0::Sub(Vu0::Vec::Of(flow), vel), Vu0::Vec::Scalar(duration)).q;
-        ShortenEffectLife(self, duration);
-        SpawnRippleEffect(point, other, radius * g_liquidHitRippleScale);
+        CarryEffectWithLiquid(self, other, point, radius);
         return 1;
     }
     // The lever arm from the center to the touching point.
@@ -514,28 +563,25 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* no
     Vu0::Vec torque1 = Vu0::Cross(arm, dir1);
     Vec4 surfaceVel;
     ComputeObjectMotionInFrame(other, NULL, point, &surfaceVel, NULL, NULL, NULL);
-    radius = MaxF(10.0f, radius);
+    radius = MaxF(EFFECT_MIN_BOUNCE_RADIUS, radius);
     Vu0::Vec turn = Vu0::Cross(Vu0::Vec::Of(self->spin), arm);
     Vu0::Vec rel = Vu0::Sub(Vu0::Add(Vu0::Vec::Of(self->velocity), turn), Vu0::Vec::Of(surfaceVel));
-    Vu0::Vec w1 = Vu0::MulAddX(dir1, Vu0::Cross(torque1, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
+    Vu0::Vec w1 = Vu0::MulAddX(dir1, Vu0::Cross(torque1, arm), Vu0::Vec::Scalar(BALL_INVERSE_INERTIA / (radius * radius)));
     f32 j1 = Vu0::ToFpuFloat(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFpuFloat(Vu0::Dot(w1, n));
     Vu0::Vec after1 = Vu0::MulAddX(rel, w1, Vu0::Vec::Scalar(j1));
     Vu0::Vec slide1 = Vu0::Sub(after1, Vu0::MulX(n, Vu0::Dot(after1, n)));
     // Second impulse: the normal tilted by -friction along the slide that would be left.
-    Vu0::Vec minusFriction;
-    minusFriction.q = Vu0::Scalar(-friction);
-    Vu0::Vec dir2 = n;
-    dir2 = Vu0::MulAddX(dir2, Vu0::NormalizeOr(slide1, Vu0::Vec::Of(g_unitXVector)), minusFriction);
+    Vu0::Vec dir2 = TiltDirection(n, slide1, -friction);
     Vu0::Vec torque2 = Vu0::Cross(arm, dir2);
-    Vu0::Vec w2 = Vu0::MulAddX(dir2, Vu0::Cross(torque2, arm), Vu0::Vec::Scalar(2.5f / (radius * radius)));
+    Vu0::Vec w2 = Vu0::MulAddX(dir2, Vu0::Cross(torque2, arm), Vu0::Vec::Scalar(BALL_INVERSE_INERTIA / (radius * radius)));
     f32 j2 = Vu0::ToFpuFloat(Vu0::Dot(rel, n)) * (-1.0f - bounce) / Vu0::ToFloat(Vu0::Dot(w2, n));
     Vu0::Vec after2 = Vu0::MulAddX(rel, w2, Vu0::Vec::Scalar(j2));
     Vu0::Vec slide2 = Vu0::Sub(after2, Vu0::MulX(n, Vu0::Dot(after2, n)));
     // Blend the two at the point of the segment slide1-slide2 nearest no slide at all.
     Vec4 slideA;
-    Vu0::Set(slideA, slide1.q);
     Vec4 slideB;
-    Vu0::Set(slideB, slide2.q);
+    Vu0::Set(slideA, slide1);
+    Vu0::Set(slideB, slide2);
     f32 along;
     f32 distance;
     MeasurePointToSegment(&g_zeroVector, &slideA, &slideB, &along, &distance);
@@ -544,7 +590,8 @@ s32 HandleEffectContact(Effect* self, PlacedObject* other, Vec4* point, Vec4* no
                                                    Vu0::Vec::Scalar(along * j2))).q;
     Vu0::V(self->spin) = Vu0::MulAddX(Vu0::Vec::Of(self->spin),
                                       Vu0::MulXSum(torque1, Vu0::Vec::Scalar((1.0f - along) * j1), torque2,
-                                                   Vu0::Vec::Scalar(along * j2)), Vu0::Vec::Scalar(2.5f / (radius * radius)));
+                                                   Vu0::Vec::Scalar(along * j2)),
+                                      Vu0::Vec::Scalar(BALL_INVERSE_INERTIA / (radius * radius)));
     // A weak rebound is lifted to the least upward speed, and the effect soon ends.
     if (self->velocity.z < g_effectMinReboundSpeed) {
         self->velocity.z = g_effectMinReboundSpeed;
@@ -598,7 +645,7 @@ void UpdateEffect(Effect* self, f32 dt)
     if (!target || !target->tree.nodes) {
         return;
     }
-    s32 inside = IsObjectAttached(target) && FindFaceTreeNodeForPoint(&self->pos, self->target->tree.nodes) != 0;
+    s32 inside = IsObjectAttached(target) && FindFaceTreeNodeForPoint(&self->pos, self->target->tree.nodes) != NULL;
     self->vt->checkTarget(self, inside);
 }
 
@@ -614,8 +661,8 @@ s32 DrawEffectAt(Effect* self, Camera* cam, Vec4* pos, const Mat3* rot)
         return 0;
     }
     // Alpha and size at this point of its life; skip it when outside the view or faded out.
-    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 lifeFraction = GetEffectLifeFraction(self);
+    f32 alpha = GetEffectAlpha(self, lifeFraction);
     f32 size = self->sizeCurve.Eval(lifeFraction);
     f32 radius = object->boundRadius * size;
     u128 fromCamera = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(cam->position));
@@ -686,6 +733,9 @@ void RemoveEffectCallback(Effect* effect, NotificationFn fn, void* payload)
     RemoveCallbackNode(g_currentWorld, &effect->endCallbacks, fn, payload);
 }
 
+// ---------------------------------------------------------------------------------------------
+// Droplets, bubbles and ripples.
+
 // A drop of water, which falls for up to 5 s.
 void InitDropletEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
 {
@@ -727,21 +777,21 @@ void InitBubbleEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target
     self->velocityStep.drag = -8.0f;
 }
 
-// A moving bubble wobbles: in about three frames of ten it is pushed sideways in a random direction, the
-// harder the lower the roll.
+// A moving bubble wobbles: in a share of its frames (BUBBLE_DRIFT_CHANCE) it is pushed sideways in a random direction,
+// the harder the lower the roll.
 void MoveBubbleEffect(Effect* self, f32 dt)
 {
     MoveEffect(self, dt);
     f32 roll = RandomFloatInRange(0.0f, 1.0f);
     // A bubble that stands still does not drift.
-    bool drift = !IsVectorNegligible(Vu0::Q(self->velocity), 0.0001f) && roll < 0.3f;
+    bool drift = !IsVectorNegligible(Vu0::Q(self->velocity), 0.0001f) && roll < BUBBLE_DRIFT_CHANCE;
     if (drift) {
         Vec4 heading = self->velocity;
         Vec4 side[2];
         Vu0::Q(heading) = Vu0::Normalize(Vu0::Q(heading));
         BuildPerpendicularPair(&heading, side, &g_unitXVector, &g_unitZVector);
-        // roll / 0.3 runs from 0 to 1 over the frames that drift.
-        f32 speed = RandomFloatInRange(100.0f, (1.0f - roll * 3.3333333f) * 300.0f + 100.0f);
+        // roll over the chance runs from 0 to 1 over the frames that drift.
+        f32 speed = RandomFloatInRange(100.0f, (1.0f - roll * (1.0f / BUBBLE_DRIFT_CHANCE)) * 300.0f + 100.0f);
         f32 sine;
         f32 cosine;
         ComputeSinCos(RandomFloatInRange(0.0f, TWO_PI), &sine, &cosine);
@@ -766,6 +816,9 @@ void InitRippleEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
     self->sizeCurve.c[0] = capped;
     self->sizeCurve.c[1] = capped * 0.6f;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Simple effects: growing, falling, dropping, sparks and scaled ones.
 
 // An effect that grows for 3 s.
 void InitGrowingEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
@@ -793,14 +846,14 @@ void InitDroppingEffect(Effect* self, const Vec4* pos, f32 scale, Collider* targ
     self->life = 0.5f;
 }
 
-// Starts the drop after 0.15 s. When the effect's target has left the world, its nearest parent still there takes
-// its place.
+// Starts the drop after DROPPING_EFFECT_HANG_TIME. When the effect's target has left the world, its nearest parent
+// still there takes its place.
 void UpdateDroppingEffect(Effect* self, f32 dt)
 {
     while (self->target && !IsObjectAttached(self->target)) {
         self->target = (Collider*)self->target->parent;
     }
-    if (g_gameClock.time - self->start > 0.15f) {
+    if (g_gameClock.time - self->start > DROPPING_EFFECT_HANG_TIME) {
         self->velocityStep.drag = -8.0f;
         Vu0::Q(self->velocityStep.acceleration) = Vu0::MulX(Vu0::Q(g_currentWorld->gravity), Vu0::Scalar(0.5f));
     }
@@ -813,8 +866,8 @@ void DrawDroppingEffect(Effect* self, Camera* camera)
     DrawEffect(self, camera);
     u128 step = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->prevPos));
     if (Vu0::ToFloat(Vu0::Dot(step, step)) > 10.0f * 10.0f) {
-        f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-        f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+        f32 lifeFraction = GetEffectLifeFraction(self);
+        f32 alpha = GetEffectAlpha(self, lifeFraction);
         DrawBeamBetweenPoints((PlacedObject*)g_currentWorld->keyedObjects[WORLD_KEYED_BEAM_EFFECT], camera, &self->prevPos,
                               &self->pos, 0.1f, alpha);
     }
@@ -850,7 +903,7 @@ void DrawSparkEffect(Effect* self, Camera* camera)
     Vec4 tail;
     Vu0::Q(tail) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(-tailTime));
     f32 lifeFraction = age / self->life;
-    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 alpha = GetEffectAlpha(self, lifeFraction);
     f32 width = self->sizeCurve.Eval(lifeFraction);
     if (alpha <= 0.0f || width <= 0.0f) {
         RemoveEffect(self);
@@ -867,6 +920,9 @@ void InitScaledEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
     self->object = g_currentWorld->keyedObjects[WORLD_KEYED_SCALED_EFFECT];
     StoreScaledQuadword(&self->sizeCurve, size, &g_scaledEffectSizeCurve);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Trail segments.
 
 // A trail segment, a beam that narrows and fades out over 0.35 s.
 void InitTrailSegment(Effect* self, const Vec4* pos, f32 width, Collider* target)
@@ -902,7 +958,6 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
         if (anchor == TRAIL_ANCHOR_FIXED) {
             self->prevPos = self->anchorEffect->pos;
         }
-        self->anchor = anchor;
         break;
     case TRAIL_ANCHOR_OBJECT: {
         PlacedObject* object = self->anchorObject;
@@ -914,13 +969,10 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
                 self->prevPos = self->anchorObject->worldPos;
             }
         }
-        self->anchor = anchor;
         break;
     }
-    default:
-        self->anchor = anchor;
-        break;
     }
+    self->anchor = anchor;
     // Take the new anchor: start at its position and velocity, and be told when it ends.
     switch (anchor) {
     case TRAIL_ANCHOR_EFFECT: {
@@ -945,8 +997,8 @@ void SetTrailSegmentAnchor(Effect* self, s32 anchor, void* target)
     }
 }
 
-// Lays the next piece of a trail: a new segment here takes over the anchor, and this one is anchored to it
-// (but see SetTrailSegmentAnchor). With no effect free the segment is left fixed.
+// Lays the next piece of a trail: a new segment, which starts where the anchor is now, takes over the anchor, and this
+// one is anchored to it (but see SetTrailSegmentAnchor). With no effect free the segment is left fixed.
 void SplitTrailSegment(Effect* self)
 {
     Effect* next = CreateEffect(EFFECT_KIND_TRAIL_SEGMENT, NULL);
@@ -980,8 +1032,8 @@ void SplitTrailSegment(Effect* self)
     }
 }
 
-// Moves the segment. When its anchor slows below 200 units a second or, for an object, enters a liquid,
-// the segment is left fixed; once it is 25 units away the next piece is laid.
+// Moves the segment. When its anchor slows below TRAIL_MIN_ANCHOR_SPEED or, for an object, enters a liquid,
+// the segment is left fixed; once the anchor is TRAIL_SEGMENT_LENGTH away the next piece is laid.
 void MoveTrailSegment(Effect* self, f32 dt)
 {
     Vu0::Q(self->velocity) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(self->velocityStep.drag * dt + 1.0f),
@@ -1010,12 +1062,12 @@ void MoveTrailSegment(Effect* self, f32 dt)
     default:
         return;
     }
-    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(*anchorVel), Vu0::Q(*anchorVel))) < 200.0f * 200.0f) {
+    if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(*anchorVel), Vu0::Q(*anchorVel))) < TRAIL_MIN_ANCHOR_SPEED * TRAIL_MIN_ANCHOR_SPEED) {
         SetTrailSegmentAnchor(self, TRAIL_ANCHOR_FIXED, NULL);
         return;
     }
     u128 gap = Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(*anchorPos));
-    if (Vu0::ToFloat(Vu0::Dot(gap, gap)) > 25.0f * 25.0f) {
+    if (Vu0::ToFloat(Vu0::Dot(gap, gap)) > TRAIL_SEGMENT_LENGTH * TRAIL_SEGMENT_LENGTH) {
         SplitTrailSegment(self);
     }
 }
@@ -1036,8 +1088,8 @@ void DrawTrailSegment(Effect* self, Camera* cam)
     if (!visible) {
         return;
     }
-    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
-    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 lifeFraction = GetEffectLifeFraction(self);
+    f32 alpha = GetEffectAlpha(self, lifeFraction);
     f32 size = self->sizeCurve.Eval(lifeFraction);
     if (alpha > 0.0001f && size > 0.0001f) {
         Vec4* farEnd;
@@ -1053,7 +1105,7 @@ void DrawTrailSegment(Effect* self, Camera* cam)
             farEnd = &self->prevPos;
             break;
         }
-        DrawBeamBetweenPoints((PlacedObject*)self->object, cam, &self->pos, farEnd, size * 100.0f, alpha * fade);
+        DrawBeamBetweenPoints((PlacedObject*)self->object, cam, &self->pos, farEnd, size * TRAIL_WIDTH_PER_SIZE, alpha * fade);
         return;
     }
     RemoveEffect(self);
@@ -1075,6 +1127,9 @@ void OnTrailAnchorEnded(Effect* self, s32 kind, void* arg)
     }
 }
 
+// ---------------------------------------------------------------------------------------------
+// Blasts and smoke, and the wide trail segment and the short droplet.
+
 // A blast, a flash that grows for 0.25 s.
 void InitBlastEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
@@ -1085,12 +1140,13 @@ void InitBlastEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
     self->alphaCurve = g_blastEffectAlphaCurve;
 }
 
-// A blast makes a puff of smoke 0.15 s after it starts.
+// A blast makes a puff of smoke BLAST_SMOKE_DELAY after it starts.
 void UpdateBlastEffect(Effect* self, f32 dt)
 {
     UpdateEffect(self, dt);
-    f32 sinceSpawn = g_gameClock.time - self->start - 0.15f;
+    f32 sinceSpawn = g_gameClock.time - self->start - BLAST_SMOKE_DELAY;
     if (sinceSpawn >= 0.0f && sinceSpawn < dt) {
+        // The size the blast was given: g_blastEffectSizeCurve scales it by -1 in the curve's last coefficient.
         f32 size = -self->sizeCurve.c[2];
         Effect* smoke = CreateEffect(EFFECT_KIND_SMOKE, NULL);
         if (smoke) {
@@ -1130,6 +1186,9 @@ void InitShortDropletEffect(Effect* self, const Vec4* pos, f32 scale, Collider* 
     self->velocityStep.acceleration = g_currentWorld->gravity;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Collect flights and flash emitters.
+
 // Something just collected, which flies to its place on the screen: it starts where pos appears on the
 // screen, with a random velocity.
 void InitCollectFlightEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
@@ -1156,7 +1215,7 @@ void MoveCollectFlightEffect(Effect* self, f32 dt)
                                  &self->params->endVelocity, &newPoint, &newVelocity, NULL);
     self->cameraPoint = newPoint;
     self->velocity = newVelocity;
-    UnprojectCameraPoint(g_camera, &newPoint.x, &self->pos);
+    UnprojectCameraPoint(g_camera, &newPoint, &self->pos);
 }
 
 // Draws the flight's object, which turns toward the camera's own axes as it goes and spins once about
@@ -1169,19 +1228,15 @@ void DrawCollectFlightEffect(Effect* self, Camera* cam)
     Mat3 spin;
     Mat3 out;
     Vec4 axis;
-    Mat3 rotated;
 
-    UnprojectCameraPoint(cam, &self->cameraPoint.x, &point);
+    UnprojectCameraPoint(cam, &self->cameraPoint, &point);
     ComputeTurnBetweenRotations(&self->rotation, &cam->rotationMatrix, &toCamera);
     f32 angle;
     ConvertMatrixToAxisAngle(&toCamera, &angle, &axis);
-    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
+    f32 lifeFraction = GetEffectLifeFraction(self);
     BuildAxisAngleMatrix(&axis, angle * lifeFraction, &follow);
     BuildAxisAngleMatrix(&self->params->spinAxis, (2.0f * lifeFraction) * PI, &spin);
-    Mat3 turnAndSpin;
-    MulRotationThenSet(&turnAndSpin, follow, spin);
-    MulRotationByRow(&rotated, turnAndSpin, self->rotation);
-    out = rotated;
+    out = MulRotationByRow(MulRotation(follow, spin), self->rotation);
     DrawEffectAt(self, cam, &point, &out);
 }
 
@@ -1210,7 +1265,7 @@ void MoveFlashEmitterEffect(Effect* self, f32 dt)
     Vec4 toPoint, toRate, motion, targetPoint, targetRate;
     Quadratic16 pointCurve = { 125.0f, -25.0f, 0.0f };
     Quadratic16 rateCurve = { 20.0f, 20.0f, 0.0f };
-    f32 lifeFraction = ClampBetween((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
+    f32 lifeFraction = ClampBetween(GetEffectLifeFraction(self), 0.0f, 1.0f);
     Vu0::Q(targetPoint) = Vu0::FromFloats(pointCurve.Eval(lifeFraction), 0.0f, 0.0f);
     Vu0::Q(targetRate) = Vu0::FromFloats(0.0f, rateCurve.Eval(lifeFraction), 0.0f);
     // A spring toward the point (stiffness 25) damped toward the rate (10).
@@ -1222,6 +1277,13 @@ void MoveFlashEmitterEffect(Effect* self, f32 dt)
     motion = self->velocity;
     motion.y = 0.0f;
     Vu0::Q(self->pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(motion), Vu0::Scalar(dt));
+}
+
+// Stores where a flash emitter is in the world when it is turned by rotation around its host.
+static inline void GetFlashEmitterPosition(const Effect* self, const Mat3& rotation, Vec4& pos)
+{
+    Vu0::Set(pos, Vu0::Rotate(rotation, Vu0::Vec::Of(self->pos)));
+    Vu0::Set(pos, Vu0::Add(Vu0::Vec::Of(pos), Vu0::Vec::Of(self->host->worldPos)));
 }
 
 // Turns the emitter around its host. Each time it comes round from the far side of the host to the camera's it makes
@@ -1236,10 +1298,8 @@ void UpdateFlashEmitterEffect(Effect* self, f32 dt)
     bool flash = Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rotation.r[0]), Vu0::Q(*view))) > 0.0f
         && Vu0::ToFloat(Vu0::Dot(Vu0::Q(turned.r[0]), Vu0::Q(*view))) <= 0.0f && g_gameClock.time - self->start > 0.5f;
     if (flash) {
-        u128 offset = Vu0::Rotate(turned, Vu0::Q(self->pos));
         Vec4 pos;
-        Vu0::Set(pos, offset);
-        Vu0::Set(pos, Vu0::Add(offset, Vu0::Q(self->host->worldPos)));
+        GetFlashEmitterPosition(self, turned, pos);
         Effect* flashEffect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
         if (flashEffect) {
             // Bug: a collect flight needs its params, which are left null here.
@@ -1258,12 +1318,14 @@ void UpdateFlashEmitterEffect(Effect* self, f32 dt)
 void DrawFlashEmitterEffect(Effect* self, Camera* camera)
 {
     Vec4 pos;
-    Vu0::Q(pos) = Vu0::Rotate(self->rotation, Vu0::Q(self->pos));
-    Vu0::Q(pos) = Vu0::Add(Vu0::Q(pos), Vu0::Q(self->host->worldPos));
+    GetFlashEmitterPosition(self, self->rotation, pos);
     Mat3 rot;
     rot = g_identityMatrix;
     DrawEffectAt(self, camera, &pos, &rot);
 }
+
+// ---------------------------------------------------------------------------------------------
+// The long spark and dashed outlines.
 
 // A spark with a longer tail.
 void InitLongSparkEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
@@ -1287,17 +1349,24 @@ void MoveDashedOutlineEffect(Effect* self, f32 dt)
 {
 }
 
-// Runs the dashes around the outline, and goes on to the next phase when one is over; after the fade out
-// the outline ends.
-void UpdateDashedOutlineEffect(Effect* self, f32 dt)
+// Returns how many dash spacings a second its dashes run around the outline.
+static inline f32 GetDashedOutlineSpeed(Effect* self, f32 lifeFraction)
 {
-    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
     f32 speed;
     switch (self->outlinePhase) {
     case DASHED_OUTLINE_FADE_IN: speed = g_dashedOutlineFadeInSpeedCurve.Eval(lifeFraction); break;
     case DASHED_OUTLINE_STEADY: speed = g_dashedOutlineSpeedCurve.c[0]; break;
     case DASHED_OUTLINE_FADE_OUT: speed = g_dashedOutlineSpeedCurve.Eval(lifeFraction); break;
     }
+    return speed;
+}
+
+// Runs the dashes around the outline, and goes on to the next phase when one is over; after the fade out
+// the outline ends.
+void UpdateDashedOutlineEffect(Effect* self, f32 dt)
+{
+    f32 lifeFraction = GetEffectLifeFraction(self);
+    f32 speed = GetDashedOutlineSpeed(self, lifeFraction);
     self->phase += speed * dt;
     if (self->phase >= 1.0f) {
         self->phase -= 1.0f;
@@ -1317,28 +1386,20 @@ void UpdateDashedOutlineEffect(Effect* self, f32 dt)
     }
 }
 
-// A point of a dashed outline: a HullPoint, as the effect's points callback writes it, and what
-// DrawDashedOutlineEffect works out.
+// A point of a dashed outline: the world and screen points, which the effect's points callback writes as those of a
+// HullPoint, and what DrawDashedOutlineEffect works out.
 struct DashedOutlinePoint {
     Vec4 world;
     Vec4 screen;            // projected (HullPoint::screen); z is the depth
     f32 heading;            // the angle from the next point to this one on the screen, 0 to 2 pi
     f32 length;             // the distance to the next point on the screen
     f32 cornerLength;       // the length of the arc around the next point
-    s32 id;
+    s32 id;                 // never filled
 };
 
-// Draws the dashes at even spacing along the outline's straight parts and around its corners, starting at
-// startPointId.
-void DrawDashedOutlineEffect(Effect* self, Camera* cam)
+// Returns how far outside the outline its dashes lie at t, the fraction of the phase gone.
+static inline f32 GetDashedOutlineHeight(Effect* self, f32 t)
 {
-    DashedOutlinePoint pts[64];
-    FadedTransform draw;
-    Vec4 v;
-    Mat3 headingTurn;
-    Mat3 rot;
-    // How far outside the outline the dashes lie, by the phase and the time into it.
-    f32 t = ClampBetween((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
     f32 height;
     switch (self->outlinePhase) {
     case DASHED_OUTLINE_FADE_IN:
@@ -1351,6 +1412,30 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
         height = g_dashedOutlineHeightCurve.Eval(t);
         break;
     }
+    return height;
+}
+
+// Returns the turn from a point's heading to the next point's, more than 0 up to a full one.
+static inline f32 GetCornerTurn(const DashedOutlinePoint* p)
+{
+    f32 turn = p[1].heading - p->heading;
+    if (turn <= 0.0f) {
+        turn += TWO_PI;
+    }
+    return turn;
+}
+
+// Draws the dashes at even spacing along the outline's straight parts and around its corners.
+void DrawDashedOutlineEffect(Effect* self, Camera* cam)
+{
+    DashedOutlinePoint pts[64];
+    FadedTransform draw;
+    Vec4 v;
+    Mat3 headingTurn;
+    Mat3 rot;
+    // How far outside the outline the dashes lie, by the phase and the time into it.
+    f32 t = ClampBetween(GetEffectLifeFraction(self), 0.0f, 1.0f);
+    f32 height = GetDashedOutlineHeight(self, t);
     // Measure the outline: each point's heading and length to the next, and the strongest alpha and
     // smallest scale its distance from the camera allows.
     f32 total = 0.0f;
@@ -1367,7 +1452,7 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
         Vu0::Q(v) = Vu0::Sub(Vu0::Q(p[1].screen), Vu0::Q(p->screen));
         p->heading = ArctangentOfRatio(v.y, v.x) + PI;
         f32 depth = MaxF(cam->nearDistance, p->screen.z);
-        f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(t));
+        f32 alpha = GetEffectAlpha(self, t);
         f32 alphaByDepth = g_dashAlphaDistanceRange.Limit(g_dashAlphaDistanceCurve.Eval(depth));
         draw.outerFade = MaxF(alpha * alphaByDepth, draw.outerFade);
         f32 dashScale = self->sizeCurve.Eval(t);
@@ -1380,20 +1465,19 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
     // The turns at the corners count toward the outline's length too, as arcs.
     for (i = 0; i < count; i++) {
         p = &pts[i];
-        f32 headingChange = p[1].heading - p->heading;
-        if (headingChange <= 0.0f) {
-            headingChange += TWO_PI;
-        }
+        f32 headingChange = GetCornerTurn(p);
         p->cornerLength = headingChange * g_dashedOutlineHeightCurve.c[0] / p[1].screen.z;
         total += p->cornerLength;
     }
     pts[count] = pts[0];
-    // How many dashes the outline holds (fixed the first time); start from the point reached.
+    // How many dashes the outline holds, fixed the first time, and the point they start at.
     s32 cur;
     if (self->dashCount < 0) {
         self->dashCount = (s32)g_dashCountRange.Limit(g_dashCountCurve.Eval(total));
         cur = count;
     } else {
+        // Bug: nothing fills the points' ids, so startPointId is compared with stray values. It does no harm, since the
+        // only outlines drawn have a single point.
         for (cur = 0; cur < count; cur++) {
             if (pts[cur].id == self->startPointId) {
                 break;
@@ -1413,42 +1497,35 @@ void DrawDashedOutlineEffect(Effect* self, Camera* cam)
         f32 step = 0.0f;
         f32 pastEnd = nextDash - p->length;
         Vec4 scale;
-        if (pastEnd < 0.0f) {
-            do {
-                t = (nextDash + step) / (nextDash - pastEnd);
-                BuildAxisAngleMatrix(&g_unitXVector, p->heading, &headingTurn);
-                rot = MulRotation(cam->billboardFrame, headingTurn);
-                Vu0::Vec w0 = Vu0::Vec::Scalar(1.0f - t);
-                u128 from = Vu0::Q(p->world);
-                Vu0::Vec w1 = Vu0::Vec::Scalar(t);
-                u128 to = Vu0::Q(p[1].world);
-                Vu0::Q(v) = Vu0::MulXSum3(from, w0.q, to, w1.q, Vu0::Q(rot.r[2]), Vu0::Scalar(height * scaleMin));
-                Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
-                PlacedObject* model = (PlacedObject*)self->object;
-                model->descriptor()->queueModelParts(model, cam, &draw);
-                step += total / (f32)self->dashCount;
-            } while (pastEnd + step < 0.0f);
+        for (f32 past = pastEnd; past < 0.0f; past = pastEnd + step) {
+            t = (nextDash + step) / (nextDash - pastEnd);
+            BuildAxisAngleMatrix(&g_unitXVector, p->heading, &headingTurn);
+            rot = MulRotation(cam->billboardFrame, headingTurn);
+            u128 startWeight = Vu0::Scalar(1.0f - t);
+            Vu0::Vec start = Vu0::Vec::Of(p->world);
+            u128 endWeight = Vu0::Scalar(t);
+            Vu0::Vec end = Vu0::Vec::Of(p[1].world);
+            Vu0::Q(v) = Vu0::MulXSum3(start.q, startWeight, end.q, endWeight, Vu0::Q(rot.r[2]), Vu0::Scalar(height * scaleMin));
+            Vu0::Q(scale) = Vu0::Splat(scaleMin);
+            BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
+            PlacedObject* model = (PlacedObject*)self->object;
+            model->descriptor()->queueModelParts(model, cam, &draw);
+            step += total / (f32)self->dashCount;
         }
         nextDash = pastEnd + step;
         step = 0.0f;
         pastEnd = nextDash - p->cornerLength;
-        if (pastEnd < 0.0f) {
-            do {
-                t = (nextDash + step) / (nextDash - pastEnd);
-                f32 headingChange = p[1].heading - p->heading;
-                if (headingChange <= 0.0f) {
-                    headingChange += TWO_PI;
-                }
-                BuildAxisAngleMatrix(&g_unitXVector, p->heading + t * headingChange, &headingTurn);
-                rot = MulRotation(cam->billboardFrame, headingTurn);
-                Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].world), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(height * scaleMin)).q;
-                Vu0::Q(scale) = Vu0::Splat(scaleMin);
-                BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
-                PlacedObject* model = (PlacedObject*)self->object;
-                model->descriptor()->queueModelParts(model, cam, &draw);
-                step += total / (f32)self->dashCount;
-            } while (pastEnd + step < 0.0f);
+        for (f32 past = pastEnd; past < 0.0f; past = pastEnd + step) {
+            t = (nextDash + step) / (nextDash - pastEnd);
+            f32 headingChange = GetCornerTurn(p);
+            BuildAxisAngleMatrix(&g_unitXVector, p->heading + t * headingChange, &headingTurn);
+            rot = MulRotation(cam->billboardFrame, headingTurn);
+            Vu0::Q(v) = Vu0::MulAddX(Vu0::Vec::Of(p[1].world), Vu0::Vec::Of(rot.r[2]), Vu0::Vec::Scalar(height * scaleMin)).q;
+            Vu0::Q(scale) = Vu0::Splat(scaleMin);
+            BuildScaledTransformMatrix(&v, &rot, &scale, &draw.matrix);
+            PlacedObject* model = (PlacedObject*)self->object;
+            model->descriptor()->queueModelParts(model, cam, &draw);
+            step += total / (f32)self->dashCount;
         }
         cur = (cur + 1) % count;
         nextDash = pastEnd + step;
@@ -1462,7 +1539,7 @@ void SetDashedOutlinePhase(Effect* self, s32 phase)
     if (phase == self->outlinePhase) {
         return;
     }
-    f32 t = ClampBetween((g_gameClock.time - self->start) / self->life, 0.0f, 1.0f);
+    f32 t = ClampBetween(GetEffectLifeFraction(self), 0.0f, 1.0f);
     switch (phase) {
     case DASHED_OUTLINE_FADE_IN:
         self->alphaCurve = g_dashedOutlineFadeInAlphaCurve;
@@ -1486,6 +1563,9 @@ void SetDashedOutlinePhase(Effect* self, s32 phase)
     self->start = g_gameClock.time - t * self->life;
     self->outlinePhase = phase;
 }
+
+// ---------------------------------------------------------------------------------------------
+// The convex hull of points on the screen.
 
 // Sorts hull points by angle.
 s32 CompareHullPointAngles(HullPoint* a, HullPoint* b)
@@ -1574,6 +1654,9 @@ s32 ComputeProjectedHull(const Mat4A* projection, s32 count, HullPoint* pts)
     return out - pts;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Splatters, hit marks and tumbling pieces.
+
 // A splatter, a blob that flies until it hits something and leaves a stain there.
 void ApplySplatterEffectSettings(Effect* self, SpawnSettings* settings)
 {
@@ -1608,7 +1691,7 @@ void AttachHitMarkEffect(Effect* self, BaseObject* markObject, PlacedObject* oth
             Vec4 angles;
             TransformPointBetweenFrames(NULL, other, point, &local);
             // A random size around the hitting effect's current one, shrinking away over 5 seconds.
-            f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
+            f32 lifeFraction = GetEffectLifeFraction(self);
             f32 size = self->sizeCurve.Eval(lifeFraction) * RandomFloatInRange(0.8f, 1.4f);
             mark->vt->init(mark, &local, size, NULL);
             mark->object = markObject;
@@ -1733,6 +1816,9 @@ s32 HandleTumblingEffectContact(Effect* self, PlacedObject* other, Vec4* point, 
     return 1;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Rays, shards and debris.
+
 // Whether a collider stops a ray: not the object that shoots it, nor a part that cannot be touched.
 s32 IsRayEffectObstacle(SpawnSettings* settings, Collider* other)
 {
@@ -1751,11 +1837,10 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
     // something stops is then too short.
     Quadratic16* sizeCurve = &settings->output.effects.sizeCurve;
     f32 scale = self->sizeCurve.c[0];
-    f32 a = sizeCurve->x;
-    f32 peak = a;
+    f32 peak = sizeCurve->x;
     f32 b = sizeCurve->y;
     f32 c = sizeCurve->z;
-    peak = MaxF(a + b + c, peak);
+    peak = MaxF(peak + b + c, peak);
     if (fabsf(c) > 0.0001f) {
         f32 vertex = -b / (2.0f * c);
         peak = MaxF(sizeCurve->Eval(vertex), peak);
@@ -1766,7 +1851,7 @@ void ApplyRayEffectSettings(Effect* self, SpawnSettings* settings)
     f32 reach = scale * peak;
     Vec4* from = &self->pos;
     Vu0::Q(self->velocity) = Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitZVector));
-    Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(*from), Vu0::Q(self->velocity), Vu0::Scalar(reach * 100.0f));
+    Vu0::Q(end) = Vu0::MulAddX(Vu0::Q(*from), Vu0::Q(self->velocity), Vu0::Scalar(reach * RAY_LENGTH_PER_SIZE));
     PushBackMemoryMark();
     s32 count;
     Collider** list;
@@ -1851,7 +1936,7 @@ void ApplyDebrisEffectSettings(Effect* self, SpawnSettings* settings)
     self->bounce = settings->bounce;
     self->friction = settings->friction;
     f32 maxSpin = g_unitRange.Limit(g_debrisSpinSpeedCurve.Eval(speed)) * 10.0f;
-    f32* spin = (f32*)&self->spin;
+    f32* spin = &self->spin.x;
     for (s32 axis = 0; axis < 3; axis++) {
         spin[axis] = RandomFloatInRange(-maxSpin, maxSpin);
     }
@@ -1873,6 +1958,9 @@ void DrawDebrisEffect(Effect* self, Camera* camera)
     Vu0::Q(pos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(g_unitZVector), Vu0::LoadScalar(self->radius));
     DrawEffectAt(self, camera, &pos, &self->rotation);
 }
+
+// ---------------------------------------------------------------------------------------------
+// Glints, key flights and trail emitters.
 
 // A glint, a sprite that flares up for 0.5 s.
 void InitGlintEffect(Effect* self, const Vec4* pos, f32 scale, Collider* target)
@@ -1911,12 +1999,12 @@ void DrawGlintEffect(Effect* self, Camera* cam)
     // thousands of units).
     Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(pos));
     BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &basis);
-    f32 lifeFraction = (g_gameClock.time - self->start) / self->life;
+    f32 lifeFraction = GetEffectLifeFraction(self);
     f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(toCamera))) * 0.001f;
     f32 size = self->sizeCurve.Eval(lifeFraction);
     f32 sizeByDistance = g_glintDistanceSizeRange.Limit(g_glintDistanceSizeCurve.Eval(distance));
     Vu0::Q(scale) = Vu0::Splat(size * sizeByDistance);
-    f32 alpha = g_unitRange.Limit(self->alphaCurve.Eval(lifeFraction));
+    f32 alpha = GetEffectAlpha(self, lifeFraction);
     f32 alphaByDistance = g_glintDistanceAlphaRange.Limit(g_glintDistanceAlphaCurve.Eval(distance));
     draw.outerFade = alpha * alphaByDistance;
     draw.innerFade = 1.0f;
@@ -1926,8 +2014,8 @@ void DrawGlintEffect(Effect* self, Camera* cam)
     ((PlacedObject*)self->object)->descriptor()->queueModelParts((PlacedObject*)self->object, cam, &draw);
 }
 
-// The flight of a key between Sly and the lock it opens, or back: an object flies from where the source
-// object is to its own place, growing from size to its full size.
+// The flight of a key, from Sly to the lock it opens and back, or of a collected one to the hand that takes it: an
+// object flies from where the source object is to its own place, its scale going from size to 1.
 void InitKeyFlightEffect(Effect* self, const Vec4* pos, f32 size, Collider* target)
 {
     InitEffect(self, pos, size, target);
@@ -1982,11 +2070,11 @@ void MoveKeyFlightEffect(Effect* self, f32 dt)
     // The velocity to arrive with: 1.5 (end - pos) / timeLeft - velocity / 2
     // + acceleration * timeLeft / 4.
     u128 toEnd = Vu0::Sub(Vu0::Q(endPos), Vu0::Q(self->pos));
-    u128 w1 = Vu0::Scalar(1.5f / timeLeft);
-    u128 w2 = Vu0::Scalar(-0.5f);
-    u128 w3 = Vu0::Scalar(0.25f);
+    u128 toEndWeight = Vu0::Scalar(1.5f / timeLeft);
+    u128 velocityWeight = Vu0::Scalar(-0.5f);
+    u128 pullWeight = Vu0::Scalar(0.25f);
     u128 pull = Vu0::MulX(Vu0::Q(self->velocityStep.acceleration), Vu0::Scalar(timeLeft));
-    Vu0::Q(endTangent) = Vu0::MulXSum3(toEnd, w1, Vu0::Q(self->velocity), w2, pull, w3);
+    Vu0::Q(endTangent) = Vu0::MulXSum3(toEnd, toEndWeight, Vu0::Q(self->velocity), velocityWeight, pull, pullWeight);
     EvaluateHermiteVectorSegment(timeLeft, dt, 1.0f, &self->pos, &self->velocity, &endPos, &endTangent, &newPos,
                                  &newVel, NULL);
     BuildAxisAngleMatrix(&self->turnAxis, self->turnAngle * timeLeft / self->life, &turn);

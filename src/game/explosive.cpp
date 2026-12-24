@@ -45,6 +45,7 @@
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
 #include "class_id.h"
+#include "debris.h"
 #include "object_finder.h"
 #include "level_data_ids.h"
 #include "player_state.h"
@@ -231,8 +232,6 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
     ContactEnd* otherEnd = &contact->end[1 - end];
     Collider* hitter = otherEnd->part;
     switch (self->contactMode) {
-    case EXPLOSIVE_CONTACT_NEVER:
-        return;
     case EXPLOSIVE_CONTACT_PLAYER: {
         Collider* active = GetActiveControllable();
         if (!active || !IsObjectDescendantOf(hitter, active)) {
@@ -245,6 +244,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
             pos = span.point[0];
         }
         break;
+    case EXPLOSIVE_CONTACT_NEVER:
     default:
         return;
     }
@@ -284,12 +284,11 @@ void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* dire
     self->hitVelocity = self->velocity;
     self->hitAngularVelocity = self->spin;
     switch (self->poseMode) {
-    case EXPLOSIVE_POSE_FACE_HIT: {
+    case EXPLOSIVE_POSE_FACE_HIT:
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
         MulRotationInto(&self->hitRot, turn, self->worldRot);
         TransformRotationBetweenFrames(NULL, GetFrameObject(self, LINK_FOLLOW_ROTATION), &self->hitRot, &self->hitRot);
         break;
-    }
     case EXPLOSIVE_POSE_ALONG_VELOCITY:
         BuildBasisFromXAndZHint(&self->hitVelocity, &g_unitZVector, &self->hitRot);
         break;
@@ -325,12 +324,85 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     }
 }
 
-// The blast: hits or pushes away what it reaches, sets off other explosives and scatters the debris.
-void DetonateExplosive(Explosive* self)
+// Returns how fast the blast throws an object that lies at offset from it, along dir. A heavier object, one that
+// already moves away and one further off are thrown slower.
+static inline f32 ComputeBlastImpulse(Explosive* self, Collider* collider, const Vec4& dir, const Vec4& offset)
+{
+    f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
+    f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(
+        Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
+    f32 gap = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
+    f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.Eval(MaxF(gap, 0.0f) / self->blastRadius));
+    return self->pushStrength * massScale * approachScale * distanceScale;
+}
+
+// What the blast does to one collider; its own tree and the level are left alone. Another explosive is set off. Of the
+// others, one whose mesh is out of reach is left alone, a controllable is hit and knocked back, and anything else is
+// struck, and thrown away if it is light and loose.
+static inline void BlastCollider(Explosive* self, Collider* collider, Collider* player)
+{
+    if (collider->root == self->root || collider->id == OBJECT_ID_LEVEL) {
+        return;
+    }
+    if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0
+        && ((Explosive*)collider)->contactMode != EXPLOSIVE_CONTACT_NEVER) {
+        StartExplosiveCountdown((Explosive*)collider, EXPLOSIVE_CHAIN_DELAY);
+        return;
+    }
+    if (self->contactBlast == 0 && collider->tree.nodes) {
+        MeshHitEntry meshHit;
+        if (!CollectSphereMeshHits(&self->hitPos, collider->root == player ? self->playerBlastRadius : self->blastRadius,
+                                   collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1,
+                                   &meshHit)) {
+            return;
+        }
+    }
+    if (IsObjectOfKind(collider, CLASS_CONTROLLABLE)) {
+        HitRequest request;
+        InitHitRequest(&request, self->hitKind, self);
+        request.onHit = (HitReactionFn)ApplyExplosiveKnockback;
+        Controllable* target = (Controllable*)collider;
+        target->descriptor()->applyHit(target, &request);
+        return;
+    }
+    if (collider->mass < self->maxMass && !collider->parent) {
+        Vec4 dir;
+        Vec4 push;
+        Vec4 newVelocity;
+        Vec4 spinKick;
+        Vec4 newSpin;
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->hitPos));
+        Vec4 offset = dir;
+        dir.z += EXPLOSIVE_PUSH_LIFT;
+        Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
+        f32 impulse = ComputeBlastImpulse(self, collider, dir, offset);
+        Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
+        ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, NULL);
+        Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
+        collider->descriptor()->setVelocity(collider, &newVelocity);
+        if (impulse > EXPLOSIVE_MIN_SPIN_IMPULSE) {
+            f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
+            Vu0::Q(spinKick) = GetRandomVectorInCube(jitter);
+            ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, NULL);
+            Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->spin), Vu0::Q(spinKick));
+            collider->descriptor()->setSpin(collider, &newSpin);
+        }
+    }
+    ObjectEvent event;
+    event.Clear();
+    event.target = collider;
+    event.pos = self->hitPos;
+    event.velocity = self->velocity;
+    event.attackMask = ATTACK_KIND_PROJECTILE;
+    event.source = self;
+    DeliverObjectEvent(&event, 0, NULL);
+}
+
+// Blasts the colliders in reach: those that touch the explosive and what set it off, or those near the hit.
+static inline void BlastAllInReach(Explosive* self)
 {
     s32 count;
     Collider** list;
-    RecordExplosiveHit(self, NULL, NULL, NULL);
     Collider* player = GetActiveControllable();
     PushBackMemoryMark();
     if (self->contactBlast != 0) {
@@ -356,70 +428,55 @@ void DetonateExplosive(Explosive* self)
                                 NULL, NULL, &count, &list);
     }
     for (s32 i = 0; i < count; i++) {
-        Collider* collider = list[i];
-        if (collider->root == self->root || collider->id == OBJECT_ID_LEVEL) {
-            continue;
-        }
-        if ((collider->desc->flags & CLASS_FLAG_EXPLOSIVE) != 0
-            && ((Explosive*)collider)->contactMode != EXPLOSIVE_CONTACT_NEVER) {
-            StartExplosiveCountdown((Explosive*)collider, EXPLOSIVE_CHAIN_DELAY);
-            continue;
-        }
-        if (self->contactBlast == 0 && collider->tree.nodes) {
-            MeshHitEntry hit;
-            if (!CollectSphereMeshHits(&self->hitPos, collider->root == player ? self->playerBlastRadius : self->blastRadius,
-                                       collider->tree.cutNodeCapacity, collider->tree.nodes, NULL, &collider->meshCopy, 1,
-                                       &hit)) {
-                continue;
-            }
-        }
-        if (IsObjectOfKind(collider, CLASS_CONTROLLABLE)) {
-            HitRequest hit;
-            InitHitRequest(&hit, self->hitKind, self);
-            hit.onHit = (HitReactionFn)ApplyExplosiveKnockback;
-            Controllable* target = (Controllable*)collider;
-            target->descriptor()->applyHit(target, &hit);
-            continue;
-        }
-        if (collider->mass < self->maxMass && !collider->parent) {
-            // The push is weaker for a heavier object, one that already moves away and one further off.
-            Vec4 dir;
-            Vec4 push;
-            Vec4 newVelocity;
-            Vec4 spinKick;
-            Vec4 newSpin;
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(collider->worldPos), Vu0::Q(self->hitPos));
-            Vec4 offset = dir;
-            dir.z += EXPLOSIVE_PUSH_LIFT;
-            Vu0::Q(dir) = Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector));
-            f32 massScale = 1.0f / Fpu::Sqrt(ClampToRange(&self->massRange, collider->mass) / self->massRange.lo);
-            f32 approachScale = g_unitRange.Limit(g_explosiveApproachCurve.Eval(
-                Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(collider->velocity), Vu0::Q(dir))) / self->pushStrength));
-            f32 gap = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset))) - (collider->sphereRadius + self->outerRadius);
-            f32 distanceScale = g_unitRange.Limit(g_explosiveDistanceCurve.Eval((gap >? 0.0f) / self->blastRadius));
-            f32 impulse = self->pushStrength * massScale * approachScale * distanceScale;
-            Vu0::Q(push) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(impulse));
-            ConstrainColliderVector(collider, &collider->linearAnchor, &push, &push, NULL);
-            Vu0::Q(newVelocity) = Vu0::Add(Vu0::Q(collider->velocity), Vu0::Q(push));
-            collider->descriptor()->setVelocity(collider, &newVelocity);
-            if (impulse > EXPLOSIVE_MIN_SPIN_IMPULSE) {
-                f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
-                Vu0::Q(spinKick) = GetRandomVectorInCube(jitter);
-                ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, NULL);
-                Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->spin), Vu0::Q(spinKick));
-                collider->descriptor()->setSpin(collider, &newSpin);
-            }
-        }
-        ObjectEvent event;
-        event.Clear();
-        event.target = collider;
-        event.pos = self->hitPos;
-        event.velocity = self->velocity;
-        event.attackMask = ATTACK_KIND_PROJECTILE;
-        event.source = self;
-        DeliverObjectEvent(&event, 0, NULL);
+        BlastCollider(self, list[i], player);
     }
     PopBackMemoryMark();
+}
+
+// Throws one piece of the debris out of the explosive.
+static inline void LaunchDebris(Explosive* self, Collider* piece, f32 launchSpeed, f32 launchSpin)
+{
+    Vec4 launch;
+    Vec4 pieceSpin;
+    Vec4 rotatedLaunch;
+    piece->desc->addToParent(piece);
+    piece->desc->reparent(piece, NULL);
+    SetDebrisState((Debris*)piece, DEBRIS_STATE_FLYING);
+    piece->descriptor()->setPosition(piece, &self->worldPos);
+    f32 velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_DEBRIS_FORWARD_SCALE);
+    f32 velY = RandomFloatInRange(-launchSpeed, launchSpeed);
+    f32 velZ = RandomFloatInRange(-launchSpeed, launchSpeed);
+    Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
+    Vu0::Q(rotatedLaunch) = Vu0::Rotate(self->worldRot, Vu0::Q(launch));
+    piece->descriptor()->setVelocity(piece, &rotatedLaunch);
+    f32 spinX = RandomFloatInRange(-launchSpin, launchSpin);
+    f32 spinY = RandomFloatInRange(-launchSpin, launchSpin);
+    f32 spinZ = RandomFloatInRange(-launchSpin, launchSpin);
+    Vu0::Q(pieceSpin) = Vu0::FromFloats(spinX, spinY, spinZ);
+    piece->descriptor()->setSpin(piece, &pieceSpin);
+}
+
+// Throws out the explosive's debris, faster and with more spin for a wider blast.
+static inline void ScatterDebris(Explosive* self)
+{
+    if (self->debrisCount <= 0) {
+        return;
+    }
+    f32 launchSpeed = self->debrisSpeedRange.Limit(self->debrisSpeedCurve.Eval(self->blastRadius));
+    f32 launchSpin = self->debrisSpinRange.Limit(self->debrisSpinCurve.Eval(self->blastRadius));
+    for (s32 i = 0; i < self->debrisCount; i++) {
+        Collider* piece = self->debris[i];
+        if (!IsObjectAttached(piece)) {
+            LaunchDebris(self, piece, launchSpeed, launchSpin);
+        }
+    }
+}
+
+// The blast: hits or pushes away what it reaches, sets off other explosives and scatters the debris.
+void DetonateExplosive(Explosive* self)
+{
+    RecordExplosiveHit(self, NULL, NULL, NULL);
+    BlastAllInReach(self);
     // Go back to the position, rotation and motion it had when it was hit.
     Vec4 at;
     TransformPointBetweenFrames(NULL, GetFrameObject(self, LINK_FOLLOW_POSITION), &self->hitPos, &at);
@@ -440,34 +497,7 @@ void DetonateExplosive(Explosive* self)
         }
         PlaySoundParamsAt(self->blastSound, SOUND_EFFECT_EXPLOSION, &self->worldPos);
     }
-    if (self->debrisCount > 0) {
-        f32 launchSpeed = self->debrisSpeedRange.Limit(self->debrisSpeedCurve.Eval(self->blastRadius));
-        f32 launchSpin = self->debrisSpinRange.Limit(self->debrisSpinCurve.Eval(self->blastRadius));
-        for (s32 i = 0; i < self->debrisCount; i++) {
-            Collider* piece = self->debris[i];
-            if (IsObjectAttached(piece)) {
-                continue;
-            }
-            Vec4 launch;
-            Vec4 pieceSpin;
-            Vec4 rotatedLaunch;
-            piece->desc->addToParent(piece);
-            piece->desc->reparent(piece, NULL);
-            SetDebrisState((Debris*)piece, 1);
-            piece->descriptor()->setPosition(piece, &self->worldPos);
-            f32 velX = RandomFloatInRange(0.0f, launchSpeed * EXPLOSIVE_DEBRIS_FORWARD_SCALE);
-            f32 velY = RandomFloatInRange(-launchSpeed, launchSpeed);
-            f32 velZ = RandomFloatInRange(-launchSpeed, launchSpeed);
-            Vu0::Q(launch) = Vu0::FromFloats(velX, velY, velZ);
-            Vu0::Q(rotatedLaunch) = Vu0::Rotate(self->worldRot, Vu0::Q(launch));
-            piece->descriptor()->setVelocity(piece, &rotatedLaunch);
-            f32 spinX = RandomFloatInRange(-launchSpin, launchSpin);
-            f32 spinY = RandomFloatInRange(-launchSpin, launchSpin);
-            f32 spinZ = RandomFloatInRange(-launchSpin, launchSpin);
-            Vu0::Q(pieceSpin) = Vu0::FromFloats(spinX, spinY, spinZ);
-            piece->descriptor()->setSpin(piece, &pieceSpin);
-        }
-    }
+    ScatterDebris(self);
     self->desc->removeFromParent(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     self->hitRecorded = 0;

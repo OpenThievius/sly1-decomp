@@ -71,14 +71,14 @@ void UpdateContactHazard(ContactHazard* self, f32 dt)
     for (ContactRow* row = body->contacts->head; row; row = row->next) {
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
             s32 side = (body != contact->end[0].body);
-            Collider* ownPart = contact->end[side].part;
-            if (IsObjectDescendantOf(ownPart, self)) {
-                ContactEnd* other = &contact->end[1 - side];
-                Collider* otherPart = other->part;
-                if (IsObjectOfKind(otherPart, CLASS_RAT)) {
-                    rat = (Rat*)otherPart;
-                    AddRatContact(self, rat, &other->point, &contact->normal);
-                }
+            if (!IsObjectDescendantOf(contact->end[side].part, self)) {
+                continue;
+            }
+            ContactEnd* other = &contact->end[1 - side];
+            Collider* otherPart = other->part;
+            if (IsObjectOfKind(otherPart, CLASS_RAT)) {
+                rat = (Rat*)otherPart;
+                AddRatContact(self, rat, &other->point, &contact->normal);
             }
         }
     }
@@ -104,7 +104,7 @@ void DrawContactHazardTree(ContactHazard* self, Camera* camera, FadedTransform* 
     DrawPlacedObjectTree(self, camera, transform);
 }
 
-int PrepareContactHazardHit(ContactHazard* self, void* contact, HitRequest* hit)
+s32 PrepareContactHazardHit(ContactHazard* self, BodyContact* contact, HitRequest* hit)
 {
     PrepareHazardHit(&self->returnPoints, contact, hit);
     return 1;
@@ -127,6 +127,13 @@ void InitHazardZone(HazardZone* self)
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
+// Whether the spheres around two colliders are clear of each other.
+static inline s32 AreSpheresApart(const Collider* a, const Collider* b)
+{
+    f32 reach = a->sphereRadius + b->sphereRadius;
+    return reach * reach < Vu0::DistanceSquared(a->worldPos, b->worldPos);
+}
+
 // Hits the player when he is in the zone and the hit can hurt him. A pit waits until he is wholly inside and no
 // longer rising; any other zone takes him as soon as they touch.
 void UpdateHazardZone(HazardZone* self, f32 dt)
@@ -142,16 +149,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     if (player->descriptor()->isImmuneToHit(player, self->returnPoints.hitKind)) {
         return;
     }
-    s32 apart = 1;
-    f32 radius = self->sphereRadius;
-    f32 reach = radius + player->sphereRadius;
-    Vec4* playerPos = &player->worldPos;
-    u128 ownPos = Vu0::Q(self->worldPos);
-    u128 gap = Vu0::Sub(ownPos, Vu0::Q(player->worldPos));
-    if (!(reach * reach < Vu0::ToFpuFloat(Vu0::Dot(gap, gap)))) {
-        apart = 0;
-    }
-    if (apart != 0) {
+    if (AreSpheresApart(self, player)) {
         return;
     }
     BodyContact* contacts = NULL;
@@ -159,13 +157,13 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
         if (player->velocity.z > 0.0f) {
             return;
         }
-        if (FindFaceTreeNodeForPoint(playerPos, self->tree.nodes) == 0) {
+        if (!FindFaceTreeNodeForPoint(&player->worldPos, self->tree.nodes)) {
             return;
         }
         // Wholly inside: his sphere, or every edge of his mesh, is clear of the zone's faces.
         if (player->isSphere) {
             MeshHitEntry surfaceHit;
-            if (CollectSphereMeshHits(playerPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL,
+            if (CollectSphereMeshHits(&player->worldPos, player->sphereRadius, self->tree.cutNodeCapacity, self->tree.nodes, NULL,
                                       &self->meshCopy, 1, &surfaceHit) > 0) {
                 return;
             }
@@ -181,19 +179,18 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
             }
         }
     } else {
-        sptr inside;
+        sptr inside;    // nonzero when his center is in the zone
         if (self->isSphere) {
-            u128 fromCenter = Vu0::Sub(Vu0::Q(player->worldPos), ownPos);
-            inside = Vu0::ToFloat(Vu0::Length(fromCenter)) < radius;
+            inside = Vu0::Distance(player->worldPos, self->worldPos) < self->sphereRadius;
         } else {
-            inside = (sptr)FindFaceTreeNodeForPoint(playerPos, self->tree.nodes);
+            inside = (sptr)FindFaceTreeNodeForPoint(&player->worldPos, self->tree.nodes);
         }
         if (!inside) {
             if (player->isSphere) {
                 if (self->isSphere) {
                     AddSphereSphereContact(player, self, &contacts);
                 } else {
-                    AddSphereMeshContacts(player, player->sphereRadius, playerPos, self, self->tree.cutNodeCapacity,
+                    AddSphereMeshContacts(player, player->sphereRadius, &player->worldPos, self, self->tree.cutNodeCapacity,
                                           self->tree.nodes, NULL, &contacts);
                 }
             } else if (self->isSphere) {
@@ -224,10 +221,8 @@ void InitHazardReturnPoints(HazardReturnPoints* self, Collider* owner)
 // Finds the return points when the hazard starts.
 void FillHazardReturnPoints(HazardReturnPoints* self)
 {
-    ListFrame walk;
     BaseObject* object;
-
-    BeginListWalk(&walk, &self->owner->children);
+    ListWalk walk(&self->owner->children);
     while ((object = NextInList<BaseObject>(&walk))) {
         s32 classId = object->desc->head.id;
         if ((classId == CLASS_POINT_OBJECT || classId == CLASS_PATH_CURVE_OBJECT)
@@ -241,7 +236,6 @@ void FillHazardReturnPoints(HazardReturnPoints* self)
             AddHazardReturnPoint(self, object);
         }
     }
-    EndListWalk(&walk);
 }
 
 // Puts Sly back once he has been hurt (HitRequest::onPlayerHit).
@@ -264,8 +258,8 @@ void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player)
     }
 }
 
-// Fills in the hit the hazard deals to the player.
-void PrepareHazardHit(HazardReturnPoints* self, void* contact, HitRequest* out)
+// Fills in the hit the hazard deals to the player, and triggers its owner's script event.
+void PrepareHazardHit(HazardReturnPoints* self, BodyContact* contact, HitRequest* out)
 {
     GetActiveControllable(); // the result is not used
     out->kind = self->hitKind;

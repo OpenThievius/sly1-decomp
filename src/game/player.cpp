@@ -244,14 +244,22 @@ ObjectLink g_playerCharacterLinks[] = {
     { 0, PLAYER_CLIMB_SLOW_CLIP, offsetof(Player, climbClips[GAIT_SPEED_SLOW].anim) },
     { 0, PLAYER_CLIMB_FAST_CLIP, offsetof(Player, climbClips[GAIT_SPEED_FAST].anim) },
     { 0, PLAYER_AIM_GRID_ID, offsetof(Player, aimGrid) },
-    { 0, PLAYER_FOREHAND_LOW_CLIP, offsetof(Player, forehandClips[CANE_SWING_LOW].clip) },
-    { 0, PLAYER_FOREHAND_HIGH_CLIP, offsetof(Player, forehandClips[CANE_SWING_HIGH].clip) },
-    { 0, PLAYER_BACKHAND_LOW_CLIP, offsetof(Player, backhandClips[CANE_SWING_LOW].clip) },
-    { 0, PLAYER_BACKHAND_HIGH_CLIP, offsetof(Player, backhandClips[CANE_SWING_HIGH].clip) },
-    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_FOREHAND_LOW_CLIP, offsetof(Player, standingForehandClips[CANE_SWING_LOW].clip) },
-    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_FOREHAND_HIGH_CLIP, offsetof(Player, standingForehandClips[CANE_SWING_HIGH].clip) },
-    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_BACKHAND_LOW_CLIP, offsetof(Player, standingBackhandClips[CANE_SWING_LOW].clip) },
-    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_BACKHAND_HIGH_CLIP, offsetof(Player, standingBackhandClips[CANE_SWING_HIGH].clip) },
+    { 0, PLAYER_FOREHAND_LOW_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_FOREHAND].clips[CANE_SWING_CLIP_LOW].clip) },
+    { 0, PLAYER_FOREHAND_HIGH_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_FOREHAND].clips[CANE_SWING_CLIP_HIGH].clip) },
+    { 0, PLAYER_BACKHAND_LOW_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_BACKHAND].clips[CANE_SWING_CLIP_LOW].clip) },
+    { 0, PLAYER_BACKHAND_HIGH_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_BACKHAND].clips[CANE_SWING_CLIP_HIGH].clip) },
+    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_FOREHAND_LOW_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_FOREHAND_STANDING].clips[CANE_SWING_CLIP_LOW].clip) },
+    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_FOREHAND_HIGH_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_FOREHAND_STANDING].clips[CANE_SWING_CLIP_HIGH].clip) },
+    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_BACKHAND_LOW_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_BACKHAND_STANDING].clips[CANE_SWING_CLIP_LOW].clip) },
+    { OBJECT_LINK_OPTIONAL, PLAYER_STANDING_BACKHAND_HIGH_CLIP,
+      offsetof(Player, caneSwings[CANE_SWING_BACKHAND_STANDING].clips[CANE_SWING_CLIP_HIGH].clip) },
     { OBJECT_LINK_OPTIONAL, PLAYER_FOREHAND_RECOIL_CLIP, offsetof(Player, forehandRecoilAnim) },
     { OBJECT_LINK_OPTIONAL, PLAYER_BACKHAND_RECOIL_CLIP, offsetof(Player, backhandRecoilAnim) },
     { 0, PLAYER_DIVE_CLIP, offsetof(Player, diveAnim) },
@@ -527,6 +535,13 @@ static inline void HoldElectricRollVolumeRotation(Player* self)
     self->attackVolumes[ATTACK_VOLUME_ELECTRIC_ROLL]->linkRecord->followed = NULL;
 }
 
+// Builds the blend of a swing's two clips (a CaneSwingKind).
+static inline void BuildCaneSwingBlend(Player* self, s32 kind)
+{
+    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->caneSwings[kind].clips, 0, NULL, NULL,
+                                &self->caneSwings[kind].blend);
+}
+
 // Starts Sly once his level is loaded: builds his blends, his pose sources, the cane's trail and his
 // camera zone, and stands him up.
 void StartPlayer(Player* self)
@@ -569,14 +584,10 @@ void StartPlayer(Player* self)
     f32 length = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->trail.edgeOffsets[0])));
     Vu0::Q(self->trail.edgeOffsets[0]) = Vu0::MulX(Vu0::Q(self->trail.edgeOffsets[0]),
                                                    Vu0::Scalar((length + self->caneReachRadius) / length));
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->forehandClips, 0,
-                                NULL, NULL, &self->forehandBlend);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->backhandClips, 0,
-                                NULL, NULL, &self->backhandBlend);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->standingForehandClips,
-                                0, NULL, NULL, &self->standingForehandBlend);
-    BuildCombinedBlendAnimation(self, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, self->standingBackhandClips,
-                                0, NULL, NULL, &self->standingBackhandBlend);
+    BuildCaneSwingBlend(self, CANE_SWING_FOREHAND);
+    BuildCaneSwingBlend(self, CANE_SWING_BACKHAND);
+    BuildCaneSwingBlend(self, CANE_SWING_FOREHAND_STANDING);
+    BuildCaneSwingBlend(self, CANE_SWING_BACKHAND_STANDING);
     if (self->shadowCaster) {
         self->shadowCaster->desc->addToParent(self->shadowCaster);
         BuildShadowPackets(self->shadowCaster, self->projector);
@@ -2198,8 +2209,8 @@ s32 HasFloorAtPlayerOffset(Player* self, Vec4* offset)
 // How long after he last touched the ground Sly may still jump, and how long before he touches it a
 // press of Cross counts, in seconds.
 #define JUMP_GRACE_TIME 0.1f
-// How far below his ground probe, itself probeDepth below his lowest point, Sly still stands on a floor, and while he is
-// invisible.
+// How far below his ground probe, itself probeDepth below his lowest point, Sly still stands on a floor, and while he
+// is invisible.
 #define PLAYER_FLOOR_REACH 60.0f
 #define PLAYER_FLOOR_REACH_INVISIBLE 200.0f
 
@@ -2325,7 +2336,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
 {
     // The stick or a face button breaks him loose from an animation that carries him.
     if (HasSelfDrivenPoseSource(self)) {
-        if (!(pad->stickMagnitude > 0.0f || (pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE
+        if (!(pad->leftStick.magnitude > 0.0f || (pad->pressed & (PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE
                                                              | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)))) {
             return;
         }
@@ -2340,7 +2351,7 @@ void ControlPlayer(Player* self, PadRecord* pad, f32 dt)
         pad = &blank;
     }
     if (self->state != PLAYER_STATE_HURT) {
-        if (self->commandQueue && IsPlayerCommandQueueRunning(self->commandQueue)) {
+        if (self->commandQueue && RunPlayerCommandQueue(self->commandQueue)) {
             SkipEntranceOnStart(self->commandQueue);
             FillMemory(&blank, 0, sizeof(blank));
             pad = &blank;
@@ -2772,8 +2783,8 @@ static inline void UpdatePlayerOnLedge(Player* self, f32 dt)
     self->heading = ArctangentOfRatio(-self->ledgeFacing.y, -self->ledgeFacing.x);
 }
 
-// Once a roll is to end, lets Sly drop out of it when he is nearly upright and tumbles slowly enough. Has him roll on when
-// he lands.
+// Once a roll is to end, lets Sly drop out of it when he is nearly upright and tumbles slowly enough. Has him roll on
+// when he lands.
 static inline void UpdatePlayerRolling(Player* self)
 {
     if (self->subState == PLAYER_SUBSTATE_ROLL_END) {
@@ -2788,8 +2799,8 @@ static inline void UpdatePlayerRolling(Player* self)
     }
 }
 
-// Has Sly swing on the hook he reaches for when it is close enough to the line from him to his cane's tip, or to the way
-// the tip moved.
+// Has Sly swing on the hook he reaches for when it is close enough to the line from him to his cane's tip, or to the
+// way the tip moved.
 static inline void CatchHook(Player* self)
 {
     Vec4 hookPos;
@@ -3112,8 +3123,8 @@ static inline void TakeOwnSneakCameraZone(Player* self, T*& target)
     zone->desc->reparent(zone, target->parent);
 }
 
-// Forces on the camera zone of what Sly sneaks along, or his own, moving along it, when that names none. Does nothing for
-// a target that is to use no zone.
+// Forces on the camera zone of what Sly sneaks along, or his own, moving along it, when that names none. Does nothing
+// for a target that is to use no zone.
 static inline void ForceSneakCameraZone(Player* self)
 {
     if (self->forcedCameraZone) {

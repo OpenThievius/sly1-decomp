@@ -123,7 +123,8 @@ RampProfile g_warpMarkerRamp = { 600.0f, 0.0f, 0.25f, 0.0f };
 RampProfile g_warpRingScaleRamp = { 2.0f, 0.0f, 0.1f, 0.0f };
 RampProfile g_warpPictureRampFromMenu = { 2.0f, 0.0f, 0.1f, 0.0f };
 RampProfile g_warpPictureRampFromFade = { 1.0f, 0.0f, 0.2f, 0.0f };
-// Where the cursor goes from each entry of an episode's map: up, down, left, right.
+// Where the cursor goes from each entry of an episode's map: up, down, left, right. The numbers are WarpEntryIndex
+// values: 10 is the hideout, -1 nowhere.
 WarpCursorMoves g_tideOfTerrorWarpCursors[] = {
     { 1, 10, 10, 5 },
     { 2, 0, 3, 5 },
@@ -287,6 +288,19 @@ s32 IsWarpEntryAvailable(WarpPage* self, s32 entry, s32* outEpisode, s32* outLev
 #define TIDE_OF_TERROR_FIRST_GATED_LEVEL 6
 #define OTHER_FIRST_GATED_LEVEL 5
 
+// Sets *reachable for a key level to whether its part of the hub is open: before the hub's gate, or behind it for the
+// entries from firstGated on. Leaves it alone for the other entries.
+static inline void SetKeyLevelReachable(WarpPage* page, s32 entry, s32 firstGated, s32* reachable)
+{
+    if (entry >= WARP_ENTRY_FIRST_KEY_LEVEL) {
+        if (entry < firstGated) {
+            *reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, NULL, NULL);
+        } else if (entry < WARP_ENTRY_BOSS) {
+            *reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, NULL, NULL);
+        }
+    }
+}
+
 // Returns whether the cursor may stop on the entry: on one that is available, and on a key level that has
 // not been entered yet but whose part of the hub is open. Such a level is shown, but
 // HandleWarpMenuInput refuses it.
@@ -299,24 +313,12 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
     if (!reachable) {
         switch (page->episode) {
         case EPISODE_TIDE_OF_TERROR:
-            if (entry >= WARP_ENTRY_FIRST_KEY_LEVEL) {
-                if (entry < TIDE_OF_TERROR_FIRST_GATED_LEVEL) {
-                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, NULL, NULL);
-                } else if (entry < WARP_ENTRY_BOSS) {
-                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, NULL, NULL);
-                }
-            }
+            SetKeyLevelReachable(page, entry, TIDE_OF_TERROR_FIRST_GATED_LEVEL, &reachable);
             break;
         case EPISODE_SUNSET_SNAKE_EYES:
         case EPISODE_VICIOUS_VOODOO:
         case EPISODE_FIRE_IN_THE_SKY:
-            if (entry >= WARP_ENTRY_FIRST_KEY_LEVEL) {
-                if (entry < OTHER_FIRST_GATED_LEVEL) {
-                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB, NULL, NULL);
-                } else if (entry < WARP_ENTRY_BOSS) {
-                    reachable = IsWarpEntryAvailable(page, WARP_ENTRY_HUB_GATE, NULL, NULL);
-                }
-            }
+            SetKeyLevelReachable(page, entry, OTHER_FIRST_GATED_LEVEL, &reachable);
             break;
         }
     }
@@ -351,8 +353,7 @@ void PostLoadWarpPage(WarpPage* self)
     PostLoadPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_warpPageLinks), g_warpPageLinks);
     ListWalk walk(&self->children);
-    BaseObject* child;
-    while ((child = NextInList<BaseObject>(&walk))) {
+    while (BaseObject* child = NextInList<BaseObject>(&walk)) {
         StartAndDetachObject(child);
     }
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
@@ -430,6 +431,12 @@ void AnnouncePendingWarpEntry(WarpPage* self)
     g_pendingWarpEntry = WARP_ENTRY_NONE;
 }
 
+// Returns how fast the pictures and highlights fade, by who opened the page.
+static inline RampProfileHead* GetPictureRamp(WarpPage* self)
+{
+    return self->openKind == WARP_OPEN_FROM_MENU ? &g_warpPictureRampFromMenu.ramp : &g_warpPictureRampFromFade.ramp;
+}
+
 // Updates the warp page by its mode. CLOSED stops the page's animations and takes it out of the world once both
 // are gone, BROWSING moves the highlight to the cursor's entry and eases the marker toward it, and WARPING plays
 // the warp's entry animation once. Every entry's rings, picture and highlight ease toward their targets.
@@ -500,12 +507,11 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
             PlacedObject* highlight = entry->highlight;
             if (picture) {
                 picture->objectFade->level = ApproachValueWithRamp(picture->objectFade->level, entry->pictureOpacity, dt,
-                    self->openKind == WARP_OPEN_FROM_MENU ? &g_warpPictureRampFromMenu.ramp : &g_warpPictureRampFromFade.ramp, NULL);
+                                                                   GetPictureRamp(self), NULL);
             }
             if (highlight) {
-                highlight->objectFade->level = ApproachValueWithRamp(highlight->objectFade->level,
-                                                                     entry->highlightOpacity, dt,
-                    self->openKind == WARP_OPEN_FROM_MENU ? &g_warpPictureRampFromMenu.ramp : &g_warpPictureRampFromFade.ramp, NULL);
+                highlight->objectFade->level = ApproachValueWithRamp(highlight->objectFade->level, entry->highlightOpacity, dt,
+                                                                     GetPictureRamp(self), NULL);
             }
         }
     }
@@ -550,14 +556,58 @@ void HandleWarpPageNotification(WarpPage* self, s32 kind, void* arg)
     }
 }
 
-// Switches the warp page's mode. OPENING and CLOSING play the page's open or close animation, and
-// fall back to CLOSED without one.
-void SetWarpPageMode(WarpPage* self, s32 next)
+// Puts a picture or a highlight in the world, with its fade stopped. The caller sets the fade's level.
+static inline void ShowFadedObject(PlacedObject* object)
 {
-    if (self->mode == next) {
-        return;
+    object->desc->addToParent(object);
+    EnsureObjectFade(object);
+    object->objectFade->rate = 0.0f;
+}
+
+// Takes a picture or a highlight out of the world, and its fade off it.
+static inline void HideFadedObject(PlacedObject* object)
+{
+    if (object->objectFade) {
+        RemoveObjectFade(object->objectFade);
     }
-    // Leaving the old mode.
+    object->desc->removeFromParent(object);
+}
+
+// Puts the page in the world with its pictures and highlights, each at once at its opacity.
+static inline void ShowWarpPage(WarpPage* self)
+{
+    self->desc->addToParent(self);
+    for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
+        WarpEntry* entry = &self->entries[n];
+        if (IsWarpEntryAvailable(self, n, NULL, NULL)) {
+            entry->pictureOpacity = 1.0f;
+            s32 highlighted = self->openKind == WARP_OPEN_FROM_FADE ? GetCurrentWarpEntry() : self->cursor;
+            entry->highlightOpacity = n == highlighted ? 1.0f : 0.0f;
+        } else {
+            entry->highlightOpacity = 0.0f;
+            entry->pictureOpacity = 0.0f;
+        }
+    }
+    self->entries[WARP_ENTRY_HUB_GATE].highlightOpacity = self->entries[WARP_ENTRY_HUB].highlightOpacity;
+    for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
+        WarpEntry* entry = &self->entries[n];
+        PlacedObject* picture = entry->picture;
+        PlacedObject* highlight = entry->highlight;
+        if (picture) {
+            ShowFadedObject(picture);
+            picture->objectFade->level = entry->pictureOpacity;
+        }
+        if (highlight) {
+            ShowFadedObject(highlight);
+            highlight->objectFade->level = entry->highlightOpacity;
+        }
+    }
+}
+
+// Ends what goes with the page's mode: the sound of OPENING and CLOSING, the caption and the rings of BROWSING. Leaving
+// CLOSED shows the page.
+static inline void LeaveWarpPageMode(WarpPage* self)
+{
     switch (self->mode) {
     case WARP_PAGE_OPENING:
     case WARP_PAGE_CLOSING:
@@ -571,53 +621,54 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             self->entries[n].ringScaleTarget = 0.0f;
         }
         break;
-    // Leaving CLOSED: show the page, its pictures and highlights without a fade.
-    case WARP_PAGE_CLOSED: {
-        self->desc->addToParent(self);
-        for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
-            WarpEntry* entry = &self->entries[n];
-            if (IsWarpEntryAvailable(self, n, NULL, NULL)) {
-                entry->pictureOpacity = 1.0f;
-                s32 highlighted = self->openKind == WARP_OPEN_FROM_FADE ? GetCurrentWarpEntry() : self->cursor;
-                entry->highlightOpacity = n == highlighted ? 1.0f : 0.0f;
-            } else {
-                entry->highlightOpacity = 0.0f;
-                entry->pictureOpacity = 0.0f;
-            }
-        }
-        self->entries[WARP_ENTRY_HUB_GATE].highlightOpacity = self->entries[WARP_ENTRY_HUB].highlightOpacity;
-        for (s32 n = 0; n < WARP_ENTRY_COUNT; n++) {
-            WarpEntry* entry = &self->entries[n];
-            PlacedObject* picture = entry->picture;
-            PlacedObject* highlight = entry->highlight;
-            if (picture) {
-                picture->desc->addToParent(picture);
-                EnsureObjectFade(picture);
-                picture->objectFade->rate = 0.0f;
-                picture->objectFade->level = entry->pictureOpacity;
-            }
-            if (highlight) {
-                highlight->desc->addToParent(highlight);
-                EnsureObjectFade(highlight);
-                highlight->objectFade->rate = 0.0f;
-                highlight->objectFade->level = entry->highlightOpacity;
-            }
-        }
+    case WARP_PAGE_CLOSED:
+        ShowWarpPage(self);
         break;
     }
+}
+
+// Takes the page's pictures and highlights out of the world.
+static inline void HideWarpPageEntries(WarpPage* self)
+{
+    for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
+        PlacedObject* picture = self->entries[i].picture;
+        PlacedObject* highlight = self->entries[i].highlight;
+        if (picture) {
+            HideFadedObject(picture);
+        }
+        if (highlight) {
+            HideFadedObject(highlight);
+        }
     }
+}
+
+// Holds the map where a fade's warp starts: at the end of the destination's animation, which plays in reverse, or for
+// the hub at the start of the current level's.
+static inline void HoldMapForWarp(WarpPage* self)
+{
+    s32 awayFromHub = self->cursor != WARP_ENTRY_HUB;
+    Animation* animation = self->entries[awayFromHub ? self->cursor : GetCurrentWarpEntry()].animation;
+    if (animation) {
+        f32 startTime = awayFromHub ? animation->length : 0.0f;
+        ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, startTime, 0.0f);
+    }
+}
+
+// Switches the warp page's mode. OPENING and CLOSING play the page's open or close animation, and
+// fall back to CLOSED without one, with the pictures and highlights still on the page.
+void SetWarpPageMode(WarpPage* self, s32 next)
+{
+    if (self->mode == next) {
+        return;
+    }
+    LeaveWarpPageMode(self);
     // Entering the new mode.
     switch (next) {
-    // OPENING: for a fade's warp, hold the map at the end the warp's animation starts from; from the
-    // menu, hold it at the start of the hub's animation, with the marker on the cursor's entry.
+    // OPENING: hold the map still, for a fade where its warp starts, or from the menu at the start of the hub's
+    // animation, with the marker on the cursor's entry.
     case WARP_PAGE_OPENING: {
         if (self->openKind == WARP_OPEN_FROM_FADE) {
-            s32 awayFromHub = self->cursor != WARP_ENTRY_HUB;
-            Animation* animation = self->entries[awayFromHub ? self->cursor : GetCurrentWarpEntry()].animation;
-            if (animation) {
-                f32 startTime = awayFromHub ? animation->length : 0.0f;
-                ReplaceAnimationPlayer(animation, self, 0, &self->entryPlayer, startTime, 0.0f);
-            }
+            HoldMapForWarp(self);
         } else {
             Animation* animation = self->entries[WARP_ENTRY_HUB].animation;
             if (animation) {
@@ -674,22 +725,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
         break;
     // CLOSED: take the pictures and highlights off the page.
     case WARP_PAGE_CLOSED:
-        for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
-            PlacedObject* picture = self->entries[i].picture;
-            PlacedObject* highlight = self->entries[i].highlight;
-            if (picture) {
-                if (picture->objectFade) {
-                    RemoveObjectFade(picture->objectFade);
-                }
-                picture->desc->removeFromParent(picture);
-            }
-            if (highlight) {
-                if (highlight->objectFade) {
-                    RemoveObjectFade(highlight->objectFade);
-                }
-                highlight->desc->removeFromParent(highlight);
-            }
-        }
+        HideWarpPageEntries(self);
         break;
     }
     self->mode = next;
@@ -748,23 +784,28 @@ void MoveWarpCursor(WarpPage* self, s32 direction)
     }
 }
 
-// Sets out[0] and out[1] to the screen position (x and y in screen units) of one of an entry's two anchors, or to
+// Projects a point in a page's frame to the screen: sets out's x and y, in screen units. point becomes the world point.
+static inline void ProjectPagePointToScreen(Vec4* point, Vec4* out)
+{
+    Vu0::Q(*point) = Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(*point));
+    Vu0::Q(*point) = Vu0::Add(Vu0::Q(g_camera->position), Vu0::Q(*point));
+    ProjectPointToCamera(g_camera, point, out);
+    out->x = ProjectionToScreenX(out->x);
+    out->y = ProjectionToScreenY(out->y);
+}
+
+// Sets out's x and y to the screen position (in screen units) of one of an entry's two anchors, or to
 // the screen's center if the entry has no such anchor.
-// Bug: ProjectPointToCamera also writes the depth to out[2], for which DrawWarpMenu has no room.
-void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, f32* out)
+void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, Vec4* out)
 {
     Vec4 point;
     BaseObject* anchor = useSideAnchor ? self->entries[entry].sideAnchor : self->entries[entry].ringAnchor;
     if (anchor) {
         TransformPointBetweenFrames(anchor->parent, self, &((TransformObject*)anchor)->pos, &point);
-        Vu0::Q(point) = Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(point));
-        Vu0::Q(point) = Vu0::Add(Vu0::Q(g_camera->position), Vu0::Q(point));
-        ProjectPointToCamera(g_camera, &point, (Vec4*)out);
-        out[0] = ProjectionToScreenX(out[0]);
-        out[1] = ProjectionToScreenY(out[1]);
+        ProjectPagePointToScreen(&point, out);
     } else {
-        out[0] = SCREEN_CENTER_X;
-        out[1] = SCREEN_CENTER_Y;
+        out->x = SCREEN_CENTER_X;
+        out->y = SCREEN_CENTER_Y;
     }
 }
 
@@ -823,9 +864,8 @@ void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad)
         ClearPadPressedBits(&g_padRecord, WARP_MENU_BACK_BUTTONS);
         return;
     }
-    // Wait until the menu is fully shown: SCREEN_ELEMENT_MODE_SHOWN is the same number as WARP_PAGE_BROWSING,
-    // which is the page's mode here.
-    if (self->mode != self->current->mode) {
+    // Wait until the menu is fully shown.
+    if (self->mode != SCREEN_ELEMENT_MODE_SHOWN) {
         return;
     }
 
@@ -879,7 +919,7 @@ void SetWarpMenuOpen(WarpMenu* self, s32 open)
     if (!open == !self->open) {
         return;
     }
-    if (open != 0) {
+    if (open) {
         HideScreenElements();
         s32 entry = GetCurrentWarpEntry();
         if (entry == WARP_ENTRY_HIDEOUT) {
@@ -949,23 +989,34 @@ void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segm
     Rgba clearColor;
     clearColor.word = 0;
     for (s32 i = 0; i < segments + 1; i++) {
-        f32 rim[2];
-        ComputeSinCos(WrapAngle(angle), &rim[0], &rim[1]);
-        rim[0] = rim[0] * radius + centerX;
-        rim[1] = rim[1] * radius + centerY;
+        f32 x, y;
+        ComputeSinCos(WrapAngle(angle), &x, &y);
+        x = x * radius + centerX;
+        y = y * radius + centerY;
         if ((i & 1) && (flags & CIRCLE_CLEAR_ALTERNATE_RIM)) {
             AddGifRgbaEntry(&g_gsPacketWriter, clearColor.word);
         } else {
             AddGifRgbaEntry(&g_gsPacketWriter, GetAlignedColorWord(rimColor));
         }
         angle += step;
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(rim[0]), ScreenToGs::Y(rim[1]), 0, 0);
+        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
     }
 }
 
 // The icon font's glyphs of a level's treasure key, found and not found yet.
 #define KEY_FOUND_GLYPH "k"
 #define KEY_MISSING_GLYPH "l"
+
+// The spinning shadow under the marker: its radius in screen units, its segments and its alpha.
+#define MARKER_SHADOW_RADIUS 40.0f
+#define MARKER_SHADOW_SEGMENTS 12
+#define MARKER_SHADOW_ALPHA 145.0f
+// The segments of an entry's two rings.
+#define RING_SEGMENTS 14
+#define INNER_RING_SEGMENTS 10
+// How fast the marker, and the rings of a level whose key is missing, pulse, in radians a second.
+#define MARKER_PULSE_RATE 10.0f
+#define MISSING_KEY_PULSE_RATE 20.0f
 
 // Draws the marker on the selected entry, then two counter-spinning rings on each reachable entry and a key icon
 // on the levels that have a treasure key.
@@ -974,26 +1025,21 @@ void DrawWarpMenu(WarpMenu* self)
     if (!self->current) {
         return;
     }
-    // Drawn at a field of view of 1, about as the page itself is (UNZOOMED_FIELD_OF_VIEW).
+    // Placed as on a page drawn at a field of view of 1.
+    // Bug: PAL draws the page at UNZOOMED_FIELD_OF_VIEW, 0.975, so the marker and rings are a little off the pictures.
     f32 savedFieldOfView = g_camera->fieldOfView;
     f32 savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
     SnapCameraFieldOfView(g_camera, 1.0f);
     // The marker: a dark spinning shadow under Sly's pulsing raccoon logo.
     if (g_raccoonLogo) {
-        Vec4 point;
-        f32 center[2];
+        Vec4 point = self->current->markerPoint;
+        Vec4 center;
         f32 fade = self->blend * self->blend;
-        point = self->current->markerPoint;
-        Vu0::Q(point) = Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(point));
-        Vu0::Q(point) = Vu0::Add(Vu0::Q(g_camera->position), Vu0::Q(point));
-        // Bug: the depth it also writes goes past the end of center.
-        ProjectPointToCamera(g_camera, &point, (Vec4*)center);
-        center[0] = ProjectionToScreenX(center[0]);
-        center[1] = ProjectionToScreenY(center[1]);
-        DrawColoredCircle(center[0], center[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12,
-                          GsColor(0, 0, 0, (u8)(s32)(fade * 145.0f)), GsColor(0, 0, 0, 0), CIRCLE_CLEAR_ALTERNATE_RIM);
-        f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
-        DrawRaccoonLogo(g_raccoonLogo, center[0], center[1], pulse * 0.2f + 1.0f, fade);
+        ProjectPagePointToScreen(&point, &center);
+        DrawColoredCircle(center.x, center.y, MARKER_SHADOW_RADIUS, WrapAngle(g_gameClock.elapsed), MARKER_SHADOW_SEGMENTS,
+                          GsColor(0, 0, 0, (u8)(fade * MARKER_SHADOW_ALPHA)), GsColor(0, 0, 0, 0), CIRCLE_CLEAR_ALTERNATE_RIM);
+        f32 pulse = Sine(g_gameClock.elapsed * MARKER_PULSE_RATE);
+        DrawRaccoonLogo(g_raccoonLogo, center.x, center.y, pulse * 0.2f + 1.0f, fade);
     }
     for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
         WarpEntry* entry = &self->current->entries[i];
@@ -1010,21 +1056,21 @@ void DrawWarpMenu(WarpMenu* self)
             rimColor = GsColor(0xB6, 0xB6, 0xB6, 0);
             unusedColor = GsColor(0x4B, 0x4B, 0x4B, 0);
         }
-        f32 pos[2];
-        ProjectWarpEntryToScreen(self->current, i, 0, pos);
+        Vec4 pos;
+        ProjectWarpEntryToScreen(self->current, i, 0, &pos);
         f32 size = entry->ringScale * self->blend;
         // Full-size rings of a key level whose key is not found yet pulse.
         if (AreFloatsNearlyEqual(size, 1.0f, 0.0001f) && i < WARP_ENTRY_LEVEL_COUNT) {
             s32 episode = self->current->episode;
             if ((GetLevelGoals(LEVEL_ID(episode, i)) & LEVEL_FLAG_KEY)
                 && !(g_saveData->episodes[episode].levels[i].flags & LEVEL_FLAG_KEY)) {
-                size = Sine(g_gameClock.elapsed * 20.0f) * 0.2f + 0.8f;
+                size = Sine(g_gameClock.elapsed * MISSING_KEY_PULSE_RATE) * 0.2f + 0.8f;
             }
         }
-        DrawColoredCircle(pos[0], pos[1], size * g_warpRingRadius, entry->spinAngle, 14, centerColor, rimColor,
+        DrawColoredCircle(pos.x, pos.y, size * g_warpRingRadius, entry->spinAngle, RING_SEGMENTS, centerColor, rimColor,
                           CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
-        DrawColoredCircle(pos[0], pos[1], size * g_warpInnerRingRadius, -entry->spinAngle, 10, centerColor, rimColor,
-                          CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
+        DrawColoredCircle(pos.x, pos.y, size * g_warpInnerRingRadius, -entry->spinAngle, INNER_RING_SEGMENTS, centerColor,
+                          rimColor, CIRCLE_ADDITIVE | CIRCLE_CLEAR_ALTERNATE_RIM);
         if (i < WARP_ENTRY_LEVEL_COUNT) {
             s32 episode = self->current->episode;
             if (GetLevelGoals(LEVEL_ID(episode, i)) & LEVEL_FLAG_KEY) {
@@ -1033,8 +1079,8 @@ void DrawWarpMenu(WarpMenu* self)
                 Font* font = GetFontById(FONT_ID_EPISODE_ICONS);
                 f32 fontScale = g_warpKeyIconScale * ringScale;
                 PushFontScale(font, fontScale, fontScale);
-                f32 x = pos[0];
-                f32 y = pos[1];
+                f32 x = pos.x;
+                f32 y = pos.y;
                 Rgba iconColor = self->color;
                 iconColor.a = 0xFF;
                 MenuLayout layout(x, y, 0.0f, 0.0f, iconColor.word, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);

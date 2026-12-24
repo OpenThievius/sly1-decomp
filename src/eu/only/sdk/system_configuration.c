@@ -7,20 +7,20 @@
 #include "kernel_calls.h"
 
 #define FILE_OPEN_READ 1
-/* The bytes of the ROM version file: a version, a region letter, and a date. */
+/* The bytes of the ROM version file: a version, a region letter, a console type letter, and a date. */
 #define ROM_VERSION_LENGTH 14
 #define ROM_VERSION_REGION_INDEX 4
 #define ROM_REGION_TOOL 'T'             /* a developer's console */
 
 /* The library's name and version. */
 char g_systemConfigLibraryVersion[16] = "PsIIlibscf  2400";
-s32 g_systemConfigUnusedWord = 0x21C;   /* unused */
+s32 g_systemConfigUnusedWord = 0x21C;   /* unused; its meaning is not known */
 /* The language of a developer's console. */
 u8 g_developerConsoleLanguage = 0;
 /* The ROM's version, read on first use: its first byte is 0 until then. */
 char g_romVersion[16] = { 0 };
 
-/* The version of the console's ROM. */
+/* The version of the console's ROM. A file that did not open is read from and closed all the same, which only fails. */
 char* ReadRomVersion(void)
 {
     if (g_romVersion[0] == 0) {
@@ -51,7 +51,7 @@ u32 GetSystemLanguage(void)
     SystemConfig config;
     u32 language;
 
-    ReadSystemConfig(&config);
+    ReadSystemConfig(&config);  /* read again below where it is used */
     if (IsDeveloperConsole()) {
         language = g_developerConsoleLanguage;
     } else {

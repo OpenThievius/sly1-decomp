@@ -43,7 +43,11 @@ struct LightFalloff {
     f32 zeroAt;
 };
 
-#define LIGHT_PLANE_COUNT 6         // Light::planes
+// Light::planes: four sides, then the far and the near plane.
+#define LIGHT_PLANE_SIDE_COUNT 4
+#define LIGHT_PLANE_FAR 4
+#define LIGHT_PLANE_NEAR 5
+#define LIGHT_PLANE_COUNT 6
 #define LIGHT_PACKET_CAPACITY 32    // Light::packet, in quadwords
 
 struct Light : PlacedObject {
@@ -71,7 +75,7 @@ struct Light : PlacedObject {
     LightFalloff squareFalloffY;
     Vec4 planes[LIGHT_PLANE_COUNT]; // a spot's volume in the world: its four sides, its far and its near plane,
                             // each a unit normal with its distance in w
-    s32 areaMask;           // the visibility areas a dynamic light reaches (UpdateLightAreaMask)
+    s32 areaMask;           // the visibility areas a dynamic light reaches (UpdateLightAreaMask); unused
     u8 reservedAfterMask[12];
     union {
         Vec4 axis;          // basis.r[0], the spot's axis

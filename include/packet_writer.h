@@ -61,7 +61,10 @@ enum VifUnpackFormat {
     VIF_UNPACK_V4_16 = 0xD,         // four halfwords
     VIF_UNPACK_V4_8 = 0xE,          // four bytes
 };
+// Where an UNPACK code has its count and its format, and any code the bit that raises the VIF1 interrupt.
+#define VIF_UNPACK_COUNT_SHIFT 16
 #define VIF_UNPACK_FORMAT_SHIFT 24
+#define VIF_CODE_INTERRUPT_SHIFT 31
 #define VIF_UNPACK_UNSIGNED 0x4000
 #define VIF_UNPACK_TO_BUFFER 0x8000  // the address is relative to the current buffer (TOPS)
 #define VIF_UNPACK_MASKED 0x10000000u // bit 28, M: the unpack applies the STMASK mask

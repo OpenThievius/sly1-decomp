@@ -20,7 +20,7 @@ enum SprTransferState {
 
 struct SprTransfer {
     DmaTag* tags;           // one per block
-    s32 base;               // the scratchpad address of the first block's tag
+    u32 base;               // the scratchpad address of the first block's tag
     u32 addrs[SPR_TRANSFER_BLOCK_CAPACITY]; // each block's address, after its 16-byte tag
     s32 sizes[SPR_TRANSFER_BLOCK_CAPACITY]; // each block's size, rounded up to 16
     s32 count;              // the blocks

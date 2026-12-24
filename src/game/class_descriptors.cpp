@@ -223,19 +223,6 @@
 #define SET_SCREEN_ELEMENT_TEXT SetScreenElementText
 #endif
 
-// The types of PathCurveVt's slots, for the spline's functions, which take a SplinePathCurve.
-typedef void (*PathCurveReadFn)(PathCurve* self, BufferedStream* stream);
-typedef void (*PathCurveSampleFn)(PathCurve* self, f32 at, Vec4* outPos, Vec4* outDir);
-typedef void (*PathCurveDrawFn)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color,
-                                s32 depthTest);
-typedef void (*PathCurveTransformFn)(PathCurve* self, Mat4A* from, Mat4A* to);
-typedef f32 (*PathCurveConvertFn)(PathCurve* self, f32 at);
-typedef void (*PathCurveFillFn)(PathCurve* self);
-typedef void (*PathCurveNearestFn)(PathCurve* self, Vec4* pos, VectorConstraint* anchor, Vec4* outPos,
-                                   Vec4* outDir, f32* outTime, f32* outLength);
-typedef void (*PathCurveNearestNearFn)(PathCurve* self, Vec4* pos, f32 at, VectorConstraint* anchor,
-                                       Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength);
-
 extern const CameraControllerVt g_cameraControllerBaseMethods = { NULL, NULL, NULL, NULL, NULL, NULL };
 extern const CameraControllerVt g_idleCameraControllerMethods = {
     NULL, NULL, NULL, NULL,
@@ -337,7 +324,7 @@ extern const PathCurveVt g_splinePathCurveMethods = {
     (PathCurveSampleFn)SampleSplineAtLength, (PathCurveDrawFn)DrawSplineSegment,
     (PathCurveTransformFn)TransformSplinePoints, (PathCurveConvertFn)GetSplineLengthAtTime,
     (PathCurveConvertFn)GetSplineTimeAtLength, GetPathCurveEndTime,
-    GetPathCurveEndLength, (PathCurveFillFn)FillSplineLengths,
+    GetPathCurveEndLength, (PathCurveFn)FillSplineLengths,
     (PathCurveNearestFn)FindSplineNearestPoint, (PathCurveNearestNearFn)FindSplineNearestPointNearTime,
     (PathCurveNearestNearFn)FindSplineNearestPointNearLength, NULL,
 };
@@ -2019,7 +2006,7 @@ extern const ColliderDescriptor g_explosiveHatClass = {
     CopyColliderMeshesInFrame, NumberColliderParts, ComputeColliderImpulseResponse, AddParentVelocityToChildRows,
     (ColliderIgnoreFn)TestExplosiveHatIgnoresContact, CollideColliderParts,
     (ColliderCollideObjectFn)AddExplosiveAimSpotContact, AddContactVertexBlendVelocity,
-    (ColliderContactFn)StopExplosiveHat, NULL, NULL, NULL,
+    (ColliderContactFn)HandleExplosiveHatContact, NULL, NULL, NULL,
     NULL, NULL, NULL, NotifyContactHandlers,
     SaveColliderPreviousPosition, CaptureColliderPose, ApplyColliderLiquidContact, PrepareColliderHit,
 };
@@ -3056,7 +3043,7 @@ extern const BaseObjectDescriptor g_objectPoolClass = {
     RemoveObjectListener, AddObjectCallback, RemoveObjectCallback, NULL,
 };
 extern const MaterialAnimatorMethods g_cursorAnimatorMethods = {
-    LoadMaterialAnimator, BindAnimatorMaterial, NULL, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, NULL,
+    LoadMaterialAnimator, BindAnimatorMaterial, NULL, GetAnimatorZeroProgress, NULL,
     FindAnimatorCursor, NULL, NULL,
 };
 extern const MaterialAnimatorMethods g_frameRunAnimatorMethods = {
@@ -3071,12 +3058,12 @@ extern const MaterialAnimatorMethods g_framePingPongAnimatorMethods = {
 };
 extern const MaterialAnimatorMethods g_randomJumpAnimatorMethods = {
     (MaterialAnimatorLoadFn)LoadRandomJumpAnimator, BindAnimatorMaterial,
-    (MaterialAnimatorStepFn)StepRandomJumpAnimator, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, NULL,
+    (MaterialAnimatorStepFn)StepRandomJumpAnimator, GetAnimatorZeroProgress, NULL,
     FindAnimatorCursor, NULL, NULL,
 };
 extern const MaterialAnimatorMethods g_angleFrameAnimatorMethods = {
     (MaterialAnimatorLoadFn)LoadAngleFrameAnimator, (MaterialAnimatorBindFn)BindAngleFrameAnimator, NULL,
-    (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, (MaterialAnimatorFollowFn)FollowObjectAngle,
+    GetAnimatorZeroProgress, (MaterialAnimatorFollowFn)FollowObjectAngle,
     FindAnimatorCursor, NULL, NULL,
 };
 extern const MaterialAnimatorMethods g_scrollAnimatorMethods = {
@@ -3091,12 +3078,12 @@ extern const MaterialAnimatorMethods g_circleAnimatorMethods = {
 };
 extern const MaterialAnimatorMethods g_eyeAnimatorMethods = {
     (MaterialAnimatorLoadFn)LoadEyeAnimator, BindAnimatorMaterial, NULL,
-    (MaterialAnimatorProgressFn)GetAnimatorZeroProgress, (MaterialAnimatorFollowFn)AimEyeAnimator,
+    GetAnimatorZeroProgress, (MaterialAnimatorFollowFn)AimEyeAnimator,
     FindAnimatorCursor, (MaterialAnimatorOutputsFn)GetEyeStripOutputs, NULL,
 };
 extern const MaterialAnimatorMethods g_crossfadeAnimatorMethods = {
     (MaterialAnimatorLoadFn)LoadCrossfadeAnimator, (MaterialAnimatorBindFn)BindCrossfadeAnimator,
-    (MaterialAnimatorStepFn)StepCrossfadeAnimator, (MaterialAnimatorProgressFn)GetAnimatorZeroProgress,
+    (MaterialAnimatorStepFn)StepCrossfadeAnimator, GetAnimatorZeroProgress,
     NULL, (MaterialAnimatorFindCursorFn)FindCrossfadeCursor, NULL, NULL,
 };
 extern const ColliderDescriptor g_conveyorBeltClass = {

@@ -66,12 +66,16 @@
 #define BEE_LANDING_DROP 500.0f
 // How often a perched bee looks for its support.
 #define BEE_SUPPORT_CHECK_INTERVAL 0.05f
+// Its buzz is at full volume nearer than the one and silent beyond the other.
+#define BEE_BUZZ_NEAR_RANGE 10.0f
+#define BEE_BUZZ_FAR_RANGE 700.0f
 // How far ahead in time Sly's approach is judged.
 #define BEE_APPROACH_LOOKAHEAD 0.5f
 
 static inline void StartBeeLoopSound(Bee* self)
 {
-    StartSoundEffect(SOUND_EFFECT_BEE_BUZZ, &self->loopSound, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_BEE_BUZZ, &self->loopSound, self, NULL, BEE_BUZZ_FAR_RANGE, BEE_BUZZ_NEAR_RANGE, 1.0f,
+                     0.0f, 0.0f, NULL, NULL);
 }
 
 void InitBee(Bee* self)
@@ -103,14 +107,13 @@ void LoadBee(Bee* self, BufferedStream* stream)
     for (i = 0; i < BEE_FLY_FRAME_CAPACITY; i++) {
         s32 id = i + BEE_FLY_FRAME_FIRST_ID;
         BaseObject* frame = FindDescendantById(self->world, id, self);
-        if (!frame) {
-            continue;
+        if (frame) {
+            StartAndDetachObject(frame);
+            if (self->mode == BEE_MODE_PERCH && self->endFrameId == id) {
+                self->endFrame = self->flyFrameCount;
+            }
+            self->flyFrames[self->flyFrameCount++] = (PlacedObject*)frame;
         }
-        StartAndDetachObject(frame);
-        if (self->mode == BEE_MODE_PERCH && self->endFrameId == id) {
-            self->endFrame = self->flyFrameCount;
-        }
-        self->flyFrames[self->flyFrameCount++] = (PlacedObject*)frame;
     }
     if (self->mode == BEE_MODE_PERCH) {
         for (i = 0; i < BEE_PERCH_FRAME_CAPACITY; i++) {
@@ -193,11 +196,62 @@ void StepBee(Bee* self, f32 dt)
     case BEE_STATE_STRUCK:
         AddColliderForce(self, &self->gravity);
         SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_beeFallVelocityGains.gains, dt);
-        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, g_beeFallSpinGains, dt);
+        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, g_beeFallSpinGains.gains, dt);
         break;
     case BEE_STATE_PERCH:
         StepCollider(self, dt);
         break;
+    }
+}
+
+// Picks the state that follows one whose time is up, and enters it.
+static inline void EndBeeState(Bee* self)
+{
+    s32 next = self->state;
+    switch (next) {
+    case BEE_STATE_FLY:
+    case BEE_STATE_APPEAR:
+        SetBeeState(self, BEE_STATE_NONE);
+        next = BEE_STATE_FLY;
+        break;
+    case BEE_STATE_STRUCK:
+        next = BEE_STATE_GONE;
+        break;
+    case BEE_STATE_LAND:
+        next = ChooseBeeStateAfterLanding(self);
+        break;
+    case BEE_STATE_PERCH:
+        next = BEE_STATE_FLY;
+        break;
+    }
+    SetBeeState(self, next);
+}
+
+// Turns a flying bee toward a landing point, or without one puts off its next look for one.
+static inline void TryBeeLanding(Bee* self)
+{
+    Vec4 landingPoint;
+    if (FindBeeLandingPoint(self, &landingPoint)) {
+        self->targetPos = landingPoint;
+        SetBeeState(self, BEE_STATE_LAND);
+    } else {
+        self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
+    }
+}
+
+// Shows the next of the flying frames, which run back and forth, when it is due.
+static inline void StepBeeFlyFrame(Bee* self)
+{
+    if (self->nextFlyFrameTime <= g_gameClock.time && self->flyFrameCount >= 2) {
+        self->frame += self->frameStep;
+        if (self->frame >= self->flyFrameCount) {
+            self->frame = self->flyFrameCount - 2;
+            self->frameStep = -1;
+        } else if (self->frame < 0) {
+            self->frame = 1;
+            self->frameStep = 1;
+        }
+        self->nextFlyFrameTime = g_gameClock.time + self->flyFrameInterval;
     }
 }
 
@@ -208,24 +262,7 @@ void UpdateBee(Bee* self, f32 dt)
 {
     UpdateCollider(self, dt);
     if (self->stateEnd <= g_gameClock.time) {
-        s32 next = self->state;
-        switch (next) {
-        case BEE_STATE_FLY:
-        case BEE_STATE_APPEAR:
-            SetBeeState(self, BEE_STATE_NONE);
-            next = BEE_STATE_FLY;
-            break;
-        case BEE_STATE_STRUCK:
-            next = BEE_STATE_GONE;
-            break;
-        case BEE_STATE_LAND:
-            next = ChooseBeeStateAfterLanding(self);
-            break;
-        case BEE_STATE_PERCH:
-            next = BEE_STATE_FLY;
-            break;
-        }
-        SetBeeState(self, next);
+        EndBeeState(self);
     }
     s32 state = self->state;
     switch (state) {
@@ -241,26 +278,9 @@ void UpdateBee(Bee* self, f32 dt)
             break;
         case BEE_MODE_PERCH:
             if (state == BEE_STATE_FLY && self->nextLandingCheckTime <= g_gameClock.time) {
-                Vec4 landingPoint;
-                if (FindBeeLandingPoint(self, &landingPoint)) {
-                    self->targetPos = landingPoint;
-                    SetBeeState(self, BEE_STATE_LAND);
-                } else {
-                    self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
-                }
+                TryBeeLanding(self);
             }
-            // The flying frames run back and forth.
-            if (self->nextFlyFrameTime <= g_gameClock.time && self->flyFrameCount >= 2) {
-                self->frame += self->frameStep;
-                if (self->frame >= self->flyFrameCount) {
-                    self->frame = self->flyFrameCount - 2;
-                    self->frameStep = -1;
-                } else if (self->frame < 0) {
-                    self->frame = 1;
-                    self->frameStep = 1;
-                }
-                self->nextFlyFrameTime = g_gameClock.time + self->flyFrameInterval;
-            }
+            StepBeeFlyFrame(self);
             break;
         }
         // Touching anything ends the flight.
@@ -299,6 +319,11 @@ static inline f32 GetBeeStateFraction(Bee* self)
     return (g_gameClock.time - self->stateStart) / (self->stateEnd - self->stateStart);
 }
 
+static inline void DrawBeeFrame(PlacedObject* frame, Camera* camera, FadedTransform* transform)
+{
+    frame->descriptor()->drawTree(frame, camera, transform);
+}
+
 // Draws the bee as the frame its state shows.
 void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
 {
@@ -307,14 +332,14 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
     switch (self->state) {
     case BEE_STATE_STRUCK:
         params.outerFade *= g_unitRange.Limit(g_beeFadeOutCurve.Eval(GetBeeStateFraction(self)));
-        self->struckObject->descriptor()->drawTree(self->struckObject, camera, &params);
+        DrawBeeFrame(self->struckObject, camera, &params);
         break;
     case BEE_STATE_APPEAR:
         params.outerFade *= g_unitRange.Limit(g_beeFadeInCurve.Eval(GetBeeStateFraction(self)));
-        self->flyFrames[self->frame]->descriptor()->drawTree(self->flyFrames[self->frame], camera, &params);
+        DrawBeeFrame(self->flyFrames[self->frame], camera, &params);
         break;
     case BEE_STATE_PERCH:
-        self->perchFrames[self->frame]->descriptor()->drawTree(self->perchFrames[self->frame], camera, &params);
+        DrawBeeFrame(self->perchFrames[self->frame], camera, &params);
         break;
     default: {
         s32 frame = self->frame;
@@ -322,7 +347,7 @@ void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
             && 1.0f - self->endFrameShare < GetBeeStateFraction(self)) {
             frame = self->endFrame;
         }
-        self->flyFrames[frame]->descriptor()->drawTree(self->flyFrames[frame], camera, &params);
+        DrawBeeFrame(self->flyFrames[frame], camera, &params);
         break;
     }
     }
@@ -401,7 +426,8 @@ void SetBeeState(Bee* self, s32 state)
             curves[i][3] = endVel[i];
         }
         f32 duration;
-        FindShortestHermiteDuration(3, curves[0], BEE_MAX_ARC_ACCEL, curves[1], BEE_MAX_ARC_ACCEL, curves[2], BEE_MAX_ARC_ACCEL, &duration);
+        FindShortestHermiteDuration(3, curves[0], BEE_MAX_ARC_ACCEL, curves[1], BEE_MAX_ARC_ACCEL, curves[2],
+                                    BEE_MAX_ARC_ACCEL, &duration);
         duration = (f32)((s32)(duration * BEE_TICKS_PER_SECOND) + 1) * BEE_TICK;
         self->stateEnd += duration;
         if (self->state == BEE_STATE_PERCH && state == BEE_STATE_FLY) {
@@ -522,8 +548,7 @@ s32 IsBeeScared(Bee* self)
     if (active) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(BEE_APPROACH_LOOKAHEAD));
-        s32 near = Vu0::DistanceSquared(point, self->worldPos) < self->scareDistance * self->scareDistance;
-        if (near) {
+        if (Vu0::IsWithinDistance(point, self->worldPos, self->scareDistance)) {
             return 1;
         }
     }
@@ -578,6 +603,6 @@ ObjectLink g_beeStartLinks[2] = {
 };
 RampProfile g_beeTurnRamp = { 7.0f, 1.0f, 0.25f, 0.0f };
 SpringGains g_beeFallVelocityGains = { { 0.0f, 0.25f, 0.00025f, 0.0f } };
-f32 g_beeFallSpinGains[] = { 0.0f, 0.25f, 0.025f, 0.0f };
+SpringGains g_beeFallSpinGains = { { 0.0f, 0.25f, 0.025f, 0.0f } };
 PaddedQuadratic g_beeFadeOutCurve = { { 1.0f, 1.5f, -2.5f } };
 PaddedQuadratic g_beeFadeInCurve = { { 0.0f, 2.0f, 0.0f } };

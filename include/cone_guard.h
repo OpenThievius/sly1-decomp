@@ -22,13 +22,8 @@ struct ConeGuard : Agent {
     f32 nearAngle;
     s32 sightZoneId;
     ZoneShape* sightZone;   // a target in it is seen whatever its distance and bearing
-    union {
-        struct {
-            s32 engaged;    // it has seen the target
-            s32 launched;   // an object pool launched it: it sees its target anywhere on its leash
-        };
-        s64 engagedOrLaunched; // both, tested at once
-    };
+    s32 engaged;            // it has seen the target
+    s32 launched;           // an object pool launched it: it sees its target anywhere on its leash
     s32 disabled;           // it sees nothing
     u8 reserved[12];
 };

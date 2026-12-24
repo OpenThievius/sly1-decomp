@@ -13,6 +13,7 @@ enum LevelFlag {
     LEVEL_FLAG_KEY = 0x2,       // the treasure key
     LEVEL_FLAG_VAULT = 0x4,
     LEVEL_FLAG_SPRINT = 0x8,    // the Master Thief Sprint
+    LEVEL_FLAG_GOALS = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT, // every goal
 };
 
 // GameProgress::flags: the player's choices on the options and controls pages, and the scenes, lines and
@@ -41,7 +42,7 @@ enum VaultReward {
     VAULT_REWARD_ROLL = 0x4,
     VAULT_REWARD_SLOW_MOTION = 0x8,
     VAULT_REWARD_DIVE_COLLECTION = 0x10,    // a better Dive
-    VAULT_REWARD_COIN_MAGNET = 0x20,        // coins near Sly come to him
+    VAULT_REWARD_COIN_MAGNET = 0x20,        // coins near Sly are collected
     VAULT_REWARD_MINE = 0x40,
     VAULT_REWARD_FAST = 0x80,
     VAULT_REWARD_WATER_SAFETY = 0x100,      // falling into water costs nothing
@@ -53,14 +54,18 @@ enum VaultReward {
     VAULT_REWARD_DEFY_GRAVITY = 0x4000,     // falling into a pit costs nothing
     VAULT_REWARD_STUN = 0x8000,
     VAULT_REWARD_INVISIBILITY = 0x10000,    // from Mz. Ruby
-    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // clue bottles near Sly come to him; no vault or boss holds it
+    VAULT_REWARD_CLUE_BOTTLE_MAGNET = 0x20000, // clue bottles near Sly are collected; no vault or boss holds it
     // An episode's blueprints, which make the Binocucom point out its clue bottles and breakables.
     VAULT_REWARD_BLUEPRINTS_4 = 0x10000000,
     VAULT_REWARD_BLUEPRINTS_1 = 0x20000000,
     VAULT_REWARD_BLUEPRINTS_2 = 0x40000000,
     VAULT_REWARD_BLUEPRINTS_3 = (s32)0x80000000,
-    VAULT_REWARD_ALL = (s32)0xF000FFFF,     // everything the vaults hold
+    VAULT_REWARD_BLUEPRINTS_ANY = (s32)0xF0000000,
 };
+
+// Everything the vaults hold. Not in the enum, where it would be negative: rewards are tested against it as an unsigned
+// 64-bit value.
+#define VAULT_REWARD_ALL 0xF000FFFFUL
 
 enum Episode {
     EPISODE_NONE = -1,
@@ -73,10 +78,11 @@ enum Episode {
     EPISODE_LAST = EPISODE_COLD_HEART_OF_HATE,
 };
 
-// The first level of each episode but the prologue, and the hub that leads to the others, which the last episode
-// does not have.
+// In each episode but the prologue: the first level, the hub that leads to the others, which the last episode does
+// not have, and the boss's level.
 #define LEVEL_INDEX_INTRO 0
 #define LEVEL_INDEX_HUB 1
+#define LEVEL_INDEX_BOSS 8
 // The hideout's index in the prologue.
 #define LEVEL_INDEX_HIDEOUT 4
 

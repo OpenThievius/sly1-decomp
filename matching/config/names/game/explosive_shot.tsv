@@ -1,6 +1,6 @@
 symbol	name	evidence
 func_0018D8E0	InitExplosiveShot	ExplosiveShot's init method: runs InitExplosive, then sets facesVelocity, which its move method tests
-func_0018D910	LoadExplosiveShot	ExplosiveShot's load method: runs LoadExplosive, resolves its one object link (g_explosiveShotLinks, id 0x317 into animation), clears PLACED_FLAG_GROUP_MODE_MASK in flags and sets PLACED_FLAG_GROUP_FORCE_ON
+func_0018D910	LoadExplosiveShot	ExplosiveShot's load method: runs LoadExplosive, resolves its one object link (g_explosiveShotLinks, id 0x317 into animation), sets groupMode to PLACED_GROUP_MODE_FORCE_ON
 func_0018D978	UnregisterExplosiveShot	ExplosiveShot's unregisterFromWorld method: runs UnregisterCollider, then stops animationPlayer with StopAnimationPlayer and clears the field
 func_0018D9B8	MoveExplosiveShot	ExplosiveShot's move method: when facesVelocity is set turns its placement by its velocity (BuildBasisFromX), then runs the base move method MoveCollider with its two pose sources (positionSource, rotationSource) cleared and puts them back
 func_0018DA40	LaunchExplosiveShot	ExplosiveShot's launch method: stores the target object it is given in anchorObject and the target point in anchorOffset (LaunchChosenPoolObject passes them), starts animation into animationPlayer and, when facesVelocity is set and it moves, turns it to face its velocity (setRotation)

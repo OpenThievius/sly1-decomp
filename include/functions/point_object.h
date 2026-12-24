@@ -15,7 +15,7 @@ struct Vec4;
 
 void LoadPointObject(PointObject* self, BufferedStream* stream);
 void ConvertPositionToWorld(BaseObject* self, Vec4* out);
-void ReparentPointObject(PointObject* self, BaseObject* parent);
+void ReparentPointObject(PointObject* self, PlacedObject* parent);
 void ConvertPointObjectToWorld(PointObject* self, PlacedObject* other);
 void LoadBinocucomLabel(BinocucomLabel* self, BufferedStream* stream);
 void ResetBinocucomLabel(BinocucomLabel* self);

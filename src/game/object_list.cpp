@@ -132,23 +132,21 @@ void SpliceListToEnd(ObjectList* dst, ObjectList* src)
     if (!dst->head) {
         *dst = *src;
         ClearList(src);
-    } else {
-        ListLink* dstTail = GetListLinks(dst, dst->tail);
-        ListLink* srcHead = GetListLinks(src, src->head);
-        dstTail->next = src->head;
-        srcHead->prev = dst->tail;
-        dst->tail = src->tail;
-        ClearList(src);
+        return;
     }
+    ListLink* dstTail = GetListLinks(dst, dst->tail);
+    ListLink* srcHead = GetListLinks(src, src->head);
+    dstTail->next = src->head;
+    srcHead->prev = dst->tail;
+    dst->tail = src->tail;
+    ClearList(src);
 }
 
 // Returns how many items the list has.
 s32 CountListItems(ObjectList* self)
 {
     s32 count = 0;
-    u8* item = (u8*)self->head;
-    while (item) {
-        item = (u8*)((ListLink*)(item + self->offset))->next;
+    for (void* item = self->head; item; item = ((ListLink*)((u8*)item + self->offset))->next) {
         count++;
     }
     return count;

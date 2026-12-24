@@ -238,8 +238,7 @@ void AddCallbackNode(World* world, ObjectCallback** head, NotificationFn fn, voi
 // Takes a callback out of a list.
 void RemoveCallbackNode(World* world, ObjectCallback** link, NotificationFn fn, void* ctx)
 {
-    ObjectCallback* node;
-    while ((node = *link)) {
+    while (ObjectCallback* node = *link) {
         if (node->fn == fn && node->ctx == ctx) {
             *link = node->next;
             node->next = NULL;
@@ -311,9 +310,8 @@ s32 MatchesObjectId(BaseObject* self, s32 id)
 // The id of the object's group, or OBJECT_ID_NONE.
 s32 GetGroupIdOrNone(BaseObject* self)
 {
-    ObjectGroupRecord* record = self->groupRecord;
-    if (record) {
-        return record->groupId;
+    if (self->groupRecord) {
+        return self->groupRecord->groupId;
     }
     return OBJECT_ID_NONE;
 }
@@ -356,16 +354,15 @@ void RunScriptEventHandler(BaseObject* self, s32 event, ScriptCell* args)
             param = param->next;
         }
     }
-    result = EvalScriptBody(handler->body, scope);
+    result = EvalScriptBody(handler->body, scope);     // not used
 }
 
 // Whether to drop an event. An update is dropped while the object's timer between updates runs; entering or
 // leaving the world's lists, and the start or end of a touch, when the same is already queued; and
 // entering cancels a queued leaving, or the other way around.
 // Bug: a touch is compared with the first one queued only, so a repeat behind another object's touch is kept.
-s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
+s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void** args)
 {
-    void** argList = (void**)args;
     s32 oppositeEvent = -1;
     switch (event) {
     case SCRIPT_EVENT_UPDATE: {
@@ -373,7 +370,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
         if (object->eventTimer <= 0.0f) {
             return 0;
         }
-        object->eventTimer -= *(f32*)argList[0];
+        object->eventTimer -= *(f32*)args[0];
         return object->eventTimer > 0.0f;
     }
     case SCRIPT_EVENT_REGISTERED:
@@ -399,7 +396,7 @@ s32 SuppressScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
                     return 1;
                 } else if (event >= SCRIPT_EVENT_TOUCH_START) {
                     // Only the same touch counts.
-                    s32* other = (s32*)argList[0];
+                    s32* other = (s32*)args[0];
                     return call->eventArgs->value.i == *other;
                 } else {
                     return 1;
@@ -439,7 +436,7 @@ void TriggerScriptEvent(BaseObject* self, s32 event, s32 argCount, void* args)
         return;
     }
     SetScriptSweepStart(&g_scriptCollector);
-    if (SuppressScriptEvent(self, event, argCount, args) == 0) {
+    if (SuppressScriptEvent(self, event, argCount, (void**)args) == 0) {
         if (argCount != 0) {
             handler = BuildScriptListFromValues(
                 argCount, &g_propertyRegistry.eventArgKinds[g_scriptEventArgKindOffsets[event] + 1], (void**)args);

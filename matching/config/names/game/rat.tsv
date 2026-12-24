@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0019B038	InitRat	Rat's init method: runs InitCollider, sets idleTimeMin to 0.5 and idleTimeMax to 1.0, stores PickNextRatSoundTime in nextSoundTime and sets coinDropCount to COIN_DROP_ASSISTED
+func_0019B038	InitRat	Rat's init method: runs InitCollider, sets idleTime to 0.5..1.0, stores PickNextRatSoundTime in nextSoundTime and sets coinDropCount to COIN_DROP_ASSISTED
 func_0019B0A0	LoadRat	Rat's load method: runs LoadCollider, FindOrGroupTriggeredEffects for its catchEffect, then finds the objects of ids RAT_WANDER_FRAME_FIRST_ID..RAT_FRAME_LAST_ID, its flipbook frames, and files each in wanderFrames (below RAT_FLEE_FRAME_FIRST_ID) or fleeFrames
 func_0019B188	StartRat	Rat's start method: resolves its links g_ratStartLinks, sets state to RAT_STATE_NONE, enters RAT_STATE_WANDER with SetRatState and copies its worldPos to frameAdvancePos
 func_0019B1E0	RegisterRat	Rat's registerInWorld method: runs RegisterCollider then appends itself to World::rats (AppendToList)
@@ -13,6 +13,6 @@ func_0019BC40	DrawRatTree	Rat's drawTree method: builds the transform and, by th
 func_0019BE08	HandleRatObjectEvent	Rat's handleEvent method: if its state is not RAT_STATE_CAUGHT it enters that state with SetRatState and sends the event's pos and velocity to its catchEffect
 func_0019BE80	ChooseRatHole	walks the world's ratHoles within neighborRadius for the one whose segment from the rat passes farthest from the active controllable (MeasurePointToSegment), and stores it in hole
 func_0019C068	SetRatHidden	with a non-zero flag removes the object from the world's rats and calls removeFromParent of its aimSpot, otherwise appends it, calls addToParent of the aimSpot and places it; then passes the inverted flag to SetColliderPartListed for itself and all its parts
-func_0019C1C0	SetRatState	changes state: leaving RAT_STATE_HIDDEN brings it out, then per new state sets stateEnd (idle: random between idleTimeMin and idleTimeMax; wandering: a point within wanderRadius of its initialPos, 3 to 5 s; fleeing: a rat hole (ChooseRatHole), 10 s; caught: its sound and DropRewardPickups, then out of the world; hidden: suspended for 3 to 15 s) and stamps the clock in stateStart
+func_0019C1C0	SetRatState	changes state: leaving RAT_STATE_HIDDEN brings it out, then per new state sets stateEnd (idle: random in idleTime; wandering: a point within wanderRadius of its initialPos, 3 to 5 s; fleeing: a rat hole (ChooseRatHole), 10 s; caught: its sound and DropRewardPickups, then out of the world; hidden: suspended for 3 to 15 s) and stamps the clock in stateStart
 func_0019C3D0	RegisterRatHole	RatHole's registerInWorld method: RegisterObject, then appends itself to the world's ratHoles, the list Rat picks its candidate from (ChooseRatHole)
 func_0019C408	UnregisterRatHole	RatHole's unregisterFromWorld method: UnregisterObject, then removes itself from the world's ratHoles, the list Rat picks its candidate from

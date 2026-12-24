@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The vehicle's update and the player's control of it, its contacts and collisions, its drawing, its screen elements, and
-// its race: path, markers, mode and reset. Its set-up, its physics and the driving of one that follows a path by itself
-// are in vehicle.cpp.
+// The vehicle's update and the player's control of it, its contacts and collisions, its drawing, its screen elements,
+// and its race: path, markers, mode and reset. Its set-up, its physics and the driving of one that follows a path by
+// itself are in vehicle.cpp.
 #include "common.h"
 #include "class_id.h"
 #include "mul_rotation.h"
@@ -236,7 +236,7 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
 {
     // The heading: toward the stick, or kept as it is; in VEHICLE_MODE_PATH the path sets it.
     if (self->mode != VEHICLE_MODE_PATH) {
-        if (pad->stickMagnitude > 0.0f) {
+        if (pad->leftStick.magnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->targetHeading);
         } else {
             self->targetHeading = GetRotationHeading(self->rot);
@@ -245,7 +245,7 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
     // Driven by the pad: the speed from the stick, cut in a tampered copy of the game, and Square for
     // the kind's action.
     if (self->mode == VEHICLE_MODE_PAD) {
-        self->targetSpeed = self->maxSpeed * pad->stickMagnitude;
+        self->targetSpeed = self->maxSpeed * pad->leftStick.magnitude;
         if (g_movieChecksumFailed != 0) {
             self->targetSpeed *= 0.4f;
         }

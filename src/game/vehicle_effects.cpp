@@ -63,9 +63,8 @@ PaddedQuadratic g_tireSlideGainCurve = { { 0.0f, 1.0f, 0.0f } };
 ValueRange g_tireSlideGainRange = { 0.0f, 1.0f };
 f32 g_tireSlideForwardFactor = 0.75f;
 
-// Fades the nitro's effect out with the boost, and spawns the particles the wheels owe: those of a spinning wheel
-// are thrown back from its rim, and those of its trail come up where it touches the ground.
-void EmitVehicleWheelParticles(Vehicle* self)
+// Fades the nitro's effect out with the boost, and takes it out of the world once it is gone.
+static inline void FadeNitroEffect(Vehicle* self)
 {
     if (self->nitroEffect) {
         f32 boostFraction = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
@@ -74,8 +73,36 @@ void EmitVehicleWheelParticles(Vehicle* self)
             self->nitroEffect->desc->removeFromParent(self->nitroEffect);
         }
     }
+}
+
+// Returns the angle about z at which a wheel throws its particles: a random one to the vehicle's outer side, turned
+// with the front wheels.
+static inline f32 GetWheelThrowHeading(Vehicle* self, s32 wheel)
+{
+    f32 spread = g_wheelParticleSpreadRange.Random();
+    switch (wheel) {
+    case VEHICLE_WHEEL_FRONT_RIGHT:
+        spread += self->steerAngle;
+        break;
+    case VEHICLE_WHEEL_FRONT_LEFT:
+        spread = self->steerAngle - spread;
+        break;
+    case VEHICLE_WHEEL_REAR_RIGHT:
+        break;
+    case VEHICLE_WHEEL_REAR_LEFT:
+        spread = -spread;
+        break;
+    }
+    return spread;
+}
+
+// Fades the nitro's effect, and spawns the particles the wheels owe: those of a spinning wheel are thrown back from
+// its rim, and those of its trail come up where it touches the ground.
+void EmitVehicleWheelParticles(Vehicle* self)
+{
+    FadeNitroEffect(self);
     SpawnFrame spawn;
-    for (u32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
+    for (s32 i = 0; i < ARRAY_COUNT(self->wheels); i++) {
         VehicleWheel* wheel = &self->wheels[i];
         if (wheel->spinParticlesOwed >= 1.0f) {
             if (self->targetSpeed > WHEEL_PARTICLE_MIN_SPEED) {
@@ -87,20 +114,7 @@ void EmitVehicleWheelParticles(Vehicle* self)
                     ? &g_wheelParticleLowRiseRange : &g_wheelParticleRiseRange;
                 f32 rise = riseRange->Random();
                 BuildAxisAngleMatrix(&g_unitYVector, rise, &rotation);
-                f32 spread = g_wheelParticleSpreadRange.Random();
-                switch ((s32)i) {
-                case VEHICLE_WHEEL_FRONT_RIGHT:
-                    spread += self->steerAngle;
-                    break;
-                case VEHICLE_WHEEL_FRONT_LEFT:
-                    spread = self->steerAngle - spread;
-                    break;
-                case VEHICLE_WHEEL_REAR_RIGHT:
-                    break;
-                case VEHICLE_WHEEL_REAR_LEFT:
-                    spread = -spread;
-                    break;
-                }
+                f32 spread = GetWheelThrowHeading(self, i);
                 BuildAxisAngleMatrix(&g_unitZVector, spread, &spreadRotation);
                 rotation = MulRotation(spreadRotation, rotation);
                 TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
@@ -142,7 +156,8 @@ void EmitVehicleWheelParticles(Vehicle* self)
             emission.count = (s32)wheel->trailParticlesOwed;
             emission.frame = &spawn;
             BaseObject* emitter = (self->activeZone) ? self->activeZone->trailEmitter : self->trailEmitter;
-            // Bug: for an emitter without a parent the frame is not brought to the world, as it is for a spinning wheel.
+            // Bug: for an emitter without a parent the frame is not brought to the world, as it is for a spinning
+            // wheel.
             if (emitter) {
                 emitter->desc->receiveMessage(emitter, &emission);
             }
@@ -179,8 +194,37 @@ void RecordLostRace(Vehicle* self)
     }
 }
 
+// Ends the vehicle's race. The player wins when no rival finished before, and loses otherwise.
+static inline void FinishRace(Vehicle* self)
+{
+    StateGraph* raceGraph =
+        (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self);
+    StateWalker* walker = (StateWalker*)raceGraph->walkers.head;
+    s32 key;
+    GetStateWalkerDestinationKey(walker, &key);
+    if (self == GetActiveControllable()) {
+        self->lap = self->lapCount;
+    }
+    switch (key) {
+    case RACE_KEY_RACING:
+        if (self == GetActiveControllable()) {
+            SetStateWalkerTarget(walker, RACE_KEY_WON);
+            ResetAssist(&g_assistController);
+        } else {
+            SetStateWalkerTarget(walker, RACE_KEY_RIVAL_FINISHED);
+        }
+        break;
+    case RACE_KEY_RIVAL_FINISHED:
+        if (self == GetActiveControllable()) {
+            SetStateWalkerTarget(walker, RACE_KEY_LOST);
+            RecordLostRace(self);
+        }
+        break;
+    }
+}
+
 // Follows the vehicle past the markers of the track. The lap markers count only in their order, and the end of the
-// last lap decides the race. A zone holds while the vehicle is in it. aheadCount is not used.
+// last lap finishes the race. A zone holds until the vehicle enters another or leaves any. aheadCount is not used.
 void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
 {
     for (s32 i = 0; i < self->markerCount; i++) {
@@ -197,30 +241,7 @@ void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
                 if (marker == self->firstMarker) {
                     self->lap++;
                     if (self->lapCount < self->lap) {
-                        StateWalker* walker =
-                            (StateWalker*)((StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST,
-                                                                            RACE_GRAPH_ID, self))->walkers.head;
-                        s32 key;
-                        GetStateWalkerDestinationKey(walker, &key);
-                        if (self == GetActiveControllable()) {
-                            self->lap = self->lapCount;
-                        }
-                        switch (key) {
-                        case RACE_KEY_RACING:
-                            if (self == GetActiveControllable()) {
-                                SetStateWalkerTarget(walker, RACE_KEY_WON);
-                                ResetAssist(&g_assistController);
-                            } else {
-                                SetStateWalkerTarget(walker, RACE_KEY_RIVAL_FINISHED);
-                            }
-                            break;
-                        case RACE_KEY_RIVAL_FINISHED:
-                            if (self == GetActiveControllable()) {
-                                SetStateWalkerTarget(walker, RACE_KEY_LOST);
-                                RecordLostRace(self);
-                            }
-                            break;
-                        }
+                        FinishRace(self);
                     }
                 }
             }
@@ -257,8 +278,8 @@ void UpdateVehicleSound(Vehicle* self, f32 dt)
     Vec4 localVelocity;
     Vec4 drift;
     TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
-    Vu0::Q(drift) = Vu0::MulAddX(Vu0::Vec::Of(localVelocity), Vu0::Vec::Of(g_unitXVector),
-                                 Vu0::Vec::Scalar(-self->targetSpeed)).q;
+    Vu0::Q(drift) = Vu0::MulAddX(Vu0::Q(localVelocity), Vu0::Q(g_unitXVector),
+                                 Vu0::Scalar(-self->targetSpeed));
     drift.x *= g_tireSlideForwardFactor;
     f32 slide = ClampBetween(Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(drift))) / g_tireSlideFullSpeed, 0.0f, 1.0f);
     slide *= g_tireSlideGainRange.Limit(g_tireSlideGainCurve.Eval(self->wheelLoad));

@@ -53,14 +53,33 @@ f32 g_waterChestHeight = 50.0f;
 f32 g_swimDrag = -10.0f;
 RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 
+// Colors Sly's outline: pulsing red while a Lucky Charm protects him, less and less once he is over the hit, else
+// the default.
+static inline void UpdatePlayerOutlinePulse(Player* self)
+{
+    Rgba outline;
+    AlignedRgba pulseColor;
+    pulseColor.word = OUTLINE_PULSE_COLOR;
+    if (self->pulseActive) {
+        f32 fade = self->state == PLAYER_STATE_HURT ? 0.0f
+                                                    : (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
+        f32 fadeWeight = g_unitRange.Limit(g_charmPulseFadeCurve.Eval(fade));
+        f32 waveWeight = g_unitRange.Limit(g_charmPulseWaveCurve.Eval(wave));
+        BlendOutlineColor(&outline, pulseColor, fadeWeight * waveWeight);
+    } else {
+        outline = g_defaultOutlineColor;
+    }
+    SetObjectTreeOutlineColor(self, outline.word);
+}
+
 // Queues the ring of a shocked, burned or electrically rolling Sly, drawn with the translucent
 // objects, and pulses his outline red while a Lucky Charm protects him.
 void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* transform)
 {
-    s32 subState = self->subState;
-    if (subState >= PLAYER_SUBSTATE_HURT_SHOCKED
-        && (subState <= PLAYER_SUBSTATE_HURT_BURNED
-            || (subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)))) {
+    if (self->subState >= PLAYER_SUBSTATE_HURT_SHOCKED
+        && (self->subState <= PLAYER_SUBSTATE_HURT_BURNED
+            || (self->subState == PLAYER_SUBSTATE_ROLL && (GetUsableVaultRewards() & VAULT_REWARD_ELECTRIC_ROLL)))) {
         DeferredRequest draw;
         FillMemory(&draw, 0, sizeof(draw));
         draw.depth = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position)), Vu0::Q(camera->forward)));
@@ -79,20 +98,7 @@ void QueuePlayerEffectRingDraw(Player* self, Camera* camera, FadedTransform* tra
         }
         QueueDeferredRequest(&draw);
     }
-    Rgba outline;
-    AlignedRgba pulseColor;
-    pulseColor.word = OUTLINE_PULSE_COLOR;
-    if (self->pulseActive) {
-        f32 fade = self->state == PLAYER_STATE_HURT ? 0.0f
-                                                    : (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;
-        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
-        f32 fadeWeight = g_unitRange.Limit(g_charmPulseFadeCurve.Eval(fade));
-        f32 waveWeight = g_unitRange.Limit(g_charmPulseWaveCurve.Eval(wave));
-        BlendOutlineColor(&outline, pulseColor, fadeWeight * waveWeight);
-    } else {
-        outline = g_defaultOutlineColor;
-    }
-    SetObjectTreeOutlineColor(self, outline.word);
+    UpdatePlayerOutlinePulse(self);
 }
 
 // Sly counts as hurt also while a Lucky Charm protects him.
@@ -132,12 +138,9 @@ void RecoverPlayerFromHit(Player* self)
 // How much lower his chest is tested once he floats in the water.
 #define FLOATING_CHEST_DROP 10.0f
 
-// Sly in a liquid volume that drowns him (LiquidVolume::drownsPlayer): once he falls or wades in up to his chest it
-// hits him with HIT_KIND_WATER. While he is in it that far, his splash emitters splash as they cross its
-// surface.
-void UpdatePlayerWaterContact(Player* self)
+// Whether Sly is up to his chest in a liquid volume that drowns him (LiquidVolume::drownsPlayer).
+static inline s32 IsPlayerInDrowningWater(Player* self)
 {
-    s32 inWater;
     if (self->liquidVolume && self->liquidVolume->drownsPlayer) {
         Vec4 chest = self->worldPos;
         Vec4 moved;
@@ -151,13 +154,19 @@ void UpdatePlayerWaterContact(Player* self)
                                           MIN_WAVELENGTH_FELT, &chest, NULL, &moved, NULL, NULL);
             Vu0::Q(chest) = Vu0::MulXSum(Vu0::Q(chest), Vu0::Scalar(2.0f), Vu0::Q(moved), Vu0::Scalar(-1.0f));
         }
-        inWater = FindFaceTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != 0;
-    } else {
-        inWater = 0;
+        return FindFaceTreeNodeForPoint(&chest, self->liquidVolume->tree.nodes) != NULL;
     }
+    return 0;
+}
+
+// Sly in water that drowns him: once he falls or wades in up to his chest it hits him with HIT_KIND_WATER. While
+// he is in it that far, his splash emitters splash as they cross its surface.
+void UpdatePlayerWaterContact(Player* self)
+{
+    s32 inWater = IsPlayerInDrowningWater(self);
     if (inWater && (self->velocity.z < 0.0f
-                    || !(self->state == PLAYER_STATE_AIR || self->subState == PLAYER_SUBSTATE_TOSSED_TO_SAFETY
-                         || self->subState == PLAYER_SUBSTATE_KNOCKED_BACK))) {
+                    || (self->state != PLAYER_STATE_AIR && self->subState != PLAYER_SUBSTATE_TOSSED_TO_SAFETY
+                        && self->subState != PLAYER_SUBSTATE_KNOCKED_BACK))) {
         HitRequest hit;
         InitHitRequest(&hit, HIT_KIND_WATER, self->liquidVolume);
         if (self->liquidVolume->descriptor()->prepareHit(self->liquidVolume, NULL, &hit)) {
@@ -188,7 +197,7 @@ void UpdatePlayerWaterContact(Player* self)
             TriggeredEffect* member = members[j];
             Vec4 now;
             Vec4 next;
-            s32 crosses = 0;
+            s32 crosses = 0;    // whether it passes the surface in this frame, either way
             GetObjectWorldPosition(member, &now);
             next = member->pos;
             TransformStateAhead(emitter->parent, NULL, g_gameClock.dt, &next, NULL, NULL, NULL);
@@ -208,7 +217,7 @@ void UpdatePlayerWaterContact(Player* self)
                 SpawnSettings* settings = ((EffectSource*)member)->settings;
                 if (settings->output.effectMode == SPAWN_EFFECT_MODE_EFFECTS
                     && settings->output.effects.kind == EFFECT_KIND_DROPLET) {
-                    message.flags = SPAWN_MESSAGE_POINT | SPAWN_MESSAGE_LINKED_OBJECT;
+                    message.flags |= SPAWN_MESSAGE_LINKED_OBJECT;
                     message.linkedObject = self->liquidVolume;
                 }
                 member->desc->receiveMessage(member, &message);

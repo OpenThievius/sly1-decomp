@@ -129,6 +129,17 @@ s32 NormalizeDiscPath(char* path)
     return count;
 }
 
+// Returns the CRC-32 of a block of data.
+static inline u32 ComputeCrc32(const u8* data, s32 size)
+{
+    const u32* table = g_crc32Table;
+    u32 crc = CRC32_INITIAL;
+    while (size--) {
+        crc = Crc32AddByte(table, crc, *data++);
+    }
+    return crc;
+}
+
 // Records the type of the disc in the drive, and returns it.
 static inline s32 SetDiscType(s32 type)
 {
@@ -183,14 +194,7 @@ void StepDiscSectorCheck(void)
     // The sector is read: compare its CRC-32 with the expected one
     case DISC_CHECK_STATE_VERIFY_SECTOR:
         if (TestDiscReadDone(0)) {
-            u8* byte = g_discCheckSectorBuffer;
-            const u8* table = (const u8*)g_crc32Table;
-            u32 crc = CRC32_INITIAL;
-            s32 left = DISC_SECTOR_SIZE;
-            while (left--) {
-                crc = Crc32AddByte(table, crc, *byte++);
-            }
-            if (crc != g_discCheckExpectedCrc) {
+            if (ComputeCrc32(g_discCheckSectorBuffer, DISC_SECTOR_SIZE) != g_discCheckExpectedCrc) {
                 g_discSectorCheckState = DISC_CHECK_STATE_READ_SECTOR;
             } else {
                 SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_DISC_ERROR, PAUSE_MENU_PAGE_NONE);
@@ -223,9 +227,8 @@ void FormatDiscPath(char* out, const char* name, s32 withDevice)
 void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     while (1) {
-        s32 result = StartDiscRead(sector, count, buffer, &g_discReadMode);
-        g_lastDiscReadResult = result;
-        if (result == 1) {
+        g_lastDiscReadResult = StartDiscRead(sector, count, buffer, &g_discReadMode);
+        if (g_lastDiscReadResult == 1) {
             return;
         }
         SyncDiscRead(DISC_SYNC_WAIT);
@@ -237,9 +240,8 @@ void StartDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 void StartLowLevelDiscReadUntilAccepted(s32 sector, s32 count, void* buffer)
 {
     while (1) {
-        s32 result = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
-        g_lastDiscReadResult = result;
-        if (result == 1) {
+        g_lastDiscReadResult = ReadDiscSectors(sector, count, buffer, &g_discReadMode);
+        if (g_lastDiscReadResult == 1) {
             return;
         }
         SyncDiscNCommand(DISC_SYNC_WAIT);

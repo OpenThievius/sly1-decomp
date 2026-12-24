@@ -13,7 +13,7 @@
 
 ObjectList g_climbableList = { NULL };
 
-void InitClimbableList()
+void InitClimbableList(void)
 {
     SetListLinkOffset(&g_climbableList, offsetof(Climbable, link));
 }

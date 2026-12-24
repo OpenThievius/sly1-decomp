@@ -15,7 +15,7 @@ struct Turret;    // turret.h
 #define MURRAY_THREAT_CAPACITY 4
 struct Murray : Agent {
     s32 threatCount;
-    Agent* threats[MURRAY_THREAT_CAPACITY];
+    PlacedObject* threats[MURRAY_THREAT_CAPACITY];
     BaseObject* walkTarget; // where he walks to while no threat is near
     BaseObject* coverSpot;  // where he waits while one is
     Turret* turret;         // the turret that covers him

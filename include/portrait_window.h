@@ -40,6 +40,7 @@ enum PortraitSpeech {
 
 // PortraitWindow::phase.
 enum PortraitPhase {
+    PORTRAIT_PHASE_NONE = -1,
     PORTRAIT_PHASE_OPENING = 0,
     PORTRAIT_PHASE_OPEN = 1,
     PORTRAIT_PHASE_CLOSING = 2,

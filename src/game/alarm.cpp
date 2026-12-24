@@ -34,6 +34,10 @@
 #include "sound_level.h"
 #include "sound_effect_id.h"
 
+// The distances from an alarm between which its siren fades out.
+#define ALARM_SIREN_FAR_RANGE 8000.0f
+#define ALARM_SIREN_NEAR_RANGE 5000.0f
+
 // The breakOpen method of an alarm box: unless it is already broken, tells its alarm that one more box is
 // broken, then breaks open like any breakable.
 void BreakAlarmBox(AlarmBox* object)
@@ -50,12 +54,12 @@ void SetAlarmBoxAlarm(AlarmBox* object, Alarm* alarm)
     object->alarm = alarm;
 }
 
-// Sets an alarm up with no state yet (-1) and its own bit of the flag table, which remembers that
+// Sets an alarm up with no state yet and its own bit of the flag table, which remembers that
 // it was disabled.
 void InitAlarm(Alarm* self)
 {
     InitCollider(self);
-    self->state = -1;
+    self->state = ALARM_STATE_NONE;
     self->flagIndex = TakeFlagTableIndex(&g_flagTable);
 }
 
@@ -63,12 +67,11 @@ void InitAlarm(Alarm* self)
 // its child state graph gets a walker, which shows the alarm's state.
 void StartAlarm(Alarm* self)
 {
-    ListFrame it;
     AppendQueuedCall(self->world, (QueuedCallFn)ResolveAlarmObjects, self, 0, 0);
     StartPlacedObject(self);
-    BeginListWalk(&it, &self->children);
+    ListWalk walk(&self->children);
     BaseObject* child;
-    while ((child = NextInList<BaseObject>(&it))) {
+    while ((child = NextInList<BaseObject>(&walk))) {
         if (IsObjectOfKind(child, CLASS_STATE_GRAPH) && !self->stateGraph) {
             self->stateGraph = (StateGraph*)child;
         }
@@ -77,7 +80,6 @@ void StartAlarm(Alarm* self)
         self->walker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
         StartAndDetachObject(self->stateGraph);
     }
-    EndListWalk(&it);
 }
 
 // Copies an alarm, but each keeps its own bit of the flag table.
@@ -153,18 +155,17 @@ void ResolveAlarmObjects(Alarm* self)
     }
 }
 
-// Switches the alarm to a new state. Leaving the sounding state stops the siren, its sound level
-// and its walker targets. Each state then sends the state graph's walker to its own node and tells
-// the devices: idle sets them back to idle mode, disabled shuts them down, sounding switches them
-// to alarm mode. The Master Thief Sprint's countdown runs at 2 to the power of
-// g_sprintSpeedUpCounter's count, so an alarm that starts sounding doubles its speed, until it is
-// disabled while it still sounds.
+// Switches the alarm to a new state. Leaving the sounding state stops the siren and its sound level, and sends the
+// walker targets to their off states. Each state then sends the state graph's walker to its own node and tells the
+// devices: idle sets them back to idle mode, disabled shuts them down, sounding switches them to alarm mode. The Master
+// Thief Sprint's countdown runs at 2 to the power of g_sprintSpeedUpCounter's count, so an alarm that starts sounding
+// doubles its speed, until it is disabled while it still sounds.
 void SetAlarmState(Alarm* self, s32 state)
 {
     if (self->state == state) {
         return;
     }
-    // Leaving the sounding state: the siren, the sound level and the walker targets end
+    // Leaving the sounding state: the siren and the sound level end, and the walker targets go to their off states
     switch (self->state) {
     case ALARM_STATE_IDLE:
     case ALARM_STATE_DISABLED:
@@ -205,8 +206,8 @@ void SetAlarmState(Alarm* self, s32 state)
             SetStateWalkerTarget(self->walker, ALARM_KEY_SOUNDING);
         }
         if (!self->silent) {
-            StartSoundEffect(SOUND_EFFECT_ALARM_SIREN, &self->siren, self, NULL, 8000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL,
-                             NULL);
+            StartSoundEffect(SOUND_EFFECT_ALARM_SIREN, &self->siren, self, NULL, ALARM_SIREN_FAR_RANGE,
+                             ALARM_SIREN_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         }
         self->alertSoundLevel = PushSoundLevel(SOUND_LEVEL_MAX);
         SwitchAlarmDevicesToAlarm(self);
@@ -248,7 +249,7 @@ void ResetAlarmDevices(Alarm* self)
 {
     for (s32 i = 0; i < self->deviceCount; i++) {
         SecurityDevice* device = self->devices[i];
-        if (device->initialState == -1 && device->descriptor()->setAlarmMode) {
+        if (device->initialState == SECURITY_DEVICE_STATE_NONE && device->descriptor()->setAlarmMode) {
             device->descriptor()->setAlarmMode(device, SECURITY_ALARM_MODE_IDLE);
         }
     }
@@ -300,12 +301,12 @@ void AddAlarmGuardId(Alarm* self, s32 id)
     }
 }
 
-// Adds or updates a walker target: when the alarm starts sounding (onState set) or stops (clear),
-// the state walker of the object of the id goes to state. key picks one of an object's walkers by
-// its graph's id, -1 for any.
-void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state)
+// Adds or updates a walker target: when the alarm starts sounding (isOn set) or stops (clear), the state walker of
+// the object with the id goes to state. graphId picks the walker by its state graph, OBJECT_ID_NONE for any.
+void AddAlarmWalkerTarget(Alarm* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
-    SetWalkerTarget(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, onState, id, key, state);
+    SetWalkerTarget(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, graphId,
+                    state);
 }
 
 // Lists the alarm's devices for a script; false once the list refuses one.

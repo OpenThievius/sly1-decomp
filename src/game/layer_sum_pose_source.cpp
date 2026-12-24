@@ -14,7 +14,7 @@
 // Whether a pose source in this mode has a pose to add.
 #define POSE_MODE_GIVES_POSE(mode) ((mode) != POSE_SOURCE_MODE_UNSET && (mode) != POSE_SOURCE_MODE_END_OF_CHAIN)
 
-// The position of the owner at a time: its initial one plus the offsets of the next count pose sources that
+// The position of the owner t seconds from now: its initial one plus the offsets of the next count pose sources that
 // have a position, and the sum of their velocities.
 void SumLayerPositions(LayerSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
 {
@@ -27,7 +27,11 @@ void SumLayerPositions(LayerSumPoseSource* self, f32 t, Vec4* pos, Vec4* vel)
     *vel = g_zeroVector;
     PoseSource* source = self;
     s32 left = self->count;
-    while (left > 0 && (source = source->link.next)) {
+    while (left > 0) {
+        source = source->link.next;
+        if (!source) {
+            break;
+        }
         // The owner's own pose counts, but adds nothing.
         if (POSE_MODE_GIVES_POSE(source->positionMode)) {
             if (source->vt != &g_restPoseSourceMethods) {
@@ -56,7 +60,11 @@ void SumLayerRotations(LayerSumPoseSource* self, f32 t, Mat3* outRot, Vec4* outS
     ownerRot = *outRot;
     PoseSource* source = self;
     s32 left = self->count;
-    while (left > 0 && (source = source->link.next)) {
+    while (left > 0) {
+        source = source->link.next;
+        if (!source) {
+            break;
+        }
         if (POSE_MODE_GIVES_POSE(source->rotationMode)) {
             if (source->vt != &g_restPoseSourceMethods) {
                 source->vt->getRotation(source, t, &sourceRot, &sourceSpin);

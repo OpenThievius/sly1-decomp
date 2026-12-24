@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// The patrol stop, a place on a guard's patrol where it does something. The guard's patrol clip names the
-// stop in an object event; the guard then plays the stop's animation (AGENT_STATE_PATROL_ACTION) and goes
-// on with its patrol when that ends.
+// The patrol stop, a place on a guard's patrol where it does something. The guard's patrol clip names the stop in an
+// object event; the guard then plays the stop's animation, or stays there for a while without one
+// (AGENT_STATE_PATROL_ACTION), and goes on with its patrol after that (but see HandleAgentNotification).
 #ifndef PATROL_STOP_H
 #define PATROL_STOP_H
 

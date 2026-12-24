@@ -15,7 +15,7 @@ void UploadLightVolumes(World* world);
 s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 allowedFlags, s32 maxLights, s32* staticCount, s32* outCount, Light** out);
 extern s32 g_lightingChangeFrame;
 extern s32 g_hasDynamicLights;
-extern Light* g_sortedLights[256];
+extern Light* g_sortedLights[];
 extern s32 g_lightGroupCount;
 
 #endif

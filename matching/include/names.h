@@ -569,8 +569,6 @@
 #define g_submarineGunTurnRamp                      D_0024C9C0
 #define g_defaultChestHuntTuning                    D_0024C9D0
 #define g_unusedKanjiTag                            D_0024D278
-#define g_sneakNoteSteps                            D_0024D2A8
-#define g_sneakNoteStepRows                         D_0024D350
 #define g_levelCreditsAStealthyApproach             D_0024DCB0
 #define g_levelCreditsHighClassHeist                D_0024DCC8
 #define g_levelCreditsIntoTheMachine                D_0024DCE8
@@ -1487,7 +1485,7 @@
 #define g_streamVoiceLocked                         D_00274744
 #define g_soundUpdateDisabled                       D_00274748
 #define g_nextPlayingSoundSerial                    D_0027474C
-#define g_lastSilentSoundTime                       D_00274750
+#define g_lastAmbientPlayTime                       D_00274750
 #define g_soundLevelStepCountdown                   D_00274754
 #define g_defaultVolumeChannelFactors               D_00274758
 #define g_iopChannel2Values                         D_00274808
@@ -2036,7 +2034,7 @@
 #define g_cameraUploadedThisFrame                   D_00604788
 #define g_projectionConstantsUploaded               D_0060478C
 #define g_soundBankHandles                          D_00604790
-#define g_soundBankLoaded                           D_006047B0
+#define g_soundBankLoopsKnown                       D_006047B0
 #define g_soundEntryLoops                           D_006047D0
 #define g_musicParams                               D_006053E0
 #define g_sprChainTagsA                             D_00605440
@@ -3328,7 +3326,7 @@
 #define FindSegmentSphereSpan                       func_00141D88
 #define CollectSphereSpans                          func_00141F48
 #define CollectSweptSphereSpans                     func_00142170
-#define IntersectSegmentWithCapsule                 func_00142278
+#define IntersectSegmentWithCylinder                func_00142278
 #define CompareSpanEnds                             func_00142998
 #define MergeOverlappingSpans                       func_001429F8
 #define CollectSweptTreeSpans                       func_00142B78
@@ -3448,7 +3446,7 @@
 #define HandleSprintHourglassNotification           func_00148770
 #define UpdateSprintHourglass                       func_00148828
 #define SetSprintHourglassState                     func_00148888
-#define CompareFloatsDescending                     func_00148910
+#define ComparePickupCandidates                     func_00148910
 #define GatherFreePickups                           func_00148938
 #define ScatterPickups                              func_00148AC0
 #define RemoveLuckyCharmPickups                     func_00148CE0
@@ -4177,7 +4175,7 @@
 #define IsPlayerCommandDone                         func_0017C428
 #define AdvancePlayerCommandQueue                   func_0017C660
 #define DrivePlayerFromCommandQueue                 func_0017C718
-#define IsPlayerCommandQueueRunning                 func_0017CDA8
+#define RunPlayerCommandQueue                       func_0017CDA8
 #define ResetPlayerCommandQueue                     func_0017CDE0
 #define BindPlayerCommandQueue                      func_0017CE20
 #define UnbindPlayerCommandQueue                    func_0017CE80
@@ -5693,7 +5691,7 @@
 #define DropPlayerExplosiveHat                      func_001D6CB0
 #define TestExplosiveHatIgnoresContact              func_001D6DA0
 #define StepExplosiveHat                            func_001D6DD8
-#define StopExplosiveHat                            func_001D7018
+#define HandleExplosiveHatContact                   func_001D7018
 #define HandleExplosiveHatNotification              func_001D7040
 #define InitHitRequest                              func_001D7098
 #define ConstructOutputBuffer                       func_001D7100

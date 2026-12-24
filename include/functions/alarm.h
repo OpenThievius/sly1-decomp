@@ -26,7 +26,7 @@ void SwitchAlarmDevicesToAlarm(Alarm* self);
 void AddAlarmBoxId(Alarm* self, s32 id);
 void AddAlarmDeviceId(Alarm* self, s32 id);
 void AddAlarmGuardId(Alarm* self, s32 id);
-void AddAlarmWalkerTarget(Alarm* self, s32 onState, s32 id, s32 key, s32 state);
+void AddAlarmWalkerTarget(Alarm* self, s32 isOn, s32 id, s32 graphId, s32 state);
 s32 ListAlarmDevices(Alarm* self, ScriptListBuilder* list);
 
 #endif

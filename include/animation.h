@@ -8,6 +8,7 @@
 #include "base_object.h"
 #include "anim_curve.h"
 #include "quadratic_curve.h"
+#include "value_range.h"
 
 struct BufferedStream;
 struct FadeRequest;     // screen_fade.h
@@ -215,8 +216,7 @@ struct Animation : BaseObject {
     f32 speedScale;
     QuadraticCurve assistSpeedCurve; // the speed for the level's assist level, given to players who keep failing
     u8 assistReserved[4];
-    f32 assistSpeedMin;     // the bounds of what the curve gives
-    f32 assistSpeedMax;
+    ValueRange assistSpeedLimits; // the bounds of what the curve gives
     f32 assistSpeed;        // what it gave when the level started; a player's speed is multiplied by it too
     AnimationTrack* rootMotionTrack; // the subject's own track, kept after the counted ones. Its position is
                             // not given to the subject, which moves itself by it (MakeRootMotionTrack); null

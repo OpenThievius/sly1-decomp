@@ -1,12 +1,14 @@
 // SPDX-License-Identifier: CC0-1.0
 // The world: its set-up and teardown, its load from the level file, its queued calls and records, the searches
-// of its colliders, its default lights, and the lines drawn in it. The built-ins scripts call on it are in world_builtins.cpp.
+// of its colliders, its default lights, and the lines drawn in it. The built-ins scripts call on it are in
+// world_builtins.cpp.
 #include "common.h"
 #include "collider_wake.h"
 #include "unaligned_word.h"
 #include "class_id.h"
 #include "button_code.h"
 #include "vu0.h"
+#include "float_bits.h"
 #include "sound_level.h"
 #include "list_iter.h"
 #include "chicken_hunt.h"
@@ -60,7 +62,6 @@
 #include "playing_sound.h"
 #include "texture_projector.h"
 #include "security_device.h"
-#include "oscillator.h"
 #include "particle_system.h"
 #include "state_walker.h"
 #include "disc_file_key.h"
@@ -90,6 +91,18 @@ struct ClassCopyCount {
     s32 classId;
     s32 count;
 };
+
+// How many spare coins and lucky charms FillPickupDropPool makes.
+#define SPARE_COIN_COUNT 35
+#define SPARE_LUCKY_CHARM_COUNT 5
+
+// A new world's gravity (World::gravity), without and with the low-gravity button code.
+#define GRAVITY_Z -1500.0f
+#define LOW_GRAVITY_Z -900.0f
+
+// In seconds (World::hourglassVanishTime, World::sprintDuration).
+#define DEFAULT_HOURGLASS_VANISH_TIME 15.0f
+#define DEFAULT_SPRINT_DURATION 180.0f
 
 // The bodies a world holds before IsWorldBodyLimitReached refuses colliders.
 #define WORLD_BODY_LIMIT 247
@@ -174,7 +187,7 @@ void InitWorld(World* self)
     InitAlignedSlotPool(&self->particleChunkPool, sizeof(ParticleChunk), 128);
     InitSlotPool(&self->particleSecondEndPool, PARTICLE_CHUNK_CAPACITY * sizeof(ParticleSecondEnd), 32);
     InitSlotPool(&self->animationPlayerPool, sizeof(AnimationPlayer), 256);
-    InitSlotPool(&self->poseSourcePool, sizeof(OscillatorEntry), 1024);     // the largest kind
+    InitSlotPool(&self->poseSourcePool, sizeof(StoredPoseSource), 1024);    // the largest kind
     InitSlotPool(&self->playingSoundPool, sizeof(PlayingSound), 128);
     InitSlotPool(&self->soundLevelEntryPool, sizeof(SoundLevelEntry), 32);
     InitSlotPool(&self->stateWalkerPool, sizeof(StateWalker), 256);
@@ -214,15 +227,15 @@ void InitWorld(World* self)
     SetListLinkOffset(&self->stepClockFades, offsetof(ObjectFade, link));
     SetListLinkOffset(&self->chickenHuntAgents, offsetof(ChickenHuntAgent, listLink));
     SetListLinkOffset(&self->runningScreenFlashes, offsetof(ScreenFlash, link));
-    SetWorldGravityZ(self, (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) ? -900.0f : -1500.0f);
+    SetWorldGravityZ(self, (g_buttonCodeFlags & BUTTON_CODE_FLAG_LOW_GRAVITY) ? LOW_GRAVITY_Z : GRAVITY_Z);
     self->fillColor.r = 0x10;
     self->fillColor.g = 0x10;
     self->fillColor.b = 0x40;
     self->ambientDarkLevel = 50.0f;
     self->soundBank = -1;
     self->levelMusicKey = NULL;
-    self->hourglassVanishTime = 15.0f;
-    self->sprintDuration = 180.0f;
+    self->hourglassVanishTime = DEFAULT_HOURGLASS_VANISH_TIME;
+    self->sprintDuration = DEFAULT_SPRINT_DURATION;
     self->brightness = 1.0f;
     self->brightnessTarget = 1.0f;
     self->coinsEnabled = 1;
@@ -250,15 +263,15 @@ void ResetWorldSubsystems(World* world)
         ShutDownScriptValuePools();
         ResetElementStack(&g_elementStack);
         ResetFrontMemory();
-        CounterCaption* coinCaption = &g_coinCountCaption;
-        TimerElement* timer = &g_timerElement;
         g_camera = NULL;
         g_raccoonLogo = NULL;
         g_stepScale = 1.0f;
-        STORE_POINTER(&coinCaption->onDone, NULL);
-        STORE_POINTER(&timer->onWarn, NULL);
         g_waitingSequenceCount = 0;
+        CounterCaption* coinCaption = &g_coinCountCaption;
+        STORE_POINTER(&coinCaption->onDone, NULL);
         coinCaption->doneArg = NULL;
+        TimerElement* timer = &g_timerElement;
+        STORE_POINTER(&timer->onWarn, NULL);
         timer->onEnd = NULL;
     }
 }
@@ -338,12 +351,19 @@ s32 IsWorldBodyLimitReached(World* self, BaseObject* obj, u32 matchesId)
     return (obj->desc->flags & CLASS_FLAG_COLLIDER) && self->bodyCount >= WORLD_BODY_LIMIT && matchesId == 0;
 }
 
+// PopZeroedFreeSlot for a pool of T, zeroing the T alone and not the whole slot.
+// Bug: with an empty pool it zeroes the memory at address 0 instead.
+template <class T> static inline T* TakeZeroedSlot(FreeListPool* pool)
+{
+    T* slot = (T*)TakePoolSlot(pool);
+    FillMemory(slot, 0, sizeof(T));
+    return slot;
+}
+
 // Takes a collider attachment from the world's pool, zeroed.
 ColliderAttachment* TakeColliderAttachment(World* self)
 {
-    ColliderAttachment* record = (ColliderAttachment*)TakePoolSlot(&self->colliderAttachmentPool);
-    FillMemory(record, 0, sizeof(ColliderAttachment));
-    return record;
+    return TakeZeroedSlot<ColliderAttachment>(&self->colliderAttachmentPool);
 }
 
 // Gives a chain of collider attachments, linked through nextOwn, back to the world.
@@ -359,9 +379,7 @@ void ReleaseColliderAttachments(World* self, ColliderAttachment* record)
 // Takes a call record, a QueuedCall or an ObjectCallback, from the world's pool, zeroed.
 void* TakeCallRecord(World* self)
 {
-    void* record = TakePoolSlot(&self->queuedCallPool);
-    FillMemory(record, 0, sizeof(QueuedCall));
-    return record;
+    return TakeZeroedSlot<QueuedCall>(&self->queuedCallPool);
 }
 
 // Gives a chain of call records back to the world.
@@ -407,9 +425,8 @@ void RemoveQueuedCalls(World* self, u32 mask, QueuedCallFn fn, void* arg, s32 se
 {
     QueuedCall* prev = NULL;
     QueuedCall* removed = NULL;
-    QueuedCall* cur;
     QueuedCall* next;
-    for (cur = self->queuedCallHead; cur; cur = next) {
+    for (QueuedCall* cur = self->queuedCallHead; cur; cur = next) {
         next = cur->next;
         for (s32 bit = QUEUED_CALL_MATCH_FN; bit < QUEUED_CALL_MATCH_THIRD_ARG << 1; bit <<= 1) {
             if (mask & bit) {
@@ -524,9 +541,7 @@ void RunDueDelayedScriptCalls(World* self, f32 elapsed)
 // Takes a link for a part that touches a collider from the world's pool, zeroed.
 TouchedPartLink* TakeTouchedPartLink(World* self)
 {
-    TouchedPartLink* link = (TouchedPartLink*)TakePoolSlot(&self->touchedPartLinkPool);
-    FillMemory(link, 0, sizeof(TouchedPartLink));
-    return link;
+    return TakeZeroedSlot<TouchedPartLink>(&self->touchedPartLinkPool);
 }
 
 // Gives a chain of those links back to the world.
@@ -551,6 +566,7 @@ void PushCloneBatch(World* self, BaseObject* source, s32 total)
             batch.copies[i] = (PlacedObject*)CreateObjectCopy(source, self, NULL);
         }
     }
+    // Bug: the capacity is not checked, so a batch more than WORLD_CLONE_BATCH_CAPACITY is written past the array.
     self->cloneBatches[self->cloneBatchCount++] = batch;
 }
 
@@ -572,7 +588,7 @@ static inline s32 DoBodiesIgnoreContact(Collider* a, Collider* b)
     return ignores;
 }
 
-// Collects the parts of the bodies whose bounding boxes touch the box between corner and
+// Collects the parts of the awake bodies whose bounding boxes touch the box between corner and
 // otherCorner, for the collider skip: neither its own nor those of bodies it does not touch, and only
 // the parts the filter takes, when there is one. The array (*out) is in back memory.
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner,
@@ -580,7 +596,8 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
 {
     s32 size = world->colliderCount * sizeof(Collider*);
     ListWalk walk(&world->updatedObjects);
-    Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
+    *out = (Collider**)AllocateBackMemory(size);
+    Collider** cursor = *out;
     if (!skip || (!skip->partUntouchable && !skip->body()->bodyUntouchable)) {
         Vec4 lo;
         Vec4 hi;
@@ -597,10 +614,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
                 || body->boundsMin.z > hi.z || body->boundsMax.z < lo.z) {
                 continue;
             }
-            if (body->body()->bodyUntouchable) {
-                continue;
-            }
-            if (skip && DoBodiesIgnoreContact(skip, body)) {
+            if (body->body()->bodyUntouchable || (skip && DoBodiesIgnoreContact(skip, body))) {
                 continue;
             }
             for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
@@ -624,7 +638,8 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
 {
     s32 size = world->colliderCount * sizeof(Collider*);
     ListWalk walk(&world->updatedObjects);
-    Collider** cursor = *out = (Collider**)AllocateBackMemory(size);
+    *out = (Collider**)AllocateBackMemory(size);
+    Collider** cursor = *out;
     if (!skip || (!skip->partUntouchable && !skip->body()->bodyUntouchable)) {
         Collider* body;
         while ((body = NextInList<Collider>(&walk))) {
@@ -639,10 +654,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             if (reach * reach < distanceSquared) {
                 continue;
             }
-            if (body->body()->bodyUntouchable) {
-                continue;
-            }
-            if (skip && DoBodiesIgnoreContact(skip, body)) {
+            if (body->body()->bodyUntouchable || (skip && DoBodiesIgnoreContact(skip, body))) {
                 continue;
             }
             for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
@@ -681,8 +693,8 @@ void InitContactTables(World* self)
     self->freeContactTables = tables;
     for (s32 i = 0; i < WORLD_CONTACT_TABLE_COUNT; i++) {
         BodyContactTable* table = &self->contactTables[i];
-        table->prev = (i < 1) ? NULL : table - 1;
-        table->next = (i >= WORLD_CONTACT_TABLE_COUNT - 1) ? NULL : table + 1;
+        table->prev = (i > 0) ? table - 1 : NULL;
+        table->next = (i < WORLD_CONTACT_TABLE_COUNT - 1) ? table + 1 : NULL;
     }
 }
 
@@ -742,44 +754,42 @@ void ReleaseContactTable(World* world, BodyContactTable* table)
     PushContactTable(table, &world->freeContactTables);
 }
 
-// Gives a default light the shared color, angles and levels.
-static inline void SetDefaultLightLook(Light* light)
+// Creates a light of a kind for a level that has none, with the shared color, angles and levels.
+static inline Light* CreateDefaultLight(World* world, s32 kind)
 {
+    Light* light = (Light*)CreateObject(CLASS_LIGHT, world, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
+    if (kind != LIGHT_KIND_DIRECTIONAL) { // a new light is directional
+        SetLightKind(light, kind);
+    }
     SetLightColor(light, &g_defaultLightColor);
     SetLightBrightAngle(light, g_defaultLightBrightAngle);
     SetLightMidLevel(light, g_defaultLightMidLevel);
     SetLightMidAngle(light, g_defaultLightMidAngle);
     SetLightDarkLevel(light, g_defaultLightDarkLevel);
     SetLightDarkAngle(light, g_defaultLightDarkAngle);
+    return light;
 }
 
 // Creates lights for a level that has none, one of each kind of g_defaultLightKinds.
 void CreateDefaultLights(World* self)
 {
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
-        SetDefaultLightLook(light);
+        Light* light = CreateDefaultLight(self, LIGHT_KIND_DIRECTIONAL);
         SetLightDirection(light, &g_defaultLightDirection);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_POINT)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
-        SetLightKind(light, LIGHT_KIND_POINT);
-        SetDefaultLightLook(light);
+        Light* light = CreateDefaultLight(self, LIGHT_KIND_POINT);
         SetLightRange(light, &g_defaultPointLightRange);
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
-        SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
-        SetDefaultLightLook(light);
+        Light* light = CreateDefaultLight(self, LIGHT_KIND_SPOT_SQUARE);
         SetLightDirection(light, &g_defaultLightDirection);
         SetLightRange(light, &g_defaultSquareSpotLightRange);
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
-        SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
-        SetDefaultLightLook(light);
+        Light* light = CreateDefaultLight(self, LIGHT_KIND_SPOT_ROUND);
         SetLightDirection(light, &g_defaultLightDirection);
         SetLightRange(light, &g_defaultRoundSpotLightRange);
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
@@ -824,7 +834,9 @@ u16* GetTextTableEntry(s32 i)
 // the level's first of each, started hidden.
 void FillPickupDropPool(World* self)
 {
-    ClassCopyCount copyCounts[2] = { { CLASS_COIN_PICKUP, 35 }, { CLASS_LUCKY_CHARM_PICKUP, 5 } };
+    ClassCopyCount copyCounts[2] = {
+        { CLASS_COIN_PICKUP, SPARE_COIN_COUNT }, { CLASS_LUCKY_CHARM_PICKUP, SPARE_LUCKY_CHARM_COUNT }
+    };
     for (u32 i = 0; i < ARRAY_COUNT(copyCounts); i++) {
         Pickup* source;
         for (source = (Pickup*)self->pickups.head; source; source = source->link.next) {
@@ -846,14 +858,42 @@ void FillPickupDropPool(World* self)
     }
 }
 
+// Creates objects of a class that wait outside the tree until an effect needs one.
+static inline void CreatePooledObjects(World* world, s32 classId, s32 id, s32 count)
+{
+    for (s32 i = 0; i < count; i++) {
+        BaseObject* pooled = CreateObject(classId, world, NULL, id, SCRIPT_ENTRY_NONE);
+        pooled->desc->removeFromParent(pooled);
+    }
+}
+
+// Brings the level's objects to life: postLoad over all of the tree, then start, each followed by the calls it queued.
+static inline void StartWorldObjects(World* self)
+{
+    ListFrame postLoadFrame;
+    RunQueuedCalls(self);
+    for (BaseObject* object = (BaseObject*)self->rootObjects.head; object; object = object->next) {
+        if (object->desc->postLoad) {
+            object->desc->postLoad(object);
+        }
+    }
+    RunQueuedCalls(self);
+    // Starting an object may change the list.
+    {
+        ListWalk walk(&self->rootObjects);
+        while (BaseObject* object = NextInList<BaseObject>(&walk)) {
+            object->desc->start(object);
+        }
+    }
+    RunQueuedCalls(self);
+}
+
 // Loads a level from its file, whose header ReadLevelFileHeader has read, and starts it: reads the
 // level's settings, script, resources and tree of objects, then its image data, and brings every
 // object to life in two passes, postLoad over them all and then start, each followed by the calls
 // it queued.
 void LoadWorld(World* self, BufferedStream* stream)
 {
-    Rgba clearColor;
-    ListFrame postLoadFrame;
     ResetAssistForLevel(&g_assistController);
     InitScriptValuePools();
     g_scriptStreamHasDebugInfo = ReadStreamU8(stream);
@@ -864,14 +904,8 @@ void LoadWorld(World* self, BufferedStream* stream)
 #endif
     // The camera, and the effects' helpers, which wait outside the tree.
     g_camera = (Camera*)CreateObject(CLASS_CAMERA, self, NULL, CREATED_CAMERA_ID, SCRIPT_ENTRY_NONE);
-    for (s32 i = 0; i < POOLED_EFFECT_OWNER_COUNT; i++) {
-        BaseObject* pooled = CreateObject(CLASS_EFFECT_SYSTEM, self, NULL, CREATED_EFFECT_SYSTEM_ID, SCRIPT_ENTRY_NONE);
-        pooled->desc->removeFromParent(pooled);
-    }
-    for (s32 i = 0; i < POOLED_PARTICLE_SYSTEM_COUNT; i++) {
-        BaseObject* pooled = CreateObject(CLASS_PARTICLE_SYSTEM, self, NULL, CREATED_PARTICLE_SYSTEM_ID, SCRIPT_ENTRY_NONE);
-        pooled->desc->removeFromParent(pooled);
-    }
+    CreatePooledObjects(self, CLASS_EFFECT_SYSTEM, CREATED_EFFECT_SYSTEM_ID, POOLED_EFFECT_OWNER_COUNT);
+    CreatePooledObjects(self, CLASS_PARTICLE_SYSTEM, CREATED_PARTICLE_SYSTEM_ID, POOLED_PARTICLE_SYSTEM_COUNT);
     // The level's data.
     LoadScriptEntryTable(self, stream);
     ReadPropertyRecords(self, stream);
@@ -900,28 +934,13 @@ void LoadWorld(World* self, BufferedStream* stream)
         CreateDefaultLights(self);
     }
     self->fillColor.a = 0x80;
-    clearColor = self->fillColor;
+    Rgba clearColor = self->fillColor;
     BuildScreenClearPacket(g_frameClearPacket, &clearColor, 0);
     self->ambientDarkLevel *= LEVEL_255_TO_UNIT;
     self->ambientMidLevel *= LEVEL_255_TO_UNIT;
     // Bring the objects to life.
     FillPickupDropPool(self);
-    RunQueuedCalls(self);
-    for (BaseObject* object = (BaseObject*)self->rootObjects.head; object; object = object->next) {
-        if (object->desc->postLoad) {
-            object->desc->postLoad(object);
-        }
-    }
-    RunQueuedCalls(self);
-    // Starting an object may change the list.
-    {
-        ListWalk walk(&self->rootObjects);
-        BaseObject* object;
-        while ((object = NextInList<BaseObject>(&walk))) {
-            object->desc->start(object);
-        }
-    }
-    RunQueuedCalls(self);
+    StartWorldObjects(self);
     ApplyLevelEntryAssist(&g_assistController);
     ResumeElementStackState(&g_elementStack);
     if (!g_warpMenu.current && g_saveData->episodeIndex != EPISODE_PROLOGUE) {
@@ -979,6 +998,14 @@ s32 ClipSegmentToPlanes(Vec4* ends)
     return 1;
 }
 
+// Returns the word a float is stored as.
+static inline s32 GetFloatBits(f32 value)
+{
+    FloatBits bits;
+    bits.f = value;
+    return bits.i;
+}
+
 // Draws a line between two points of the world. Only the drawSegment methods of path curves (path_curve.cpp) use
 // it, and nothing calls those.
 void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest)
@@ -1004,8 +1031,8 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
             screen->z = screen->z * inverseW * g_projectionScale[2] + g_projectionOffset[2];
         }
         Rgba lineColor = *color;
-        DrawLineSegment(*(s32*)&clip[0].x, *(s32*)&clip[0].y, *(s32*)&clip[0].z,
-                        *(s32*)&clip[1].x, *(s32*)&clip[1].y, *(s32*)&clip[1].z,
+        DrawLineSegment(GetFloatBits(clip[0].x), GetFloatBits(clip[0].y), GetFloatBits(clip[0].z),
+                        GetFloatBits(clip[1].x), GetFloatBits(clip[1].y), GetFloatBits(clip[1].z),
                         &lineColor, depthTest);
     }
 }

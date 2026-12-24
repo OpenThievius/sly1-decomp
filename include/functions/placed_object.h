@@ -96,7 +96,7 @@ PoseSource* CreateTrackPoseSource(BaseObject* owner);
 void LoadPlacedObject(PlacedObject* self, BufferedStream* stream);
 void LoadLinkRecord(PlacedObject* self, BufferedStream* stream);
 void ResolveLinkRecordObjects(PlacedObject* self);
-void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* offset);
+void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* spin);
 void RemoveObjectFrameOffsetFromPose(PlacedObject* self, Mat3* rotation);
 void StorePlacedObjectLocalVelocity(PlacedObject* self, const Vec4* localVel);
 void StorePlacedObjectLocalSpin(PlacedObject* self, const Vec4* localSpin);

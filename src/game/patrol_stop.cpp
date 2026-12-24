@@ -40,9 +40,9 @@ void StartPatrolStop(PatrolStop* self)
 }
 
 // Adds a state walker that the stop sends to a state when it comes on (isOn) or goes off.
-s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state)
+s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
-    return SetWalkerTarget(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, key, state);
+    return SetWalkerTarget(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, graphId, state);
 }
 
 void UpdatePatrolStop(PatrolStop* self, f32 dt)
@@ -96,6 +96,7 @@ void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* stop)
     }
 }
 
+// MoveMemory for a group's list of stops; size is in bytes.
 static inline void MovePatrolStops(PatrolStop** dst, PatrolStop** src, s32 size)
 {
     MoveMemory(dst, src, size);

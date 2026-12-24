@@ -115,10 +115,11 @@ enum WorldKeyedSlot {
 };
 
 #define KEYED_OBJECT_COUNT 31           // World::keyedObjects
+#define KEYED_OBJECT_FIRST_ID 12        // the id of the object in the first slot of World::keyedObjects
 #define WORLD_HASH_LIST_COUNT 512       // World::hashLists, a power of two (the hash is masked to it)
 #define CLASS_DESCRIPTOR_COUNT 149      // the entries of g_classDescriptorTable, ending with g_emptyClass
 #define WORLD_SOUND_ENTRY_MAX 16        // World::soundEntries
-#define WORLD_CLONE_BATCH_CAPACITY 8    // World::cloneBatches
+#define WORLD_CLONE_BATCH_CAPACITY 128  // World::cloneBatches
 #define IOP_CHANNEL2_STACK_MAX 4        // World::channel2
 #define WORLD_REGROUP_CAPACITY 1024     // World::regroupObjects
 
@@ -219,7 +220,6 @@ struct World : BaseObject {
 
     s32 cloneBatchCount;
     CloneBatch cloneBatches[WORLD_CLONE_BATCH_CAPACITY];
-    u8 reservedAfterCloneBatches[960];
     s32 clueBottleCount;
     s32 signalRepeaterCount;
 

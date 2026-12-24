@@ -19,7 +19,7 @@ enum PalLanguageId {
     PAL_LANGUAGE_ID_COUNT = 7
 };
 
-// The language setting of the console (GetSystemLanguage).
+// What GetSystemLanguage returns: the language setting of the console.
 enum SystemLanguage {
     SYSTEM_LANGUAGE_JAPANESE = 0,
     SYSTEM_LANGUAGE_ENGLISH = 1,
@@ -29,5 +29,10 @@ enum SystemLanguage {
     SYSTEM_LANGUAGE_ITALIAN = 5,
     SYSTEM_LANGUAGE_NONE = 100      // no setting: the console has no Korean
 };
+
+#ifdef __cplusplus
+extern "C"
+#endif
+u32 GetSystemLanguage(void);
 
 #endif

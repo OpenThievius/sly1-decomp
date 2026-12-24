@@ -3,6 +3,11 @@
 #ifndef DISC_SYNC_H
 #define DISC_SYNC_H
 
+/* InitDiscLibrary's modes: set the library up, set it up without checking the disc, close it. */
+#define DISC_INIT_MODE_INIT 0
+#define DISC_INIT_MODE_NO_CHECK 1
+#define DISC_INIT_MODE_EXIT 5
+
 /* The modes of SyncDiscNCommand, SyncDiscSCommand and SyncDiscRead: wait for the running command to
  * end, or only tell whether one is still running. */
 #define DISC_SYNC_WAIT 0

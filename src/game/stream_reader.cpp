@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The stream reader (stream_reader.h), which reads a file or a part of the disc ahead of its use.
+// No stream is opened over a file handle (STREAM_SOURCE_FILE).
 #include "common.h"
 #include "scalar_math.h"
 #include "functions/disc_access.h"
@@ -12,9 +13,10 @@
 #include "disc_sync.h"
 
 #define STREAM_CHUNK_SIZE 0x4000        // one half of the reader's double buffer
-#define STREAM_BUFFER_ALIGNMENT 64      // the buffer's: the end of the reads' DMA
+#define STREAM_BUFFER_ALIGNMENT 64      // of the buffer, which the reads fill by DMA
 
-// Sets up a reader over memory of two chunks, and STREAM_BUFFER_ALIGNMENT - 1 bytes to align them.
+// Sets up a reader over memory of two chunks, and STREAM_BUFFER_ALIGNMENT - 1 bytes to align them. sourceKind is not
+// set before a stream is opened. Closing before that is harmless: there is no handle and no read under way.
 StreamReader::StreamReader(u8* memory)
 {
     sector = 0;

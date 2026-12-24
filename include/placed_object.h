@@ -45,12 +45,31 @@ struct Mat3 {
 
 inline void CopyMat3(Mat3* dst, const Mat3* src) { *dst = *src; }
 
-// A spring's gains, copied as one quadword. For a distance d the pull is gains[2] * d + gains[1] +
-// gains[0] / d (ComputePositionSpringAcceleration); for a rotation by an angle a,
-// gains[2] * a * a + gains[1] * a + gains[0] (ComputeRotationSpringAcceleration).
+// A spring's gains, copied as one quadword. Over a gap of x, a distance or an angle in radians, the pull is
+// gains[2] * x * x + gains[1] * x + gains[0] (ComputePositionSpringAcceleration, ComputeRotationSpringAcceleration).
 struct __attribute__((aligned(16))) SpringGains {
     f32 gains[4];
 };
+
+// How strongly a spring pulls over a gap of this length: the gap times this is the pull. The length must not be 0.
+static inline f32 EvalSpringGains(const f32* gains, f32 length)
+{
+    return gains[2] * length + gains[1] + gains[0] / length;
+}
+
+// The same for a damping spring, whose pull at most closes the gap within a step of dt.
+static inline f32 EvalDampingGains(const f32* gains, f32 length, f32 dt)
+{
+    f32 factor = EvalSpringGains(gains, length);
+    f32 limit = 1.0f / dt;
+    if (limit < factor) {
+        factor = limit;
+    }
+    return factor;
+}
+
+// SelectMorphPreset's key for no preset.
+#define MORPH_PRESET_NONE -1
 
 // A set of morph weights in the level data (PlacedObject::morphPresets), which SelectMorphPreset picks by
 // its key.
@@ -93,13 +112,14 @@ struct ObjectFade {
 // A pulse of an object's outline color between two colors, along a sine (UpdateOutlinePulse). The colors
 // are hue (degrees), saturation and value (0 to 255).
 struct __attribute__((aligned(16))) OutlinePulse {
-    s32 preset;             // the preset it was set from, -1 for none
+    s32 preset;             // the preset it was set from, or OUTLINE_PULSE_PRESET_NONE
     Vec4 highColor;         // at the top of the sine
     Vec4 lowColor;          // at its bottom
     f32 period;             // in seconds
 };
 
-// The presets (g_outlinePulsePresets), and the one a new pulse starts from.
+// The presets (g_outlinePulsePresets), and the one a new pulse starts from. A pulse may have none.
+#define OUTLINE_PULSE_PRESET_NONE -1
 #define OUTLINE_PULSE_PRESET_COUNT 6
 #define OUTLINE_PULSE_PRESET_DEFAULT 4
 
@@ -257,7 +277,7 @@ struct PlacedObject : BaseObject {
     RampProfile* positionRamp; // how it approaches a pose source on a ramp
     RampProfile* rotationRamp;
     LinkRecord* linkRecord; // how it follows or constrains other objects; null for none
-    s32 restFrames;         // a root's frames in a row with its whole tree at rest, up to REST_FRAMES_SETTLED (UpdateWorld)
+    s32 restFrames;         // a root's frames in a row with its whole tree at rest, up to REST_FRAMES_SETTLED
     PlacedObjectModel model;
     TextureProjector* projector; // throws its shadow or a light; null for none
     OutlinePulse* outlinePulse; // null for none
@@ -300,6 +320,9 @@ struct PlacedObject : BaseObject {
             u64 hidden : 1; // PLACED_FLAG_HIDDEN
             u64 : 3;
             u64 cameraTracked : 1; // PLACED_FLAG_CAMERA_TRACKED
+            u64 inActiveLists : 1; // PLACED_FLAG_IN_ACTIVE_LISTS
+            u64 : 2;
+            u32 groupMode : 2; // a PlacedGroupMode
         };
         struct {
             u64 : 35;
@@ -388,24 +411,16 @@ enum PlacedFadeCullMode {
 #define PLACED_FLAG_IN_ACTIVE_LISTS (1ULL << PLACED_FLAG_IN_ACTIVE_LISTS_BIT)
 #define PLACED_FLAG_FROZEN (1ULL << PLACED_FLAG_FROZEN_BIT)
 #define PLACED_FLAG_REGROUP_QUEUED (1ULL << PLACED_FLAG_REGROUP_QUEUED_BIT)
-#define PLACED_FLAG_GROUP_MODE_MASK (3ULL << PLACED_FLAG_GROUP_MODE_SHIFT)
-#define PLACED_FLAG_GROUP_FORCE_ON ((u64)PLACED_GROUP_MODE_FORCE_ON << PLACED_FLAG_GROUP_MODE_SHIFT)
 #define PLACED_FLAG_ROOT_TAKEN (1ULL << PLACED_FLAG_ROOT_TAKEN_BIT)
 // The culling modes as masks of flags: the bit-fields, and fadeCullMode's PLACED_FADE_CULL_WHOLE.
 #define PLACED_FLAG_AREA_CULL_MODE_MASK (3ULL << 26)
 #define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
 #define PLACED_FLAG_FADE_CULL_WHOLE (2ULL << 28)
 
-// SetGroupActivityMode with PLACED_GROUP_MODE_FORCE_ON: keeps the object's activation group active wherever the camera is.
+// Keeps the object's activation group active wherever the camera is (PLACED_GROUP_MODE_FORCE_ON).
 inline void ForceGroupOn(PlacedObject* object)
 {
-    object->flags = (object->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
-}
-
-// Returns how an object's activation group decides it is active (a PlacedGroupMode).
-inline s32 GetGroupMode(const PlacedObject* object)
-{
-    return (s32)(object->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
+    object->groupMode = PLACED_GROUP_MODE_FORCE_ON;
 }
 
 // What an object tells its listeners when its position is set (OBJECT_NOTIFY_MOVED): the world position

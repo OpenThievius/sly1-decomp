@@ -44,7 +44,7 @@ extern ObjectList g_releasedProjectors;
 extern void* g_lastDmaRefStart;
 extern s32 g_codeChecksumFailed;
 extern u32 g_renderFrameIndex;
-extern s32 g_nextBuildFrameIndex;
+extern u32 g_nextBuildFrameIndex;
 extern RenderFrame* g_drawingFrame;
 extern RenderFrame g_renderFrames[RENDER_FRAME_COUNT];
 extern s32 g_frameReadySemaphore;

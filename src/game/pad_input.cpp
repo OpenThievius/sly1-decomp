@@ -44,9 +44,10 @@
 #define PAD_READ_TIMEOUT 2.0f
 
 // RequestPadMode's lock argument that keeps the pad's Analog button from switching the mode, and the
-// byte of the vibration map that drives no motor.
+// byte of the vibration map that drives no motor. Then the motors of a DualShock.
 #define PAD_MODE_LOCK 3
 #define PAD_ACTUATOR_UNMAPPED 0xFF
+#define DUALSHOCK_MOTOR_COUNT 2
 
 // The bytes of a pad's report (ReadPadReport).
 enum PadReportByte {
@@ -65,11 +66,12 @@ enum PadReportByte {
 #define DPAD_DIAGONAL_SCALE 0.8f
 
 // The analog sticks: the raw band around the center a resting stick reads in, the reach each
-// direction starts with, and the dead zone.
+// direction starts with, the dead zone, and how fast the response grows past it.
 #define STICK_RAW_CENTER_LO 0x60
 #define STICK_RAW_CENTER_HI 0xA0
 #define STICK_START_REACH 0.75f
 #define STICK_DEAD_ZONE 0.35f
+#define STICK_RESPONSE_SLOPE 2.0f
 
 // How long after the last change of the buttons, but for letting them all go, the button codes are judged, in seconds.
 #define BUTTON_CODE_JUDGE_DELAY 1.0f
@@ -199,16 +201,16 @@ void InitPadSystem(void)
 }
 
 // Takes the pad away from play for the given reasons (PadSelectFlag).
-void SetPadSelectFlags(s32 bits)
+void SetPadSelectFlags(s32 flags)
 {
-    g_padSelectFlags |= bits;
+    g_padSelectFlags |= flags;
     UpdatePadRouting();
 }
 
 // Drops the given reasons for keeping the pad from play (PadSelectFlag).
-void ClearPadSelectFlags(u32 mask)
+void ClearPadSelectFlags(s32 flags)
 {
-    g_padSelectFlags &= ~mask;
+    g_padSelectFlags &= ~flags;
     UpdatePadRouting();
 }
 
@@ -243,6 +245,17 @@ void InitPadRecord(PadRecord* self, s32 port, s32 slot)
     OpenPadPort(self->port, self->slot, buffer);
     self->patternPlayer = (PadPatternPlayer*)ReservePermanentMemory(sizeof(PadPatternPlayer));
     self->patternsEnabled = 1;
+}
+
+// Has vibration byte i drive motor i, for the first count motors. Returns 1 when the request is on its way.
+static inline s32 MapPadMotors(PadRecord* self, s32 count)
+{
+    u8 actuators[PAD_ACTUATOR_BYTES];
+    FillMemory(actuators, PAD_ACTUATOR_UNMAPPED, sizeof(actuators));
+    for (s32 i = 0; i < count; i++) {
+        actuators[i] = i;
+    }
+    return RequestPadActuatorMap(self->port, self->slot, actuators);
 }
 
 // Runs the pad's connection once a frame. Searching, it identifies the controller and, one step at a
@@ -297,22 +310,17 @@ void UpdatePadConnection(PadRecord* self)
         // speed, to the first two vibration bytes. A pad without them is used as it is.
         case PAD_STEP_ANALOG: {
             s32 count = GetPadActuatorInfo(self->port, self->slot, -1, PAD_ACTUATOR_COUNT);
-            if (count != 2
-                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_FUNCTION) != 1
-                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_SUBFUNCTION) != 2
+            if (count != DUALSHOCK_MOTOR_COUNT
+                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_FUNCTION) != PAD_ACTUATOR_FUNCTION_VIBRATE
+                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_SUBFUNCTION) != PAD_ACTUATOR_SMALL_MOTOR
                 || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_DATA_SIZE) != 0
-                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_FUNCTION) != 1
-                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_SUBFUNCTION) != 1
+                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_FUNCTION) != PAD_ACTUATOR_FUNCTION_VIBRATE
+                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_SUBFUNCTION) != PAD_ACTUATOR_LARGE_MOTOR
                 || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_DATA_SIZE) != 1) {
                 mode = PAD_MODE_READY;
                 break;
             }
-            u8 actuators[16];
-            FillMemory(actuators, PAD_ACTUATOR_UNMAPPED, PAD_ACTUATOR_BYTES);
-            for (s32 i = 0; i < count; i++) {
-                actuators[i] = i;
-            }
-            if (RequestPadActuatorMap(self->port, self->slot, actuators) == 1) {
+            if (MapPadMotors(self, count) == 1) {
                 mode = PAD_MODE_WAITING;
             }
             break;
@@ -390,11 +398,11 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
     }
     if (mode == PAD_MODE_READY) {
         self->lastReadTime = 0.0f;
-        self->stickActive = self->secondStickActive = 0;
+        self->leftStick.active = self->rightStick.active = 0;
         self->buttons = 0;
         for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
-            self->stickRanges[i].lo = self->secondStickRanges[i].lo = -STICK_START_REACH;
-            self->stickRanges[i].hi = self->secondStickRanges[i].hi = STICK_START_REACH;
+            self->leftStick.ranges[i].lo = self->rightStick.ranges[i].lo = -STICK_START_REACH;
+            self->leftStick.ranges[i].hi = self->rightStick.ranges[i].hi = STICK_START_REACH;
         }
     }
     self->connectionMode = mode;
@@ -402,23 +410,38 @@ void SetPadConnectionState(PadRecord* self, s32 mode, s32 step)
     self->connectionChangeTime = g_gameClock.elapsed;
 }
 
-// Reads an analog stick (raw bytes 0 to 255, 128 centered, y down) into a response from 0 to 1 and a
-// vector of that length its way, y up. The response is how far it reaches toward the widest reach seen so far along four
-// directions: 0 up to 35% of that reach, 1 from 85% on. A stick reads as centered until it has left
-// the center band or moved.
+// Returns how far a stick's place along a direction is toward the widest reach on its side, after widening the reach to
+// hold it.
+static inline f32 MeasureReach(ValueRange* range, f32 along)
+{
+    if (along >= 0.0f) {
+        if (range->hi < along) {
+            range->hi = along;
+        }
+        return along / range->hi;
+    }
+    if (along < range->lo) {
+        range->lo = along;
+    }
+    return along / range->lo;
+}
+
+// Reads an analog stick (raw bytes 0 to 255, 128 centered, y down) into a response from 0 to 1 and a vector of that
+// length its way, y up. The response is how far it reaches toward the widest reach seen so far along four directions:
+// 0 up to 35% of that reach, 1 from 85% on. A stick reads as centered until it has left the center band or moved.
 void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32* outMagnitude,
-                     u8* prevRawX, u8* prevRawY, s32* active, ValueRange* ranges)
+                     u8* previousRawX, u8* previousRawY, s32* active, ValueRange* ranges)
 {
     f32 stickX, stickY;
     if (*active == 0) {
         *active = pad->lastReadTime != 0.0f
-            && (rawX != *prevRawX || rawY != *prevRawY
+            && (rawX != *previousRawX || rawY != *previousRawY
                 || rawX < STICK_RAW_CENTER_LO || rawX > STICK_RAW_CENTER_HI
                 || rawY < STICK_RAW_CENTER_LO || rawY > STICK_RAW_CENTER_HI);
     }
     // From -1 to 1, y up.
     if (*active != 0) {
-        stickX = 2.0f * (f32)rawX * LEVEL_255_TO_UNIT + -1.0f;
+        stickX = -1.0f + 2.0f * (f32)rawX * LEVEL_255_TO_UNIT;
         stickY = 1.0f - 2.0f * (f32)rawY * LEVEL_255_TO_UNIT;
     } else {
         stickX = 0.0f;
@@ -430,22 +453,12 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     f32 response; // the projection's fraction of its widest reach, then the response
     for (u32 i = 0; i < STICK_DIRECTION_COUNT; i++) {
         length = stickX * g_stickDirectionAxes[i][0] + stickY * g_stickDirectionAxes[i][1];
-        if (length >= 0.0f) {
-            if (ranges[i].hi < length) {
-                ranges[i].hi = length;
-            }
-            response = length / ranges[i].hi;
-        } else {
-            if (length < ranges[i].lo) {
-                ranges[i].lo = length;
-            }
-            response = length / ranges[i].lo;
-        }
+        response = MeasureReach(&ranges[i], length);
         if (furthest < response) {
             furthest = response;
         }
     }
-    response = ClampBetween((furthest - STICK_DEAD_ZONE) * 2.0f, 0.0f, 1.0f);
+    response = ClampBetween((furthest - STICK_DEAD_ZONE) * STICK_RESPONSE_SLOPE, 0.0f, 1.0f);
     *outMagnitude = response;
     length = Fpu::Sqrt(stickX * stickX + stickY * stickY);
     if (length > 0.0001f) {
@@ -454,8 +467,42 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     } else {
         *outX = *outY = 0.0f;
     }
-    *prevRawX = rawX;
-    *prevRawY = rawY;
+    *previousRawX = rawX;
+    *previousRawY = rawY;
+}
+
+// Reads the pad's report; the bytes it does not send are 0. Returns the report's size, 0 when there is none.
+static inline s32 ReadZeroedPadReport(PadRecord* self, u8* report)
+{
+    FillMemory(report, 0, PAD_REPORT_SIZE);
+    return ReadPadReport(self->port, self->slot, report);
+}
+
+// Reads one of the pad's sticks from its two bytes of the report.
+static inline void ReadPadStick(PadRecord* self, PadStick* stick, u8 rawX, u8 rawY)
+{
+    ReadAnalogStick(self, rawX, rawY, &stick->x, &stick->y, &stick->magnitude, &stick->previousRawX, &stick->previousRawY,
+                    &stick->active, stick->ranges);
+}
+
+// Has the d-pad stand in for the left stick, which must be centered: pushes it all the way in the direction held.
+static inline void PushStickByDpad(PadRecord* self)
+{
+    if ((self->buttons & PAD_BUTTON_LEFT) != 0) {
+        self->leftStick.x = -1.0f;
+    } else if ((self->buttons & PAD_BUTTON_RIGHT) != 0) {
+        self->leftStick.x = 1.0f;
+    }
+    if ((self->buttons & PAD_BUTTON_UP) != 0) {
+        self->leftStick.y = 1.0f;
+    } else if ((self->buttons & PAD_BUTTON_DOWN) != 0) {
+        self->leftStick.y = -1.0f;
+    }
+    if (self->leftStick.x * self->leftStick.y != 0.0f) {
+        self->leftStick.x *= DPAD_DIAGONAL_SCALE;
+        self->leftStick.y *= DPAD_DIAGONAL_SCALE;
+    }
+    self->leftStick.magnitude = 1.0f;
 }
 
 // Reads the pad: its buttons, sticks and button pressures, as far as it is set up for them. The d-pad
@@ -464,10 +511,8 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
 s32 PollPadInput(PadRecord* self)
 {
     u8 report[PAD_REPORT_SIZE];
-    u8* reportBytes = report;
-    FillMemory(reportBytes, 0, PAD_REPORT_SIZE);
     s32 result = 1;
-    if (ReadPadReport(self->port, self->slot, reportBytes) > 0) {
+    if (ReadZeroedPadReport(self, report) > 0) {
         // A button's bit is clear while it is down.
         u16 previous = self->buttons;
         self->buttons = ~((report[PAD_REPORT_BUTTONS_HIGH] << 8) | report[PAD_REPORT_BUTTONS_LOW]);
@@ -481,41 +526,21 @@ s32 PollPadInput(PadRecord* self)
         self->pressed = self->buttons & ~previous;
         self->released = previous & ~self->buttons;
         if (self->connectionStep >= PAD_STEP_ANALOG) {
-            ReadAnalogStick(self, report[PAD_REPORT_LEFT_X], report[PAD_REPORT_LEFT_Y],
-                            &self->stickX, &self->stickY, &self->stickMagnitude,
-                            &self->stickPrevRawX, &self->stickPrevRawY,
-                            &self->stickActive, self->stickRanges);
-            ReadAnalogStick(self, report[PAD_REPORT_RIGHT_X], report[PAD_REPORT_RIGHT_Y],
-                            &self->secondStickX, &self->secondStickY, &self->secondStickMagnitude,
-                            &self->secondStickPrevRawX, &self->secondStickPrevRawY,
-                            &self->secondStickActive, self->secondStickRanges);
+            ReadPadStick(self, &self->leftStick, report[PAD_REPORT_LEFT_X], report[PAD_REPORT_LEFT_Y]);
+            ReadPadStick(self, &self->rightStick, report[PAD_REPORT_RIGHT_X], report[PAD_REPORT_RIGHT_Y]);
         } else {
-            self->secondStickX = self->secondStickY = self->secondStickMagnitude =
-                self->stickX = self->stickY = self->stickMagnitude = 0.0f;
+            self->rightStick.x = self->rightStick.y = self->rightStick.magnitude =
+                self->leftStick.x = self->leftStick.y = self->leftStick.magnitude = 0.0f;
         }
-        if (!g_camera || g_camera->controllerCount == 0 || g_camera->controllers[0].controller != &g_camera->idleController) {
+        if (!(g_camera && g_camera->controllerCount != 0 && g_camera->controllers[0].controller == &g_camera->idleController)) {
             if ((self->buttons & PAD_BUTTONS_DPAD) != 0) {
-                self->stickX = self->stickY = self->stickMagnitude = 0.0f;
-                if ((self->buttons & PAD_BUTTON_LEFT) != 0) {
-                    self->stickX = -1.0f;
-                } else if ((self->buttons & PAD_BUTTON_RIGHT) != 0) {
-                    self->stickX = 1.0f;
-                }
-                if ((self->buttons & PAD_BUTTON_UP) != 0) {
-                    self->stickY = 1.0f;
-                } else if ((self->buttons & PAD_BUTTON_DOWN) != 0) {
-                    self->stickY = -1.0f;
-                }
-                if (self->stickX * self->stickY != 0.0f) {
-                    self->stickX *= DPAD_DIAGONAL_SCALE;
-                    self->stickY *= DPAD_DIAGONAL_SCALE;
-                }
-                self->stickMagnitude = 1.0f;
+                self->leftStick.x = self->leftStick.y = self->leftStick.magnitude = 0.0f;
+                PushStickByDpad(self);
             }
         }
         AdvanceButtonCodes(self, previous);
         self->lastReadTime = g_gameClock.elapsed;
-        if (self->buttons != 0 || self->stickMagnitude != 0.0f || self->secondStickMagnitude != 0.0f) {
+        if (self->buttons != 0 || self->leftStick.magnitude != 0.0f || self->rightStick.magnitude != 0.0f) {
             self->lastActiveTime = g_gameClock.elapsed;
         }
     } else if (g_gameClock.elapsed - self->lastReadTime >= PAD_READ_TIMEOUT) {
@@ -525,10 +550,9 @@ s32 PollPadInput(PadRecord* self)
 }
 
 // Takes the given buttons' presses, so that no other reader reacts to them this frame.
-void ClearPadPressedBits(PadRecord* self, u32 buttons)
+void ClearPadPressedBits(PadRecord* self, u16 buttons)
 {
-    u16 mask = buttons;
-    self->pressed &= ~mask;
+    self->pressed &= ~buttons;
 }
 
 // Plays a vibration pattern (g_padPatterns) for the given seconds, if the pad can vibrate.
@@ -573,12 +597,12 @@ static inline f32& AxisStepDelay(PadRecord* pad, s32 vertical)
 
 static inline f32 AxisAlong(PadRecord* pad, s32 vertical)
 {
-    return vertical ? pad->stickY : pad->stickX;
+    return vertical ? pad->leftStick.y : pad->leftStick.x;
 }
 
 static inline f32 AxisAcross(PadRecord* pad, s32 vertical)
 {
-    return vertical ? pad->stickX : pad->stickY;
+    return vertical ? pad->leftStick.x : pad->leftStick.y;
 }
 
 static inline u16 AxisNegativeButton(s32 vertical)
@@ -604,11 +628,11 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         } else if (pressed & AxisPositiveButton(vertical)) {
             ClearPadPressedBits(self, AxisPositiveButton(vertical));
             AxisStep(self, vertical) = 1;
-        } else if (self->stickMagnitude >= STEP_START_REACH) {
+        } else if (self->leftStick.magnitude >= STEP_START_REACH) {
             f32 alongReach = fabsf(AxisAlong(self, vertical));
             f32 acrossReach = fabsf(AxisAcross(self, vertical));
             if (acrossReach < alongReach) {
-                if (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f)) {
+                if (vertical ? (self->leftStick.y > 0.0f) : (self->leftStick.x < 0.0f)) {
                     AxisStep(self, vertical) = -1;
                 } else {
                     AxisStep(self, vertical) = 1;
@@ -624,19 +648,19 @@ static inline s32 StepPadAxis(PadRecord* self, s32 vertical)
         if (AxisStep(self, vertical) < 0) {
             if (self->buttons & AxisNegativeButton(vertical)) {
                 held = 1;
-            } else if (self->stickMagnitude >= STEP_HOLD_REACH) {
+            } else if (self->leftStick.magnitude >= STEP_HOLD_REACH) {
                 f32 alongReach = fabsf(AxisAlong(self, vertical));
                 f32 acrossReach = fabsf(AxisAcross(self, vertical));
-                if (acrossReach < alongReach && (vertical ? (self->stickY > 0.0f) : (self->stickX < 0.0f))) {
+                if (acrossReach < alongReach && (vertical ? (self->leftStick.y > 0.0f) : (self->leftStick.x < 0.0f))) {
                     held = 1;
                 }
             }
         } else if (self->buttons & AxisPositiveButton(vertical)) {
             held = 1;
-        } else if (self->stickMagnitude >= STEP_HOLD_REACH) {
+        } else if (self->leftStick.magnitude >= STEP_HOLD_REACH) {
             f32 alongReach = fabsf(AxisAlong(self, vertical));
             f32 acrossReach = fabsf(AxisAcross(self, vertical));
-            if (acrossReach < alongReach && (vertical ? (self->stickY < 0.0f) : (self->stickX > 0.0f))) {
+            if (acrossReach < alongReach && (vertical ? (self->leftStick.y < 0.0f) : (self->leftStick.x > 0.0f))) {
                 held = 1;
             }
         }
@@ -705,13 +729,12 @@ void ResetButtonCodes(void)
 
 // When the main pad's buttons change to others, moves on each button code whose next button is the only one
 // held; the others start over, but for those already complete. RunCompletedButtonCode judges them a while later.
-void AdvanceButtonCodes(PadRecord* self, s32 previousButtons)
+void AdvanceButtonCodes(PadRecord* self, u16 previousButtons)
 {
-    u16 previous = previousButtons;
     if (!g_buttonCodes || self != &g_padRecord) {
         return;
     }
-    if (previous == self->buttons || self->buttons == 0) {
+    if (previousButtons == self->buttons || self->buttons == 0) {
         return;
     }
     for (ButtonCode* code = g_buttonCodes; code; code = code->next) {

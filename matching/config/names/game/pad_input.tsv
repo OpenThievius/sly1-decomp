@@ -11,8 +11,8 @@ func_0016E940	PollPadInput	reads the 0x40-byte pad packet (ReadPadReport), store
 func_0016EC20	ClearPadPressedBits	clears the given bits of the newly-pressed word, pressed
 func_0016EC38	StartPadRecordPattern	when the record's patternsEnabled is set, its connectionStep is at least PAD_STEP_VIBRATION and its connectionMode is PAD_MODE_READY, passes patternPlayer to StartPadPatternFromTable
 func_0016EC88	ResetPadStepRepeat	clears stepX and stepY, the repeat state of GetPadHorizontalStep and GetPadVerticalStep
-func_0016EC98	GetPadHorizontalStep	returns, through StepPadAxis, -1, 0 or 1 from the pad's PAD_BUTTON_LEFT and PAD_BUTTON_RIGHT bits or a stickX past 0.8, then repeats at a shrinking interval of 0.3333 down to 0.1 s while held; MoveHideoutChoice calls it
-func_0016EED0	GetPadVerticalStep	the same repeating -1/0/1 step as GetPadHorizontalStep for the up/down bits (0x1000, 0x4000) and stickY
+func_0016EC98	GetPadHorizontalStep	returns, through StepPadAxis, -1, 0 or 1 from the pad's PAD_BUTTON_LEFT and PAD_BUTTON_RIGHT bits or the left stick's x past 0.8, then repeats at a shrinking interval of 0.3333 down to 0.1 s while held; MoveHideoutChoice calls it
+func_0016EED0	GetPadVerticalStep	the same repeating -1/0/1 step as GetPadHorizontalStep for the up/down bits (0x1000, 0x4000) and the left stick's y
 func_0016F108	GetPadButtonPressure	returns 0 when the button mask g_padButtonMasks[pressureIndex] is not held, 1.0 when held on a pad record whose connectionStep is below PAD_STEP_PRESSURE, otherwise the pressure byte pressure[pressureIndex] (at least 1) divided by 255
 func_0016F188	AddButtonCode	links a button-code record into the list g_buttonCodes unless it is already in it (RegisterButtonCodes calls it for each of the nine)
 func_0016F1F8	ResetButtonCodes	sets every listed button-code record's position back to 0 (RunCompletedButtonCode calls it after each run)

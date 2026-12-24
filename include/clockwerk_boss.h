@@ -87,6 +87,8 @@ enum JetpackLeanClip {
     JETPACK_LEAN_CLIP_COUNT = 5
 };
 
+#define JETPACK_LAUNCHER_COUNT 2
+
 // The jetpack Sly fights the flying Clockwerk with. The level moves a frame along behind Clockwerk;
 // the stick steers the jetpack about that frame and moves its reticle about Clockwerk, and Square fires
 // its two rocket launchers in turn. A hit costs a lucky charm or, without one, drops Sly.
@@ -104,7 +106,7 @@ struct Jetpack : Controllable {
     PlacedObject* reticleCenterObject; // the object the reticle stays about
     PlacedObject* anchorFrame; // the frame it flies about
     BaseObject* flameSpawners[2]; // unused
-    PlacedObject* rocketLaunchers[2]; // left and right, turned to the reticle
+    PlacedObject* rocketLaunchers[JETPACK_LAUNCHER_COUNT]; // left and right, turned to the reticle
     PlacedObject* slyHead;  // turned to the reticle as well
     PlacedObject* packMount; // the part of Sly the pack hangs on
     BlendItemSlot leanItems[JETPACK_LEAN_CLIP_COUNT];

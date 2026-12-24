@@ -35,16 +35,16 @@ void StartConveyorBelt(ConveyorBelt* self)
 // and across the belt's Y axis, at its speed.
 void ResolveConveyorBeltContact(ConveyorBelt* self, BodyContact* contact, s32 end)
 {
-    Vec4 push;
-    Vu0::Q(push) = Vu0::Cross(Vu0::Q(self->worldRot.r[1]), Vu0::Q(contact->normal));
-    f32 length = Vu0::ToFloat(Vu0::Length(Vu0::Q(push)));
+    Vec4 along;
+    Vu0::Q(along) = Vu0::Cross(Vu0::Q(self->worldRot.r[1]), Vu0::Q(contact->normal));
+    f32 length = Vu0::ToFloat(Vu0::Length(Vu0::Q(along)));
     if (length < 0.0001f) {
         return;
     }
-    Vec4* velocity = &contact->end[end].velocity;
-    u128 current = Vu0::Q(*velocity);
-    Vu0::Q(push) = Vu0::MulX(Vu0::Q(push), Vu0::Scalar(-(self->speed / length)));
-    Vu0::Q(*velocity) = Vu0::Sub(current, Vu0::Q(push));
+    // Adds the belt's motion: the minus here and the subtraction below cancel.
+    ContactEnd* own = &contact->end[end];
+    Vu0::Q(along) = Vu0::MulX(Vu0::Q(along), Vu0::Scalar(-(self->speed / length)));
+    Vu0::Q(own->velocity) = Vu0::Sub(Vu0::Q(own->velocity), Vu0::Q(along));
 }
 
 // Changes the belt's speed and wakes what rests on it, so that it is carried at the new speed.

@@ -18,7 +18,7 @@ struct Vec4;
 
 void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out);
 void SumGaitVelocities(s32 count, GaitClip* clips, BlendKeyRange* planted, Vec4* out);
-void PredictGaitFoothold(Character* self, GaitClip* clips, f32 swingLeft, f32 fastShare, s32 slow, s32 fast, Vec4* foothold);
+void PredictGaitFoothold(Character* self, GaitClip* clips, f32 swingRemaining, f32 fastShare, s32 slow, s32 fast, Vec4* foothold);
 s32 CastSegmentAgainstColliders(PlacedObject* self, Vec4* from, Vec4* to, f32* ratio);
 s32 FillBlendWeightGrid(s32 stride, s32 rowCount, s32 columnCount, void* out, ...);
 void UpdateGaitBlendWeights(Character* self, GaitClip* clips, BlendAnimation* blend, AnimationPlayer* player);

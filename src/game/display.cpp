@@ -30,8 +30,11 @@
 // The GS's privileged registers.
 #define GS_PRIV ((GsPrivRegs*)GS_REG_PMODE)
 
-// The field the GS is showing now (CSR's FIELD bit, 1 odd).
-#define GS_SHOWN_FIELD() ((*(u32*)GS_REG_CSR >> GS_CSR_FIELD_SHIFT) & 1)
+// Returns the field the GS is showing now (CSR's FIELD bit, 1 odd).
+static inline s32 GetShownField()
+{
+    return (GS_PRIV->csr >> GS_CSR_FIELD_SHIFT) & 1;
+}
 
 // The television's video mode and how many fields it shows a second.
 #ifdef VERSION_EU
@@ -70,7 +73,7 @@ void ApplyFieldDisplayOffset(void)
     s32 field = g_displayFieldParity;
     GsPmode pmode = g_displayDoubleBuffer.display[buffer].regs.pmode;
 
-    if (field != (s32)((GS_PRIV->csr >> GS_CSR_FIELD_SHIFT) & 1)) {
+    if (field != GetShownField()) {
         GsDisplay display = g_displayDoubleBuffer.display[buffer].regs.display;
         GsDispFb frameBuffer = g_displayDoubleBuffer.display[buffer].regs.dispfb;
         display.dh--;
@@ -145,7 +148,7 @@ void FlipDisplayFrame(void)
         g_drawFieldParity = 0;
         g_evenFieldCountdown--;
     } else {
-        u32 field = GS_SHOWN_FIELD();
+        s32 field = GetShownField();
         g_drawFieldParity = field == 0;
     }
     FlipToNextDrawBuffer();
@@ -163,9 +166,9 @@ void ApplyPendingDisplayFlip(void)
         g_displayFieldMode = DISPLAY_FIELD_MODE_CORRECT;
     }
     if (g_displayFlipPending != 0) {
-        u32 field = GS_SHOWN_FIELD();
+        s32 field = GetShownField();
         g_displayFlipPending = 0;
-        g_drawFieldParity = (field == 0);
+        g_drawFieldParity = field == 0;
         SetFieldDrawOffset((g_displayFrameCounter & 1) ? &g_displayDoubleBuffer.draw1 : &g_displayDoubleBuffer.draw0.writes,
                            GS_DRAW_CENTER, GS_DRAW_CENTER, g_drawFieldParity);
         SyncCache(CACHE_WRITE_BACK_DATA);
@@ -181,11 +184,11 @@ void ResetDisplayBuffers(void)
     WaitForVblank();
     g_displayFlipBusy = 0;
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
-    u32 field = GS_SHOWN_FIELD();
+    s32 field = GetShownField();
     g_displayFieldMode = DISPLAY_FIELD_MODE_OFF;
     g_evenFieldCountdown = 0;
     g_displayFieldParity = field;
-    g_drawFieldParity = (field == 0);
+    g_drawFieldParity = field == 0;
     FlipToNextDrawBuffer();
 }
 
@@ -213,17 +216,17 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 }
 
 // Builds in buffer a GIF packet of SCREEN_CLEAR_PACKET_QWORDS that fills the screen with a color, blended when
-// its alpha is below 0x80, and clears the depth; with depthOnly it only clears the depth.
+// its alpha is below 1.0, and clears the depth; with depthOnly it only clears the depth.
 void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
 {
     GifWriter packet;
 
     UsePacketBufferMemory(&packet, SCREEN_CLEAR_PACKET_QWORDS, buffer);
-    BeginGifTag(&packet, (s8)color->a >= 0 ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
+    BeginGifTag(&packet, color->a < GS_ALPHA_ONE ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(color->r, color->g, color->b, color->a, 0));
+    // For depthOnly the alpha test is on: no pixel passes it, and one that fails still writes its depth
     AddGifRegisterWrite(&packet, GS_TEST_1,
-                        depthOnly != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
-                                       : GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+                        GS_TEST(depthOnly != 0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
     for (s32 x = 0; x < GS_FIELD_WIDTH; x += SCREEN_CLEAR_STRIP_WIDTH) {
         AddGifRegisterWrite(&packet, GS_XYZ2,
                             GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + x, GS_DRAW_CENTER - GS_FIELD_HEIGHT / 2));
@@ -231,7 +234,7 @@ void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
                             GS_XYZ2_POINT(GS_DRAW_CENTER - GS_FIELD_WIDTH / 2 + SCREEN_CLEAR_STRIP_WIDTH + x,
                                           GS_DRAW_CENTER + GS_FIELD_HEIGHT / 2));
     }
-    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
     EndGifPacket(&packet);
 }
 
@@ -239,8 +242,8 @@ void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
 // bits a pixel, and the interrupts that keep time with them.
 //
 // GS memory, in pages of 8 KB: the frame buffers are at 0 and 70 (PAL: 0 and 80) and the depth buffer at 140 to
-// 210 (PAL: 160 to 240). The level's images go from 240 to the end (texture_upload.cpp), and the masked images
-// from 160 to 240, over the depth buffer.
+// 210 (PAL: 160 to 240). The level's images go from 240 to the end (texture_upload.cpp), and the images of the sky,
+// the warp pages and the fonts from 160 to 240, over the depth buffer.
 void InitDisplay(void)
 {
     Rgba black;
@@ -252,13 +255,13 @@ void InitDisplay(void)
     for (s32 i = 0; i < 2; i++) {
         GsPmode* pmode = &g_displayDoubleBuffer.display[i].regs.pmode;
         pmode->en1 = 0;
-        pmode->alp = 0x80;
+        pmode->alp = GS_ALPHA_ONE;
         pmode->mmod = 1;
     }
     black.r = 0;
     black.g = 0;
     black.b = 0;
-    black.a = 0x80;
+    black.a = GS_ALPHA_ONE;
     color = black;
     BuildScreenClearPacket(g_frameClearPacket, &color, 0);
     color = black;
@@ -267,9 +270,9 @@ void InitDisplay(void)
     BuildScreenClearPacket(g_depthClearPacket, &color, 1);
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
-    AddInterruptHandler(INTC_CAUSE_VBLANK_START, (void (*)(void))HandleVblankStart, 0);
+    AddInterruptHandler(INTC_CAUSE_VBLANK_START, HandleVblankStart, 0);
     EnableInterruptCause(INTC_CAUSE_VBLANK_START);
-    AddInterruptHandler(INTC_CAUSE_GS, (void (*)(void))HandleGsFinish, 0);
+    AddInterruptHandler(INTC_CAUSE_GS, HandleGsFinish, 0);
     EnableInterruptCause(INTC_CAUSE_GS);
     InitPacketCopies();
     ResetDisplayBuffers();

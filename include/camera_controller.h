@@ -56,6 +56,7 @@ enum TargetCameraMode {
 // is the camera of the Binocucom, the turrets, conversations and in-engine cutscenes. It runs in the mode
 // pushed last, a free look when nothing pushed one.
 #define TARGET_CAMERA_MODE_CAPACITY 4
+#define TARGET_CAMERA_MAX_MAGNIFICATION 10.0f // a turret allows more while it is active
 struct TargetCameraController : CameraController {
     f32 yaw;                // the view's direction
     f32 yawSpeed;

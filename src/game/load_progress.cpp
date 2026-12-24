@@ -13,16 +13,14 @@
 #include "functions/load_progress.h"
 
 // The loading bar: from pixel 10, six screen lines tall.
-#define LOAD_BAR_LEFT_PIXEL 10
-#define LOAD_BAR_LEFT 10.0f
+#define LOAD_BAR_LEFT 10
 #define LOAD_BAR_FULL_WIDTH 620.0f
 #ifdef VERSION_EU
 #define LOAD_BAR_ROW 471.03705f            // in screen lines
-#define LOAD_BAR_HEIGHT 5.4915257f
 #else
 #define LOAD_BAR_ROW 412.9091f             // in screen lines
-#define LOAD_BAR_HEIGHT 6.6000004f
 #endif
+#define LOAD_BAR_HEIGHT (6 * SCREEN_LINE_HEIGHT)
 
 #define LOAD_BAR_TOP (TruncateFloat(LOAD_BAR_ROW) * SCREEN_LINE_HEIGHT)
 
@@ -60,7 +58,7 @@ void UpdateLoadProgress(LoadProgress* self, s32 remaining)
 {
     if (self->active != 0) {
         if (self->total == 0) {
-            self->scale = remaining << 1;
+            self->scale = remaining * 2;
             self->total = remaining;
             ClearBothFrameBuffers();
         } else if (self->remaining == remaining) {
@@ -91,7 +89,7 @@ void DrawLoadProgressBar(LoadProgress* self)
     UsePacketBufferMemory(&writer, ARRAY_COUNT(packet), packet);
     BeginDmaTag(&writer);
     WriteColoredSpritePacket(self->barColor.r, self->barColor.g, self->barColor.b, 255, LOAD_BAR_LEFT,
-                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
+                             LOAD_BAR_TOP, (f32)(loadedWidth + LOAD_BAR_LEFT),
                              LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
     Rgba restColor;
     if (self->stalls <= 0) {
@@ -101,8 +99,8 @@ void DrawLoadProgressBar(LoadProgress* self)
     } else {
         restColor = self->longStalledColor;
     }
-    WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT_PIXEL),
-                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT_PIXEL), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
+    WriteColoredSpritePacket(restColor.r, restColor.g, restColor.b, 255, (f32)(loadedWidth + LOAD_BAR_LEFT),
+                             LOAD_BAR_TOP, (f32)(barWidth + LOAD_BAR_LEFT), LOAD_BAR_TOP + LOAD_BAR_HEIGHT, &writer);
     EndGifPacket(&writer);
     AddDmaEndTag(&writer);
     CloseDmaTag(&writer);

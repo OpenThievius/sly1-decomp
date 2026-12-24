@@ -31,7 +31,7 @@ void HandleDecoyNotification(Decoy* self, s32 kind, ObjectNotice* notice);
 
 extern s32 g_powerUpRewards[];
 #ifdef VERSION_EU
-extern const char* g_powerUpLabels[7];
+extern s32 g_powerUpLabels[];
 #else
 extern const char* g_powerUpLabels[];
 #endif

@@ -15,7 +15,7 @@ void LoadArrivalPoint(ArrivalPoint* self, BufferedStream* stream);
 void CopyArrivalPoint(ArrivalPoint* self, ArrivalPoint* source);
 void StartArrivalPoint(ArrivalPoint* self);
 void PlacePlayerAtArrivalPoint(ArrivalPoint* self);
-s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 key, s32 state);
+s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 graphId, s32 state);
 void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset);
 void PlacePlayerAtArrivalId(World* world, s32 id, s32 scopeId);
 

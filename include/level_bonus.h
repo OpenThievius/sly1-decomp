@@ -16,6 +16,8 @@ struct LevelBonus {
     const char* credits;    // who made the level, for a world that does not say
 };
 
+#define LEVEL_BONUS_COUNT 33
+
 #ifdef VERSION_EU
 typedef char check_LevelBonus[sizeof(LevelBonus) == 0xC ? 1 : -1];
 #else

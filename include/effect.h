@@ -55,7 +55,7 @@ enum EffectKind {
     EFFECT_KIND_SHARD = 23,             // a fast piece that may bounce, or strike what it hits
     EFFECT_KIND_DEBRIS = 24,            // a spinning piece that bounces about: what is left of broken things
     EFFECT_KIND_GLINT = 25,             // the glint of a pickup
-    EFFECT_KIND_KEY_FLIGHT = 26,        // flies a key between Sly and the lock it opens
+    EFFECT_KIND_KEY_FLIGHT = 26,        // flies a key to or from the lock it opens, or a collected one into the hand
     EFFECT_KIND_TRAIL_EMITTER = 27,     // a piece that triggers another effect along its way
 };
 

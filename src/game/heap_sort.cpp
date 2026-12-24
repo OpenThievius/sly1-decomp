@@ -5,15 +5,14 @@
 #include "functions/heap_sort.h"
 
 // Swaps two records of a table of records of stride bytes (a multiple of 4).
-void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA)
+void SwapSortRecords(u8* base, s32 stride, s32 rowA, s32 rowB)
 {
-    s32* b = (s32*)(base + rowB * stride);
     s32* a = (s32*)(base + rowA * stride);
+    s32* b = (s32*)(base + rowB * stride);
     for (s32 left = stride; left > 0; left -= sizeof(s32)) {
-        s32 wordA = *a;
-        s32 wordB = *b;
-        *b = wordA;
-        *a = wordB;
+        s32 word = *a;
+        *a = *b;
+        *b = word;
         a++;
         b++;
     }
@@ -44,20 +43,14 @@ void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn compare)
         // Sift down from start: swap with the greater child while it is greater.
         s32 parent = start;
         s32 child = 2 * parent + 1;
-        if (last < child) {
-            continue;
-        }
-        for (;;) {
+        while (child <= last) {
             if (child < last && compare(base + child * size, base + (child + 1) * size) < 0) {
                 child++;
             }
             if (compare(base + parent * size, base + child * size) < 0) {
                 SwapSortRecords(base, size, parent, child);
                 parent = child;
-                child += child + 1;
-                if (last < child) {
-                    break;
-                }
+                child += child + 1;     // 2 * child + 1, its first child
             } else {
                 break;
             }

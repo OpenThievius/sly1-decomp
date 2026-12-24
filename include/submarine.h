@@ -16,6 +16,7 @@ struct StateWalker;        // state_walker.h
 
 // The submarine's states (Submarine::state).
 enum SubmarineState {
+    SUBMARINE_STATE_NONE = -1,     // before the first state
     SUBMARINE_STATE_IDLE = 0,      // the left stick is released
     SUBMARINE_STATE_MOVING = 1,
     SUBMARINE_STATE_STARTING = 2,  // its start animation brings it into the arena
@@ -24,8 +25,8 @@ enum SubmarineState {
 
 #define SUBMARINE_WAKE_SPAWNER_CAPACITY 3
 struct Submarine : Controllable {
-    s32 state;              // a SubmarineState, -1 at set-up
-    s32 aimState;           // the gun's SubmarineAimState, -1 at set-up
+    s32 state;              // a SubmarineState
+    s32 aimState;           // the gun's SubmarineAimState (submarine.cpp)
     f32 heading;            // where the left stick points
     f32 moveStickLength;    // how far it is pushed
     f32 aimHeading;         // where the right stick points

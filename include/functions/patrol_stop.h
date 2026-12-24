@@ -11,7 +11,7 @@ struct PatrolStopGroup;
 
 void InitPatrolStop(PatrolStop* self);
 void StartPatrolStop(PatrolStop* self);
-s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 key, s32 state);
+s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 graphId, s32 state);
 void UpdatePatrolStop(PatrolStop* self, f32 dt);
 void SetPatrolStopState(PatrolStop* self, s32 state);
 void HandlePatrolStopNotification(PatrolStop* self, s32 kind, void* arg);

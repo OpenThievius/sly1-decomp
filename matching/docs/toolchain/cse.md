@@ -479,7 +479,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 ### A loop test's reference pseudo, hoisted by PRE, takes a saved register (func_001C8590)
 
 Read from the -dj/-dF/-dG/-dl dumps (2026-11-10). `BuildAgentPath` walks a point toward the
-goal while it is still within reach of the agent (`while (IsNearPoint(landing, self->worldPos, reach))`,
+goal while it is still within reach of the agent (`while (IsNearerOnGround(landing, self->worldPos, reach))`,
 the test at the bottom, the body calling `SnapPointToPointGraphObject(pathGraph, &landing, &landing)`). Ours was 12
 bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, and the clock's
 `lui` twice (retail keeps it in `s8` from before the first branch).

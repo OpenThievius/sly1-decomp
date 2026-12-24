@@ -35,8 +35,8 @@ struct SneakCurve : PathCurveObject {
     s32 sneakMode;          // PLAYER_CONTEXT_MODE_SNEAK, his back to it, or _SNEAK_REVERSED, farther off and facing it
     s32 cameraZoneId;       // OBJECT_ID_NONE for none
     CameraZone* cameraZone; // off until the player sneaks here
-    s32 sneakUsesCameraZone; // set (at set-up), sneaking along the curve gives the camera to cameraZone, or to a zone of
-                            // the player's own that follows the curve
+    s32 sneakUsesCameraZone; // set (at set-up), sneaking along the curve gives the camera to cameraZone, or to a zone
+                            // of the player's own that follows the curve
     s32 openEnds;           // SneakCurveOpenEnds, both at set-up
     s32 revealsPlayer;      // set, the player is not hidden from agents while he sneaks along it
     f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up

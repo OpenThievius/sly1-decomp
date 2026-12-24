@@ -100,16 +100,13 @@ void RegisterActivationGroup(World* world, ObjectSet* group)
 // Removes the last entry equal to value from an array of pointers, if there is one.
 void RemoveFromPointerArray(s32* count, void** entries, void* value)
 {
-    s32 i = *count;
-    while (--i >= 0) {
+    for (s32 i = *count; --i >= 0;) {
         if (entries[i] == value) {
+            // Bug: moves down the first entries, not those after the one removed.
+            MoveMemory(entries, entries + 1, (*count - i) * sizeof(void*) - sizeof(void*));
+            (*count)--;
             break;
         }
-    }
-    if (i >= 0) {
-        // Bug: moves down the first entries, not those after the one removed.
-        MoveMemory(entries, entries + 1, (*count - i) * sizeof(void*) - sizeof(void*));
-        (*count)--;
     }
 }
 
@@ -175,7 +172,7 @@ s32 GetPlacedObjectFrozen(PlacedObject* self, s32* out)
 // Freezes a placed object, stopping its motion and its sound, or unfreezes it and restores them.
 void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
 {
-    if (frozen != 0) {
+    if (frozen) {
         self->frozenVelocity = self->velocity;
         self->frozenSpin = self->spin;
         self->eventTimer = 0.0f;
@@ -200,7 +197,7 @@ void SetPlacedObjectFrozen(PlacedObject* self, s32 frozen)
 // its anchors.
 void SetColliderFrozen(Collider* self, s32 frozen)
 {
-    if (frozen != 0) {
+    if (frozen) {
         self->savedLinearAnchorMode = self->linearAnchor.mode;
         self->savedAngularAnchorMode = self->angularAnchor.mode;
         SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
@@ -215,10 +212,33 @@ void SetColliderFrozen(Collider* self, s32 frozen)
     }
 }
 
-// Chooses each frame which clusters of root objects are active. An active cluster moves and is updated
-// (World::activeRoots and updatedObjects), an inactive one is frozen. The first member to decide settles it:
-// one that is forced on, or that the camera's areas see within its fade distance, makes the cluster active, and
-// one that is forced off inactive. Without any the cluster is inactive.
+// Makes a root object of a cluster active, so that it moves and is updated (World::activeRoots and
+// updatedObjects), or freezes it, unless it is so already.
+static inline void SetClusterMemberActive(World* world, PlacedObject* member, s32 active)
+{
+    if (active == ((member->flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0)) {
+        return;
+    }
+    if (active) {
+        SetObjectTreeFrozen(member, 0);
+        AppendToList(&world->activeRoots, member);
+        if (member->desc->flags & CLASS_FLAG_COLLIDER) {
+            AppendToList(&world->updatedObjects, member);
+        }
+    } else {
+        SetObjectTreeFrozen(member, 1);
+        RemoveFromList(&world->activeRoots, member);
+        if (member->desc->flags & CLASS_FLAG_COLLIDER) {
+            RemoveFromList(&world->updatedObjects, member);
+        }
+    }
+    u64 activeBit = (u64)active << PLACED_FLAG_IN_ACTIVE_LISTS_BIT;
+    member->flags = (member->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | activeBit;
+}
+
+// Chooses each frame which clusters of root objects are active; the others are frozen. The first member to
+// decide settles it: one that is forced on, or that the camera's areas see within its fade distance, makes the
+// cluster active, and one that is forced off inactive. Without any the cluster is inactive.
 void UpdateGroupsNearCamera(World* world)
 {
     for (PlacedObject* root = (PlacedObject*)world->rootPlacedObjects.head; root;
@@ -232,7 +252,7 @@ void UpdateGroupsNearCamera(World* world)
         if (member) {
             do {
                 Camera* camera = g_camera;
-                s32 mode = GetGroupMode(member);
+                s32 mode = member->groupMode;
                 if (mode == PLACED_GROUP_MODE_FORCE_ON) {
                     break;
                 }
@@ -252,28 +272,8 @@ void UpdateGroupsNearCamera(World* world)
             } while (member);
         }
         s32 active = member != NULL;
-        member = first;
-        if (!member) {
-            continue;
-        }
-        u64 activeBit = (u64)active << PLACED_FLAG_IN_ACTIVE_LISTS_BIT;
-        for (; member; member = (PlacedObject*)member->clusterLink.next) {
-            if (active != ((member->flags & PLACED_FLAG_IN_ACTIVE_LISTS) != 0)) {
-                if (active != 0) {
-                    SetObjectTreeFrozen(member, 0);
-                    AppendToList(&world->activeRoots, member);
-                    if (member->desc->flags & CLASS_FLAG_COLLIDER) {
-                        AppendToList(&world->updatedObjects, member);
-                    }
-                } else {
-                    SetObjectTreeFrozen(member, 1);
-                    RemoveFromList(&world->activeRoots, member);
-                    if (member->desc->flags & CLASS_FLAG_COLLIDER) {
-                        RemoveFromList(&world->updatedObjects, member);
-                    }
-                }
-                member->flags = (member->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | activeBit;
-            }
+        for (member = first; member; member = (PlacedObject*)member->clusterLink.next) {
+            SetClusterMemberActive(world, member, active);
         }
     }
 }
@@ -302,6 +302,7 @@ void StartActivationGroup(ActivationGroup* self)
 }
 
 // Adds a member's id to an activation group.
+// Bug: does not test for room, so that an id past the eighth is stored over members.
 void AddActivationGroupId(ActivationGroup* self, s32 id)
 {
     self->ids[self->idCount++] = id;

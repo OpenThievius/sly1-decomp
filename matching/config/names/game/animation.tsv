@@ -1,10 +1,10 @@
 symbol	name	evidence
 func_0012B868	InitAnimationModule	the first entry of g_startupInitializers[0]; its body is empty, and it stands right before InitAnimation
-func_0012B870	InitAnimation	Animation's init method: runs InitObject, sets the link offset of the players list to animNext, and assistSpeedCurve to 1.0, 0, 0, assistSpeedMin to 0, assistSpeedMax and assistSpeed to 1.0
+func_0012B870	InitAnimation	Animation's init method: runs InitObject, sets the link offset of the players list to animNext, and assistSpeedCurve to 1.0, 0, 0, assistSpeedLimits to 0..1 and assistSpeed to 1.0
 func_0012B8C8	LoadAnimation	Animation's load method: reads subjectId, length, the target ids (searchRootIds), the tracks with their position, rotation, scale, chain-twist and morph curves, the start, timed and end event lists, and the property records
 func_0012BC38	ReadAnimationEvents	reads a count and that many 16-byte events from the stream, each by its kind in a large switch, merging equal-time kind 0 events into one group
 func_0012C140	CopyAnimation	Animation's copyFrom method: calls CopyObjectData
-func_0012C160	StartAnimation	Animation's start method: after StartObject evaluates the animation's assistSpeedCurve at the level's assistLevel (c0 + a*(c1 + a*c2), property 183 a quadratic), clamps it to assistSpeedMin..assistSpeedMax into assistSpeed (the factor SetAnimationPlayerSpeed multiplies every player's speed by) and queues PlayAutoStartAnimation when autoStart (property 179) is set
+func_0012C160	StartAnimation	Animation's start method: after StartObject evaluates the animation's assistSpeedCurve at the level's assistLevel (c0 + a*(c1 + a*c2), property 183 a quadratic), clamps it to assistSpeedLimits into assistSpeed (the factor SetAnimationPlayerSpeed multiplies every player's speed by) and queues PlayAutoStartAnimation when autoStart (property 179) is set
 func_0012C208	PlayAutoStartAnimation	plays the animation on its subject (subjectId, attached or not, or none) through CreateAnimationPlayerForObject; StartAnimation queues it for an animation with autoStart
 func_0012C288	CreateAnimationPlayer	takes a player from the world's pool, sets its time and speed, links it into the animation's list and the world's lists, binds each track to the object found for its target key, runs the start events and the seek
 func_0012C7B0	CreateAnimationPlayerForObject	calls CreateAnimationPlayer for an object with no preset target pairs

@@ -362,6 +362,13 @@ ScriptValue ConvertScriptValueToFloat(const ScriptValue* value)
     return converted;
 }
 
+static inline void ReadStreamFloats(BufferedStream* stream, f32* values, s32 count)
+{
+    for (s32 i = 0; i < count; i++) {
+        values[i] = ReadStreamFloat(stream);
+    }
+}
+
 // Reads a list from a level and returns its first cell, or null when it is empty. Each cell is a byte
 // (its tag, and whether another cell follows) and the value's data: a word, the payload's floats,
 // or the cells of a nested list.
@@ -407,29 +414,21 @@ ScriptCell* ReadScriptList(BufferedStream* stream)
         break;
     case SCRIPT_TAG_VECTOR: {
         Vec4* vector = AcquireVectorPayload();
-        f32* components = &vector->x;
-        for (s32 i = 0; i < 3; i++) {
-            components[i] = ReadStreamFloat(stream);
-        }
+        ReadStreamFloats(stream, &vector->x, 3);
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueVector(&cell->value, vector);
         break;
     }
     case SCRIPT_TAG_MATRIX: {
         Mat4A* matrix = AcquireMatrixPayload();
-        f32* elements = matrix->m[0];
-        for (s32 i = 0; i < 16; i++) {
-            elements[i] = ReadStreamFloat(stream);
-        }
+        ReadStreamFloats(stream, matrix->m[0], 16);
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueMatrix(&cell->value, matrix);
         break;
     }
     case SCRIPT_TAG_QUADRATIC: {
         PaddedQuadratic* quadratic = AcquireQuadraticPayload();
-        for (s32 i = 0; i < 3; i++) {
-            quadratic->c[i] = ReadStreamFloat(stream);
-        }
+        ReadStreamFloats(stream, quadratic->c, 3);
         cell->value.tag = SCRIPT_TAG_UNSET;
         SetScriptValueQuadratic(&cell->value, quadratic);
         break;

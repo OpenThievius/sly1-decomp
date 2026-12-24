@@ -36,6 +36,9 @@
 #include "anim_curve.h"
 #include "state_walker.h"
 #include "object_finder.h"
+#include "math_constants.h"
+#include "scalar_math.h"
+#include "libm.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/collider_contact.h"
@@ -56,8 +59,6 @@
 #include "functions/visibility_area_tree.h"
 #include "functions/world.h"
 #include "functions/controllable.h"
-#include "math_constants.h"
-
 #include "functions/sound_system.h"
 #include "functions/sort.h"
 #include "functions/arctangent_of_ratio.h"
@@ -68,8 +69,6 @@
 #include "functions/player.h"
 #include "functions/screen_element.h"
 #include "functions/world_update.h"
-#include "libm.h"
-#include "scalar_math.h"
 
 #define PICKUP_MAX_LIVES 99
 #define PICKUP_MAX_NITROS 99                // Vehicle::nitros
@@ -79,6 +78,14 @@
 #define CHARM_ORBIT_TILT -2.5f              // the turn of an orbiting charm about its x axis, in radians
 #define NITRO_VEHICLE_RANGE 500.0f          // a vehicle farther from a nitro is not tested against it
 #define NITRO_TOUCH_RADIUS 100.0f
+#define PICKUP_GLINT_TIME 1.5f              // how long a glint lasts, in seconds; less for a pickup that spins fast
+#define PICKUP_FALL_COLLECT_DELAY 1.0f      // how long a pickup falls before it can be collected, in seconds
+#define PICKUP_SETTLE_MAX_RISE 25.0f        // a landed pickup comes to rest once it rises slower than this
+#define COIN_MAGNET_FAST_APPROACH 50.0f     // the Coin Magnet leaves a coin that closes in on Sly this fast
+#define CHARM_SOUND_FAR_RANGE 1500.0f
+#define NITRO_SOUND_FAR_RANGE 7500.0f
+#define NITRO_SOUND_NEAR_RANGE 2500.0f
+#define NITRO_SOUND_VOLUME 2.0f
 
 ObjectLink g_pickupLinks[] = {
     { 0, PICKUP_GRAPH_ID, offsetof(Pickup, stateGraph) },
@@ -107,7 +114,7 @@ Vec4 g_charmPushOffVelocity = { -250.0f, 0.0f, 600.0f, 0.0f };
 QuadraticCurve g_pickupOrbitScaleCurve = { { 1.0f, -0.3f, 0.0f } };
 QuadraticCurve g_pickupArriveScaleCurve = { { 0.7f, -0.4f, 0.0f } };
 Vec4 g_charmOrbitStartVelocity = { 0.0f, 800.0f, 1200.0f, 0.0f };
-f32 g_awardedCharmScreenPoint[] = { -0.6f, 0.85f, 300.0f }; // on the coin counter
+Vec4 g_awardedCharmScreenPoint = { -0.6f, 0.85f, 300.0f, 0.0f }; // on the coin counter
 Vec4 g_awardedCharmOrbitVelocity = { 5.0f, -500.0f, 0.0f, 0.0f };
 CollectFlightParams g_coinCollectEffectParams = {
     { -0.85f, 0.8f, 100.0f, 0.0f },
@@ -225,7 +232,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         f32* velocities = &self->motionVel.x;
         f32* positions = &self->motionPos.x;
         for (s32 i = 0; i < 3; i++) {
-            positions[i] = ApproachValueLimitingAcceleration(positions[i], velocities[i], (&orbitTarget.x)[i], dt,
+            positions[i] = ApproachValueLimitingAcceleration(positions[i], velocities[i], orbitTarget[i], dt,
                                                          &g_pickupOrbitRamps[i], &velocities[i]);
         }
         if (AreVectorsNearlyEqual(Vu0::Q(orbitTarget), Vu0::Q(self->motionPos))) {
@@ -430,7 +437,7 @@ void CollectPickupNearPlayer(Pickup* self)
         u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
         u128 relativeVelocity = Vu0::Sub(Vu0::Q(ownVelocity), Vu0::Q(reachVelocity));
         u128 away = Vu0::NormalizeOr(offset, Vu0::Q(g_zeroVector));
-        if (Vu0::ToFloat(Vu0::Dot(relativeVelocity, away)) > -50.0f) {
+        if (Vu0::ToFloat(Vu0::Dot(relativeVelocity, away)) > -COIN_MAGNET_FAST_APPROACH) {
             self->descriptor()->setState(self, PICKUP_STATE_COLLECTED);
             return;
         }
@@ -474,7 +481,7 @@ void UpdatePickup(Pickup* self, f32 dt)
                     self->lastGlintTime = g_gameClock.time;
                     effect->vt->init(effect, &at->pos, 1.0f, NULL);
                     effect->host = self;
-                    effect->life = 1.5f / MaxF(1.0f, fabsf(self->spin.z));
+                    effect->life = PICKUP_GLINT_TIME / MaxF(1.0f, fabsf(self->spin.z));
                 }
             }
         }
@@ -505,14 +512,15 @@ void UpdatePickup(Pickup* self, f32 dt)
             self->descriptor()->setState(self, PICKUP_STATE_GONE);
             break;
         }
-        if (self->landed != 0 && self->motionVel.z < 25.0f) {
+        if (self->landed != 0 && self->motionVel.z < PICKUP_SETTLE_MAX_RISE) {
             self->landed = 0;
             self->descriptor()->setState(self, PICKUP_STATE_IDLE);
             break;
         }
         BouncePickupOffSurfaces(self);
-        // It can be struck and collected after a second.
-        if (g_gameClock.time - self->stateSince > 1.0f) {
+        // Once it has fallen for PICKUP_FALL_COLLECT_DELAY it can be struck and collected.
+        if (g_gameClock.time - self->stateSince > PICKUP_FALL_COLLECT_DELAY) {
+            // Bug: does not test for a missing aim spot.
             self->aimSpot->desc->addToParent(self->aimSpot);
             CollectPickupNearPlayer(self);
         }
@@ -566,7 +574,7 @@ static inline void SetScaleFromCurve(Vec4* scale, Pickup* self)
 // Draws a pickup: a lucky charm shrinks as it starts to orbit Sly and again as it arrives.
 void DrawPickupTree(Pickup* self, Camera* camera, FadedTransform* transform)
 {
-    if (self->flags & PLACED_FLAG_HIDDEN) {
+    if (self->hidden) {
         return;
     }
     switch (self->state) {
@@ -590,6 +598,43 @@ void DrawPickupTree(Pickup* self, Camera* camera, FadedTransform* transform)
     DrawPlacedObjectTree(self, camera, transform);
 }
 
+// Puts the aim spot in the world for a pickup at rest or vanishing, and out of it for the other states. A falling one
+// gets it back after a while (UpdatePickup).
+static inline void SetPickupAimSpotForState(Pickup* self, s32 state)
+{
+    if (state == PICKUP_STATE_IDLE || state == PICKUP_STATE_VANISHING) {
+        BaseObject* aimSpot = self->aimSpot;
+        if (aimSpot) {
+            aimSpot->desc->addToParent(aimSpot);
+        } else {
+            aimSpot->desc->removeFromParent(NULL);  // Bug: calls through the missing aim spot.
+        }
+    } else {
+        BaseObject* aimSpot = self->aimSpot;
+        if (aimSpot) {
+            aimSpot->desc->removeFromParent(aimSpot);
+        }
+    }
+}
+
+// Sends the state walker, made first if there is none, toward a key; with STATE_WALKER_KEY_NONE destroys it.
+static inline void SetPickupWalkerKey(Pickup* self, s32 walkerKey)
+{
+    if (walkerKey != STATE_WALKER_KEY_NONE) {
+        StateWalker* walker = self->stateWalker;
+        if (!walker) {
+            self->stateWalker = CreateStateWalker(self->stateGraph, self, walkerKey, 0);
+            if (self->walkerTimeOffset > 0.0f) {
+                AdvanceStateWalkerTime(self->stateWalker, self->walkerTimeOffset);
+            }
+        } else {
+            SetStateWalkerTarget(walker, walkerKey);
+        }
+    } else {
+        DestroyAndClearStateWalker(&self->stateWalker);
+    }
+}
+
 // Enters a state: sets the motion it moves by, puts its aim spot in or out of the world and starts,
 // moves on or destroys its state walker. The subclasses' setState methods end here.
 void SetPickupState(Pickup* self, s32 state)
@@ -611,8 +656,6 @@ void SetPickupState(Pickup* self, s32 state)
     case PICKUP_STATE_ARRIVING:
         self->motionPos = self->pos;
         self->motionVel = self->velocity;
-        break;
-    default:
         break;
     }
     switch (state) {
@@ -664,48 +707,20 @@ void SetPickupState(Pickup* self, s32 state)
         walkerKey = PICKUP_KEY_VANISHING;
         self->motionAccel = g_zeroVector;
         break;
-    default:
-        break;
     }
-    if (state == PICKUP_STATE_IDLE || state == PICKUP_STATE_VANISHING) {
-        BaseObject* aimSpot = self->aimSpot;
-        if (aimSpot) {
-            aimSpot->desc->addToParent(aimSpot);
-        } else {
-            aimSpot->desc->removeFromParent(NULL);  // Bug: calls through the missing aim spot.
-        }
-    } else {
-        BaseObject* aimSpot = self->aimSpot;
-        if (aimSpot) {
-            aimSpot->desc->removeFromParent(aimSpot);
-        }
-    }
+    SetPickupAimSpotForState(self, state);
     self->state = state;
     self->stateSince = g_gameClock.time;
-    if (walkerKey != STATE_WALKER_KEY_NONE) {
-        StateWalker* walker = self->stateWalker;
-        if (!walker) {
-            self->stateWalker = CreateStateWalker(self->stateGraph, self, walkerKey, 0);
-            if (self->walkerTimeOffset > 0.0f) {
-                AdvanceStateWalkerTime(self->stateWalker, self->walkerTimeOffset);
-            }
-        } else {
-            SetStateWalkerTarget(walker, walkerKey);
-        }
-    } else {
-        DestroyAndClearStateWalker(&self->stateWalker);
-    }
+    SetPickupWalkerKey(self, walkerKey);
 }
 
-// Has an effect spawner, if there is one, spawn its effect at the pickup.
-static inline void TriggerPickupEffect(BaseObject* effect, Pickup* self)
+// Has an effect spawner spawn its effect at the pickup.
+static inline void SpawnEffectAtPickup(BaseObject* effect, Pickup* self)
 {
-    if (effect) {
-        ObjectMessage msg;
-        msg.flags = SPAWN_MESSAGE_TARGET;
-        msg.owner = self;
-        effect->desc->receiveMessage(effect, &msg);
-    }
+    ObjectMessage msg;
+    msg.flags = SPAWN_MESSAGE_TARGET;
+    msg.owner = self;
+    effect->desc->receiveMessage(effect, &msg);
 }
 
 void InitCoinPickup(CoinPickup* self)
@@ -740,7 +755,10 @@ static inline void HandleVanishingPickupNotification(PickupClass* self, s32 kind
     if (key != PICKUP_KEY_VANISHING) {
         return;
     }
-    TriggerPickupEffect(self->world->keyedObjects[WORLD_KEYED_PICKUP_VANISH_EFFECT], self);
+    BaseObject* vanishEffect = self->world->keyedObjects[WORLD_KEYED_PICKUP_VANISH_EFFECT];
+    if (vanishEffect) {
+        SpawnEffectAtPickup(vanishEffect, self);
+    }
     AppendQueuedCall(self->world, (QueuedCallFn)Finish, self, 0, 0);
 }
 
@@ -782,7 +800,7 @@ void AwardLuckyCharm(World* world)
     } else {
         charm->desc->addToParent(charm);
         charm->desc->reparent(charm, NULL);
-        UnprojectCameraPoint(g_camera, g_awardedCharmScreenPoint, &launchPoint);
+        UnprojectCameraPoint(g_camera, &g_awardedCharmScreenPoint, &launchPoint);
         charm->descriptor()->setPosition(charm, &launchPoint);
         charm->descriptor()->setRotation(charm, &g_identityMatrix);
         charm->descriptor()->setVelocity(charm, &g_zeroVector);
@@ -825,6 +843,26 @@ void CollectCoin(CoinPickup* coin)
     }
 }
 
+// Picks at random how long a dropped coin or life lies at rest before it vanishes; one placed in the level stays.
+template <class PickupClass>
+static inline void StartPickupLifetime(PickupClass* self)
+{
+    if (self->pooled != 0) {
+        self->lifetimeLeft = self->lifetime.Random();
+    }
+}
+
+// Starts a collect flight, effect, which carries a collected pickup's image to its counter on the screen and has it
+// counted on arrival (params->onArrive).
+static inline void FlyToCounter(Effect* effect, Pickup* self, const CollectFlightParams* params)
+{
+    effect->source = self;
+    effect->params = params;
+    effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
+    effect->object = self;
+    effect->rotation = self->worldRot;
+}
+
 // The coin's setState method: a collected coin flies to the coin counter, where it counts, or counts
 // at once when no effect is free.
 void SetCoinPickupState(CoinPickup* self, s32 state)
@@ -834,24 +872,20 @@ void SetCoinPickupState(CoinPickup* self, s32 state)
     }
     switch (state) {
     case PICKUP_STATE_IDLE:
-        if (self->pooled != 0) {
-            self->lifetimeLeft = self->lifetime.Random();
-        }
+        StartPickupLifetime(self);
         break;
     case PICKUP_STATE_COLLECTED: {
         Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
         if (effect) {
-            effect->params = &g_coinCollectEffectParams;
-            effect->source = self;
-            effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
-            effect->object = self;
-            effect->rotation = self->worldRot;
+            FlyToCounter(effect, self, &g_coinCollectEffectParams);
         } else {
             CollectCoin(self);
         }
         g_coinCountCaption.vt->show(&g_coinCountCaption);
         PlaySoundEffect(SOUND_EFFECT_COIN_PICKUP);
-        TriggerPickupEffect(self->collectedEffect, self);
+        if (self->collectedEffect) {
+            SpawnEffectAtPickup(self->collectedEffect, self);
+        }
         state = PICKUP_STATE_GONE;
         break;
     }
@@ -878,7 +912,8 @@ void SetLuckyCharmPickupState(LuckyCharmPickup* self, s32 state)
         return;
     }
     if (state == PICKUP_STATE_COLLECTED) {
-        StartSoundEffect(SOUND_EFFECT_LUCKY_CHARM_PICKUP, NULL, self, NULL, 1500.0f, 0.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_LUCKY_CHARM_PICKUP, NULL, self, NULL, CHARM_SOUND_FAR_RANGE, 0.0f, 1.0f, 0.0f, 0.0f,
+                         NULL, NULL);
         state = PICKUP_STATE_ORBITING;
         TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
@@ -981,16 +1016,12 @@ void SetSprintHourglassState(SprintHourglass* self, s32 state)
     }
     if (state == PICKUP_STATE_COLLECTED) {
         SetSprintCaptionState(&g_sprintCaption, SPRINT_CAPTION_STATE_RUNNING);
-        TriggerPickupEffect(self->collectedEffect, self);
+        if (self->collectedEffect) {
+            SpawnEffectAtPickup(self->collectedEffect, self);
+        }
         state = PICKUP_STATE_GONE;
     }
     SetPickupState(self, state);
-}
-
-// The order of a sort from the largest float to the smallest.
-s32 CompareFloatsDescending(const f32* first, const f32* second)
-{
-    return *first < *second ? 1 : -1;
 }
 
 // A pickup of the drop pool and its squared distance from the viewer.
@@ -998,6 +1029,12 @@ struct PickupCandidate {
     f32 distSquared;
     Pickup* pickup;
 };
+
+// The order of a sort that puts the farthest pickup first.
+s32 ComparePickupCandidates(const PickupCandidate* first, const PickupCandidate* second)
+{
+    return first->distSquared < second->distSquared ? 1 : -1;
+}
 
 // Finds up to max pickups of a class in the drop pool: those gone first, then the farthest from what the player
 // controls (or from the camera), so that one near it is taken last. Returns how many it found.
@@ -1024,7 +1061,7 @@ s32 GatherFreePickups(World* self, s32 classId, s32 max, Pickup** out)
             }
         }
     }
-    SortElements(candidates, n, sizeof(PickupCandidate), (s32 (*)(const void*, const void*))CompareFloatsDescending);
+    SortElements(candidates, n, sizeof(PickupCandidate), (s32 (*)(const void*, const void*))ComparePickupCandidates);
     if (n < max) {
         max = n;
     }
@@ -1134,25 +1171,21 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 state)
     }
     switch (state) {
     case PICKUP_STATE_IDLE:
-        if (self->pooled != 0) {
-            self->lifetimeLeft = self->lifetime.Random();
-        }
+        StartPickupLifetime(self);
         break;
     case PICKUP_STATE_COLLECTED: {
         Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
         if (effect) {
-            effect->source = self;
-            effect->params = &g_extraLifeCollectEffectParams;
-            effect->vt->init(effect, &self->worldPos, 1.0f, NULL);
-            effect->object = self;
-            effect->rotation = self->worldRot;
+            FlyToCounter(effect, self, &g_extraLifeCollectEffectParams);
         } else {
             CollectExtraLife(self);
         }
         g_livesCaption.vt->show(&g_livesCaption);
         SetFlagTableBit(&g_flagTable, self->collectedFlagIndex);
         PlaySoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP);
-        TriggerPickupEffect(self->collectedEffect, self);
+        if (self->collectedEffect) {
+            SpawnEffectAtPickup(self->collectedEffect, self);
+        }
         state = PICKUP_STATE_GONE;
         break;
     }
@@ -1169,6 +1202,7 @@ void InitNitroPickup(NitroPickup* self)
 
 // Updates a nitro: a race vehicle whose mesh comes near a point above it takes it, and gives it a share of its
 // velocity as it goes. The player's vehicle counts it.
+// Bug: goes on through the vehicles once it is taken, so two that touch it in the same frame both take it.
 void UpdateNitroPickup(NitroPickup* self, f32 dt)
 {
     typedef Vu0::Vec Vec;
@@ -1197,13 +1231,10 @@ void UpdateNitroPickup(NitroPickup* self, f32 dt)
         push.z = MaxF(0.0f, push.z);
         self->descriptor()->setVelocity(self, &push);
         if (self->collectedEffect) {
-            ObjectMessage msg;
-            msg.flags = SPAWN_MESSAGE_TARGET;
-            msg.owner = self;
-            self->collectedEffect->desc->receiveMessage(self->collectedEffect, &msg);
+            SpawnEffectAtPickup(self->collectedEffect, self);
         }
-        StartSoundEffect(SOUND_EFFECT_NITRO_PICKUP, NULL, NULL, &self->worldPos, 7500.0f, 2500.0f, 2.0f,
-                         g_nitroSoundPitch, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_NITRO_PICKUP, NULL, NULL, &self->worldPos, NITRO_SOUND_FAR_RANGE,
+                         NITRO_SOUND_NEAR_RANGE, NITRO_SOUND_VOLUME, g_nitroSoundPitch, 0.0f, NULL, NULL);
         self->descriptor()->setState(self, PICKUP_STATE_GONE);
     }
 }

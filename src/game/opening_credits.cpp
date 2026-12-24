@@ -21,6 +21,15 @@
 #define OPENING_CREDITS_MIN_HOLD (1.0f / 60.0f)
 #endif
 
+// The scale of the lines' text.
+#ifdef VERSION_EU
+#define OPENING_CREDITS_TEXT_SCALE 0.5f
+#else
+#define OPENING_CREDITS_TEXT_SCALE 0.8f
+#endif
+// The seconds a line takes to slide in, and to slide out.
+#define OPENING_CREDITS_SLIDE_TIME 1.0f
+
 // Initializes the element and its four lines, each a framed caption.
 void InitOpeningCredits(OpeningCredits* self, s32 index)
 {
@@ -41,13 +50,13 @@ void SetupOpeningCredits(OpeningCredits* self)
         line->vt->setUp(line);
         line->frame = NULL;
 #ifdef VERSION_EU
-        SetScreenElementScale(line, 0.5f);
+        SetScreenElementScale(line, OPENING_CREDITS_TEXT_SCALE);
 #else
-        line->font->sx = 0.8f;
-        line->font->sy = 0.8f;
+        line->font->sx = OPENING_CREDITS_TEXT_SCALE;
+        line->font->sy = OPENING_CREDITS_TEXT_SCALE;
 #endif
-        SetScreenElementSlideInTime(line, 1.0f);
-        SetScreenElementSlideOutTime(line, 1.0f);
+        SetScreenElementSlideInTime(line, OPENING_CREDITS_SLIDE_TIME);
+        SetScreenElementSlideOutTime(line, OPENING_CREDITS_SLIDE_TIME);
         SetScreenElementHoldTime(line, 0.0f);
     }
 }
@@ -91,18 +100,26 @@ void DrawOpeningCredits(OpeningCredits* self)
     }
 }
 
+// Sizes the credits to a width and to the height of their lines.
+static inline void SizeOpeningCredits(OpeningCredits* self, f32 width)
+{
+#ifdef VERSION_EU
+    // Bug: the lines are drawn at half this font's size, so the credits are sized too tall for them.
+    Font* font = self->lineCaptions[0].font;
+#else
+    // Bug: the lines are drawn with a smaller font than this, so the credits are sized too tall for them.
+    Font* font = self->font;
+#endif
+    SetScreenElementSize(self, width, GetFontLineHeight(font) * (f32)self->lineCount);
+}
+
 // Shows the credits with lineCount lines at the margins (x, y).
 void ShowOpeningCredits(OpeningCredits* self, s32 lineCount, f32 x, f32 y)
 {
     self->place->marginX = x;
     self->place->marginY = y;
     self->lineCount = lineCount;
-#ifdef VERSION_EU
-    Font* font = self->lineCaptions[0].font;
-#else
-    Font* font = self->font;
-#endif
-    SetScreenElementSize(self, self->w, GetFontLineHeight(font) * (f32)lineCount);
+    SizeOpeningCredits(self, self->w);
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
 }
 
@@ -132,12 +149,7 @@ void PostOpeningCreditsLine(OpeningCredits* self, s32 index, char* text, f32 sho
     for (s32 i = 0; i < self->lineCount; i++) {
         width = MaxF(self->lineCaptions[i].w, width);
     }
-#ifdef VERSION_EU
-    Font* font = self->lineCaptions[0].font;
-#else
-    Font* font = self->font;
-#endif
-    SetScreenElementSize(self, width, GetFontLineHeight(font) * (f32)self->lineCount);
+    SizeOpeningCredits(self, width);
     if (showTime != 0.0f) {
         // The line holds for what its slides leave of the time.
         line = &self->lineCaptions[index];

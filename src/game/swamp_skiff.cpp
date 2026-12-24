@@ -80,6 +80,8 @@
 // A piranha's state from the time it leaps out of its spawn point until it is in the water. It is
 // never hurt, so it has the agents' state for that to itself.
 #define PIRANHA_STATE_ENTERING AGENT_STATE_HURT
+// How far ahead of itself a fleeing piranha sets its goal.
+#define PIRANHA_FLEE_STEP 800.0f
 
 f32 g_swampSkiffAfloatTopSpeed = 2200.0f;
 f32 g_swampSkiffAfloatPushStrength = 4000.0f;
@@ -195,28 +197,6 @@ void StartSwampSkiff(SwampSkiff* self)
     AddStateWalkerListener(self->stageWalker, self);
 }
 
-// Turns rot by tilt. row0, row1 and row2 are not used.
-static inline void TiltRotation(Mat3& rot, const Mat3& tilt)
-{
-    u128 tilt0 = Vu0::Q(tilt.r[0]);
-    u128 tilt1 = Vu0::Q(tilt.r[1]);
-    u128 tilt2 = Vu0::Q(tilt.r[2]);
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    Mat3 tilted;
-    u128 tilted0 = Vu0::RotateRows(tilt0, tilt1, tilt2, Vu0::Q(rot.r[0]));
-    Vu0::Set(tilted.r[0], tilted0);
-    Vu0::Set(row0, tilted0);
-    u128 tilted1 = Vu0::RotateRows(tilt0, tilt1, tilt2, Vu0::Q(rot.r[1]));
-    Vu0::Set(tilted.r[1], tilted1);
-    Vu0::Set(row1, tilted1);
-    u128 tilted2 = Vu0::RotateRows(tilt0, tilt1, tilt2, Vu0::Q(rot.r[2]));
-    Vu0::Set(tilted.r[2], tilted2);
-    Vu0::Set(row2, tilted2);
-    rot = tilted;
-}
-
 // Turns the skiff toward its heading, tilted onto the ground, and drives it that way, the less the
 // further it still has to turn. The drag grows with the square of the speed, so that a full push
 // tops out at topSpeed. Both fade once it is off the ground.
@@ -228,15 +208,15 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     StepCollider(self, dt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &goal);
     BuildShortestArcRotation(&g_unitZVector, &self->groundNormal, &tilt);
-    TiltRotation(goal, tilt);
+    goal = MulRotation(tilt, goal);
     TurnColliderTowardRotation(self, dt, &goal, &g_swampSkiffTurnRamp.ramp);
 
-    Mat3 upright;
+    Mat3 uprightTurn;
     Mat3 uprightRot;
-    RotateMatrixUpright(&self->rot, &upright, &uprightRot);
+    RotateMatrixUpright(&self->rot, &uprightTurn, &uprightRot);
     Mat3 drive;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &drive);
-    drive = ComputeRotationInFrame(upright, drive);
+    drive = ComputeRotationInFrame(uprightTurn, drive);
     f32 turn = fabsf(WrapAngle(GetRotationHeading(uprightRot) - self->heading));
     f32 turnScale = g_unitRange.Limit(g_swampSkiffDriveTurnCurve.Eval(turn));
     f32 coasted = (g_gameClock.time - self->lastGroundTime) / g_swampSkiffCoastTime;
@@ -392,47 +372,47 @@ void HandleSwampSkiffActivation(SwampSkiff* self, s32 active)
     HandleControllableActivation(self, active);
 }
 
-// Drives the skiff from the pad: the left stick steers and pushes it; Cross or Square fires the
-// flamethrower, which spends a shot of fuel, turns to a torch ahead and lights it a moment later.
-// Lighting the last torch wins the game.
-void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
+// Fires the flamethrower straight ahead if it is ready and has fuel, which costs a shot.
+static inline void FireFlamethrower(SwampSkiff* self)
 {
-    if (pad->stickMagnitude > 0.0f) {
-        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
-    }
-    self->push = pad->stickMagnitude * self->pushStrength;
-    if (pad->pressed & SWAMP_SKIFF_FIRE_BUTTONS) {
-        s32 currentKey;
-        s32 targetKey;
-        GetStateWalkerCurrentKey(self->flamethrowerWalker, &currentKey);
-        GetStateWalkerTargetKey(self->flamethrowerWalker, &targetKey);
-        if (currentKey == FLAMETHROWER_KEY_READY && targetKey == currentKey && self->fuelShots > 0) {
-            self->targetTorch = NULL;
-            self->flameSpawner->settings->output.particles.endSource = self->aheadFlameEnd;
-            SetStateWalkerTarget(self->flamethrowerWalker, FLAMETHROWER_KEY_FIRING);
-            self->fuelShots--;
-            self->fireTime = g_gameClock.time;
-        }
-    }
-    if (self->targetTorch && self->fireTime + g_swampSkiffTorchLightDelay < g_gameClock.time) {
-        self->targetTorch->lit = 1;
-        BaseObject* flame = self->targetTorch->flame;
-        flame->desc->addToParent(flame);
-        self->flameSpawner->desc->removeFromParent(self->flameSpawner);
-        self->litTorchCount++;
-        if (self->litTorchCount >= self->torchCount && self->stageWalker) {
-            s32 stageKey;
-            s32 stageTarget;
-            GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
-            GetStateWalkerTargetKey(self->stageWalker, &stageTarget);
-            if (stageKey != SWAMP_SKIFF_STAGE_KEY_TIMED_OUT && stageTarget != SWAMP_SKIFF_STAGE_KEY_TIMED_OUT) {
-                SetStateWalkerTarget(self->stageWalker, SWAMP_SKIFF_STAGE_KEY_WON);
-            }
-            StopTimer(&g_timerElement);
-        }
+    s32 currentKey;
+    s32 targetKey;
+    GetStateWalkerCurrentKey(self->flamethrowerWalker, &currentKey);
+    GetStateWalkerTargetKey(self->flamethrowerWalker, &targetKey);
+    if (currentKey == FLAMETHROWER_KEY_READY && targetKey == currentKey && self->fuelShots > 0) {
         self->targetTorch = NULL;
+        self->flameSpawner->settings->output.particles.endSource = self->aheadFlameEnd;
+        SetStateWalkerTarget(self->flamethrowerWalker, FLAMETHROWER_KEY_FIRING);
+        self->fuelShots--;
+        self->fireTime = g_gameClock.time;
     }
-    // While the flamethrower fires, turn it and the skiff to a torch ahead.
+}
+
+// Lights the torch the flames went to, and puts them out. The last torch wins the game, unless the time was up first.
+static inline void LightTargetTorch(SwampSkiff* self)
+{
+    self->targetTorch->lit = 1;
+    BaseObject* flame = self->targetTorch->flame;
+    flame->desc->addToParent(flame);
+    self->flameSpawner->desc->removeFromParent(self->flameSpawner);
+    self->litTorchCount++;
+    if (self->litTorchCount >= self->torchCount && self->stageWalker) {
+        s32 stageKey;
+        s32 stageTarget;
+        GetStateWalkerCurrentKey(self->stageWalker, &stageKey);
+        GetStateWalkerTargetKey(self->stageWalker, &stageTarget);
+        if (stageKey != SWAMP_SKIFF_STAGE_KEY_TIMED_OUT && stageTarget != SWAMP_SKIFF_STAGE_KEY_TIMED_OUT) {
+            SetStateWalkerTarget(self->stageWalker, SWAMP_SKIFF_STAGE_KEY_WON);
+        }
+        StopTimer(&g_timerElement);
+    }
+    self->targetTorch = NULL;
+}
+
+// While the flamethrower fires, turns it and the skiff to a torch ahead, if there is one; else points it straight
+// ahead.
+static inline void AimFlamethrower(SwampSkiff* self)
+{
     if (IsObjectAttached(self->flameSpawner)) {
         if (!self->targetTorch) {
             self->targetTorch = FindUnlitTorchAhead(self);
@@ -451,6 +431,24 @@ void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
         self->flamethrowerAim->target = self->aheadTarget;
         self->flamethrowerAim->point = g_zeroVector;
     }
+}
+
+// Drives the skiff from the pad: the left stick steers and pushes it; Cross or Square fires the
+// flamethrower, which spends a shot of fuel, turns to a torch ahead and lights it a moment later.
+// Lighting the last torch wins the game.
+void ControlSwampSkiff(SwampSkiff* self, PadRecord* pad, f32 dt)
+{
+    if (pad->leftStick.magnitude > 0.0f) {
+        ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
+    }
+    self->push = pad->leftStick.magnitude * self->pushStrength;
+    if (pad->pressed & SWAMP_SKIFF_FIRE_BUTTONS) {
+        FireFlamethrower(self);
+    }
+    if (self->targetTorch && self->fireTime + g_swampSkiffTorchLightDelay < g_gameClock.time) {
+        LightTargetTorch(self);
+    }
+    AimFlamethrower(self);
     s32 stageNow;
     GetStateWalkerCurrentKey(self->stageWalker, &stageNow);
     if (stageNow == SWAMP_SKIFF_STAGE_KEY_PLAYING) {
@@ -491,7 +489,7 @@ void SpawnPiranhaAtRandomPoint(SwampSkiff* self)
         i++;
     }
     if (i >= self->piranhaCount) {
-        self->nextPiranhaSpawnTime = F32_MAX;
+        self->nextPiranhaSpawnTime = TIME_NEVER;
         return;
     }
     Piranha* piranha = self->piranhas[i];
@@ -511,7 +509,7 @@ void SpawnPiranhaAtRandomPoint(SwampSkiff* self)
     StopObject(piranha);
     ChangeAgentState(piranha, PIRANHA_STATE_ENTERING, NULL);
     piranha->spawnPoint = point;
-    SetSpawnPointState(point, SPAWN_POINT_ACTIVE);
+    SetSpawnPointState(point, SPAWN_POINT_STATE_ACTIVE);
     self->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
 }
 
@@ -519,7 +517,7 @@ void SpawnPiranhaAtRandomPoint(SwampSkiff* self)
 void ReleasePiranhaSpawnPoint(SwampSkiff* self, Piranha* piranha)
 {
     SpawnPoint* point = piranha->spawnPoint;
-    SetSpawnPointState(point, SPAWN_POINT_IDLE);
+    SetSpawnPointState(point, SPAWN_POINT_STATE_IDLE);
     RemoveFromList(&self->usedSpawnPoints, point);
     AppendToList(&self->freeSpawnPoints, point);
     piranha->spawnPoint = NULL;
@@ -534,7 +532,8 @@ void ComputeSwampSkiffContactMaterial(SwampSkiff* self, BodyContact* contact)
 // Floats the skiff on the water: pushes it up by how deep it lies, draws its velocity toward the
 // water's flow, more so along the surface's normal, and damps its spin. All grow with the depth, but the damping of
 // its spin across the normal. Partly in the water, it also throws up a wake by its speed against the flow.
-// Bug: without drag flowVelocity is never set, and the wake's strength is computed from it.
+// Bug: without drag flowVelocity is never set, and the wake's strength is computed from it. Nor is point when the skiff
+// is out of the water (depth 0), though the waves then turn the normal by it.
 void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt)
 {
     Vec4 flowVelocity;
@@ -592,6 +591,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
         Vu0::Q(targetSpinAcross) = Vu0::Add(Vu0::Q(self->spin), Vu0::Q(spinAcross));
         SteerColliderTowardRotation(self, NULL, NULL, &targetSpinAcross, gains.gains, dt);
     }
+    // The wake comes only where it breaks a nearly level surface.
     if (depth > 0.0f && depth < 1.0f && normal.z > 0.9f) {
         SpawnLiquidSplashes(self, liquid, &flowVelocity, dt, &point, 0.1f,
                             (self->boundsMax.x - self->boundsMin.x + (self->boundsMax.y - self->boundsMin.y)) * 0.25f);
@@ -704,7 +704,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 onEntry)
         Vec4 goal;
         Vu0::Q(step) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(GetActiveControllable()->worldPos));
         step.z = 0.0f;
-        Vu0::Q(step) = Vu0::MulX(Vu0::Normalize(Vu0::Q(step)), Vu0::Scalar(800.0f));
+        Vu0::Q(step) = Vu0::MulX(Vu0::Normalize(Vu0::Q(step)), Vu0::Scalar(PIRANHA_FLEE_STEP));
         FitStepToPointGraph(self->pathGraph, 1.0f, &self->worldPos, &step);
         Vu0::Q(goal) = Vu0::Add(Vu0::Q(self->worldPos), Vu0::Q(step));
         SetAgentGoalPoint(self, &goal);
@@ -717,8 +717,7 @@ void UpdatePiranhaGoal(Piranha* self, s32 onEntry)
         s32 farEnough;
         do {
             PickRandomPointOnPointGraph(self->pathGraph, &step);
-            u128 offset = Vu0::Sub(Vu0::Q(step), Vu0::Q(self->worldPos));
-            farEnough = g_piranhaWanderMinDistance < Vu0::ToFloat(Vu0::LengthXY(offset));
+            farEnough = Vu0::DistanceXY(step, self->worldPos) > g_piranhaWanderMinDistance;
         } while (!farEnough);
         SetAgentGoalPoint(self, &step);
         break;
@@ -755,6 +754,12 @@ void EnterPiranhaState(Piranha* self, s32 oldState, Animation* clip)
     }
 }
 
+// Returns the value at the level's assist level, between the one at full assist and the one at none.
+static inline f32 BlendByAssist(f32 full, f32 none)
+{
+    return g_currentLevel->assistLevel * full + (1.0f - g_currentLevel->assistLevel) * none;
+}
+
 // A fleeing piranha swims faster the nearer the skiff is, and slower the higher the level's assist level.
 void UpdatePiranhaState(Piranha* self)
 {
@@ -765,12 +770,10 @@ void UpdatePiranhaState(Piranha* self)
         return;
     }
     for (s32 i = 0; i < 3; i++) {
-        curve.c[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedCurve.c[i]
-            + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedCurve.c[i];
+        curve.c[i] = BlendByAssist(g_piranhaAssistAnimSpeedCurve.c[i], g_piranhaAnimSpeedCurve.c[i]);
     }
     for (s32 i = 0; i < 2; i++) {
-        range[i] = g_currentLevel->assistLevel * g_piranhaAssistAnimSpeedRange[i]
-            + (1.0f - g_currentLevel->assistLevel) * g_piranhaAnimSpeedRange[i];
+        range[i] = BlendByAssist(g_piranhaAssistAnimSpeedRange[i], g_piranhaAnimSpeedRange[i]);
     }
     u128 pos = Vu0::Q(self->worldPos);
     Controllable* skiff = GetActiveControllable();
@@ -812,7 +815,7 @@ void UpdatePiranha(Piranha* self, f32 dt)
         ev.target = self;
         if (DeliverObjectEvent(&ev, 0, NULL)) {
             skiff->fuelShots = MinInt(skiff->fuelShots + 1, g_swampSkiffMaxFuelShots);
-            if (skiff->nextPiranhaSpawnTime == F32_MAX) {
+            if (skiff->nextPiranhaSpawnTime == TIME_NEVER) {
                 skiff->nextPiranhaSpawnTime = g_gameClock.time + g_piranhaSpawnInterval;
             }
         }

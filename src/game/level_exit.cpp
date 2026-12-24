@@ -45,7 +45,8 @@ LevelExit* FindDefaultLevelExit(void)
 {
     LevelExit* exits[LEVEL_PLACE_CAPACITY];
     LevelExit* found = NULL;
-    // Bug: as in FindArrivalPoint (arrival_point.cpp), more than LEVEL_PLACE_CAPACITY exits are written past the array's end.
+    // Bug: as in FindArrivalPoint (arrival_point.cpp), the capacity passed is the array's size in bytes, so more than
+    // LEVEL_PLACE_CAPACITY exits are written past the array's end.
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL,
                                      sizeof(exits), exits);
     count = MinInt(count, LEVEL_PLACE_CAPACITY);
@@ -79,10 +80,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
             }
             TakeLevelExit(defaultExit);
         } else {
-            FadeRequest reload;
-            SetLevelLoadRequest(&reload, &g_worldLoadRequest.current, OBJECT_ID_NONE, OBJECT_ID_NONE);
-            reload.flags = 0;
-            StartScreenFade(&g_screenFade, &reload, fadeStyle);
+            ReloadLevelWithFade(0, fadeStyle);
         }
     }
 }
@@ -154,7 +152,8 @@ void TakeLevelExit(LevelExit* self)
     s32 animationFades = 0;
     if (g_sprintCaption.state == SPRINT_CAPTION_STATE_RUNNING
         && (self->finishesSprint != 0 || self->requiresKey != 0
-            || (g_saveData->levelIndex == LEVEL_INDEX_INTRO && (u8)GetLevelIdByKey(self->destinationKey) == LEVEL_INDEX_HUB))) {
+            || (g_saveData->levelIndex == LEVEL_INDEX_INTRO
+                && LEVEL_INDEX(GetLevelIdByKey(self->destinationKey)) == LEVEL_INDEX_HUB))) {
         FinishSprint(&g_sprintCaption);
         SetLevelExitState(self, LEVEL_EXIT_STATE_FINISHED);
     } else {
@@ -221,6 +220,25 @@ void StartLevelExitFade(LevelExit* self)
 #define EXIT_NEAR_HEIGHT 300.0f
 #define EXIT_VIEW_RADIUS 100.0f
 
+// Shows the name of the level the exit leads to, and hides it while the pause menu or a text of the Binocucom is in its
+// place. Under the warp menu it stays as it is.
+static inline void ShowExitDestination(LevelExit* self)
+{
+    if (g_warpMenu.open != 0) {
+        return;
+    }
+    if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
+        || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
+        || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
+        g_locationCaption.vt->hide(&g_locationCaption);
+    } else {
+        SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+        SetElementTextToLevelId(&g_locationCaption, GetLevelIdByKey(self->destinationKey));
+        g_locationCaption.announcing = 0;
+        g_locationCaption.vt->show(&g_locationCaption);
+    }
+}
+
 void UpdateLevelExit(LevelExit* self, f32 dt)
 {
     UpdatePlacedObject(self, dt);
@@ -232,19 +250,7 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
         }
         return;
     case LEVEL_EXIT_STATE_ANNOUNCING:
-        if (g_warpMenu.open == 0) {
-            // The pause menu and the Binocucom's texts are in the caption's place.
-            if (g_pauseMenuElement.open != 0 || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
-                || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION
-                || (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION && g_binocucomScreen.text[0] != 0)) {
-                g_locationCaption.vt->hide(&g_locationCaption);
-            } else {
-                SetScreenElementHoldTime(&g_locationCaption, 0.0f);
-                SetElementTextToLevelId(&g_locationCaption, GetLevelIdByKey(self->destinationKey));
-                g_locationCaption.announcing = 0;
-                g_locationCaption.vt->show(&g_locationCaption);
-            }
-        }
+        ShowExitDestination(self);
         break;
     case LEVEL_EXIT_STATE_STARTED_INSIDE:
     case LEVEL_EXIT_STATE_STEPPED_OUT:
@@ -266,14 +272,12 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
     case LEVEL_EXIT_STATE_ARMED:
         if (inside != 0) {
             TakeLevelExit(self);
-        } else if (near != 0) {
+        } else if (near != 0 && g_locationCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
             // Announce it once it is in view, unless another caption is still there.
-            if (g_locationCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
-                Camera* camera = g_camera;
-                u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
-                if (IsSphereInFrustum(camera, fromCamera, EXIT_VIEW_RADIUS)) {
-                    SetLevelExitState(self, LEVEL_EXIT_STATE_ANNOUNCING);
-                }
+            Camera* camera = g_camera;
+            u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
+            if (IsSphereInFrustum(camera, fromCamera, EXIT_VIEW_RADIUS)) {
+                SetLevelExitState(self, LEVEL_EXIT_STATE_ANNOUNCING);
             }
         }
         break;

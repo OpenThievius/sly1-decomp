@@ -109,6 +109,11 @@ struct ScriptValue {
 
 typedef char check_ScriptValue[sizeof(ScriptValue) == 8 ? 1 : -1];
 
+// Whether a value is the bool false, or the bool true. For or, and, cond and while only the bool false is false. Both
+// macros evaluate value twice.
+#define IS_BOOL_FALSE(value) ((value).tag == SCRIPT_TAG_BOOL && (value).i == 0)
+#define IS_BOOL_TRUE(value) ((value).tag == SCRIPT_TAG_BOOL && (value).i != 0)
+
 // A cell of a list: an item and the rest of the list.
 struct ScriptCell {
     ScriptValue value;

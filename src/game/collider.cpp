@@ -574,23 +574,6 @@ void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)
     Vu0::Q(*out) = Vu0::Rotate(self->worldRot, Vu0::Rotate(self->invInertia, local));
 }
 
-// The factor to multiply a gap of length len by for the pull its gains give (see SteerColliderTowardPosition).
-static inline f32 EvalGains(const f32* gains, f32 len)
-{
-    return gains[2] * len + gains[1] + gains[0] / len;
-}
-
-// The same for velocity gains, held to what closes the gap in a step of dt.
-static inline f32 ComputeDamping(const f32* gains, f32 len, f32 dt)
-{
-    f32 amount = EvalGains(gains, len);
-    f32 cap = 1.0f / dt;
-    if (cap < amount) {
-        amount = cap;
-    }
-    return amount;
-}
-
 // Adds a force that pulls the collider's position toward target (when positionGains is given) and
 // one that pulls its velocity toward targetVelocity (when velocityGains is given). Over a gap of length
 // d, gains g pull with g[0] + g[1] d + g[2] d^2; the velocity pull never more than closes the gap in a
@@ -607,7 +590,7 @@ void SteerColliderTowardPosition(Collider* self, const Vec4* target, f32* positi
         Vu0::Q(gap) = Vu0::Sub(Vu0::Q(*target), Vu0::Q(self->pos));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(gap)));
         if (len > 0.0001f) {
-            Vu0::Q(gain) = Vu0::FromFloat(EvalGains(positionGains, len));
+            Vu0::Q(gain) = Vu0::FromFloat(EvalSpringGains(positionGains, len));
             Vu0::Q(force) = Vu0::MulX(Vu0::Q(gap), Vu0::Q(gain));
         }
     }
@@ -616,7 +599,7 @@ void SteerColliderTowardPosition(Collider* self, const Vec4* target, f32* positi
         Vu0::Q(gap) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(gap)));
         if (len > 0.0001f) {
-            Vu0::Q(gain) = Vu0::FromFloat(ComputeDamping(velocityGains, len, dt));
+            Vu0::Q(gain) = Vu0::FromFloat(EvalDampingGains(velocityGains, len, dt));
             Vu0::Q(force) = Vu0::MulAddX(Vu0::Q(force), Vu0::Q(gap), Vu0::Q(gain));
         }
     }
@@ -650,7 +633,7 @@ void SteerColliderTowardRotation(Collider* self, Mat3* target, f32* rotationGain
         Vu0::Q(gap) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->spin));
         f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(gap)));
         if (len > 0.0001f) {
-            Vu0::Q(gain) = Vu0::FromFloat(ComputeDamping(spinGains, len, dt));
+            Vu0::Q(gain) = Vu0::FromFloat(EvalDampingGains(spinGains, len, dt));
             Vu0::Q(torque) = Vu0::MulAddX(Vu0::Q(torque), Vu0::Q(gap), Vu0::Q(gain));
         }
     }
@@ -1717,9 +1700,7 @@ void InitColliderMeshMotion(Collider* self)
         Vu0::Q(edge2) = Vu0::Sub(Vu0::Q(verts[tri->i[2]]), Vu0::Q(verts[tri->i[0]]));
         Vu0::Q(normal) = Vu0::Cross(Vu0::Q(edge1), Vu0::Q(edge2));
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(normal), Vu0::Q(face->normal))) < 0.0f) {
-            s32 swap = tri->i[1];
-            tri->i[1] = tri->i[2];
-            tri->i[2] = swap;
+            Swap(tri->i[1], tri->i[2]);
         }
     }
     PopBackMemoryMark();

@@ -49,7 +49,7 @@ void ResetSplineSegmentCache(SplinePathCurve* self);
 void SampleSplineSegment(SplinePathCurve* self, s32 segment);
 void SampleSplineAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir);
 void SampleSplineAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* dir);
-void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* lineColor, s32 depthTest);
+void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest);
 void TransformSplinePoints(SplinePathCurve* self, Mat4A* from, Mat4A* to);
 f32 GetSplineLengthAtTime(SplinePathCurve* self, f32 time);
 f32 GetSplineTimeAtLength(SplinePathCurve* self, f32 length);

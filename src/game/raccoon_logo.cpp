@@ -29,10 +29,17 @@
     (GIF_REGS10(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, \
                 GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2) | (u64)GIF_REG_XYZF2 << 40)
 
-// Returns the primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
+// The first part of the progress, over which the wipe fades in, and the last, over which it fills the logo itself.
+#define LOGO_WIPE_FADE_IN_SHARE 0.4f
+#define LOGO_WIPE_CLOSING_SHARE 0.1f
+// The logo's width on the screen at the wipe's start and at its end.
+#define LOGO_WIPE_START_WIDTH 1280.0f
+#define LOGO_WIPE_END_WIDTH 4.0f
+
+// Returns the primitive for a color's alpha: blended when translucent, else antialiased.
 static inline s32 GetTrianglePrim(s32 prim, u8 gsAlpha)
 {
-    return gsAlpha < 0x80 ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
+    return gsAlpha < GS_ALPHA_ONE ? prim | GS_PRIM_BLEND : prim | GS_PRIM_ANTIALIAS;
 }
 
 // The logo's own two colors.
@@ -90,6 +97,22 @@ void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
     }
 }
 
+// Starts drawing the logo: whatever the depth, blended.
+static inline void SetUpLogoDrawing()
+{
+    BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, LOGO_TEST);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
+}
+
+// Puts a point of the logo through the matrix that places it on the screen, and adds it to the triangles being drawn.
+// projected takes its place on the screen, in pixels.
+static inline void AddProjectedLogoPoint(const Mat4A& matrix, const LogoPoint& point, LogoPoint& projected)
+{
+    projected.v = TransformVector4(&matrix, point.v);
+    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
+}
+
 // Draws the logo at a place on the screen: the mask and the nose in blue, the eyes and the muzzle in gray,
 // without the screen around it.
 void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha)
@@ -98,9 +121,7 @@ void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32
     BuildUniformScaleAboutPoint(NULL, &matrix, scale);
     matrix.m[3][0] = screenX;
     matrix.m[3][1] = screenY;
-    BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, LOGO_TEST);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    SetUpLogoDrawing();
     for (s32 part = LOGO_PART_COUNT - 1; part > LOGO_PART_SCREEN; part--) {
         LogoTriangleList* list = &self->lists[part];
         if (list->count > 0) {
@@ -114,26 +135,67 @@ void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32
                 for (s32 j = 0; j < 3; j++) {
                     LogoPoint point, projected;
                     point.v = self->points[triangle->corners[j]].v;
-                    projected.v = TransformVector4(&matrix, point.v);
-                    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
+                    AddProjectedLogoPoint(matrix, point, projected);
                 }
             }
         }
     }
 }
 
+// Adds a point of the screen, in pixels, to the primitive being drawn.
+static inline void AddScreenPoint(f32 x, f32 y)
+{
+    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+}
+
+// Fills the screen around the logo's bounds, and at the very end of the wipe the bounds too.
+static inline void FillAroundLogo(RaccoonLogo* self, const Mat4A& matrix, const GsColor& color, f32 progress)
+{
+    LogoPoint boundsMin, boundsMax;
+    boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
+    boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
+    BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE_STRIP, color.a), FRAME_STRIP_REGISTER_COUNT,
+                FRAME_STRIP_REGISTERS);
+    AddGifRgbaEntry(&g_gsPacketWriter, color.word);
+    AddScreenPoint(0.0f, 0.0f);
+    AddScreenPoint(boundsMin.x, boundsMin.y);
+    AddScreenPoint(SCREEN_WIDTH, 0.0f);
+    AddScreenPoint(boundsMax.x, boundsMin.y);
+    AddScreenPoint(SCREEN_WIDTH, SCREEN_HEIGHT);
+    AddScreenPoint(boundsMax.x, boundsMax.y);
+    AddScreenPoint(0.0f, SCREEN_HEIGHT);
+    AddScreenPoint(boundsMin.x, boundsMax.y);
+    AddScreenPoint(0.0f, 0.0f);
+    AddScreenPoint(boundsMin.x, boundsMin.y);
+    f32 remaining = 1.0f - progress;
+    if (remaining <= LOGO_WIPE_CLOSING_SHARE) {
+        GsColor fade = color;
+        FadeColorAlpha(&fade, 1.0f - remaining * (1.0f / LOGO_WIPE_CLOSING_SHARE));
+        BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5,
+                    GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
+        AddGifRgbaEntry(&g_gsPacketWriter, fade.word);
+        AddScreenPoint(boundsMin.x, boundsMin.y);
+        AddScreenPoint(boundsMax.x, boundsMin.y);
+        AddScreenPoint(boundsMin.x, boundsMax.y);
+        AddScreenPoint(boundsMax.x, boundsMax.y);
+    }
+}
+
 // Draws the wipe that closes the screen into the logo: at progress 0 it is larger than the screen, at 1
 // a dot, at the center of the screen or, when Sly has been beaten, where he is. It fades in over the
-// first 0.4 of the progress.
+// first LOGO_WIPE_FADE_IN_SHARE of the progress.
 void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
 {
     Mat4A matrix;
-    BuildUniformScaleAboutPoint(NULL, &matrix, (1.0f - progress) * (1280.0f / self->width) + progress * (4.0f / self->width));
-    Controllable* player = GetActiveControllable();
-    if (player && (player = player->descriptor()->getEnemyTarget(player))
-        && player->descriptor()->getHitPhase(player) == HIT_PHASE_DOWN) {
+    f32 scale = Lerp(progress, LOGO_WIPE_START_WIDTH / self->width, LOGO_WIPE_END_WIDTH / self->width);
+    BuildUniformScaleAboutPoint(NULL, &matrix, scale);
+    Controllable* target = GetActiveControllable();
+    if (target) {
+        target = target->descriptor()->getEnemyTarget(target);
+    }
+    if (target && target->descriptor()->getHitPhase(target) == HIT_PHASE_DOWN) {
         Vec4 screenPos;
-        ProjectPointToCamera(g_camera, &player->worldPos, &screenPos);
+        ProjectPointToCamera(g_camera, &target->worldPos, &screenPos);
         f32 screenX = ClampBetween(ProjectionToScreenX(screenPos.x), 10.0f, SCREEN_WIDTH - 10.0f);
         matrix.m[3][0] = Lerp(progress, SCREEN_CENTER_X, screenX);
         f32 screenY = ClampBetween(ProjectionToScreenY(screenPos.y), 16.0f, SCREEN_HEIGHT - 16.0f);
@@ -142,9 +204,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
         matrix.m[3][0] = SCREEN_CENTER_X;
         matrix.m[3][1] = SCREEN_CENTER_Y;
     }
-    BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, LOGO_TEST);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    SetUpLogoDrawing();
     GsColor base;
     s32 visible = 0;
     for (s32 part = LOGO_PART_COUNT - 1; part >= LOGO_PART_SCREEN; part--) {
@@ -158,8 +218,8 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
             LerpColor(&mixed, from, black, progress);
             col = mixed;
         }
-        if (progress <= 0.4f) {
-            col.a = (s32)(col.a * progress * 2.5f);
+        if (progress <= LOGO_WIPE_FADE_IN_SHARE) {
+            col.a = (s32)(col.a * progress * (1.0f / LOGO_WIPE_FADE_IN_SHARE));
         }
         if (part == LOGO_PART_SCREEN) {
             base = col;
@@ -173,8 +233,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
                 for (s32 j = 0; j < 3; j++) {
                     LogoPoint point, projected;
                     point.v = self->points[triangle->corners[j]].v;
-                    projected.v = TransformVector4(&matrix, point.v);
-                    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
+                    AddProjectedLogoPoint(matrix, point, projected);
                     // Bug: should need all four tests to pass; every point passes one of them.
                     visible = visible || projected.x > 0.0f || projected.x < SCREEN_WIDTH || projected.y > 0.0f
                         || projected.y < SCREEN_HEIGHT;
@@ -182,35 +241,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
             }
         }
     }
-    // Fill the rest of the screen around the logo's bounds, and at the very end the bounds too.
     if (visible) {
-        LogoPoint boundsMin, boundsMax;
-        boundsMin.v = TransformVector4(&matrix, self->boundsMin.v);
-        boundsMax.v = TransformVector4(&matrix, self->boundsMax.v);
-        BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE_STRIP, base.a), FRAME_STRIP_REGISTER_COUNT,
-                    FRAME_STRIP_REGISTERS);
-        AddGifRgbaEntry(&g_gsPacketWriter, base.word);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(0.0f), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMin.y), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMax.y), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(SCREEN_HEIGHT), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMax.y), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), 0, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
-        f32 remaining = 1.0f - progress;
-        if (remaining <= 0.1f) {
-            GsColor fade = base;
-            FadeColorAlpha(&fade, 1.0f - remaining * 10.0f);
-            BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5,
-                        GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
-            AddGifRgbaEntry(&g_gsPacketWriter, fade.word);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMin.y), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMin.y), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMin.x), ScreenToGs::Y(boundsMax.y), 0, 0);
-            AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(boundsMax.x), ScreenToGs::Y(boundsMax.y), 0, 0);
-        }
+        FillAroundLogo(self, matrix, base, progress);
     }
 }

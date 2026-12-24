@@ -189,9 +189,9 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
     self->settings = settings;
     InitSpawnSettings(settings);
     LoadPlacedObject(self, stream);
-    s32 curveIndex = ReadStreamS8(stream);
-    if (curveIndex != -1) {
-        PathCurve* curve = CreatePathCurve(curveIndex);
+    s32 curveKind = ReadStreamS8(stream);
+    if (curveKind != PATH_CURVE_KIND_NONE) {
+        PathCurve* curve = CreatePathCurve(curveKind);
         self->settings->shape.curve = curve;
         READ_CURVE(curve, stream);
     }

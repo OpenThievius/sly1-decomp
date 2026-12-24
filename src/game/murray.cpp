@@ -106,7 +106,7 @@ void UpdateMurrayGoal(Murray* self, s32 onEntry)
     case AGENT_STATE_NOTICE:
         if (onEntry != 0) {
             for (s32 i = 0; i < self->threatCount; i++) {
-                Agent* threat = self->threats[i];
+                PlacedObject* threat = self->threats[i];
                 if (IsObjectAttached(threat)) {
                     SetAgentGoalPoint(self, &threat->worldPos);
                     break;
@@ -235,9 +235,9 @@ s32 CanMurraySeeThreat(Murray* self)
     if (self->coverSpot) {
         s32 i;
         for (i = 0; i < self->threatCount; i++) {
-            Agent* threat = self->threats[i];
+            PlacedObject* threat = self->threats[i];
             if (IsObjectOfKind(threat, CLASS_AGENT)) {
-                s32 threatState = threat->state;
+                s32 threatState = ((Agent*)threat)->state;
                 if (threatState == AGENT_STATE_DEFEATED) {
                     continue;
                 }
@@ -263,15 +263,19 @@ s32 CanMurrayAttackTarget(Murray* self)
 }
 
 // Adds a threat, unless it is out of the world or defeated, or the list is full. Returns whether it was added.
-s32 AddMurrayThreat(Murray* self, Agent* threat)
+s32 AddMurrayThreat(Murray* self, PlacedObject* threat)
 {
-    if (threat && IsObjectAttached(threat) && (!IsObjectOfKind(threat, CLASS_AGENT) || threat->state != AGENT_STATE_DEFEATED)) {
-        if (self->threatCount < ARRAY_COUNT(self->threats)) {
-            self->threats[self->threatCount++] = threat;
-            return 1;
-        }
+    if (!threat || !IsObjectAttached(threat)) {
+        return 0;
     }
-    return 0;
+    if (IsObjectOfKind(threat, CLASS_AGENT) && ((Agent*)threat)->state == AGENT_STATE_DEFEATED) {
+        return 0;
+    }
+    if (self->threatCount >= ARRAY_COUNT(self->threats)) {
+        return 0;
+    }
+    self->threats[self->threatCount++] = threat;
+    return 1;
 }
 
 void SetMurrayCoverSpot(Murray* self, BaseObject* spot)

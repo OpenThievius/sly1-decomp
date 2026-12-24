@@ -41,6 +41,9 @@ s32 g_lastFootstepSoundId;
 // How far below the hip a foot probe starts.
 #define FOOT_PROBE_HIP_GAP 15.0f
 #define CHARACTER_MIN_GRAVITY_SCALE 0.1f
+// How far footsteps are heard, and within what distance at full volume.
+#define FOOTSTEP_FAR_RANGE 1000.0f
+#define FOOTSTEP_NEAR_RANGE 200.0f
 #define FOOTSTEP_SOUND_COUNT (SOUND_EFFECT_FOOTSTEP_LAST - SOUND_EFFECT_FOOTSTEP_FIRST + 1)
 
 // The sign that turns a contact's normal toward each of its two ends, the way that end is pushed.
@@ -105,7 +108,7 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
     PlacedObject* rightHand = self->rightHand;
     if (rightHand) {
         LinkRecord* record = rightHand->linkRecord;
-        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN)) {
             if (limit != 0) {
                 record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
             } else {
@@ -116,7 +119,7 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
     PlacedObject* leftHand = self->leftHand;
     if (leftHand) {
         LinkRecord* record = leftHand->linkRecord;
-        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN) != 0) {
+        if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN)) {
             if (limit != 0) {
                 record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
             } else {
@@ -134,22 +137,22 @@ void BuildFootProbe(Character*, PlacedObject* foot, PlacedObject*, PlacedObject*
     Vec4 target;
     Vec4 dir;
     out->valid = 0;
-    LinkRecord* record = ankle->linkRecord;
-    if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN)) {
-        // The direction from the hip to where the ankle is to go
-        TransformPointBetweenFrames(ankle, NULL, &record->chainTarget, &target);
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(ankle->linkRecord->upperSegment->worldPos));
-        f32 dist = NormalizeVector(dir, g_unitXVector) - FOOT_PROBE_HIP_GAP;
-        out->length = dist;
-        if (dist < 0.0001f) {
-            return;
-        }
-        u128 base = Vu0::MulAddX(Vu0::Q(foot->worldPos), Vu0::Q(g_unitZVector), Vu0::Scalar(-drop));
-        Vu0::Q(out->hipEnd) = Vu0::MulAddX(base, Vu0::Q(dir), Vu0::Scalar(-dist));
-        out->valid = 1;
-        Vu0::Q(out->footEnd) = base;
-        out->span.time[0] = FOOT_PROBE_NO_HIT;
+    if (!ankle->linkRecord || !(ankle->linkRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
+        return;
     }
+    // The direction from the hip to where the ankle is to go
+    TransformPointBetweenFrames(ankle, NULL, &ankle->linkRecord->chainTarget, &target);
+    Vu0::Q(dir) = Vu0::Sub(Vu0::Q(target), Vu0::Q(ankle->linkRecord->upperSegment->worldPos));
+    f32 dist = NormalizeVector(dir, g_unitXVector) - FOOT_PROBE_HIP_GAP;
+    out->length = dist;
+    if (dist < 0.0001f) {
+        return;
+    }
+    u128 base = Vu0::MulAddX(Vu0::Q(foot->worldPos), Vu0::Q(g_unitZVector), Vu0::Scalar(-drop));
+    Vu0::Q(out->hipEnd) = Vu0::MulAddX(base, Vu0::Q(dir), Vu0::Scalar(-dist));
+    out->valid = 1;
+    Vu0::Q(out->footEnd) = base;
+    out->span.time[0] = FOOT_PROBE_NO_HIT;
 }
 
 // Casts the foot probe against a collider the character meets and keeps the hit nearest the hip.
@@ -210,12 +213,12 @@ void DrawCharacter(Character* self, Camera* camera, FadedTransform* transform)
 void ReadCharacterStickHeading(Character* self, PadRecord* pad)
 {
     g_previousStickLevel = MaxF(g_previousStickLevel - 0.25f, 0.0f);
-    if (g_previousStickLevel < pad->stickMagnitude) {
+    if (g_previousStickLevel < pad->leftStick.magnitude) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->stickHeading);
     } else {
         self->stickHeading = self->heading;
     }
-    g_previousStickLevel = self->stickLevel = pad->stickMagnitude;
+    g_previousStickLevel = self->stickLevel = pad->leftStick.magnitude;
 }
 
 // Advances the player's walk cycle to phase and plays a footstep when that puts a foot down: when the
@@ -228,7 +231,8 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
         return;
     }
     f32 volume;
-    if (WrapModulo(phase - cues->firstStep, 1.0f) < 0.5f && WrapModulo(oldPhase - cues->firstStep, 1.0f) > 0.5f) {
+    if (WrapModulo(self->stepPhase - cues->firstStep, 1.0f) < 0.5f
+        && WrapModulo(oldPhase - cues->firstStep, 1.0f) > 0.5f) {
         volume = cues->firstVolume;
     } else if (WrapModulo(self->stepPhase - cues->secondStep, 1.0f) < 0.5f
                && WrapModulo(oldPhase - cues->secondStep, 1.0f) > 0.5f) {
@@ -242,7 +246,7 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
         sound = (sound - SOUND_EFFECT_FOOTSTEP_FIRST + 1) % FOOTSTEP_SOUND_COUNT + SOUND_EFFECT_FOOTSTEP_FIRST;
     }
     g_lastFootstepSoundId = sound;
-    StartSoundEffect(sound, NULL, NULL, &self->worldPos, 1000.0f, 200.0f, volume, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, NULL, NULL, &self->worldPos, FOOTSTEP_FAR_RANGE, FOOTSTEP_NEAR_RANGE, volume, 0.0f, 0.0f, NULL, NULL);
     PlaySneakNote();
 }
 
@@ -251,21 +255,19 @@ void PlayFootstepSound(Player* self, FootstepCues* cues, f32 phase)
 void TrackTargetShapeVertexVelocities(Character* self)
 {
     Collider* other = self->targetShape;
-    if (other) {
-        Vec4* src = other->mesh.verts;
-        Vec4* cur = self->mesh.verts;
-        Vec4* dst = self->meshMotion->velocity;
-        for (s32 i = other->mesh.vertCount; --i >= 0; ) {
-            Vec4 world;
-            Vu0::Q(world) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*src)));
-            for (s32 axis = 0; axis < 3; axis++) {
-                f32 approached = ApproachValueWithRamp((&cur->x)[axis], (&world.x)[axis], g_gameClock.dt,
-                                                       &g_characterShapeRamp, NULL);
-                (&dst->x)[axis] = (approached - (&cur->x)[axis]) / g_gameClock.dt;
-            }
-            src++;
-            cur++;
-            dst++;
+    if (!other) {
+        return;
+    }
+    const Vec4* goal = other->mesh.verts;
+    const Vec4* vert = self->mesh.verts;
+    Vec4* vel = self->meshMotion->velocity;
+    for (s32 left = other->mesh.vertCount; --left >= 0; goal++, vert++, vel++) {
+        Vec4 localGoal;
+        Vu0::Q(localGoal) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*goal)));
+        for (s32 axis = 0; axis < 3; axis++) {
+            f32 approached = ApproachValueWithRamp((&vert->x)[axis], (&localGoal.x)[axis], g_gameClock.dt,
+                                                   &g_characterShapeRamp, NULL);
+            (&vel->x)[axis] = (approached - (&vert->x)[axis]) / g_gameClock.dt;
         }
     }
 }
@@ -288,6 +290,7 @@ void SetCharacterTargetShape(Character* self, Collider* other, s32 all)
         changed = 0;
         for (s32 i = 0; i < other->mesh.vertCount; i++) {
             Vu0::Vec point = Vu0::Add(Vu0::Vec::Of(other->pos), Vu0::Rotate(other->rot, Vu0::Vec::Of(in[i])));
+            // Up to one unit outside a face still counts as inside
             if (all == 0) {
                 for (s32 j = 0; j < other->mesh.faceCount; j++) {
                     const MeshFace* face = &self->mesh.faces[j];
@@ -351,17 +354,17 @@ void CopyCharacterMeshesInFrame(Character* self, Collider* other, s32 extraVerts
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &world);
     f32 lowZ = F32_MAX;
     for (s32 i = 0; i < self->mesh.vertCount; i++) {
-        Vec4* vert = self->mesh.verts + i;
+        Vec4* vert = &self->mesh.verts[i];
         if (i == self->mesh.vertCount - 1) {
             Vu0::Vec low = Vu0::Vec::Of(self->mesh.verts[lowest]);
             Vu0::V(*vert) = Vu0::MulAddX(low, Vu0::Vec::Of(g_unitZVector), Vu0::Vec::Scalar(-self->probeDepth));
             self->probeIndex = i;
-            self->probeVertex = self->meshCopy.verts + i;
+            self->probeVertex = &self->meshCopy.verts[i];
             TransformByMatrixWithW(&world, vert, 1.0f, self->probeVertex);
         } else if (vert->z < lowZ) {
             lowZ = vert->z;
             lowest = i;
-            self->lowestVertex = self->meshCopy.verts + i;
+            self->lowestVertex = &self->meshCopy.verts[i];
         }
     }
 }
@@ -382,12 +385,12 @@ void ApplyCharacterSteering(Character* self)
     }
     Vec4* pivot = GetStancePoint(self);
     Vec4 arm;
-    Vec4 force;
-    Vec4 spinArm;
     Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(*pivot));
+    Vec4 force;
     Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->spinAcceleration), Vu0::Q(arm));
     ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
     AddColliderForce(self, &force);
+    Vec4 spinArm;
     Vu0::Q(spinArm) = Vu0::Cross(Vu0::Q(self->spin), Vu0::Q(arm));
     Vu0::Q(force) = Vu0::Cross(Vu0::Q(self->spin), Vu0::Q(spinArm));
     ConstrainColliderVector(self, &self->linearAnchor, &force, &force, NULL);
@@ -524,6 +527,7 @@ apply:
 void CollectCharacterContacts(Character* self)
 {
     BodyContact* freed = NULL;
+    // The ground: the highest of the contacts it can stand on
     BodyContact* best = NULL;
     f32 bestHeight = F32_MAX;
     self->groundContact = 0;
@@ -532,7 +536,7 @@ void CollectCharacterContacts(Character* self)
         BodyContact* contact = row ? row->head : self->extraContacts;
         for (; contact; contact = contact->next) {
             s32 side = self != contact->end[0].body;
-            if (self->descriptor()->isGroundContact(self, contact, side) != 0) {
+            if (self->descriptor()->isGroundContact(self, contact, side)) {
                 Vec4 arm;
                 Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - side].point));
                 f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
@@ -556,6 +560,7 @@ void CollectCharacterContacts(Character* self)
     if (!self->targetShape) {
         return;
     }
+    // Drop the other contacts at the feet, and add the level pushes
     row = self->contacts->head;
     for (;;) {
         BodyContact** link = row ? &row->head : &self->extraContacts;
@@ -573,12 +578,11 @@ void CollectCharacterContacts(Character* self)
                     goto drop;
                 }
             } else {
-                if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->probeVertex)
-                    || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->probeVertex)
-                    || (kind == CONTACT_KIND_ONE_SIDED && contact->featureEnd0.vertex == self->probeVertex)) {
-                    if (contact != best) {
-                        goto drop;
-                    }
+                if (((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->probeVertex)
+                     || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->probeVertex)
+                     || (kind == CONTACT_KIND_ONE_SIDED && contact->featureEnd0.vertex == self->probeVertex))
+                    && contact != best) {
+                    goto drop;
                 }
                 if (kind == CONTACT_KIND_EDGE_EDGE
                     || (side == 1 && (kind == CONTACT_KIND_VERTEX_FACE || kind == CONTACT_KIND_SPHERE_VERTEX
@@ -593,16 +597,14 @@ void CollectCharacterContacts(Character* self)
                         FlattenDirection(sideNormal, g_unitXVector);
                         Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[side].point),
                                                       Vu0::Vec::Of(contact->end[1 - side].point)).q;
-                        Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));
-                        f32 depth = Vu0::ToFloat(dot);
-                        Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - side].point), Vu0::Vec::Of(sideNormal),
-                                                 Vu0::Vec::Scalar(depth));
+                        f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal)));
+                        Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - side].point),
+                                                         Vu0::Vec::Of(sideNormal), Vu0::Vec::Scalar(depth));
                         CreatePooledContact(self, contact->end[1 - side].part, &sidePoint, &sideNormal, depth,
                                             CONTACT_KIND_ONE_SIDED, NULL, NULL, &contact->next);
                     }
                 }
             }
-
             link = &contact->next;
             continue;
         drop:
@@ -629,27 +631,28 @@ void CollideCharacterWithObject(Character* self, Collider* obj, s32 nodeCount, F
 // the character's center enters obj.
 void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree, BodyContact** contacts)
 {
-    if (self->targetShape) {
-        ColliderSpan span;
-        if (CollectColliderSpansInCut(obj, tree, &self->worldPos, self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
-            Vec4 diff;
-            Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(span.point[0]));
-            switch (span.spanKind) {
-            case SPAN_KIND_TREE: {
-                f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
-                CreatePooledContact(self, obj, self->probeVertex, &span.normal[0], depth,
-                                    CONTACT_KIND_VERTEX_FACE, self->probeVertex, span.entryFace, contacts);
-                break;
-            }
-            // A sphere: the sphere against the probe vertex, so the normal flips
-            case SPAN_KIND_SPHERE: {
-                Vu0::Q(span.normal[0]) = Vu0::Negate(Vu0::Q(span.normal[0]));
-                f32 depth = -Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
-                CreatePooledContact(obj, self, self->probeVertex, &span.normal[0], depth,
-                                    CONTACT_KIND_SPHERE_VERTEX, NULL, self->probeVertex, contacts);
-                break;
-            }
-            }
+    if (!self->targetShape) {
+        return;
+    }
+    ColliderSpan span;
+    if (CollectColliderSpansInCut(obj, tree, &self->worldPos, self->probeVertex, 1, &span) > 0 && span.time[0] > 0.0f) {
+        Vec4 diff;
+        Vu0::Q(diff) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(span.point[0]));
+        switch (span.spanKind) {
+        case SPAN_KIND_TREE: {
+            f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
+            CreatePooledContact(self, obj, self->probeVertex, &span.normal[0], depth,
+                                CONTACT_KIND_VERTEX_FACE, self->probeVertex, span.entryFace, contacts);
+            break;
+        }
+        // A sphere: the sphere against the probe vertex, so the normal flips
+        case SPAN_KIND_SPHERE: {
+            Vu0::Q(span.normal[0]) = Vu0::Negate(Vu0::Q(span.normal[0]));
+            f32 depth = -Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
+            CreatePooledContact(obj, self, self->probeVertex, &span.normal[0], depth,
+                                CONTACT_KIND_SPHERE_VERTEX, NULL, self->probeVertex, contacts);
+            break;
+        }
         }
     }
 }

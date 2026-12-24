@@ -56,6 +56,10 @@
 #define CARMELITA_MAX_SHOTS_BEFORE_PLAYER 3
 // A new perch no farther than this from her counts as the one she is on.
 #define CARMELITA_SAME_PERCH_DISTANCE 5.0f
+// The pitch she leaps at (ComputeLaunchVelocityForPitch), and the seconds before she may fire once her leap's
+// clip starts.
+#define CARMELITA_LEAP_PITCH 0.5f
+#define CARMELITA_LEAP_FIRE_DELAY 1.0f
 
 // The Carmelita that is chasing Sly, or null.
 Carmelita* g_currentCarmelita = NULL;
@@ -121,6 +125,14 @@ void StartCarmelita(Carmelita* self)
                                                       SCRIPT_ENTRY_NONE);
 }
 
+// Sets the heading she turns to: toward a point in the world.
+static inline void TurnCarmelitaToward(Carmelita* self, const Vec4& point)
+{
+    Vec4 toPoint;
+    Vu0::Q(toPoint) = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
+    self->heading = ArctangentOfRatio(toPoint.y, toPoint.x);
+}
+
 // Puts her on a zone's perch at once.
 void PutCarmelitaInPerchZone(Carmelita* self, s32 zoneId)
 {
@@ -169,12 +181,9 @@ void UpdateCarmelita(Carmelita* self, f32 dt)
     case CARMELITA_MODE_ATTACK:
     case CARMELITA_MODE_IDLE: {
         Collider* player = GetActiveControllable();
-        if (!player) {
-            return;
+        if (player) {
+            TurnCarmelitaToward(self, player->worldPos);
         }
-        Vec4 toPlayer;
-        Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(self->worldPos));
-        self->heading = ArctangentOfRatio(toPlayer.y, toPlayer.x);
         break;
     }
     }
@@ -206,9 +215,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
             } else {
                 Vec4 perchPos;
                 ConvertPositionToWorld(newest->perch, &perchPos);
-                u128 toPerch = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
-                f32 distance = Vu0::ToFloat(Vu0::LengthXY(toPerch));
-                if (distance < CARMELITA_SAME_PERCH_DISTANCE) {
+                if (Vu0::DistanceXY(perchPos, self->worldPos) < CARMELITA_SAME_PERCH_DISTANCE) {
                     mode = GetPerchMode(newest);
                 } else {
                     mode = CARMELITA_MODE_TURN;
@@ -229,6 +236,7 @@ s32 ChooseCarmelitaMode(Carmelita* self)
         }
         if (player && mode == CARMELITA_MODE_ATTACK && self->nextShotTime < g_gameClock.time && self->shotPool
             && EnsureObjectPoolChoice(self->shotPool)) {
+            // Only whether there is a target counts here: SetCarmelitaMode chooses the one she fires at
             TransformObject* target = ChooseAttackPatternTarget(self->perchZone->attackPattern);
             if (target) {
                 self->shotTarget = target;
@@ -254,7 +262,8 @@ s32 ChooseCarmelitaMode(Carmelita* self)
     return mode;
 }
 
-// Moves her to a zone, whose attack pattern then picks her shots. The music rises while she has one.
+// Sets the zone whose perch she is on or on her way to, null for none; its attack pattern then picks her shots. The
+// music rises while she has a pattern.
 void SetCarmelitaPerchZone(Carmelita* self, CarmelitaPerchZone* zone)
 {
     if (zone == self->perchZone) {
@@ -328,8 +337,7 @@ void FireCarmelitaShot(Carmelita* self)
         if (ComputeLaunchVelocityForPitch(pattern->launchAngle, &launchPos, &targetPos, &velocity, NULL) == 0) {
             return;
         }
-        u128 toLaunch = Vu0::Sub(Vu0::Q(launchPos), Vu0::Q(targetPos));
-        f32 groundDistance = Vu0::ToFpuFloat(Vu0::LengthXY(toLaunch));
+        f32 groundDistance = Vu0::DistanceXY(launchPos, targetPos);
         f32 groundSpeed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(velocity)));
         f32 timeScale = groundDistance / groundSpeed / pattern->flightTime;
         Vu0::Q(shot->gravity) = Vu0::MulX(Vu0::Q(self->world->gravity), Vu0::Scalar(timeScale * timeScale));
@@ -342,14 +350,20 @@ void FireCarmelitaShot(Carmelita* self)
     }
 }
 
+// Computes where she is in the world when she stands on her zone's perch.
+static inline void GetPerchStandingPlace(Carmelita* self, Vec4* out)
+{
+    ConvertPositionToWorld(self->perchZone->perch, out);
+    out->z += self->heightOffset;
+}
+
 // Puts her on her zone's perch, standing still.
 void PlaceCarmelitaOnPerch(Carmelita* self)
 {
     Vec4 perchPos;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
     StopObject(self);
-    ConvertPositionToWorld(self->perchZone->perch, &perchPos);
-    perchPos.z += self->heightOffset;
+    GetPerchStandingPlace(self, &perchPos);
     self->descriptor()->setPosition(self, &perchPos);
 }
 
@@ -359,9 +373,8 @@ void LeapCarmelitaToPerch(Carmelita* self)
     Vec4 perchPos;
     Vec4 velocity;
     Vec4 toPerch;
-    ConvertPositionToWorld(self->perchZone->perch, &perchPos);
-    perchPos.z += self->heightOffset;
-    ComputeLaunchVelocityForPitch(0.5f, &self->worldPos, &perchPos, &velocity, self);
+    GetPerchStandingPlace(self, &perchPos);
+    ComputeLaunchVelocityForPitch(CARMELITA_LEAP_PITCH, &self->worldPos, &perchPos, &velocity, self);
     SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_LOCKED, NULL);
     self->descriptor()->setVelocity(self, &velocity);
     Vu0::Q(toPerch) = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
@@ -419,6 +432,19 @@ void HandleCarmelitaNotification(Carmelita* self, s32 kind, ObjectNotice* notice
     }
 }
 
+// Returns the key of the clip that fires a kind of shot.
+static inline s32 GetFireKey(s32 shotKind)
+{
+    switch (shotKind) {
+    case CARMELITA_SHOT_STRAIGHT:
+        return CARMELITA_KEY_FIRE_STRAIGHT;
+    case CARMELITA_SHOT_LOBBED:
+        return CARMELITA_KEY_FIRE_LOBBED;
+    default:
+        return CARMELITA_KEY_FIRE_STRAIGHT;
+    }
+}
+
 void SetCarmelitaMode(Carmelita* self, s32 mode)
 {
     s32 key;
@@ -434,11 +460,9 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     // The times are set when the clip's marker launches her (LeapCarmelitaToPerch).
     case CARMELITA_MODE_TURN: {
         Vec4 perchPos;
-        Vec4 toPerch;
         key = CARMELITA_KEY_TURN;
         ConvertPositionToWorld(self->perchZone->perch, &perchPos);
-        Vu0::Q(toPerch) = Vu0::Sub(Vu0::Q(perchPos), Vu0::Q(self->worldPos));
-        self->heading = ArctangentOfRatio(toPerch.y, toPerch.x);
+        TurnCarmelitaToward(self, perchPos);
         self->arrivalTime = TIME_NEVER;
         self->leapStartTime = TIME_NEVER;
         break;
@@ -446,7 +470,6 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     // Every few shots she fires at where Sly stands instead of one of the pattern's targets.
     case CARMELITA_MODE_FIRE: {
         Vec4 targetPos;
-        Vec4 toTarget;
         GetActiveControllable();    // the result is not used
         CarmelitaAttackPattern* pattern = self->perchZone->attackPattern;
         if (self->shotsBeforePlayer <= 0) {
@@ -458,24 +481,13 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
             self->shotTarget = ChooseAttackPatternTarget(pattern);
             self->shotsBeforePlayer--;
         }
-        switch (pattern->shotKind) {
-        case CARMELITA_SHOT_STRAIGHT:
-            key = CARMELITA_KEY_FIRE_STRAIGHT;
-            break;
-        case CARMELITA_SHOT_LOBBED:
-            key = CARMELITA_KEY_FIRE_LOBBED;
-            break;
-        default:
-            key = CARMELITA_KEY_FIRE_STRAIGHT;
-            break;
-        }
+        key = GetFireKey(pattern->shotKind);
         GetObjectWorldPosition(self->shotTarget, &targetPos);
-        Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(self->worldPos));
-        self->heading = ArctangentOfRatio(toTarget.y, toTarget.x);
+        TurnCarmelitaToward(self, targetPos);
         break;
     }
     case CARMELITA_MODE_LEAP:
-        self->nextShotTime = g_gameClock.time + 1.0f;
+        self->nextShotTime = g_gameClock.time + CARMELITA_LEAP_FIRE_DELAY;
         key = CARMELITA_KEY_LEAP;
         break;
     case CARMELITA_MODE_ATTACK:
@@ -526,9 +538,9 @@ void LoadCarmelitaAttackPattern(CarmelitaAttackPattern* self, BufferedStream* st
 {
     LoadPlacedObject(self, stream);
     self->targetCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_TRUE_COUNT | OBJECT_SEARCH_DESCENDANTS,
-                                             CLASS_TRANSFORM_OBJECT, self, ATTACK_PATTERN_TARGET_CAPACITY, self->targets);
-    if ((u32)self->targetCount > ATTACK_PATTERN_TARGET_CAPACITY) {
-        self->targetCount = ATTACK_PATTERN_TARGET_CAPACITY;
+                                             CLASS_TRANSFORM_OBJECT, self, ARRAY_COUNT(self->targets), self->targets);
+    if (self->targetCount > ARRAY_COUNT(self->targets)) {
+        self->targetCount = ARRAY_COUNT(self->targets);
     }
 }
 
@@ -541,27 +553,28 @@ void StartCarmelitaAttackPattern(CarmelitaAttackPattern* self)
 // Picks one of the pattern's targets by its pick mode, or null when it has none.
 TransformObject* ChooseAttackPatternTarget(CarmelitaAttackPattern* self)
 {
-    if (self->targetCount > 0) {
-        switch (self->pickMode) {
-        case ATTACK_PATTERN_PICK_RANDOM:
-            return self->targets[RandomIntInRange(0, self->targetCount - 1)];
-        case ATTACK_PATTERN_PICK_NEAREST: {
-            f32 nearest = F32_MAX;
-            TransformObject* found = NULL;
-            Collider* player = GetActiveControllable();
-            for (s32 i = 0; i < self->targetCount; i++) {
-                TransformObject* target = self->targets[i];
-                Vec4 targetPos;
-                GetObjectWorldPosition(target, &targetPos);
-                f32 distanceSquared = Vu0::DistanceSquared(targetPos, player->worldPos);
-                if (distanceSquared < nearest) {
-                    nearest = distanceSquared;
-                    found = target;
-                }
+    if (self->targetCount <= 0) {
+        return NULL;
+    }
+    switch (self->pickMode) {
+    case ATTACK_PATTERN_PICK_RANDOM:
+        return self->targets[RandomIntInRange(0, self->targetCount - 1)];
+    case ATTACK_PATTERN_PICK_NEAREST: {
+        f32 nearest = F32_MAX;
+        TransformObject* found = NULL;
+        Collider* player = GetActiveControllable();
+        for (s32 i = 0; i < self->targetCount; i++) {
+            TransformObject* target = self->targets[i];
+            Vec4 targetPos;
+            GetObjectWorldPosition(target, &targetPos);
+            f32 distanceSquared = Vu0::DistanceSquared(targetPos, player->worldPos);
+            if (distanceSquared < nearest) {
+                nearest = distanceSquared;
+                found = target;
             }
-            return found;
         }
-        }
+        return found;
+    }
     }
     return NULL;
 }
@@ -581,7 +594,7 @@ void PostLoadCarmelitaPerchZone(CarmelitaPerchZone* self)
     if (self->perchId != OBJECT_ID_NONE) {
         self->perch = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->perchId, self);
     } else {
-        self->perch = (BaseObject*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
+        self->perch = FindFirstObjectOfClass(self->world, OBJECT_SEARCH_CHILDREN, CLASS_POINT_OBJECT, self);
     }
     self->attackPattern = (CarmelitaAttackPattern*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST,
                                                                        self->attackPatternId, self);

@@ -6,7 +6,6 @@
 
 #include "common.h"
 
-struct Agent;
 struct Animation;
 struct BaseObject;
 struct HitRequest;
@@ -26,7 +25,7 @@ s32 ApplyHitToMurray(Murray* self, HitRequest* request);
 s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event);
 s32 CanMurraySeeThreat(Murray* self);
 s32 CanMurrayAttackTarget(Murray* self);
-s32 AddMurrayThreat(Murray* self, Agent* threat);
+s32 AddMurrayThreat(Murray* self, PlacedObject* threat);
 void SetMurrayCoverSpot(Murray* self, BaseObject* spot);
 void SetMurrayWalkTarget(Murray* self, BaseObject* target);
 void StartMurrayKeyScene(Murray* self, s32 mode, PlacedObject* object);

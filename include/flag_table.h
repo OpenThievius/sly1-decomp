@@ -14,16 +14,21 @@ struct FlagBits {
     u8 bits[FLAG_TABLE_FLAG_CAPACITY / 8];
 };
 
+// What a checkpoint saves: the flags, and where Sly comes back: an arrival point and the object it is looked up in.
+struct FlagTableCheckpoint {
+    FlagBits flags;
+    s32 arrivalPointId;
+    s32 arrivalScopeId;
+};
+
 struct FlagTable {
     u8 reserved[4];
     s32 nextIndex;          // the last index given to an object
     FlagBits live;
     s32 changed;            // a flag changed since the last snapshot
     Vec4 point;             // the place of the trigger shape Sly last saved in; FLAG_TABLE_NO_POINT for none
-    FlagBits saved;         // the snapshot
-    s32 checkpointArrivalPointId; // the arrival point of the last checkpoint, and the object it is looked up in
-    s32 checkpointArrivalScopeId;
-    s32 hasCheckpointArrival;
+    FlagTableCheckpoint checkpoint; // the last one
+    s32 hasCheckpoint;
 };
 
 typedef char check_FlagBits[sizeof(FlagBits) == 0x204 ? 1 : -1];

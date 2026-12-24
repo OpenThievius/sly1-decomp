@@ -29,7 +29,7 @@ func_00148748	FinishSprintHourglassVanish	puts the hourglass in PICKUP_STATE_GON
 func_00148770	HandleSprintHourglassNotification	SprintHourglass's handleNotification method: after HandlePlacedObjectNotification, on the walker reaching 0x263 tells the world's end listener and queues FinishSprintHourglassVanish
 func_00148828	UpdateSprintHourglass	SprintHourglass's update method: UpdatePickup, and at rest it starts vanishing once the game clock passes the world's hourglassVanishTime
 func_00148888	SetSprintHourglassState	SprintHourglass's setState method: collected, starts the Master Thief Sprint (SetSprintCaptionState, SPRINT_CAPTION_STATE_RUNNING) and tells its collectedEffect
-func_00148910	CompareFloatsDescending	returns 1 when the first float is below the second, else -1
+func_00148910	ComparePickupCandidates	GatherFreePickups sorts its candidates with it: returns 1 when the first one's distSquared is below the second's, else -1
 func_00148938	GatherFreePickups	fills an array with up to n pickups of a class from the drop pool (Pickup::pooled) of the world's pickup list, gone ones first, then the farthest from the active collider or the camera; AwardLuckyCharm and ScatterPickups call it
 func_00148AC0	ScatterPickups	takes n free pickups of a class (GatherFreePickups) and throws them out around a point at even angles from a random one, with random speeds outward and upward: coins and extra lives from breakables and guards
 func_00148CE0	RemoveLuckyCharmPickups	puts every class 0x56 object (a lucky charm pickup) of the world's list in state 2 (gone) when Sly wears GetMaxLuckyCharms charms or a Master Thief Sprint runs (g_sprintCaptionState), except in level 0x308 (A Deadly Dance)

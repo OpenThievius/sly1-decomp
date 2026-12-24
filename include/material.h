@@ -11,12 +11,13 @@
 #define MATERIAL_H
 
 #include "common.h"
+#include "point2.h"
+#include "shapes.h"
 #include "functions/memory_set.h"
 
 struct MaterialAnimator;
 struct Material;
 struct TextureSet;          // texture_set.h
-struct Quad16;              // shapes.h
 struct PlacedObject;        // placed_object.h
 struct ModelPartRequest;    // model_part_request.h
 struct PlacedObjectModel;
@@ -105,6 +106,9 @@ struct MaterialCursor {
     MaterialCursor* next;   // in g_pendingCursors
 };
 
+// A material key that names none.
+#define MATERIAL_KEY_NONE (-1)
+
 // The first 20 bytes are the level data's (LoadGraphics).
 struct Material {
     u8 kind;                // MaterialKind
@@ -113,7 +117,7 @@ struct Material {
     u8 color[4];            // multiplies the vertices' colors
     u8 volumeColor[4];      // MATERIAL_KIND_VOLUME: the color laid over what is inside
     u32 imageMask;          // IMAGE_MASK_* or the camera areas its images are in GS memory for
-    s16 thirdPassMaterialKey; // MATERIAL_KIND_LIT: the material whose images its third pass draws, -1 for its own
+    s16 thirdPassMaterialKey; // MATERIAL_KIND_LIT: the material whose images its third pass draws, or MATERIAL_KEY_NONE
     u8 reserved;
     u8 textureSetCount;
     TextureSet* textureSets;
@@ -159,7 +163,7 @@ struct AnimatorParams {
     union {
         f32 runTimeMax;
         f32 jumpWaitMax;
-        s32 sectorCount;
+        u32 sectorCount;
         f32 crossfadeWaitMin;
         f32 velocityV;
         f32 radius;
@@ -216,28 +220,24 @@ struct MaterialAnimator {
     MaterialCursor cursor;
 };
 
-// Plays the frames through in a loop: a run of a random length, then a random wait.
-struct FrameRunAnimator : MaterialAnimator {
+// Goes over the frames again and again: a run of a random length, then a random wait.
+struct FrameCycleAnimator : MaterialAnimator {
     f32 runTimeMin;
     f32 runTimeMax;
     f32 waitMin;
     f32 waitMax;
-    f32 rate;               // frames per second
+    f32 rate;               // frames per second, negative on a ping-pong's way back
     f32 framePosition;      // the frame and the fraction of the way to the next
     f32 drawnWait;          // the wait drawn for this run
     f32 waitLeft;
 };
 
-// The same, forward and back over the frames.
-struct FramePingPongAnimator : MaterialAnimator {
-    f32 runTimeMin;
-    f32 runTimeMax;
-    f32 waitMin;
-    f32 waitMax;
-    f32 rate;               // negative on the way back
-    f32 framePosition;
-    f32 drawnWait;
-    f32 waitLeft;
+// Each run plays the frames through once.
+struct FrameRunAnimator : FrameCycleAnimator {
+};
+
+// Each run plays them forward and back.
+struct FramePingPongAnimator : FrameCycleAnimator {
 };
 
 // Jumps to a random other frame after a random wait.
@@ -275,11 +275,11 @@ struct CircleAnimator : MaterialAnimator {
 
 // A point of the triangle strip of an eye's surface, and its texture coordinates.
 struct StripPoint {
-    f32 x, y, z;
+    Vec3 pos;
     u32 flags;              // STRIP_POINT_FLAG_NO_TRIANGLE (material_animator.cpp): no triangle ends at this point
 };
 struct StripCoord {
-    f32 u, v;
+    Point2 uv;
     u8 reserved[4];
 };
 
@@ -308,6 +308,7 @@ struct StripOutputs {
 
 // CrossfadeAnimator::mode.
 enum CrossfadeMode {
+    CROSSFADE_NONE = -1,    // none yet, so that SetCrossfadeMode starts any of the others afresh
     CROSSFADE_WAITING = 0,  // waits a random time at the ratio's share of the frames
     CROSSFADE_FORWARD = 1,  // plays forward to the last frame
     CROSSFADE_HELD = 2,     // holds on the last frame

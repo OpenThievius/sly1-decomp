@@ -26,37 +26,37 @@
 #include "object_finder.h"
 #include "level_data_ids.h"
 
+#define RALEIGH_PLATFORM_LINK_FLAGS (OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START)
+
 ObjectLink g_raleighBossLinks[] = {
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, RALEIGH_GRAPH_ID, offsetof(RaleighBoss, stateGraph) },
     { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL, RALEIGH_DAIS_ID, offsetof(RaleighBoss, returnObject) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM0_ID,
-      offsetof(RaleighBoss, platforms[0]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM1_ID,
-      offsetof(RaleighBoss, platforms[1]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM2_ID,
-      offsetof(RaleighBoss, platforms[2]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM3_ID,
-      offsetof(RaleighBoss, platforms[3]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM4_ID,
-      offsetof(RaleighBoss, platforms[4]) },
-    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, RALEIGH_PLATFORM5_ID,
-      offsetof(RaleighBoss, platforms[5]) },
+    { RALEIGH_PLATFORM_LINK_FLAGS, RALEIGH_PLATFORM0_ID, offsetof(RaleighBoss, platforms[0]) },
+    { RALEIGH_PLATFORM_LINK_FLAGS, RALEIGH_PLATFORM1_ID, offsetof(RaleighBoss, platforms[1]) },
+    { RALEIGH_PLATFORM_LINK_FLAGS, RALEIGH_PLATFORM2_ID, offsetof(RaleighBoss, platforms[2]) },
+    { RALEIGH_PLATFORM_LINK_FLAGS, RALEIGH_PLATFORM3_ID, offsetof(RaleighBoss, platforms[3]) },
+    { RALEIGH_PLATFORM_LINK_FLAGS, RALEIGH_PLATFORM4_ID, offsetof(RaleighBoss, platforms[4]) },
+    { RALEIGH_PLATFORM_LINK_FLAGS, RALEIGH_PLATFORM5_ID, offsetof(RaleighBoss, platforms[5]) },
 };
 
 // His bounces of a chase: more when it starts near where the level placed him, except in the third phase.
 #define RALEIGH_BOUNCES 5
 #define RALEIGH_BOUNCES_FROM_START 8
 #define RALEIGH_START_RADIUS 300.0f
+// How far he may go from where he started and how far he sees: his whole arena.
+#define RALEIGH_LEASH_HEIGHT 30000.0f
+#define RALEIGH_LEASH_DISTANCE 30000000.0f
+#define RALEIGH_SIGHT_RANGE 3000000.0f
 
 // He sees Sly anywhere in his arena.
 void InitRaleighBoss(RaleighBoss* self)
 {
     InitConeGuard(self);
     self->phase = RALEIGH_KEY_PHASE_1;
-    self->leashHeight = 30000.0f;
-    self->leashDistance = 30000000.0f;
-    self->nearRange = 3000000.0f;
-    self->farRange = 3000000.0f;
+    self->leashHeight = RALEIGH_LEASH_HEIGHT;
+    self->leashDistance = RALEIGH_LEASH_DISTANCE;
+    self->nearRange = RALEIGH_SIGHT_RANGE;
+    self->farRange = RALEIGH_SIGHT_RANGE;
     self->farAngle = 0.0f;
     self->nearAngle = TWO_PI;
 }
@@ -75,6 +75,15 @@ void StartRaleighBoss(RaleighBoss* self)
     StartConeGuard(self);
 }
 
+// Sends a platform to a key of its state graph (RALEIGH_PLATFORM_KEY_*).
+static inline void SetRaleighPlatformKey(PlacedObject* platform, s32 key)
+{
+    StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
+    if (walker) {
+        SetStateWalkerTarget(walker, key);
+    }
+}
+
 PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
 {
     f32 best = F32_MAX;
@@ -91,6 +100,56 @@ PlacedObject* FindNearestRaleighPlatform(RaleighBoss* self, Vec4* point)
     return nearest;
 }
 
+// Sets the platforms for his phase. Where they sink, the one nearest Sly stays up.
+static inline void SetRaleighPlatforms(RaleighBoss* self)
+{
+    PlacedObject* target = self->descriptor()->selectTarget(self);
+    PlacedObject* spared = target ? FindNearestRaleighPlatform(self, &target->worldPos) : NULL;
+    for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
+        PlacedObject* platform = self->platforms[i];
+        s32 platformState;
+        switch (self->phase) {
+        case RALEIGH_KEY_INTRO:
+        case RALEIGH_KEY_PHASE_1:
+        case RALEIGH_KEY_PHASE_3:
+            platformState = RALEIGH_PLATFORM_KEY_RAISED;
+            break;
+        case RALEIGH_KEY_PHASE_2:
+        case RALEIGH_KEY_PHASE_4:
+        case RALEIGH_KEY_AFTER_LAST_HIT:
+        case RALEIGH_KEY_DEFEATED:
+            platformState = platform == spared ? RALEIGH_PLATFORM_KEY_RAISED : RALEIGH_PLATFORM_KEY_SUNK;
+            break;
+        }
+        SetRaleighPlatformKey(platform, platformState);
+    }
+}
+
+// Moves him on to the next phase after a hit. Returns which hit it was, from 0.
+static inline s32 AdvanceRaleighPhase(RaleighBoss* self)
+{
+    s32 hit;
+    switch (self->phase) {
+    case RALEIGH_KEY_PHASE_1:
+        self->phase = RALEIGH_KEY_PHASE_2;
+        hit = 0;
+        break;
+    case RALEIGH_KEY_PHASE_2:
+        self->phase = RALEIGH_KEY_PHASE_3;
+        hit = 1;
+        break;
+    case RALEIGH_KEY_PHASE_3:
+        self->phase = RALEIGH_KEY_PHASE_4;
+        hit = 2;
+        break;
+    case RALEIGH_KEY_PHASE_4:
+        self->phase = RALEIGH_KEY_AFTER_LAST_HIT;
+        hit = 3;
+        break;
+    }
+    return hit;
+}
+
 // Back on patrol, before each chase, he sets the platforms for his phase and gets his bounces. Each hit he survives
 // moves him on to the next phase, and lowers the assist level the first time it lands.
 void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip)
@@ -99,30 +158,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
     case AGENT_STATE_PATROL:
         if (self->stateWalker) {
             SetStateWalkerTarget(self->stateWalker, self->phase);
-            // Where the platforms sink, the one nearest Sly stays up.
-            PlacedObject* target = self->descriptor()->selectTarget(self);
-            PlacedObject* spared = target ? FindNearestRaleighPlatform(self, &target->worldPos) : NULL;
-            for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
-                PlacedObject* platform = self->platforms[i];
-                s32 platformState;
-                switch (self->phase) {
-                case RALEIGH_KEY_INTRO:
-                case RALEIGH_KEY_PHASE_1:
-                case RALEIGH_KEY_PHASE_3:
-                    platformState = RALEIGH_PLATFORM_KEY_RAISED;
-                    break;
-                case RALEIGH_KEY_PHASE_2:
-                case RALEIGH_KEY_PHASE_4:
-                case RALEIGH_KEY_AFTER_LAST_HIT:
-                case RALEIGH_KEY_DEFEATED:
-                    platformState = platform == spared ? RALEIGH_PLATFORM_KEY_RAISED : RALEIGH_PLATFORM_KEY_SUNK;
-                    break;
-                }
-                StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
-                if (walker) {
-                    SetStateWalkerTarget(walker, platformState);
-                }
-            }
+            SetRaleighPlatforms(self);
         }
         if (self->phase != RALEIGH_KEY_PHASE_3
             && Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos)))) < RALEIGH_START_RADIUS) {
@@ -133,25 +169,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
         self->lastPlatform = NULL;
         break;
     case AGENT_STATE_HURT: {
-        s32 hit;
-        switch (self->phase) {
-        case RALEIGH_KEY_PHASE_1:
-            self->phase = RALEIGH_KEY_PHASE_2;
-            hit = 0;
-            break;
-        case RALEIGH_KEY_PHASE_2:
-            self->phase = RALEIGH_KEY_PHASE_3;
-            hit = 1;
-            break;
-        case RALEIGH_KEY_PHASE_3:
-            self->phase = RALEIGH_KEY_PHASE_4;
-            hit = 2;
-            break;
-        case RALEIGH_KEY_PHASE_4:
-            self->phase = RALEIGH_KEY_AFTER_LAST_HIT;
-            hit = 3;
-            break;
-        }
+        s32 hit = AdvanceRaleighPhase(self);
         if (!TestFlagTableBit(&g_flagTable, self->hitFlagIndices[hit])) {
             LowerAssistForProgress(&g_assistController, NULL);
         }
@@ -165,10 +183,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
             SetStateWalkerTarget(self->stateWalker, RALEIGH_KEY_DEFEATED);
         }
         for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
-            StateWalker* walker = FindObjectStateWalker(self->platforms[i], OBJECT_ID_NONE);
-            if (walker) {
-                SetStateWalkerTarget(walker, RALEIGH_PLATFORM_KEY_RAISED);
-            }
+            SetRaleighPlatformKey(self->platforms[i], RALEIGH_PLATFORM_KEY_RAISED);
         }
         self->phasesLeft = 0;
         DecrementBossGauge(&g_bossGauge);
@@ -216,8 +231,7 @@ s32 CanRaleighBossAttackTarget(RaleighBoss* self)
     if (self->phase != RALEIGH_KEY_PHASE_4) {
         return 0;
     }
-    s32 bounces = self->bouncesLeft;
-    if (bounces == RALEIGH_BOUNCES || bounces == 0) {
+    if (self->bouncesLeft == RALEIGH_BOUNCES || self->bouncesLeft == 0) {
         return 0;
     }
     return 1;
@@ -240,10 +254,7 @@ void LandRaleighBossLeap(RaleighBoss* self)
         if (platform != self->lastPlatform) {
             self->bouncesLeft = MaxInt(0, self->bouncesLeft - 1);
             if (self->bouncesLeft > 0) {
-                StateWalker* walker = FindObjectStateWalker(platform, OBJECT_ID_NONE);
-                if (walker) {
-                    SetStateWalkerTarget(walker, RALEIGH_PLATFORM_KEY_SINKING);
-                }
+                SetRaleighPlatformKey(platform, RALEIGH_PLATFORM_KEY_SINKING);
                 self->lastPlatform = platform;
             }
         }

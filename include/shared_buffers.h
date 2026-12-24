@@ -50,7 +50,7 @@ union SharedBuffers {
         u8 picture[MOVIE_PICTURE_SIZE] __attribute__((aligned(64)));        // the decoded frame
         u8 uploadPacket[MOVIE_UPLOAD_PACKET_SIZE * 16] __attribute__((aligned(64)));
         u8 drawPacket[MOVIE_DRAW_PACKET_SIZE * 16] __attribute__((aligned(64)));
-        u8 crcTable[CRC32_TABLE_COUNT * sizeof(u32)];     // of the code's checksum
+        u32 crcTable[CRC32_TABLE_COUNT]; // of the code's checksum
     } movie;
 };
 typedef char check_SharedBuffers[sizeof(SharedBuffers) == 0x340C00 ? 1 : -1];

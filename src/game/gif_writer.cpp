@@ -19,10 +19,10 @@ void EndGifPacket(GifWriter* self)
 {
     if (self->openGifTag) {
         self->Close(1);
-    } else {
-        BeginGifTag(self, 0, 1, GIF_REG_AD);
-        self->Close(1);
+        return;
     }
+    BeginGifTag(self, 0, 1, GIF_REG_AD);
+    self->Close(1);
 }
 
 void GifWriter::Close(s32 endPacket)
@@ -58,16 +58,31 @@ void CountGifEntry(GifWriter* self, s32 format, s32 reg)
     ++self->entryCount;
 }
 
+// Takes room for count items at the end of the packet.
+template <class T> static inline T* TakePacketSpace(GifWriter* self, s32 count)
+{
+    T* space = (T*)self->cur;
+    self->cur = (u8*)(space + count);
+    return space;
+}
+
+// Writes a GIF tag: its first doubleword, of fields, then its register descriptors. Returns where it is.
+static inline u64* WriteGifTag(GifWriter* self, u64 fields, u64 registers)
+{
+    u64* tag = TakePacketSpace<u64>(self, 2);
+    tag[0] = fields;
+    tag[1] = registers;
+    return tag;
+}
+
 // Writes a PACKED GIF tag with loopCount loops of registerCount registers and leaves room for its
 // data, whose start goes to out.
 void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 registerCount, u64 registers, u8** out)
 {
     self->Close(0);
-    u64* tagStart = (u64*)self->cur;
-    self->cur = (u8*)(tagStart + 2);
-    tagStart[1] = registers;
-    tagStart[0] = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount
+    u64 fields = (prim << GIF_TAG_PRIM_SHIFT) | (1ULL << GIF_TAG_PRE_SHIFT) | (u64)loopCount
         | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
+    WriteGifTag(self, fields, registers);
     if (out) {
         *out = self->cur;
     }
@@ -78,12 +93,8 @@ void ReserveGifPackedData(GifWriter* self, u64 prim, s32 loopCount, s32 register
 void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers)
 {
     self->Close(0);
-    u64* tagStart = (u64*)self->cur;
-    self->cur = (u8*)(tagStart + 2);
-    tagStart[0] = ((u64)prim << GIF_TAG_PRIM_SHIFT) | ((u64)1 << GIF_TAG_PRE_SHIFT)
-        | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
-    tagStart[1] = registers;
-    self->openGifTag = (u32*)tagStart;
+    u64 fields = ((u64)prim << GIF_TAG_PRIM_SHIFT) | ((u64)1 << GIF_TAG_PRE_SHIFT) | ((u64)registerCount << GIF_TAG_NREG_SHIFT);
+    self->openGifTag = (u32*)WriteGifTag(self, fields, registers);
     self->registerCount = registerCount;
     self->entryCount = 0;
 }
@@ -92,19 +103,17 @@ void BeginGifTag(GifWriter* self, s32 prim, s32 registerCount, u64 registers)
 void AddGifRgbaEntry(GifWriter* self, u32 color)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_RGBAQ);
-    u32* entry = (u32*)self->cur;
-    self->cur = (u8*)(entry + 4);
+    u32* entry = TakePacketSpace<u32>(self, 4);
     entry[0] = color & 0xFF;
     entry[1] = (color & 0xFF00) >> 8;
-    entry[2] = (color >> 16) & 0xFF;
+    entry[2] = (color & 0xFF0000) >> 16;
     entry[3] = color >> 24;
 }
 
 void AddGifUvEntry(GifWriter* self, s32 u, s32 v)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_UV);
-    s32* entry = (s32*)self->cur;
-    self->cur += 16;
+    s32* entry = TakePacketSpace<s32>(self, 4);
     entry[0] = u;
     entry[1] = v;
 }
@@ -112,8 +121,7 @@ void AddGifUvEntry(GifWriter* self, s32 u, s32 v)
 void AddGifStEntry(GifWriter* self, f32 s, f32 t, f32 q)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_ST);
-    f32* entry = (f32*)self->cur;
-    self->cur += 16;
+    f32* entry = TakePacketSpace<f32>(self, 4);
     entry[0] = s;
     entry[1] = t;
     entry[2] = q;
@@ -129,8 +137,7 @@ struct GifXyzEntry {
 void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZ2);
-    GifXyzEntry* entry = (GifXyzEntry*)self->cur;
-    self->cur = (u8*)(entry + 1);
+    GifXyzEntry* entry = TakePacketSpace<GifXyzEntry>(self, 1);
     entry->x = x;
     entry->y = y;
     entry->z = z;
@@ -140,8 +147,7 @@ void AddGifXyzEntry(GifWriter* self, s32 x, s32 y, u64 z)
 void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
-    u32* entry = (u32*)self->cur;
-    self->cur = (u8*)(entry + 4);
+    u32* entry = TakePacketSpace<u32>(self, 4);
     entry[0] = x;
     entry[1] = y;
     entry[2] = z;
@@ -155,8 +161,7 @@ void AddGifXyzfEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_XYZF2);
-    u32* entry = (u32*)self->cur;
-    self->cur = (u8*)(entry + 4);
+    u32* entry = TakePacketSpace<u32>(self, 4);
     entry[0] = x;
     entry[1] = y;
     entry[2] = (z & 0xFFFFFF) << 4;
@@ -167,8 +172,7 @@ void AddGifXyzfNoDrawEntry(GifWriter* self, u32 x, u32 y, u32 z, u32 fog)
 void AddGifRegisterWrite(GifWriter* self, u64 reg, u64 data)
 {
     CountGifEntry(self, GIF_ENTRY_PACKED, GIF_REG_AD);
-    u64* entry = (u64*)self->cur;
-    self->cur = (u8*)(entry + 2);
+    u64* entry = TakePacketSpace<u64>(self, 2);
     entry[0] = data;
     entry[1] = reg;
 }
@@ -177,12 +181,9 @@ void AddGifRegisterWrite(GifWriter* self, u64 reg, u64 data)
 void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)
 {
     self->Close(0);
-    u64* tag = (u64*)self->cur;
-    self->cur = (u8*)(tag + 2);
-    tag[1] = registers;
-    tag[0] = ((u64)registerCount << GIF_TAG_NREG_SHIFT) | ((u64)GIF_FLG_REGLIST << GIF_TAG_FLG_SHIFT);
+    u64 fields = ((u64)registerCount << GIF_TAG_NREG_SHIFT) | ((u64)GIF_FLG_REGLIST << GIF_TAG_FLG_SHIFT);
+    self->openGifTag = (u32*)WriteGifTag(self, fields, registers);
     self->registerCount = registerCount;
-    self->openGifTag = (u32*)tag;
     self->entryCount = 0;
 }
 
@@ -192,25 +193,24 @@ void AddGifRgbaqRegListEntry(GifWriter* self, s32 color, f32 q)
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_RGBAQ);
     FloatBits bits;
     bits.f = q;
-    u64* entry = (u64*)self->cur;
-    self->cur = (u8*)(entry + 1);
+    u64* entry = TakePacketSpace<u64>(self, 1);
     *entry = (u64)(u32)color | ((u64)bits.i << 32);
 }
 
 void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_UV);
-    u64* entry = (u64*)self->cur;
-    self->cur = (u8*)(entry + 1);
+    u64* entry = TakePacketSpace<u64>(self, 1);
     *entry = (u64)u | (u64)(v << 16);
 }
 
 // Adds an XYZF2 entry to a REGLIST tag, with a 24-bit z.
+// Bug: y << 16 is sign-extended to 64 bits, so from the middle of the screen down (y 0x8000 and more) all bits of z
+// and fog are set.
 void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_XYZF2);
-    u64* entry = (u64*)self->cur;
-    self->cur = (u8*)(entry + 1);
+    u64* entry = TakePacketSpace<u64>(self, 1);
     *entry = (u64)x | (u64)(y << 16) | ((u64)(z & 0xFFFFFF) << 32) | ((u64)fog << 56);
 }
 
@@ -218,8 +218,5 @@ void AddGifXyzfRegListEntry(GifWriter* self, s32 x, s32 y, u32 z, u32 fog)
 void AddGifImageTag(GifWriter* self, s32 count)
 {
     self->Close(0);
-    u64* tag = (u64*)self->cur;
-    self->cur = (u8*)(tag + 2);
-    tag[0] = (u64)count | ((u64)GIF_FLG_IMAGE << GIF_TAG_FLG_SHIFT);
-    tag[1] = 0;
+    WriteGifTag(self, (u64)count | ((u64)GIF_FLG_IMAGE << GIF_TAG_FLG_SHIFT), 0);
 }

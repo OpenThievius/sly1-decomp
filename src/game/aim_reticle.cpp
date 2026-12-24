@@ -32,12 +32,18 @@
 #define RETICLE_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 
+#define RETICLE_DEPTH_WITHOUT_TARGET 2000.0f
+#define RETICLE_MIN_DEPTH 1000.0f
+#define RETICLE_MIN_TARGET_DEPTH 100.0f     // no aim spot nearer the camera is a target
+#define RETICLE_TARGET_HOLD_FACTOR 0.5f     // the current target's distance is multiplied by this, so that it is kept
+
 RampProfileHead g_turretVanAimRateRamp = { 20.0f, 0.0f, 0.1f };
 f32 g_turretVanAimRateScale = 1.5f;
 RampProfile g_turretVanAimDistanceRamp = { 5000.0f, 500.0f, 0.15f, 0.0f };
 RampProfileHead g_aimReticleAlphaRamp = { 5.0f, 0.0f, 0.1f };
 f32 g_aimReticleSpinRate = 3.0f;
-// The sprite's four corners as a triangle strip.
+// The sprite's four corners as a triangle strip: their texture coordinates, two each (the fifth pair is unused), and
+// their places about its center.
 f32 g_aimReticleTexCoords[] = { 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f };
 Vec4U g_aimReticleCorners[] = {
     { 24.0f, -24.0f, 0.0f, 0.0f },
@@ -55,19 +61,19 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
     Vec4 screen;
     Vec4 best;
     f32 bestScore = F32_MAX;
-    Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
+    Vu0::Q(best) = Vu0::FromFloats(0.0f, 0.0f, RETICLE_DEPTH_WITHOUT_TARGET);
     AimSpot* chosen = NULL;
     for (AimSpot* spot = (AimSpot*)g_aimSpotList.list.head; spot; spot = (AimSpot*)spot->link.next) {
         GetObjectWorldPosition(spot, &screen);
         ProjectPointToCamera(g_camera, &screen, &screen);
-        if (screen.z < 100.0f) {
+        if (screen.z < RETICLE_MIN_TARGET_DEPTH) {
             continue;
         }
         f32 screenRadius = spot->radius / (screen.z * g_camera->projectionScaleX);
         f32 score = Vu0::DistanceXY(screen, self->aim) - screenRadius;
         score = MaxF(0.0001f, score);
         if (spot == self->target) {
-            score *= 0.5f;
+            score *= RETICLE_TARGET_HOLD_FACTOR;
         }
         if (score < bestScore || (score == bestScore && screen.z < best.z)) {
             best = screen;
@@ -75,9 +81,9 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
             chosen = spot;
         }
     }
-    self->aimRate.x = ApproachValueWithRamp(self->aimRate.x, pad->stickX, g_gameClock.dt,
+    self->aimRate.x = ApproachValueWithRamp(self->aimRate.x, pad->leftStick.x, g_gameClock.dt,
                                             &g_turretVanAimRateRamp, NULL);
-    f32 stickY = pad->stickY;
+    f32 stickY = pad->leftStick.y;
     if (g_saveData->flags & GAME_FLAG_INVERT_TURRET) {
         stickY = -stickY;
     }
@@ -87,7 +93,7 @@ void SteerTurretVanReticle(AimReticle* self, PadRecord* pad)
                                -1.0f, 1.0f);
     self->aim.y = ClampBetween(self->aim.y - g_gameClock.dt * self->aimRate.y * g_turretVanAimRateScale,
                                -1.0f, 1.0f);
-    self->aim.z = ApproachValueWithRamp(self->aim.z, MaxF(1000.0f, best.z), g_gameClock.dt,
+    self->aim.z = ApproachValueWithRamp(self->aim.z, MaxF(RETICLE_MIN_DEPTH, best.z), g_gameClock.dt,
                                         &g_turretVanAimDistanceRamp.ramp, NULL);
     self->target = chosen;
 }
@@ -109,7 +115,7 @@ void DrawAimReticle(AimReticle* self)
     if (self->alphaScale == 0.0f) {
         return;
     }
-    // The icon's texture registers: its packet without the GIF tag.
+    // The icon's registers: its packet without the first GIF tag, which is reserved for a model's vertices.
     AppendPacketQuadwords(&g_gsPacketWriter, self->icon->passes->frameQuadwords - 1,
                           self->icon->passes->frames + 1);
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
@@ -127,8 +133,6 @@ void DrawAimReticle(AimReticle* self)
         corner.y += ProjectionToScreenY(self->aim.y);
         AddGifStEntry(&g_gsPacketWriter, g_aimReticleTexCoords[i * 2], g_aimReticleTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
-        f32 left = GS_FIELD_LEFT;
-        AddGifXyzfEntry(&g_gsPacketWriter, (s32)((corner.x + left) * GS_SUBPIXELS), ScreenToGs::Y(corner.y),
-                        0, 0);
+        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(corner.x), ScreenToGs::Y(corner.y), 0, 0);
     }
 }

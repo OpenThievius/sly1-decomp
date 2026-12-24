@@ -5,6 +5,7 @@
 #define CLASS_ID_H
 
 enum ClassId {
+    CLASS_NONE = -1,
     CLASS_OBJECT = 0x01,
     CLASS_PLACED_OBJECT = 0x02,
     CLASS_COLLIDER = 0x03,

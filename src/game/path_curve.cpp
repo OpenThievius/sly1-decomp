@@ -3,6 +3,7 @@
 // polyline helpers under them.
 #include "common.h"
 #include "quadratic_curve.h"
+#include "scalar_math.h"
 #include "normalize.h"
 #include "functions/math_helpers.h"
 #include "vu0.h"
@@ -41,9 +42,11 @@ struct NearestToPointQuery {
 // The fraction of a spline segment between two of its samples: 1 / (SPLINE_SEGMENT_SAMPLE_COUNT - 1).
 #define SPLINE_SAMPLE_SPACING 0.05263158f
 
-// The value fraction of the way through segment of a key table (times or arc lengths).
-#define INTERPOLATE_KEYS(keys, segment, fraction) \
-    ((1.0f - (fraction)) * (keys)[segment] + (fraction) * (keys)[(segment) + 1])
+// The value a fraction of the way through a segment of a key table (times or arc lengths).
+static inline f32 InterpolateKeys(f32 fraction, const f32* keys, s32 segment)
+{
+    return Lerp(fraction, keys[segment], keys[segment + 1]);
+}
 
 // The length of the polyline through count points; with lengths, also the running length at each point.
 f32 MeasurePolylineLength(s32 count, Vec4* points, f32* lengths)
@@ -106,6 +109,19 @@ s32 FindPathCurveSegment(f32 key, s32 count, f32* keys, s32 wrap, f32* outOffset
     return segment;
 }
 
+// Writes the point a fraction of the way through a segment of a polyline, and the unit direction of the segment (the
+// x axis for one of no length), each when given.
+static inline void StorePolylinePoint(Vec4* points, s32 segment, f32 fraction, Vec4* outPos, Vec4* outDir)
+{
+    if (outPos) {
+        Vu0::Q(*outPos) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
+    }
+    if (outDir) {
+        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
+        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
+    }
+}
+
 // The point of a polyline at key, and the unit direction of its segment there (the x axis for a segment of
 // no length), each when given.
 void InterpolatePolyline(f32 key, s32 count, Vec4* points, f32* keys, s32 wrap, Vec4* outPos, Vec4* outDir)
@@ -114,13 +130,7 @@ void InterpolatePolyline(f32 key, s32 count, Vec4* points, f32* keys, s32 wrap, 
     f32 span;
     s32 segment = FindPathCurveSegment(key, count, keys, wrap, &offset, &span);
     f32 fraction = offset / span;
-    if (outPos) {
-        Vu0::Q(*outPos) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
-    }
-    if (outDir) {
-        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
-        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
-    }
+    StorePolylinePoint(points, segment, fraction, outPos, outDir);
 }
 
 // The point of a polyline nearest pos: its segment, the fraction along it, the point and the unit
@@ -164,13 +174,7 @@ void FindNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count, 
     if (outFraction) {
         *outFraction = bestFraction;
     }
-    if (outPoint) {
-        Vu0::Q(*outPoint) = Vu0::PointBetween(points[best], points[best + 1], bestFraction);
-    }
-    if (outDir) {
-        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[best + 1]), Vu0::Vec::Of(points[best])).q;
-        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
-    }
+    StorePolylinePoint(points, best, bestFraction, outPoint, outDir);
 }
 
 // The same, walking from segment start backward or forward (round the ends when wrap is set) until pos no
@@ -236,13 +240,7 @@ void WalkToNearestPolylineSegment(Vec4* pos, VectorConstraint* anchor, s32 count
     if (outFraction) {
         *outFraction = fraction;
     }
-    if (outPoint) {
-        Vu0::Q(*outPoint) = Vu0::PointBetween(points[segment], points[segment + 1], fraction);
-    }
-    if (outDir) {
-        Vu0::Q(*outDir) = Vu0::Sub(Vu0::Vec::Of(points[segment + 1]), Vu0::Vec::Of(points[segment])).q;
-        Vu0::Q(*outDir) = Vu0::NormalizeOr(Vu0::Vec::Of(*outDir), Vu0::Vec::Of(g_unitXVector)).q;
-    }
+    StorePolylinePoint(points, segment, fraction, outPoint, outDir);
 }
 
 // Moves points in place from the frame `from` to the frame `to`.
@@ -442,7 +440,7 @@ f32 GetPolylineLengthAtTime(PathCurve* self, f32 time)
 {
     f32 offset, duration;
     s32 segment = FindPathCurveSegmentByTime(self, time, &offset, &duration);
-    return INTERPOLATE_KEYS(self->lengths, segment, offset / duration);
+    return InterpolateKeys(offset / duration, self->lengths, segment);
 }
 
 // The time at an arc length.
@@ -450,7 +448,7 @@ f32 GetPolylineTimeAtLength(PathCurve* self, f32 length)
 {
     f32 offset, span;
     s32 segment = FindPathCurveSegmentByLength(self, length, &offset, &span);
-    return INTERPOLATE_KEYS(self->times, segment, offset / span);
+    return InterpolateKeys(offset / span, self->times, segment);
 }
 
 // Fills the arc length at each key.
@@ -467,10 +465,10 @@ void FindPolylineNearestPoint(PathCurve* self, Vec4* pos, VectorConstraint* anch
     f32 fraction;
     FindNearestPolylineSegment(pos, anchor, self->count, self->points, outPos, outDir, &segment, &fraction);
     if (outLength) {
-        *outLength = INTERPOLATE_KEYS(self->lengths, segment, fraction);
+        *outLength = InterpolateKeys(fraction, self->lengths, segment);
     }
     if (outTime) {
-        *outTime = INTERPOLATE_KEYS(self->times, segment, fraction);
+        *outTime = InterpolateKeys(fraction, self->times, segment);
     }
 }
 
@@ -483,10 +481,10 @@ void FindPolylineNearestPointNearTime(PathCurve* self, Vec4* pos, f32 time, Vect
     f32 fraction;
     WalkToNearestPolylineSegment(pos, anchor, self->count, self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
     if (outLength) {
-        *outLength = INTERPOLATE_KEYS(self->lengths, segment, fraction);
+        *outLength = InterpolateKeys(fraction, self->lengths, segment);
     }
     if (outTime) {
-        *outTime = INTERPOLATE_KEYS(self->times, segment, fraction);
+        *outTime = InterpolateKeys(fraction, self->times, segment);
     }
 }
 
@@ -499,10 +497,10 @@ void FindPolylineNearestPointNearLength(PathCurve* self, Vec4* pos, f32 length, 
     f32 fraction;
     WalkToNearestPolylineSegment(pos, anchor, self->count, self->points, start, self->wrap, outPos, outDir, &segment, &fraction);
     if (outLength) {
-        *outLength = INTERPOLATE_KEYS(self->lengths, segment, fraction);
+        *outLength = InterpolateKeys(fraction, self->lengths, segment);
     }
     if (outTime) {
-        *outTime = INTERPOLATE_KEYS(self->times, segment, fraction);
+        *outTime = InterpolateKeys(fraction, self->times, segment);
     }
 }
 
@@ -569,8 +567,8 @@ void SampleSplineAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* di
 }
 
 // Draws the segment from key idx to the next as a curve through matrix; the last key starts no segment, not even
-// on a wrapping spline.
-void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* lineColor, s32 depthTest)
+// on a wrapping spline. It always tests depth: depthTest is not used.
+void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -583,8 +581,8 @@ void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* ca
         Vu0::Q(to) = Vu0::Transform(*matrix, Vu0::Q(self->points[idx + 1]), 1.0f);
         Vu0::Q(outTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->outTan[idx]));
         Vu0::Q(inTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->inTan[idx + 1]));
-        Rgba color = *lineColor;
-        DrawProjectedCurve(&from, &outTangent, &to, &inTangent, &color, camera, 1, duration);
+        Rgba lineColor = *color;
+        DrawProjectedCurve(&from, &outTangent, &to, &inTangent, &lineColor, camera, 1, duration);
     }
 }
 
@@ -623,7 +621,7 @@ f32 GetSplineTimeAtLength(SplinePathCurve* self, f32 length)
     SampleSplineSegment(self, segment);
     s32 sample = FindPathCurveSegment(lengthIntoSegment, SPLINE_SEGMENT_SAMPLE_COUNT, self->sampleLengths, 0, &offset, &span);
     f32 segmentFraction = ((f32)sample + offset / span) * SPLINE_SAMPLE_SPACING;
-    return INTERPOLATE_KEYS(self->times, segment, segmentFraction);
+    return InterpolateKeys(segmentFraction, self->times, segment);
 }
 
 // Fills the arc length at each key.

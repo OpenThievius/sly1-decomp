@@ -22,7 +22,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self);
 s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command);
 void AdvancePlayerCommandQueue(PlayerCommandQueue* self);
 void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad);
-s32 IsPlayerCommandQueueRunning(PlayerCommandQueue* self);
+s32 RunPlayerCommandQueue(PlayerCommandQueue* self);
 void ResetPlayerCommandQueue(PlayerCommandQueue* self);
 void BindPlayerCommandQueue(PlayerCommandQueue* self, Player* player);
 void UnbindPlayerCommandQueue(PlayerCommandQueue* self);

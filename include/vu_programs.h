@@ -64,6 +64,7 @@ enum Vu1Address {
 
 // The two VU1 buffers batches go in by turns, at the quadword addresses BASE takes. The other buffer's base is
 // VU1_BUFFER_BASE_SUM less the current one's.
+#define VU1_BUFFER_COUNT 2
 #define VU1_BUFFER_FIRST_BASE 0x28
 #define VU1_BUFFER_BASE_SUM 0x23C
 #define VU1_BUFFER_SECOND_BASE (VU1_BUFFER_BASE_SUM - VU1_BUFFER_FIRST_BASE)
@@ -81,5 +82,11 @@ enum Vu1Address {
 // bit 15 keeps the vertex from closing a triangle (the first two of a strip).
 #define VERTEX_W_DRAWN 28672.0f
 #define VERTEX_W_NOT_DRAWN 32768.0f
+
+// g_projectionScale and g_projectionOffset (draw_requests.cpp) also convert to integers: a coordinate times
+// PROJECTION_BIAS_UNIT plus PROJECTION_BIAS (2^33, where neighboring floats are 1024 apart) is a float that holds the
+// coordinate as an integer in its low bits.
+#define PROJECTION_BIAS 8589934592.0f
+#define PROJECTION_BIAS_UNIT 1024.0f
 
 #endif

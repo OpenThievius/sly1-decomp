@@ -77,6 +77,15 @@ void ResetAssistForLevel(AssistController* self)
     self->mercyCharmsGiven = 0;
 }
 
+// Tops Sly's lucky charms up to a number, and notes when he was given some that way (mercyCharmsGiven).
+static inline void RaiseLuckyCharmsTo(AssistController* self, s32 charms)
+{
+    if (g_saveData->luckyCharms < charms) {
+        SetLuckyCharms(charms);
+        self->mercyCharmsGiven = 1;
+    }
+}
+
 // Runs on entering a level, after ResetAssistForLevel. Reloading the level just played tops Sly's lucky
 // charms up to what his assist level has earned; a fresh entry holds the assist level to the tuning's
 // entry bounds. Then takes the lucky charm pickups out of the level if Sly cannot use them.
@@ -85,15 +94,9 @@ void ApplyLevelEntryAssist(AssistController* self)
     if (g_worldLoadRequest.flags & WORLD_LOAD_FLAG_SAME_LEVEL) {
         if (self->tuning->mercyCharmLevel1 <= g_currentLevel->assistLevel
             && g_currentLevel->assistLevel < self->tuning->mercyCharmLevel2) {
-            if (g_saveData->luckyCharms < self->tuning->mercyCharms1) {
-                SetLuckyCharms(self->tuning->mercyCharms1);
-                self->mercyCharmsGiven = 1;
-            }
+            RaiseLuckyCharmsTo(self, self->tuning->mercyCharms1);
         } else if (self->tuning->mercyCharmLevel2 <= g_currentLevel->assistLevel) {
-            if (g_saveData->luckyCharms < self->tuning->mercyCharms2) {
-                SetLuckyCharms(self->tuning->mercyCharms2);
-                self->mercyCharmsGiven = 1;
-            }
+            RaiseLuckyCharmsTo(self, self->tuning->mercyCharms2);
         }
     } else {
         SetAssistLevel(self, ClampToRange(&self->tuning->entryLevelRange, g_currentLevel->assistLevel));
@@ -159,6 +162,20 @@ void ResetAssist(AssistController* self)
     FillMemory(level->progressMarks, 0, 1);
 }
 
+// Shortens the countdown to the next extra life as the meter fills: the first interval whose threshold it has reached
+// draws a new one, which counts if it is lower. The last interval never does.
+static inline void ShortenLifeCountdown(AssistController* self)
+{
+    for (s32 i = 0; i < self->tuning->lifeIntervalCount - 1; i++) {
+        ThresholdRange* interval = &self->tuning->lifeIntervals[i];
+        if (interval->threshold <= g_currentLevel->extraLifeMeter) {
+            s32 drops = RandomIntInRange(interval->low, interval->high);
+            self->dropsUntilLife = MinInt(self->dropsUntilLife, drops);
+            return;
+        }
+    }
+}
+
 // Drops what a defeated guard or a broken object leaves at a point, while the world's coins are
 // enabled: coinCount coins when it is above 0, or for COIN_DROP_ASSISTED an extra life when one is due and the
 // extra-life meter is not empty (this takes some off the meter), else a bonus of coins when one is due, else
@@ -182,15 +199,8 @@ void DropRewardPickups(AssistController* self, Vec4* point, s32 coinCount, s32 k
                 }
                 self->dropsUntilLife = DrawDropsUntilLife(self);
             }
-            // A fuller meter shortens the countdown to the next life; the last interval never does.
             if (!keepCountdowns) {
-                for (s32 i = 0; i < self->tuning->lifeIntervalCount - 1; i++) {
-                    if (self->tuning->lifeIntervals[i].threshold <= g_currentLevel->extraLifeMeter) {
-                        s32 drops = RandomIntInRange(self->tuning->lifeIntervals[i].low, self->tuning->lifeIntervals[i].high);
-                        self->dropsUntilLife = MinInt(self->dropsUntilLife, drops);
-                        break;
-                    }
-                }
+                ShortenLifeCountdown(self);
             }
             if (dropLife) {
                 ScatterPickups(g_currentWorld, CLASS_EXTRA_LIFE_PICKUP, point, 1, NULL);

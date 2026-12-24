@@ -28,9 +28,9 @@
 
 // Finds the segment of a curve a time is in: *outKey is the key it starts at, and the outputs that are not
 // null get the time into it and its length. The keys are records of stride bytes that begin with their
-// times. A time before the first key or past the last one is taken in the first or the last segment. With
-// CURVE_SAMPLE_BEFORE_KEY a time at a key is in the segment that ends there, at the first key in the last
-// segment (the curve taken as a cycle).
+// times, and there must be at least two. A time before the first key or past the last one is taken in the
+// first or the last segment. With CURVE_SAMPLE_BEFORE_KEY a time at a key is in the segment that ends there,
+// at the first key in the last segment (the curve taken as a cycle).
 void FindCurveSegment(f32 time, s32 flags, s32 stride, s32 count, u8* keys, f32* outSegmentTime, f32* outSegmentLength,
                       u8** outKey)
 {
@@ -101,6 +101,24 @@ static inline void BuildScaleMatrix(const Vec4& scale, Mat3* out)
     out->r[2].z = scale.z;
 }
 
+// Reads the time of a key, which the level data give in ticks.
+static inline f32 ReadKeyTime(BufferedStream* stream)
+{
+    return (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+}
+
+// Samples a scalar curve that stays at a key's value.
+template <class Key>
+static inline void HoldKeyValue(const Key* key, f32* outValue, f32* outRate)
+{
+    if (outValue) {
+        *outValue = key->value;
+    }
+    if (outRate) {
+        *outRate = 0.0f;
+    }
+}
+
 // The methods of the families' base curves, which have no keys and set no value.
 void EvaluateNoPositionCurve(PositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition,
                              Vec4* outVelocity)
@@ -162,8 +180,8 @@ void ReadHermiteScalarCurve(HermiteScalarCurve* self, BufferedStream* stream)
     self->count = ReadStreamU16(stream);
     self->keys = (HermiteScalarKey*)AllocateFrontMemory(sizeof(HermiteScalarKey) * self->count);
     for (s32 i = 0; i < self->count; i++) {
-        HermiteScalarKey* key = self->keys + i;
-        key->time = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+        HermiteScalarKey* key = &self->keys[i];
+        key->time = ReadKeyTime(stream);
         key->value = ReadStreamFloat(stream);
         key->inTangentType = ReadStreamS8(stream);
         key->outTangentType = ReadStreamS8(stream);
@@ -180,12 +198,7 @@ void EvaluateHermiteScalarCurve(HermiteScalarCurve* self, PlacedObject* owner, f
     HermiteScalarKey* start;
     FindKeySegment(time, flags, self->count, self->keys, &segmentTime, &segmentLength, &start);
     if (start->outTangentType == SCALAR_KEY_TANGENT_HOLD) {
-        if (outValue) {
-            *outValue = start->value;
-        }
-        if (outRate) {
-            *outRate = 0.0f;
-        }
+        HoldKeyValue(start, outValue, outRate);
         return;
     }
     EvaluateHermiteSegment(segmentLength, segmentTime, speed, start->value, start->outSlope, start[1].value,
@@ -202,8 +215,8 @@ void ReadBezierScalarCurve(BezierScalarCurve* self, BufferedStream* stream)
     self->count = ReadStreamU16(stream);
     self->keys = (BezierScalarKey*)AllocateFrontMemory(sizeof(BezierScalarKey) * self->count);
     for (s32 i = 0; i < self->count; i++) {
-        BezierScalarKey* key = self->keys + i;
-        key->time = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+        BezierScalarKey* key = &self->keys[i];
+        key->time = ReadKeyTime(stream);
         key->value = ReadStreamFloat(stream);
         key->inTangentType = ReadStreamS8(stream);
         key->outTangentType = ReadStreamS8(stream);
@@ -225,12 +238,7 @@ void EvaluateBezierScalarCurve(BezierScalarCurve* self, PlacedObject* owner, f32
     BezierScalarKey* start;
     FindKeySegment(time, flags, self->count, self->keys, &segmentTime, &segmentLength, &start);
     if (start->outTangentType == SCALAR_KEY_TANGENT_HOLD) {
-        if (outValue) {
-            *outValue = start->value;
-        }
-        if (outRate) {
-            *outRate = 0.0f;
-        }
+        HoldKeyValue(start, outValue, outRate);
         return;
     }
     EvaluateBezierSegment(segmentLength, segmentTime, speed, start->value, start->outHandleTime, start->outHandleValue,
@@ -250,12 +258,7 @@ void EvaluateLinearScalarCurve(LinearScalarCurve* self, PlacedObject* owner, f32
     LinearScalarKey* start;
     FindKeySegment(time, flags, self->count, self->keys, &segmentTime, &segmentLength, &start);
     if (segmentLength < 0.0001f) {
-        if (outValue) {
-            *outValue = start->value;
-        }
-        if (outRate) {
-            *outRate = 0.0f;
-        }
+        HoldKeyValue(start, outValue, outRate);
         return;
     }
     if (outValue) {
@@ -272,8 +275,8 @@ void ReadLinearScalarCurve(LinearScalarCurve* self, BufferedStream* stream)
     self->count = ReadStreamU16(stream);
     self->keys = (LinearScalarKey*)AllocateFrontMemory(self->count * sizeof(LinearScalarKey));
     for (s32 i = 0; i < self->count; i++) {
-        LinearScalarKey* key = self->keys + i;
-        key->time = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+        LinearScalarKey* key = &self->keys[i];
+        key->time = ReadKeyTime(stream);
         key->value = ReadStreamFloat(stream);
     }
 }
@@ -285,8 +288,8 @@ void GetLinearScalarCurveTimes(LinearScalarCurve* self, s32* outCount, f32** out
 
 // Samples the curves of kind AXIS of the vector families: each axis that has a scalar curve is sampled from
 // it, and the others keep base's value. The outputs may be null.
-void EvaluateAxisCurves(ScalarCurve** curves, PlacedObject* owner, s32 flags, Vec4* base, Vec4* outValue, Vec4* outRate,
-                        f32 time, f32 speed)
+void EvaluateAxisCurves(ScalarCurve** curves, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* base,
+                        Vec4* outValue, Vec4* outRate)
 {
     if (outValue) {
         *outValue = *base;
@@ -368,7 +371,7 @@ void GatherAxisCurveTimes(ScalarCurve** curves, s32* outCount, f32** outTimes)
 }
 
 // Samples the curves of kind KEYED of the vector families. The outputs may be null.
-void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, s32 flags, Vec4* outValue, Vec4* outRate, f32 time, f32 speed)
+void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, f32 time, f32 speed, s32 flags, Vec4* outValue, Vec4* outRate)
 {
     f32 segmentTime;
     f32 segmentLength;
@@ -384,7 +387,7 @@ void ReadVectorKeys(s32* outCount, VectorKey** outKeys, BufferedStream* stream)
     VectorKey* keys = (VectorKey*)AllocateFrontMemory(count * sizeof(VectorKey));
     for (s32 i = 0; i < count; i++) {
         VectorKey* key = &keys[i];
-        key->time = (f32)ReadStreamS16(stream) * ANIMATION_SECONDS_PER_TICK;
+        key->time = ReadKeyTime(stream);
         ReadStreamVector3(stream, &key->value);
         ReadStreamVector3(stream, &key->inTangent);
         ReadStreamVector3(stream, &key->outTangent);
@@ -407,7 +410,7 @@ void GetVectorKeyTimes(s32 count, VectorKey* keys, s32* outCount, f32** outTimes
 void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                                Vec4* outPosition, Vec4* outVelocity)
 {
-    EvaluateAxisCurves(self->axis, owner, flags, &self->base, outPosition, outVelocity, time, speed);
+    EvaluateAxisCurves(self->axis, owner, time, speed, flags, &self->base, outPosition, outVelocity);
     if (owner && owner->descriptor()->adjustPosePosition) {
         owner->descriptor()->adjustPosePosition(owner, outPosition, outVelocity);
     }
@@ -441,7 +444,7 @@ void GetAxisPositionCurveTimes(AxisPositionCurve* self, s32* outCount, f32** out
 void EvaluateKeyedPositionCurve(KeyedPositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                                 Vec4* outPosition, Vec4* outVelocity)
 {
-    EvaluateVectorKeyCurve(self->count, self->keys, flags, outPosition, outVelocity, time, speed);
+    EvaluateVectorKeyCurve(self->count, self->keys, time, speed, flags, outPosition, outVelocity);
     if (owner && owner->descriptor()->adjustPosePosition) {
         owner->descriptor()->adjustPosePosition(owner, outPosition, outVelocity);
     }
@@ -468,7 +471,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, f32
 {
     Vec4 angles;
     Vec4 rates;
-    EvaluateAxisCurves(self->axis, owner, flags, &self->base, outRotation ? &angles : NULL, outSpin ? &rates : NULL, time, speed);
+    EvaluateAxisCurves(self->axis, owner, time, speed, flags, &self->base, outRotation ? &angles : NULL, outSpin ? &rates : NULL);
     if (outRotation) {
         BuildEulerRotationMatrix(&angles, outRotation);
     }
@@ -483,7 +486,7 @@ void EvaluateAxisRotationCurve(AxisRotationCurve* self, PlacedObject* owner, f32
 void GetAxisRotationCurveAngles(AxisRotationCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                                 Vec4* outAngles, Vec4* outRates)
 {
-    EvaluateAxisCurves(self->axis, owner, flags, &self->base, outAngles, outRates, time, speed);
+    EvaluateAxisCurves(self->axis, owner, time, speed, flags, &self->base, outAngles, outRates);
 }
 
 void ReadAxisRotationCurve(AxisRotationCurve* self, BufferedStream* stream)
@@ -521,7 +524,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, f
 {
     Vec4 angles;
     Vec4 rates;
-    EvaluateVectorKeyCurve(self->count, self->keys, flags, outRotation ? &angles : NULL, outSpin ? &rates : NULL, time, speed);
+    EvaluateVectorKeyCurve(self->count, self->keys, time, speed, flags, outRotation ? &angles : NULL, outSpin ? &rates : NULL);
     if (outRotation) {
         BuildEulerRotationMatrix(&angles, outRotation);
     }
@@ -536,7 +539,7 @@ void EvaluateKeyedRotationCurve(KeyedRotationCurve* self, PlacedObject* owner, f
 void GetKeyedRotationCurveAngles(KeyedRotationCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags,
                                  Vec4* outAngles, Vec4* outRates)
 {
-    EvaluateVectorKeyCurve(self->count, self->keys, flags, outAngles, outRates, time, speed);
+    EvaluateVectorKeyCurve(self->count, self->keys, time, speed, flags, outAngles, outRates);
 }
 
 void ReadKeyedRotationCurve(KeyedRotationCurve* self, BufferedStream* stream)
@@ -567,7 +570,7 @@ void GetKeyedRotationCurveTimes(KeyedRotationCurve* self, s32* outCount, f32** o
 void EvaluateAxisScaleCurve(AxisScaleCurve* self, PlacedObject* owner, f32 time, s32 flags, Mat3* outScale)
 {
     Vec4 scale;
-    EvaluateAxisCurves(self->axis, owner, flags, &self->base, outScale ? &scale : NULL, NULL, time, 1.0f);
+    EvaluateAxisCurves(self->axis, owner, time, 1.0f, flags, &self->base, outScale ? &scale : NULL, NULL);
     if (outScale) {
         BuildScaleMatrix(scale, outScale);
     }
@@ -586,7 +589,7 @@ void GetAxisScaleCurveTimes(AxisScaleCurve* self, s32* outCount, f32** outTimes)
 void EvaluateKeyedScaleCurve(KeyedScaleCurve* self, PlacedObject* owner, f32 time, s32 flags, Mat3* outScale)
 {
     Vec4 scale;
-    EvaluateVectorKeyCurve(self->count, self->keys, flags, outScale ? &scale : NULL, NULL, time, 1.0f);
+    EvaluateVectorKeyCurve(self->count, self->keys, time, 1.0f, flags, outScale ? &scale : NULL, NULL);
     if (outScale) {
         BuildScaleMatrix(scale, outScale);
     }
@@ -602,8 +605,8 @@ void GetKeyedScaleCurveTimes(KeyedScaleCurve* self, s32* outCount, f32** outTime
     GetVectorKeyTimes(self->count, self->keys, outCount, outTimes);
 }
 
-// How far through a blend a time is: the fraction of its length, or with a sequence of the range it is
-// in, whose index goes to *rangeIndex. Every clip is played at the same phase.
+// How far through a blend a time is, as a fraction: of the blend's length, or, with a sequence, of the range the
+// time is in, whose index goes to *rangeIndex. Every clip is played at the same phase.
 static inline f32 GetBlendPhase(BlendSequence* sequence, BlendAnimation* blend, f32 time, s32* rangeIndex)
 {
     if (!sequence) {
@@ -616,21 +619,20 @@ static inline f32 GetBlendPhase(BlendSequence* sequence, BlendAnimation* blend, 
 
 // The time an item's clip is at when the blend is at a phase, and how fast it plays against the blend.
 static inline f32 GetBlendItemTime(BlendAnimation* blend, BlendSequence* sequence, BlendEntry* entry, f32 phase,
-                                   s32 rangeIndex, f32& clipRate)
+                                   s32 rangeIndex, f32* outClipRate)
 {
     f32 clipTime;
     if (!sequence) {
         f32 length = entry->clip->length;
-        clipRate = length / blend->length;
+        *outClipRate = length / blend->length;
         clipTime = phase * length;
     } else {
-        BlendKeyRange* range = &((BlendKeyRange*)((u8*)entry + sequence->rangeOffset))[rangeIndex];
-        clipRate = range->length;
-        clipTime = range->start + phase * clipRate;
+        BlendKeyRange* range = &GetEntryRanges(entry, sequence->rangeOffset)[rangeIndex];
+        clipTime = range->start + phase * range->length;
         if (entry->clip->length < clipTime) {
             clipTime -= entry->clip->length;
         }
-        clipRate /= sequence->ranges[rangeIndex].length;
+        *outClipRate = range->length / sequence->ranges[rangeIndex].length;
     }
     return clipTime;
 }
@@ -653,21 +655,20 @@ void EvaluateBlendedPositionCurve(BlendedPositionCurve* self, PlacedObject* owne
     s32 rangeIndex;
     f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
-        f32 entryWeight = entry->weight;
-        if (entryWeight == 0.0f) {
+        BlendEntry* entry = GetBlendEntry(blend->items, blend->itemStride, i);
+        if (entry->weight == 0.0f) {
             continue;
         }
         PositionCurve* target = self->targets[i];
         if (!target) {
             if (outPosition) {
                 u128 sum = Vu0::Q(*outPosition);
-                u128 weight = Vu0::Scalar(entryWeight);
+                u128 weight = Vu0::Scalar(entry->weight);
                 Vu0::Q(*outPosition) = Vu0::MulAddX(sum, Vu0::Q(owner ? owner->initialPos : g_zeroVector), weight);
             }
         } else {
             f32 clipRate;
-            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, clipRate);
+            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, &clipRate);
             target->vt->evaluate(target, owner, clipTime, clipRate * speed, flags, outPosition ? &position : NULL,
                                  outVelocity ? &velocity : NULL);
             if (outPosition) {
@@ -707,19 +708,18 @@ void EvaluateBlendedRotationCurve(BlendedRotationCurve* self, PlacedObject* owne
     f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     f32 totalWeight = 0.0f;
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = GetBlendEntry(blend->items, blend->itemStride, i);
         if (entry->weight == 0.0f) {
             continue;
         }
         RotationCurve* target = self->targets[i];
         if (!target) {
-            if (!outRotation) {
-                continue;
+            if (outRotation) {
+                angles = owner ? owner->initialAngles : g_zeroVector;
             }
-            Vu0::Set(angles, Vu0::Q(owner ? owner->initialAngles : g_zeroVector));
         } else {
             f32 clipRate;
-            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, clipRate);
+            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, &clipRate);
             target->vt->getAngles(target, owner, clipTime, clipRate * speed, flags, outRotation ? &angles : NULL,
                                   outSpin ? &rates : NULL);
             if (outSpin) {
@@ -768,15 +768,15 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
     f32 rateSum = 0.0f;
     f32 angle = 0.0f;
     f32 clipAngle;
-    f32 rate;
     f32* clipAngleOut;
-    f32* rateOut;
     if (outAngle) {
         clipAngleOut = &clipAngle;
     } else {
         clipAngle = 0.0f;
         clipAngleOut = NULL;
     }
+    f32 rate;
+    f32* rateOut;
     if (outRate) {
         rateOut = &rate;
     } else {
@@ -789,7 +789,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
     s32 rangeIndex;
     f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = GetBlendEntry(blend->items, blend->itemStride, i);
         if (entry->weight == 0.0f) {
             continue;
         }
@@ -801,7 +801,7 @@ void EvaluateAngleBlendCurve(AngleBlendScalarCurve* self, PlacedObject* owner, f
             }
         } else {
             f32 clipRate;
-            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, clipRate);
+            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, &clipRate);
             target->vt->evaluate(target, owner, clipTime, clipRate * speed, flags, clipAngleOut, rateOut);
             if (totalWeight == 0.0f) {
                 angle = clipAngle;
@@ -829,15 +829,15 @@ void EvaluateWeightBlendCurve(WeightBlendScalarCurve* self, PlacedObject* owner,
     f32 rateSum = 0.0f;
     f32 valueSum = 0.0f;
     f32 value;
-    f32 rate;
     f32* valueOut;
-    f32* rateOut;
     if (outValue) {
         valueOut = &value;
     } else {
         value = 0.0f;
         valueOut = NULL;
     }
+    f32 rate;
+    f32* rateOut;
     if (outRate) {
         rateOut = &rate;
     } else {
@@ -849,7 +849,7 @@ void EvaluateWeightBlendCurve(WeightBlendScalarCurve* self, PlacedObject* owner,
     s32 rangeIndex;
     f32 phase = GetBlendPhase(sequence, blend, time, &rangeIndex);
     for (s32 i = 0; i < blend->itemCount; i++) {
-        BlendEntry* entry = (BlendEntry*)(blend->items + i * blend->itemStride);
+        BlendEntry* entry = GetBlendEntry(blend->items, blend->itemStride, i);
         if (entry->weight == 0.0f) {
             continue;
         }
@@ -860,7 +860,7 @@ void EvaluateWeightBlendCurve(WeightBlendScalarCurve* self, PlacedObject* owner,
             }
         } else {
             f32 clipRate;
-            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, clipRate);
+            f32 clipTime = GetBlendItemTime(blend, sequence, entry, phase, rangeIndex, &clipRate);
             target->vt->evaluate(target, owner, clipTime, clipRate * speed, flags, valueOut, rateOut);
             valueSum += entry->weight * value;
             rateSum += entry->weight * rate;

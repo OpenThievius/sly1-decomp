@@ -6,6 +6,7 @@
 
 #include "common.h"
 
+struct BodyContact;
 struct Collider;
 struct ColliderAttachment;
 struct HazardReturnPoints;
@@ -24,7 +25,7 @@ void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* arg);
 void RegisterLiquidVolumeGroup(LiquidVolume* self);
 f32 MeasureLiquidImmersion(LiquidVolume* self, Collider* collider, Vec4* outPoint, Vec4* outNormal);
 void UpdateLiquidVolumeBounds(LiquidVolume* self);
-s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit);
+s32 PrepareLiquidVolumeHit(LiquidVolume* self, BodyContact* contact, HitRequest* hit);
 HazardReturnPoints* GetLiquidVolumeReturnPoints(LiquidVolume* self);
 void ClearLiquidVolumeReturnPoints(LiquidVolume* self);
 

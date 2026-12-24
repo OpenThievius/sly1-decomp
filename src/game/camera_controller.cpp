@@ -172,7 +172,7 @@ void InitTargetCameraController(TargetCameraController* self, Camera* owner)
 {
     SetCameraControllerOwner(self, owner);
     self->modeCount = 0;
-    self->maxMagnification = 10.0f;
+    self->maxMagnification = TARGET_CAMERA_MAX_MAGNIFICATION;
     PushTargetCameraMode(self, TARGET_CAMERA_MODE_FREE_LOOK);
     self->frameFraction = 0.5f;
     self->framedRadius = -1.0f;
@@ -254,8 +254,8 @@ static inline f32 FindFieldOfViewHolding(TargetCameraController* self, PlacedObj
     return self->fieldOfViewRange.hi;
 }
 
-// Returns the ramp to move the zoom by: g_targetCameraZoomOutRamp when it must zoom out, else g_targetCameraZoomRamp made
-// up to four times faster the further there is to go. The faster ramp is built in *scaled.
+// Returns the ramp to move the zoom by: g_targetCameraZoomOutRamp when it must zoom out, else g_targetCameraZoomRamp
+// made up to four times faster the further there is to go. The faster ramp is built in *scaled.
 static inline RampProfile* ChooseZoomRamp(TargetCameraController* self, f32 zoom, s32 mustZoomOut, RampProfile* scaled)
 {
     if (!mustZoomOut) {
@@ -328,11 +328,11 @@ static inline void TurnTargetCamera(TargetCameraController* self, s32 mode, f32 
 // Reads the left stick as a push of the aim across the screen, up and down swapped by the pause menu's option.
 static inline void ReadAimPush(PadRecord* pad, Vec4* push)
 {
-    push->x = pad->stickX;
+    push->x = pad->leftStick.x;
     if (g_saveData->flags & GAME_FLAG_INVERT_TURRET) {
-        push->y = pad->stickY;
+        push->y = pad->leftStick.y;
     } else {
-        push->y = -pad->stickY;
+        push->y = -pad->leftStick.y;
     }
     push->z = 0.0f;
 }
@@ -390,7 +390,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
     s32 mode = GetTargetCameraMode(self);
     switch (mode) {
     case TARGET_CAMERA_MODE_FREE_LOOK:
-        self->zoomSpeed = g_targetCameraZoomStickCurve.Eval(self->zoomFraction) * pad->secondStickY * fabsf(pad->secondStickY);
+        self->zoomSpeed = g_targetCameraZoomStickCurve.Eval(self->zoomFraction) * pad->rightStick.y * fabsf(pad->rightStick.y);
         StepTargetCameraZoom(self, dt);
         break;
     // Ease toward the zoom that frames the object, or let the zoom come to rest once it is close enough
@@ -445,8 +445,8 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
     switch (mode) {
     case TARGET_CAMERA_MODE_FREE_LOOK:
     case TARGET_CAMERA_MODE_KEEP_IN_VIEW:
-        TurnTargetCamera(self, mode, ClampToMagnitude(pad->stickX + pad->secondStickX, 1.0f),
-                         ClampToMagnitude(pad->stickY, 1.0f), dt);
+        TurnTargetCamera(self, mode, ClampToMagnitude(pad->leftStick.x + pad->rightStick.x, 1.0f),
+                         ClampToMagnitude(pad->leftStick.y, 1.0f), dt);
         eye = GetTargetCameraEyePoint(self);
         blend = ClampBetween((g_gameClock.time - cam->controllerSwitchTime) * 2.0f, 0.0f, 1.0f);
         if (g_player && g_player->subState == PLAYER_SUBSTATE_BINOCUCOM_LOOK) {
@@ -482,7 +482,7 @@ void UpdateTargetCameraController(TargetCameraController* self, CameraTargetPose
             ReadAimPush(pad, &push);
             Vu0::V(moved) = Vu0::MulAddX(Vu0::Vec::Of(screen), Vu0::Vec::Of(push),
                                          Vu0::Vec::Scalar(g_targetCameraAimStickSpeed * dt));
-            UnprojectCameraPoint(g_camera, &moved.x, &world);
+            UnprojectCameraPoint(g_camera, &moved, &world);
             Vu0::V(aim) = Vu0::Sub(Vu0::Vec::Of(world), Vu0::Vec::Of(anchorPoint));
         }
         BuildBasisFromX(&aim, &basis);

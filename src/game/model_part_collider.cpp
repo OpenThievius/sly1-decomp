@@ -43,33 +43,44 @@ void InitContactlessCollider(ContactlessCollider* self)
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
+// Sets how far a part's outlines are faded in, by its distance from the camera. Those with no shorter range than the
+// part itself are not faded.
+static inline void SetOutlineFade(Camera* camera, const ModelPart* part, u128 toPart, ModelPartRequest* request)
+{
+    if (part->innerFadeDistance < part->outerFadeDistance) {
+        if (!ComputeCameraDistanceFade(camera, toPart, &request->transform.innerFade, part->radius,
+                                       part->innerFadeDistance)) {
+            request->transform.innerFade = 0.0f;
+        }
+    } else {
+        request->transform.innerFade = 1.0f;
+    }
+}
+
 // The parts streamed through the scratchpad at a time, which with their states nearly fill half of it.
 #define PART_BLOCK_COUNT 52
 
 // The model part collider's queue-model-parts method: queues a draw for each part the camera sees. A level's
 // scenery has many parts, so they are streamed through the scratchpad, a block being culled while the
-// next one comes in. The parts' positions are taken as the world's; the transform is not used.
+// next one comes in. The parts' positions are taken as the world's, as if the object stood at the origin; the
+// transform is not used.
 void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transform)
 {
     ModelPartRequest request;
-    s32 blockCount = PART_BLOCK_COUNT;
+    s32 blockCount;
     u32 views = cam->areaMask;
     FillMemory(&request, 0, sizeof(ModelPartRequest));
     request.callback = DrawModelPart;
     request.model = &self->model;
     request.obj = self;
     BuildMatrixFromRotationAndTranslation(&self->worldPos, &self->worldRot, &request.transform.matrix);
-    if (self->model.partCount < PART_BLOCK_COUNT) {
-        blockCount = self->model.partCount;
-    }
+    blockCount = MinInt(self->model.partCount, PART_BLOCK_COUNT);
     StartToSprChain(blockCount * sizeof(ModelPart), self->model.parts, blockCount * sizeof(ModelPartState),
                     self->model.partStates, 0, 0);
     s32 blockStart = 0;
     while (blockStart < self->model.partCount) {
-        WaitDmaChannel(g_toSprChannel, DMA_WAIT_BLOCK, 0);
+        TakeSentSprTransfer();
         s32 nextStart = blockStart + blockCount;
-        g_sprTransferIndex = 1 - g_sprTransferIndex;
-        g_sprTransfers[g_sprTransferIndex].state = SPR_TRANSFER_WORKING;
         s32 nextCount = MinInt(self->model.partCount - nextStart, PART_BLOCK_COUNT);
         StartToSprChain(nextCount * sizeof(ModelPart), &self->model.parts[nextStart],
                         nextCount * sizeof(ModelPartState), &self->model.partStates[nextStart], 0, 0);
@@ -90,17 +101,10 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
                 continue;
             }
             if (part->outlineCount != 0) {
-                if (part->innerFadeDistance < part->outerFadeDistance) {
-                    if (!ComputeCameraDistanceFade(cam, toPart, &request.transform.innerFade, part->radius,
-                                                   part->innerFadeDistance)) {
-                        request.transform.innerFade = 0.0f;
-                    }
-                } else {
-                    request.transform.innerFade = 1.0f;
-                }
+                SetOutlineFade(cam, part, toPart, &request);
             }
             // Half see-through while it is between the camera and its target. The state in the scratchpad
-            // is a copy, so the fade is kept in the object's too
+            // is a copy, so the fade is kept in the object's too.
             f32 target = g_gameClock.elapsed < state->fadeUntil ? 0.5f : 1.0f;
             if (target != state->fade) {
                 ModelPartState* home = &self->model.partStates[j + blockStart];
@@ -116,7 +120,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
             request.state = &self->model.partStates[j + blockStart];
             request.pos = part->pos;
             SetModelPartDepth(&request, part, toPart);
-            // A part fading out is drawn with the see-through ones
+            // A part fading out is drawn with the see-through ones.
             request.group = part->drawGroup;
             request.transform.innerFade *= request.transform.outerFade;
             if (request.transform.outerFade < 1.0f) {
@@ -141,6 +145,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
                 BuildCameraFacingMatrix(self, cam, part->cameraFacing, &request.pos, &request.transform.matrix);
             }
             QueueDeferredRequest((DeferredRequest*)&request);
+            // A matrix of its own or a turn to the camera is for this part only.
             if (part->matrix || part->cameraFacing != 0) {
                 request.transform.matrix = g_identityMatrix4.m;
             }

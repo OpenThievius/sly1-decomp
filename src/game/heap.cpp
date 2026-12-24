@@ -195,18 +195,18 @@ void CopyQuadwords(void* dst, const void* src, s32 count)
     }
 }
 
-// Copies size bytes between blocks that do not overlap: by quadwords, by words or by bytes, whichever
-// the addresses and the size are all multiples of.
+// Copies size bytes, by quadwords, by words or by bytes, whichever the addresses and the size are all multiples of. It
+// goes from the first byte on, so where the blocks overlap dst must be the lower one.
 void CopyMemory(void* dst, const void* src, u32 size)
 {
     u32 alignment = (u32)dst | (u32)src | size;
-    if (alignment & 3) {
+    if (alignment & (sizeof(u32) - 1)) {
         u8* to = (u8*)dst;
         const u8* from = (const u8*)src;
         for (u32 i = 0; i < size; i++) {
             *to++ = *from++;
         }
-    } else if (alignment & 0xF) {
+    } else if (alignment & (sizeof(u128) - 1)) {
         CopyWords(dst, src, size / sizeof(u32));
     } else {
         CopyQuadwords(dst, src, size / sizeof(u128));

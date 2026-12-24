@@ -3,6 +3,7 @@
 // microprograms of the vector units.
 #include "common.h"
 #include "world_load_request.h"
+#include "disc_sync.h"
 #include "dma_channel.h"
 #include "functions/camera.h"
 #include "functions/aim_spot.h"
@@ -76,6 +77,15 @@ StartupFn g_startupInitializers[STARTUP_INITIALIZER_COUNT] = {
 s32 g_mainArgumentCount;
 char** g_mainArguments;
 
+// Plays the queued movies, but not while the screen fades out: they wait for its end.
+static inline void PlayMoviesUnlessFadingOut()
+{
+    if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
+        DrainRenderFrames(1);
+        PlayQueuedMovies(&g_moviePlayer);
+    }
+}
+
 // The program: startup, then one pass a frame, for good. The frame's world update and drawing are
 // skipped while no world is loaded; BeginRenderFrame waits for a free render frame and so keeps the
 // loop to the display's rate.
@@ -86,19 +96,13 @@ extern "C" void RunMainLoop(s32 argumentCount, char** arguments)
     g_mainArguments = arguments;
     RunStartupInitializers();
     while (1) {
-        // A queued movie waits for the fade-out; it plays before the next world loads, or after it.
-        if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
-            DrainRenderFrames(1);
-            PlayQueuedMovies(&g_moviePlayer);
-        }
-        if (g_worldLoadRequest.state != 0) {
+        // A queued movie plays before the next world loads, or after it.
+        PlayMoviesUnlessFadingOut();
+        if (g_worldLoadRequest.queued) {
             DrainRenderFrames(1);
             RunPendingWorldLoad(&g_worldLoadRequest);
         }
-        if (g_moviePlayer.queued && g_screenFade.mode != SCREEN_FADE_MODE_FADING_OUT) {
-            DrainRenderFrames(1);
-            PlayQueuedMovies(&g_moviePlayer);
-        }
+        PlayMoviesUnlessFadingOut();
 
         UpdatePadConnection(&g_padRecord);
         RunCompletedButtonCode();
@@ -123,6 +127,18 @@ extern "C" void RunMainLoop(s32 argumentCount, char** arguments)
     }
 }
 
+// Sets up the disc library and has the drive read DVDs. Hangs if the disc in the drive is not a PS2 DVD.
+static inline void OpenGameDisc()
+{
+    InitDiscLibrary(DISC_INIT_MODE_INIT);
+    if (RefreshDiscType() == 0) {
+        for (;;) {
+        }
+    }
+    SetMediaModeForGameDisc();
+    ForgetFileClient();
+}
+
 // Restarts the IOP with the disc's own image and loads the game's modules there. The remote calls and
 // the disc have to be set up both before the reset, to read the image, and after it. It hangs if the disc
 // in the drive is not a PS2 DVD.
@@ -131,26 +147,14 @@ void LoadIopModules()
     char path[256];
     FormatDiscPath(path, "ioprp243.img", 1);
     InitRemoteCalls(0);
-    InitDiscLibrary(0);
-    if (RefreshDiscType() == 0) {
-        for (;;) {
-        }
-    }
-    SetMediaModeForGameDisc();
-    ForgetFileClient();
+    OpenGameDisc();
     while (ResetIop(path) == 0) {
     }
     while (!IsIopResetDone()) {
     }
     InitRemoteCalls(0);
     ForgetModuleLoader();
-    InitDiscLibrary(0);
-    if (RefreshDiscType() == 0) {
-        for (;;) {
-        }
-    }
-    SetMediaModeForGameDisc();
-    ForgetFileClient();
+    OpenGameDisc();
     WaitDiscReady(0);
     TestDiscReadDone(1);
     for (u32 i = 0; i < IOP_MODULE_COUNT; i++) {
@@ -182,17 +186,18 @@ void LoadVu1Microprograms()
 
 // Runs the startup initializers. It reports the steps left to a loading bar, which is never shown
 // (load_progress.h), from the first step at which the display could draw one.
+// Bug: US starts the count without the steps before that one, yet counts them down as well, so it goes below 0.
 void RunStartupInitializers(void)
 {
     LoadProgress progress;
-    Rgba barColor, restColor, slowColor, stalledColor;
+    Rgba barColor, restColor, stalledColor, longStalledColor;
 
     // The bar would be blue on gray, the gray turning yellow and then red while the count stalls.
     barColor.word = 0x7F0000;
     restColor.word = 0x3F3F3F;
-    slowColor.word = 0x3F3F;
-    stalledColor.word = 0x3F;
-    InitLoadProgress(&progress, &barColor, &restColor, &slowColor, &stalledColor);
+    stalledColor.word = 0x3F3F;
+    longStalledColor.word = 0x3F;
+    InitLoadProgress(&progress, &barColor, &restColor, &stalledColor, &longStalledColor);
 #ifdef VERSION_EU
     s32 stepsLeft = STARTUP_INITIALIZER_COUNT;
 #else

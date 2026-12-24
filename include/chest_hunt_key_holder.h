@@ -12,7 +12,7 @@ struct TriggeredEffect;  // triggered_effect.h
 struct AnimationPlayer;  // pose_source.h
 
 struct ChestHuntKeyHolder : Collider {
-    s32 state;              // a ChestHuntKeyHolderState (chest_hunt.cpp), -1 at set-up
+    s32 state;              // a ChestHuntKeyHolderState (chest_hunt.cpp)
     f32 stateStartTime;     // when it was entered
     ChestHuntManager* chestHunt; // the manager that opens it; without one it leaves the level at start
     PlacedObject* key;      // the treasure key, found under its first child

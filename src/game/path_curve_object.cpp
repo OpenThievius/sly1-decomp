@@ -18,6 +18,16 @@ void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
 }
 
+// Writes the frame of an object, or the identity for none.
+static inline void BuildParentFrame(PlacedObject* object, Mat4A* out)
+{
+    if (object) {
+        BuildMatrixFromRotationAndTranslation(&object->worldPos, &object->worldRot, out);
+    } else {
+        *out = g_identityMatrix4.m;
+    }
+}
+
 // Gives the object a new parent, moving the curve's points, which are kept in the parent's frame, from
 // the old parent's frame to the new one's.
 // Bug: the curves apply the two transforms in the wrong order (TransformPointsBetweenFrames), so the points
@@ -26,17 +36,8 @@ void ReparentPathCurveObject(PathCurveObject* self, BaseObject* newParent)
 {
     Mat4A oldFrame;
     Mat4A newFrame;
-    if (self->parent) {
-        BuildMatrixFromRotationAndTranslation(&self->parent->worldPos, &self->parent->worldRot, &oldFrame);
-    } else {
-        oldFrame = g_identityMatrix4.m;
-    }
-    if (newParent) {
-        PlacedObject* placedParent = (PlacedObject*)newParent;
-        BuildMatrixFromRotationAndTranslation(&placedParent->worldPos, &placedParent->worldRot, &newFrame);
-    } else {
-        newFrame = g_identityMatrix4.m;
-    }
+    BuildParentFrame(self->parent, &oldFrame);
+    BuildParentFrame((PlacedObject*)newParent, &newFrame);
     if (self->curve->vt->transformPoints) {
         self->curve->vt->transformPoints(self->curve, &oldFrame, &newFrame);
     }

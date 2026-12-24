@@ -57,6 +57,13 @@
 // How often a laser traces its beams, in seconds.
 #define LASER_TRACE_INTERVAL (1.0f / 30.0f)
 
+// The hum of a laser and the sounds of a floor sensor, armed or shocking.
+#define LASER_HUM_FAR_RANGE 1000.0f
+#define LASER_HUM_NEAR_RANGE 100.0f
+#define LASER_HUM_VOLUME 0.4f
+#define FLOOR_SENSOR_SOUND_FAR_RANGE 2000.0f
+#define FLOOR_SENSOR_SOUND_NEAR_RANGE 500.0f
+
 // A shutdown within this time of the alarm being disabled keeps the device off.
 #define ALARM_DISABLED_JUST_NOW 0.2f
 
@@ -186,6 +193,37 @@ void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
     }
 }
 
+// How long the device has been in its state.
+static inline f32 GetTimeInState(SecurityDevice* self)
+{
+    return g_gameClock.time - self->stateStartTime;
+}
+
+// Lets the device's class look for what trips it.
+static inline void ChooseNextDeviceState(SecurityDevice* self, s32* state)
+{
+    if (self->descriptor()->chooseNextState) {
+        self->descriptor()->chooseNextState(self, state);
+    }
+}
+
+// Sets the alarm mode and arms the device in it.
+static inline void ArmSecurityDevice(SecurityDevice* self, s32 alarmMode)
+{
+    self->alarmMode = alarmMode;
+    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED
+                                                                               : SECURITY_DEVICE_STATE_ALARM_ARMED);
+}
+
+// Has a device that is not off yet go out.
+static inline void PutOutSecurityDevice(SecurityDevice* self)
+{
+    if (self->state != SECURITY_DEVICE_STATE_OFF) {
+        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING
+                                                                                         : SECURITY_DEVICE_STATE_ALARM_ENDING);
+    }
+}
+
 static inline void AddToIdList(ObjectIdList* list, s32 id)
 {
     if (list->count < ARRAY_COUNT(list->items)) {
@@ -225,50 +263,34 @@ void LoadLaser(Laser* self, BufferedStream* stream)
     ResolveObjectLinks(self, ARRAY_COUNT(g_laserLinks), g_laserLinks);
 }
 
-// Makes each polyline path curve under the laser a beam and each effect spawner a cut effect of the first
-// beam. The beams reach further than the laser's own model, so its bounds and its parents' grow with them.
-void PostLoadLaser(Laser* self)
+// Makes a polyline path curve a beam, and grows the laser's bounds to hold it.
+static inline void AddLaserBeam(Laser* self, PathCurveObject* curveObject)
 {
-    ListFrame frame;
     Vec4 point;
-    PostLoadPlacedObject(self);
-    BeginListWalk(&frame, &self->children);
-    BaseObject* child;
-    while ((child = NextInList<BaseObject>(&frame))) {
-        if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT)) {
-            if (self->beamCount < ARRAY_COUNT(self->beams)) {
-                PathCurve* curve = ((PathCurveObject*)child)->curve;
-                if (curve->kind == PATH_CURVE_KIND_POLYLINE) {
-                    s32 index = self->beamCount++;
-                    self->beams[index].curveObject = (PathCurveObject*)child;
-                    self->beams[index].fullLength = curve->lengths[curve->count - 1];
-                    s32 widest = self->maxBeamPoints;
-                    if (curve->count >= widest) {
-                        widest = curve->count;
-                    }
-                    self->maxBeamPoints = widest;
-                    for (s32 i = 0; i < curve->count; i++) {
-                        TransformPointBetweenFrames(self, NULL, &curve->points[i], &point);
-                        f32 distance = Vu0::Distance(self->worldPos, point);
-                        if (self->boundRadius < distance) {
-                            self->boundRadius = distance;
-                        }
-                    }
-                }
-            }
-        } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER)) {
-            if ((u32)self->beams[0].cutEffectCount < LASER_CUT_EFFECT_CAPACITY) {
-                LaserCutEffect* entry = &self->beams[0].cutEffects[self->beams[0].cutEffectCount++];
-                entry->spawner = (EffectSpawner*)child;
-                entry->needsLockedBody = child->id == LASER_LOCKED_BODY_SPAWNER_ID;
-                StopEffectSpawner((EffectSpawner*)child);
-            }
+    PathCurve* curve = curveObject->curve;
+    if (curve->kind != PATH_CURVE_KIND_POLYLINE) {
+        return;
+    }
+    s32 index = self->beamCount++;
+    self->beams[index].curveObject = curveObject;
+    self->beams[index].fullLength = curve->lengths[curve->count - 1];
+    s32 widest = self->maxBeamPoints;
+    if (curve->count >= widest) {
+        widest = curve->count;
+    }
+    self->maxBeamPoints = widest;
+    for (s32 i = 0; i < curve->count; i++) {
+        TransformPointBetweenFrames(self, NULL, &curve->points[i], &point);
+        f32 distance = Vu0::Distance(self->worldPos, point);
+        if (self->boundRadius < distance) {
+            self->boundRadius = distance;
         }
     }
-    if (self->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
-        FindVisibilityAreasOfSphere(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
-    }
-    PlacedObject* object = self;
+}
+
+// Grows the bounds of each parent in turn until one holds what is below it.
+static inline void GrowParentBounds(PlacedObject* object)
+{
     if (object->parent) {
         do {
             f32 reach = Vu0::ToFloat(Vu0::Length(Vu0::Q(object->pos))) + object->boundRadius;
@@ -283,6 +305,34 @@ void PostLoadLaser(Laser* self)
             object = object->parent;
         } while (object->parent);
     }
+}
+
+// Makes each polyline path curve under the laser a beam and each effect spawner a cut effect of the first
+// beam. The beams reach further than the laser's own model, so its bounds and its parents' grow with them.
+void PostLoadLaser(Laser* self)
+{
+    ListFrame frame;
+    PostLoadPlacedObject(self);
+    BeginListWalk(&frame, &self->children);
+    BaseObject* child;
+    while ((child = NextInList<BaseObject>(&frame))) {
+        if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT)) {
+            if (self->beamCount < ARRAY_COUNT(self->beams)) {
+                AddLaserBeam(self, (PathCurveObject*)child);
+            }
+        } else if (IsObjectOfKind(child, CLASS_EFFECT_SPAWNER)) {
+            if ((u32)self->beams[0].cutEffectCount < LASER_CUT_EFFECT_CAPACITY) {
+                LaserCutEffect* entry = &self->beams[0].cutEffects[self->beams[0].cutEffectCount++];
+                entry->spawner = (EffectSpawner*)child;
+                entry->needsLockedBody = child->id == LASER_LOCKED_BODY_SPAWNER_ID;
+                StopEffectSpawner((EffectSpawner*)child);
+            }
+        }
+    }
+    if (self->visibilityMaskMode != PLACED_VISIBILITY_MASK_QUERIED) {
+        FindVisibilityAreasOfSphere(self->world->visibilityAreaTree, self->boundRadius, &self->worldPos, &self->visibilityMask);
+    }
+    GrowParentBounds(self);
     EndListWalk(&frame);
 }
 
@@ -320,14 +370,14 @@ void StaggerLaserTraces()
     ListFrame frame;
     s32 count = 0;
     Laser* laser;
-    for (laser = (Laser*)g_currentWorld->lasers.head; laser; laser = (Laser*)laser->laserLink.next) {
+    for (laser = (Laser*)g_currentWorld->lasers.head; laser; laser = laser->laserLink.next) {
         if (laser->state != SECURITY_DEVICE_STATE_OFF) {
             count++;
         }
     }
     if (count != 0) {
         s32 index = 0;
-        for (laser = (Laser*)g_currentWorld->lasers.head; laser; laser = (Laser*)laser->laserLink.next) {
+        for (laser = (Laser*)g_currentWorld->lasers.head; laser; laser = laser->laserLink.next) {
             if (laser->state != SECURITY_DEVICE_STATE_OFF) {
                 laser->nextTraceTime = g_gameClock.time + (LASER_TRACE_INTERVAL / (f32)count) * (f32)index;
                 index++;
@@ -335,14 +385,6 @@ void StaggerLaserTraces()
         }
     }
     g_laserStaggerDirty = 0;
-}
-
-// Lets the device's class look for what trips it.
-static inline void ChooseNextDeviceState(SecurityDevice* self, s32* state)
-{
-    if (self->descriptor()->chooseNextState) {
-        self->descriptor()->chooseNextState(self, state);
-    }
 }
 
 void UpdateLaser(Laser* self, f32 dt)
@@ -355,7 +397,7 @@ void UpdateLaser(Laser* self, f32 dt)
     s32 state = self->state;
     switch (state) {
     case SECURITY_DEVICE_STATE_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->beginDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ARMED;
         }
         ChooseNextDeviceState(self, &state);
@@ -365,7 +407,7 @@ void UpdateLaser(Laser* self, f32 dt)
         ChooseNextDeviceState(self, &state);
         break;
     case SECURITY_DEVICE_STATE_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->endDuration < GetTimeInState(self)) {
             switch (self->alarmMode) {
             case SECURITY_ALARM_MODE_IDLE:
                 state = SECURITY_DEVICE_STATE_OFF;
@@ -380,7 +422,7 @@ void UpdateLaser(Laser* self, f32 dt)
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->beginDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ALARM_ARMED;
         }
         ChooseNextDeviceState(self, &state);
@@ -391,7 +433,7 @@ void UpdateLaser(Laser* self, f32 dt)
         ChooseNextDeviceState(self, &state);
         break;
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
-        if (self->alarmEndDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->alarmEndDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_OFF;
         } else {
             ChooseNextDeviceState(self, &state);
@@ -422,16 +464,24 @@ void SetLaserFrozen(Laser* self, s32 frozen)
 void DrawLaser(Laser* self, Camera* camera, FadedTransform* transform)
 {
     DrawCollider(self, camera, transform);
-    s32 state = self->state;
-    if (state == SECURITY_DEVICE_STATE_OFF || state < 0) {
+    if (self->state == SECURITY_DEVICE_STATE_OFF) {
         return;
     }
     PlacedObject* beamObject;
-    if (state < SECURITY_DEVICE_STATE_ALARM_BEGIN) {
+    switch (self->state) {
+    case SECURITY_DEVICE_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_TRIPPED:
+    case SECURITY_DEVICE_STATE_ENDING:
         beamObject = self->idleBeamObject;
-    } else if (state < SECURITY_DEVICE_STATE_OFF) {
+        break;
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
         beamObject = self->alarmBeamObject;
-    } else {
+        break;
+    default:
         return;
     }
     if (!beamObject) {
@@ -509,9 +559,6 @@ s32 CanColliderCutLaser(SecurityDevice* self, Collider* collider)
 void TraceLaserBeams(Laser* self, s32* state)
 {
     ColliderSpan span;
-    Vec4 start;
-    Vec4 end;
-    Vec4 middle;
     if (g_gameClock.time < self->nextTraceTime) {
         return;
     }
@@ -531,10 +578,12 @@ void TraceLaserBeams(Laser* self, s32* state)
             TransformPointBetweenFrames(self, NULL, &curve->points[k], &points[k]);
         }
         for (k = 0; k < pointCount - 1; k++) {
+            // What cuts the segment nearest to its start: Sly alone, or anything around it.
             s32 searchAround = 1;
             Collider* hit = NULL;
-            start = points[k];
-            end = points[k + 1];
+            Vec4 start = points[k];
+            Vec4 end = points[k + 1];
+            Vec4 middle;
             Vu0::Q(middle) = Vu0::PointBetween(start, end, 0.5f);
             f32 segmentLength = Vu0::Distance(start, end);
             f32 radius = segmentLength * 0.5f;
@@ -558,13 +607,19 @@ void TraceLaserBeams(Laser* self, s32* state)
                 hit = FindFirstColliderOnSegment(0, &start, &end, count, list, &span);
                 PopBackMemoryMark();
             }
+            // A cut within the reach ends the beam there and trips the laser.
             if (hit && walkedLength + Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(start),
                                                                         Vu0::Vec::Of(span.point[0])))) < reach) {
                 beam->cutPoint = span.point[0];
                 beam->cutSegment = k;
                 beam->cutBy = hit;
-                if (*state < SECURITY_DEVICE_STATE_OFF) {
-                    cutInAlarm = *state >= SECURITY_DEVICE_STATE_ALARM_BEGIN;
+                switch (*state) {
+                case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+                case SECURITY_DEVICE_STATE_ALARM_ARMED:
+                case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+                case SECURITY_DEVICE_STATE_ALARM_ENDING:
+                    cutInAlarm = 1;
+                    break;
                 }
                 if (DoesSecurityDeviceAcceptObject(self, hit)) {
                     switch (*state) {
@@ -595,16 +650,17 @@ void TraceLaserBeams(Laser* self, s32* state)
                 break;
             }
         }
+        // The cut effects play where something cuts the beam in alarm mode, and are off otherwise.
         for (s32 j = 0; j < beam->cutEffectCount; j++) {
             LaserCutEffect* entry = &beam->cutEffects[j];
-            Collider* hit;
-            if (cutInAlarm && (hit = beam->cutBy)
-                && (hit->lockedToBody || entry->needsLockedBody == 0)) {
+            if (cutInAlarm && beam->cutBy
+                && (beam->cutBy->lockedToBody || entry->needsLockedBody == 0)) {
                 SpawnSettings* settings = GetEffectSpawnerSettings(entry->spawner, 1);
                 settings->shape.direction = span.normal[0];
-                TransformPointBetweenFrames(NULL, self, &span.point[0], &start);
+                Vec4 effectPos;
+                TransformPointBetweenFrames(NULL, self, &span.point[0], &effectPos);
                 PlacedObject* spawner = entry->spawner;
-                spawner->descriptor()->setPosition(spawner, &start);
+                spawner->descriptor()->setPosition(spawner, &effectPos);
                 ResumeEffectSpawner(entry->spawner);
             } else {
                 StopEffectSpawner(entry->spawner);
@@ -616,17 +672,12 @@ void TraceLaserBeams(Laser* self, s32* state)
 
 void SetLaserAlarmMode(Laser* self, s32 alarmMode)
 {
-    self->alarmMode = alarmMode;
-    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED
-                                                                               : SECURITY_DEVICE_STATE_ALARM_ARMED);
+    ArmSecurityDevice(self, alarmMode);
 }
 
 void ShutDownLaser(Laser* self)
 {
-    if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING
-                                                                                         : SECURITY_DEVICE_STATE_ALARM_ENDING);
-    }
+    PutOutSecurityDevice(self);
 }
 
 // A laser that is on goes out first, and comes on again in alarm mode.
@@ -642,6 +693,12 @@ void SwitchLaserToAlarm(Laser* self)
     self->alarmMode = SECURITY_ALARM_MODE_SOUNDING;
 }
 
+// How long the laser takes to go out, which depends on its alarm mode.
+static inline f32 GetLaserEndDuration(Laser* self)
+{
+    return self->alarmMode == SECURITY_ALARM_MODE_IDLE ? self->endDuration : self->alarmEndDuration;
+}
+
 void EnterLaserState(Laser* self, s32 state)
 {
     s32 oldState = self->state;
@@ -649,7 +706,8 @@ void EnterLaserState(Laser* self, s32 state)
         return;
     }
     if (oldState == SECURITY_DEVICE_STATE_NONE || oldState == SECURITY_DEVICE_STATE_OFF) {
-        StartSoundEffect(SOUND_EFFECT_LASER_HUM, &self->sound, self, NULL, 1000.0f, 100.0f, 0.4f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(SOUND_EFFECT_LASER_HUM, &self->sound, self, NULL, LASER_HUM_FAR_RANGE, LASER_HUM_NEAR_RANGE,
+                         LASER_HUM_VOLUME, 0.0f, 0.0f, NULL, NULL);
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ENDING:
@@ -661,14 +719,12 @@ void EnterLaserState(Laser* self, s32 state)
             }
         }
         break;
-    case SECURITY_DEVICE_STATE_OFF: {
-        f32 endDuration = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? self->endDuration : self->alarmEndDuration;
+    case SECURITY_DEVICE_STATE_OFF:
         // Bug: the fraction of a second is dropped.
-        EndPlayingSound(self->sound, (s32)endDuration * 1000);
+        EndPlayingSound(self->sound, (s32)GetLaserEndDuration(self) * 1000);
         self->desc->removeFromParent(self);
         g_laserStaggerDirty = 1;
         break;
-    }
     }
     EnterSecurityDeviceState(self, state);
 }
@@ -686,7 +742,7 @@ f32 ComputeLaserBeamReach(Laser* self, LaserBeam* beam)
         if (beginDuration == 0.0f) {
             fraction = self->fade;
         } else {
-            fraction = ClampBetween((g_gameClock.time - self->stateStartTime) / beginDuration, 0.0f, self->fade);
+            fraction = ClampBetween(GetTimeInState(self) / beginDuration, 0.0f, self->fade);
         }
         break;
     }
@@ -698,11 +754,13 @@ f32 ComputeLaserBeamReach(Laser* self, LaserBeam* beam)
         break;
     case SECURITY_DEVICE_STATE_ENDING:
     case SECURITY_DEVICE_STATE_ALARM_ENDING: {
-        f32 endDuration = self->alarmMode == SECURITY_ALARM_MODE_IDLE ? self->endDuration : self->alarmEndDuration;
+        // Bug: in a laser that goes out as the alarm sounds, SwitchLaserToAlarm has set the alarm mode already, so its
+        // beams shrink within alarmEndDuration although it stays in this state for endDuration (UpdateLaser).
+        f32 endDuration = GetLaserEndDuration(self);
         if (endDuration == 0.0f) {
             fraction = 0.0f;
         } else {
-            fraction = ClampBetween(1.0f - (g_gameClock.time - self->stateStartTime) / endDuration, 0.0f, self->fade);
+            fraction = ClampBetween(1.0f - GetTimeInState(self) / endDuration, 0.0f, self->fade);
         }
         length = beam->drawnLength;
         break;
@@ -722,6 +780,12 @@ void SetLaserFadeOutTime(Laser* self, f32 seconds)
 void SetLaserFadeInTime(Laser* self, f32 seconds)
 {
     self->fadeRate = 1.0f / seconds;
+}
+
+// How long the searchlight has been in its step of the zap.
+static inline f32 GetTimeInZapStep(Searchlight* self)
+{
+    return g_gameClock.time - self->zapStepStartTime;
 }
 
 void InitSearchlight(Searchlight* self)
@@ -756,7 +820,7 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
     s32 state = self->state;
     switch (state) {
     case SECURITY_DEVICE_STATE_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->beginDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ARMED;
         }
         break;
@@ -764,12 +828,12 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
         state = SECURITY_DEVICE_STATE_ENDING;
         break;
     case SECURITY_DEVICE_STATE_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->endDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_OFF;
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->beginDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ALARM_ARMED;
         }
         break;
@@ -785,7 +849,7 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
         case SEARCHLIGHT_ZAP_STEP_SHRINK:
             if (g_player && g_player->descriptor()->isImmuneToHit(g_player, HIT_KIND_BURN)) {
                 step = SEARCHLIGHT_ZAP_STEP_GROW;
-            } else if (self->shrinkDuration < g_gameClock.time - self->zapStepStartTime) {
+            } else if (self->shrinkDuration < GetTimeInZapStep(self)) {
                 if (g_player) {
                     if (HitPlayer(HIT_KIND_BURN, self)) {
                         step = SEARCHLIGHT_ZAP_STEP_BEAM;
@@ -797,12 +861,12 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
             }
             break;
         case SEARCHLIGHT_ZAP_STEP_BEAM:
-            if (self->beamDuration < g_gameClock.time - self->zapStepStartTime) {
+            if (self->beamDuration < GetTimeInZapStep(self)) {
                 step = SEARCHLIGHT_ZAP_STEP_GROW;
             }
             break;
         case SEARCHLIGHT_ZAP_STEP_GROW:
-            if (self->growDuration < g_gameClock.time - self->zapStepStartTime) {
+            if (self->growDuration < GetTimeInZapStep(self)) {
                 step = SEARCHLIGHT_ZAP_STEP_NONE;
                 state = SECURITY_DEVICE_STATE_ALARM_ARMED;
             }
@@ -812,7 +876,7 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
         break;
     }
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->endDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_OFF;
         }
         break;
@@ -832,11 +896,27 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
     self->descriptor()->enterState(self, state);
 }
 
+// Draws the zap's beam to Sly. Its end at the light runs up to him.
+static inline void DrawSearchlightZapBeam(Searchlight* self, Camera* camera, FadedTransform* transform)
+{
+    if (g_player && self->zapBeamObject) {
+        f32 reached;
+        if (self->beamDuration == 0.0f) {
+            reached = 1.0f;
+        } else {
+            reached = ClampBetween(GetTimeInZapStep(self) / self->beamDuration, 0.0f, 1.0f);
+        }
+        Vec4 tail;
+        Vu0::Q(tail) = Vu0::PointBetween(self->worldPos, g_player->worldPos, reached);
+        DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &g_player->worldPos,
+                              SEARCHLIGHT_ZAP_WIDTH, transform->outerFade);
+    }
+}
+
 void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transform)
 {
     Vec4 scale;
     FadedTransform drawTransform;
-    Collider* drawn;
     if (self->state == SECURITY_DEVICE_STATE_OFF) {
         return;
     }
@@ -848,7 +928,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
         if (self->beginDuration == 0.0f) {
             grown = 1.0f;
         } else {
-            grown = ClampBetween((g_gameClock.time - self->stateStartTime) / self->beginDuration, 0.0f, 1.0f);
+            grown = ClampBetween(GetTimeInState(self) / self->beginDuration, 0.0f, 1.0f);
         }
         Vu0::Q(scale) = Vu0::Splat(grown);
         scale.x = 1.0f;
@@ -860,7 +940,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
         if (self->endDuration == 0.0f) {
             left = 0.0f;
         } else {
-            left = ClampBetween(1.0f - (g_gameClock.time - self->stateStartTime) / self->endDuration, 0.0f, 1.0f);
+            left = ClampBetween(1.0f - GetTimeInState(self) / self->endDuration, 0.0f, 1.0f);
         }
         Vu0::Q(scale) = Vu0::Splat(left);
         scale.x = 1.0f;
@@ -879,7 +959,7 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
             if (self->shrinkDuration == 0.0f) {
                 width = SEARCHLIGHT_THINNEST;
             } else {
-                width = 1.0f - (g_gameClock.time - self->zapStepStartTime) / self->shrinkDuration;
+                width = 1.0f - GetTimeInZapStep(self) / self->shrinkDuration;
                 if (width < SEARCHLIGHT_THINNEST) {
                     width = SEARCHLIGHT_THINNEST;
                     scale.z = scale.y = width;
@@ -890,26 +970,14 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
             scale.z = scale.y = width;
             break;
         case SEARCHLIGHT_ZAP_STEP_BEAM:
-            if (g_player && self->zapBeamObject) {
-                f32 reached;
-                if (self->beamDuration == 0.0f) {
-                    reached = 1.0f;
-                } else {
-                    reached = ClampBetween((g_gameClock.time - self->zapStepStartTime) / self->beamDuration, 0.0f, 1.0f);
-                }
-                Vec4 tail;
-                Vu0::Q(tail) = Vu0::PointBetween(self->worldPos, g_player->worldPos, reached);
-                DrawBeamBetweenPoints(self->zapBeamObject, camera, &tail, &g_player->worldPos,
-                                      SEARCHLIGHT_ZAP_WIDTH, drawTransform.outerFade);
-            }
+            DrawSearchlightZapBeam(self, camera, &drawTransform);
             scale.z = scale.y = SEARCHLIGHT_THINNEST;
             break;
         case SEARCHLIGHT_ZAP_STEP_GROW:
             if (self->growDuration == 0.0f) {
                 width = 1.0f;
             } else {
-                width = ClampBetween((g_gameClock.time - self->zapStepStartTime) / self->growDuration, SEARCHLIGHT_THINNEST,
-                                     1.0f);
+                width = ClampBetween(GetTimeInZapStep(self) / self->growDuration, SEARCHLIGHT_THINNEST, 1.0f);
             }
             scale.z = scale.y = width;
             break;
@@ -917,6 +985,8 @@ void DrawSearchlight(Searchlight* self, Camera* camera, FadedTransform* transfor
         break;
     }
     }
+    // In the states of alarm mode the light is drawn with its alarm model.
+    Collider* drawn;
     switch (self->state) {
     case SECURITY_DEVICE_STATE_BEGIN:
     case SECURITY_DEVICE_STATE_ARMED:
@@ -964,6 +1034,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     if (!IsPointInsideCollider(self, &player->worldPos)) {
         return;
     }
+    // player is always g_player here.
     if (player == g_player && player->state == PLAYER_STATE_CONTEXT) {
         Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(self->worldPos));
         FlattenDirection(toPlayer, g_unitXVector);
@@ -988,7 +1059,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
         }
     }
     PushBackMemoryMark();
-    // Bug: the box reaches from Sly to the root of the light's tree and not to the light, so it can miss what blocks it.
+    // Bug: the box reaches from Sly to the root of the light's tree, not to the light, so it can miss what blocks it.
     GatherCollidersInBox(self->world, NULL, &player->worldPos, &self->root->worldPos,
                          (ColliderFilterFn)CanColliderBlockSearchlight, self, &count, &list);
     if (!FindFirstColliderOnSegment(NEAREST_SPAN_SKIP_START, &self->worldPos, &player->worldPos, count, list, NULL)) {
@@ -1000,9 +1071,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
 
 void SetSearchlightAlarmMode(Searchlight* self, s32 alarmMode)
 {
-    self->alarmMode = alarmMode;
-    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED
-                                                                               : SECURITY_DEVICE_STATE_ALARM_ARMED);
+    ArmSecurityDevice(self, alarmMode);
 }
 
 // Keeps the device off when its alarm was disabled just now.
@@ -1018,10 +1087,7 @@ static inline void KeepOffIfAlarmDisabled(SecurityDevice* self)
 // Has the searchlight go out, for good when that is because the alarm was just disabled.
 void ShutDownSearchlight(Searchlight* self)
 {
-    if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING
-                                                                                         : SECURITY_DEVICE_STATE_ALARM_ENDING);
-    }
+    PutOutSecurityDevice(self);
     KeepOffIfAlarmDisabled(self);
 }
 
@@ -1038,40 +1104,41 @@ void SwitchSearchlightToAlarm(Searchlight* self)
 
 void EnterSearchlightState(Searchlight* self, s32 state)
 {
-    if (self->state != state) {
-        switch (self->state) {
-        case SECURITY_DEVICE_STATE_NONE:
-        case SECURITY_DEVICE_STATE_BEGIN:
-        case SECURITY_DEVICE_STATE_ARMED:
-        case SECURITY_DEVICE_STATE_TRIPPED:
-        case SECURITY_DEVICE_STATE_ENDING:
-        case SECURITY_DEVICE_STATE_ALARM_BEGIN:
-        case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        case SECURITY_DEVICE_STATE_ALARM_ENDING:
-            break;
-        case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
-            EnterSearchlightZapStep(self, SEARCHLIGHT_ZAP_STEP_NONE);
-            break;
-        case SECURITY_DEVICE_STATE_OFF:
-            self->keptOff = 0;
-            break;
-        }
-        switch (state) {
-        case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
-            EnterSearchlightZapStep(self, SEARCHLIGHT_ZAP_STEP_SHRINK);
-            break;
-        case SECURITY_DEVICE_STATE_BEGIN:
-        case SECURITY_DEVICE_STATE_ARMED:
-        case SECURITY_DEVICE_STATE_TRIPPED:
-        case SECURITY_DEVICE_STATE_ENDING:
-        case SECURITY_DEVICE_STATE_ALARM_BEGIN:
-        case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        case SECURITY_DEVICE_STATE_ALARM_ENDING:
-        case SECURITY_DEVICE_STATE_OFF:
-            break;
-        }
-        EnterSecurityDeviceState(self, state);
+    if (self->state == state) {
+        return;
     }
+    switch (self->state) {
+    case SECURITY_DEVICE_STATE_NONE:
+    case SECURITY_DEVICE_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_TRIPPED:
+    case SECURITY_DEVICE_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
+        break;
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+        EnterSearchlightZapStep(self, SEARCHLIGHT_ZAP_STEP_NONE);
+        break;
+    case SECURITY_DEVICE_STATE_OFF:
+        self->keptOff = 0;
+        break;
+    }
+    switch (state) {
+    case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
+        EnterSearchlightZapStep(self, SEARCHLIGHT_ZAP_STEP_SHRINK);
+        break;
+    case SECURITY_DEVICE_STATE_BEGIN:
+    case SECURITY_DEVICE_STATE_ARMED:
+    case SECURITY_DEVICE_STATE_TRIPPED:
+    case SECURITY_DEVICE_STATE_ENDING:
+    case SECURITY_DEVICE_STATE_ALARM_BEGIN:
+    case SECURITY_DEVICE_STATE_ALARM_ARMED:
+    case SECURITY_DEVICE_STATE_ALARM_ENDING:
+    case SECURITY_DEVICE_STATE_OFF:
+        break;
+    }
+    EnterSecurityDeviceState(self, state);
 }
 
 // Starts a step of the zap. The light is aimed at Sly from the start of the zap until it starts to grow back.
@@ -1113,13 +1180,13 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
 void InitFloorSensor(FloorSensor* self)
 {
     InitSecurityDevice(self);
-    self->armedFrames.first = -1;
-    self->armedFrames.last = -1;
-    self->alarmFrames.first = -1;
-    self->alarmFrames.last = -1;
-    self->offFrames.first = -1;
-    self->offFrames.last = -1;
-    self->blinkFrame = -1;
+    self->armedFrames.first = FRAME_RANGE_NONE;
+    self->armedFrames.last = FRAME_RANGE_NONE;
+    self->alarmFrames.first = FRAME_RANGE_NONE;
+    self->alarmFrames.last = FRAME_RANGE_NONE;
+    self->offFrames.first = FRAME_RANGE_NONE;
+    self->offFrames.last = FRAME_RANGE_NONE;
+    self->blinkFrame = FRAME_RANGE_NONE;
 }
 
 void StartFloorSensor(FloorSensor* self)
@@ -1142,41 +1209,41 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
     s32 state = self->state;
     switch (state) {
     case SECURITY_DEVICE_STATE_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->beginDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ARMED;
         }
         break;
     case SECURITY_DEVICE_STATE_ARMED:
-        if (self->armedDuration >= 0.0f && self->armedDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->armedDuration >= 0.0f && self->armedDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ENDING;
             break;
         }
         ChooseNextDeviceState(self, &state);
         break;
     case SECURITY_DEVICE_STATE_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->endDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_OFF;
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_BEGIN:
-        if (self->beginDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->beginDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ALARM_ARMED;
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        if (self->armedDuration >= 0.0f && self->armedDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->armedDuration >= 0.0f && self->armedDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_ALARM_ENDING;
             break;
         }
         ChooseNextDeviceState(self, &state);
         break;
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
-        if (self->endDuration < g_gameClock.time - self->stateStartTime) {
+        if (self->endDuration < GetTimeInState(self)) {
             state = SECURITY_DEVICE_STATE_OFF;
         }
         break;
     case SECURITY_DEVICE_STATE_OFF:
-        if (self->keptOff == 0 && self->restartDelay < g_gameClock.time - self->stateStartTime) {
+        if (self->keptOff == 0 && self->restartDelay < GetTimeInState(self)) {
             switch (self->alarmMode) {
             case SECURITY_ALARM_MODE_IDLE:
                 state = SECURITY_DEVICE_STATE_BEGIN;
@@ -1235,17 +1302,12 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
 
 void SetFloorSensorAlarmMode(FloorSensor* self, s32 alarmMode)
 {
-    self->alarmMode = alarmMode;
-    self->descriptor()->enterState(self, alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ARMED
-                                                                               : SECURITY_DEVICE_STATE_ALARM_ARMED);
+    ArmSecurityDevice(self, alarmMode);
 }
 
 void ShutDownFloorSensor(FloorSensor* self)
 {
-    if (self->state != SECURITY_DEVICE_STATE_OFF) {
-        self->descriptor()->enterState(self, self->alarmMode == SECURITY_ALARM_MODE_IDLE ? SECURITY_DEVICE_STATE_ENDING
-                                                                                         : SECURITY_DEVICE_STATE_ALARM_ENDING);
-    }
+    PutOutSecurityDevice(self);
     KeepOffIfAlarmDisabled(self);
 }
 
@@ -1267,7 +1329,8 @@ void SwitchFloorSensorToAlarm(FloorSensor* self)
 }
 
 // Changes the sensor's state. A trip only marks it as tripped and ends its sound: it stays armed, and its time
-// goes on.
+// goes on. But when the trip sets the alarm sounding and SwitchFloorSensorToAlarm has the sensor go out, the mark is
+// cleared and it does not go back to being armed.
 void EnterFloorSensorState(FloorSensor* self, s32 state)
 {
     if (self->state == state) {
@@ -1286,8 +1349,8 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     }
     switch (state) {
     case SECURITY_DEVICE_STATE_ARMED:
-        StartSoundEffect(SOUND_EFFECT_FLOOR_SENSOR_ARMED, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL,
-                         NULL);
+        StartSoundEffect(SOUND_EFFECT_FLOOR_SENSOR_ARMED, &self->sound, self, NULL, FLOOR_SENSOR_SOUND_FAR_RANGE,
+                         FLOOR_SENSOR_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     case SECURITY_DEVICE_STATE_TRIPPED:
     case SECURITY_DEVICE_STATE_ALARM_TRIPPED:
@@ -1298,8 +1361,8 @@ void EnterFloorSensorState(FloorSensor* self, s32 state)
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
         break;
     case SECURITY_DEVICE_STATE_ALARM_ARMED:
-        StartSoundEffect(SOUND_EFFECT_SECURITY_SHOCK, &self->sound, self, NULL, 2000.0f, 500.0f, 1.0f, 0.0f, 0.0f, NULL,
-                         NULL);
+        StartSoundEffect(SOUND_EFFECT_SECURITY_SHOCK, &self->sound, self, NULL, FLOOR_SENSOR_SOUND_FAR_RANGE,
+                         FLOOR_SENSOR_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
         break;
     }
     EnterSecurityDeviceState(self, state);
@@ -1334,7 +1397,7 @@ void SetFloorSensorFrame(FloorSensor* self)
         start = self->stateStartTime;
         break;
     case SECURITY_DEVICE_STATE_ENDING:
-        frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
+        frame = (s32)(GetTimeInState(self) / (1.0f / self->blinkRate)) % 2; // 0 for the blink frame
         if (frame != 0) {
             first = self->armedFrames.first;
             last = self->armedFrames.last;
@@ -1347,7 +1410,7 @@ void SetFloorSensorFrame(FloorSensor* self)
         }
         break;
     case SECURITY_DEVICE_STATE_ALARM_ENDING:
-        frame = (s32)((g_gameClock.time - self->stateStartTime) / (1.0f / self->blinkRate)) % 2;
+        frame = (s32)(GetTimeInState(self) / (1.0f / self->blinkRate)) % 2; // 0 for the blink frame
         if (frame != 0) {
             first = self->alarmFrames.first;
             last = self->alarmFrames.last;

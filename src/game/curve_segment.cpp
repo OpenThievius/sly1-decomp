@@ -16,6 +16,9 @@
 // The points MeasureHermiteSegmentLength samples along a segment.
 #define CURVE_LENGTH_SAMPLES 20
 
+// The steps in which EvaluateBezierSegment halves the interval that holds its curve parameter.
+#define BEZIER_BISECTIONS 16
+
 // The cubic c[0] u^3 + c[1] u^2 + c[2] u + c[3].
 static inline f32 EvaluateCubic(const f32* c, f32 u)
 {
@@ -34,7 +37,6 @@ static inline f32 EvaluateParabola(const f32* c, f32 u)
 void EvaluateBezierSegment(f32 duration, f32 time, f32 rateScale, f32 startValue, f32 startHandleTime, f32 startHandleValue,
                            f32 endValue, f32 endHandleTime, f32 endHandleValue, f32* outValue, f32* outSlope, f32* outAccel)
 {
-    f32 coeff[4];
     f32 param;
     // The curve parameter at the time: the ends are known, between them the time cubic is bisected.
     if (time < 0.0001f) {
@@ -46,13 +48,14 @@ void EvaluateBezierSegment(f32 duration, f32 time, f32 rateScale, f32 startValue
         f32 startTimeTangent = startHandleTime * 3.0f;
         f32 lo = 0.0f;
         f32 hi = 1.0f;
-        coeff[0] = startTimeTangent - endTimeTangent + duration;
-        coeff[1] = endTimeTangent - startTimeTangent - startTimeTangent;
-        coeff[2] = startTimeTangent;
-        coeff[3] = -time;
-        for (s32 step = 0; step < 16; step++) {
+        f32 timeCubic[4];
+        timeCubic[0] = startTimeTangent - endTimeTangent + duration;
+        timeCubic[1] = endTimeTangent - startTimeTangent - startTimeTangent;
+        timeCubic[2] = startTimeTangent;
+        timeCubic[3] = -time;
+        for (s32 step = 0; step < BEZIER_BISECTIONS; step++) {
             f32 mid = lo + 1.0f / (1 << (step + 1));
-            f32 residual = EvaluateCubic(coeff, mid);
+            f32 residual = EvaluateCubic(timeCubic, mid);
             if (residual < 0.0f) {
                 lo = mid;
             } else if (residual > 0.0f) {
@@ -66,24 +69,26 @@ void EvaluateBezierSegment(f32 duration, f32 time, f32 rateScale, f32 startValue
     if (outValue) {
         f32 startHandleTerm = startHandleValue * 3.0f;
         f32 endHandleTerm = endHandleValue * 3.0f;
-        coeff[3] = startValue;
-        coeff[0] = startHandleTerm - startValue - endHandleTerm + endValue;
-        coeff[1] = startValue * 3.0f - startHandleValue * 6.0f + endHandleTerm;
-        coeff[2] = startValue * -3.0f + startHandleTerm;
-        *outValue = EvaluateCubic(coeff, param);
+        f32 valueCubic[4];
+        valueCubic[0] = startHandleTerm - startValue - endHandleTerm + endValue;
+        valueCubic[1] = startValue * 3.0f - startHandleValue * 6.0f + endHandleTerm;
+        valueCubic[2] = startValue * -3.0f + startHandleTerm;
+        valueCubic[3] = startValue;
+        *outValue = EvaluateCubic(valueCubic, param);
     }
     // The slope is the value's derivative over the time's.
     if (outSlope) {
-        coeff[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
-        coeff[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
-        coeff[2] = startValue * -3.0f + startHandleValue * 3.0f;
-        f32 valueRate = EvaluateParabola(coeff, param);
+        f32 derivative[3];
+        derivative[0] = startValue * -3.0f + startHandleValue * 9.0f - endHandleValue * 9.0f + endValue * 3.0f;
+        derivative[1] = startValue * 6.0f - startHandleValue * 12.0f + endHandleValue * 6.0f;
+        derivative[2] = startValue * -3.0f + startHandleValue * 3.0f;
+        f32 valueRate = EvaluateParabola(derivative, param);
         f32 endTimeTangent = (duration - endHandleTime) * 3.0f;
         f32 startTimeTangent = startHandleTime * 3.0f;
-        coeff[2] = startTimeTangent;
-        coeff[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + duration * 3.0f;
-        coeff[1] = startTimeTangent * -4.0f + endTimeTangent * 2.0f;
-        f32 timeRate = EvaluateParabola(coeff, param);
+        derivative[0] = startTimeTangent * 3.0f - endTimeTangent * 3.0f + duration * 3.0f;
+        derivative[1] = startTimeTangent * -4.0f + endTimeTangent * 2.0f;
+        derivative[2] = startTimeTangent;
+        f32 timeRate = EvaluateParabola(derivative, param);
         *outSlope = valueRate * rateScale / timeRate;
     }
 }

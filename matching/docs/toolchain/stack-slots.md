@@ -45,7 +45,7 @@ a0 in the else arm are two variables: the else arm declares its own `parent`.
 From calls.c and integrate.c of GCC 2.95.3 and the frames of func_001DEBE8 (2026-11-10):
 
 - **expand_call allocates the return temporary before it expands the arguments.** For
-  `rot = ComputeRotationInFrame(a, TurnRotationRows(m, a))`, the out-of-line call's
+  `rot = ComputeRotationInFrame(a, MulRotationByRow(m, a))`, the out-of-line call's
   hidden return slot (a 48-byte BLKmode temporary) is taken first; the inline argument's
   frame (its local `t` and its named return value `out`, one BLKmode temporary of its saved
   size) is taken while the argument is expanded, after it. Retail's frame shows exactly that:

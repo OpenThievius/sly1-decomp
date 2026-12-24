@@ -53,7 +53,7 @@ void ResetCounter(Counter* counter);
 s32 IncrementCounter(Counter* counter);
 void DecrementCounter(Counter* counter);
 s32 GetUsableVaultRewards();
-void GetEpisodeBlueprintsReward(u32* out);
+void GetEpisodeBlueprintsReward(s32* out);
 s32 GetMaxLuckyCharms(void);
 void LoseLife(void);
 

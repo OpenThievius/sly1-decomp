@@ -30,8 +30,8 @@ struct StateWalker {
     s32 playFlags;          // the play mode flags each edge's animation is started with
     AnimationPlayer* animationPlayer; // plays the current edge's animation
     s32 currentState;       // the index of the state it is in
-    s32 nextState;          // the index of the state at the far end of the edge it is on, -1 none
-    s32 targetState;        // the index of the state it heads for, -1 none
+    s32 nextState;          // the index of the state at the far end of the edge it is on, or STATE_WALKER_STATE_NONE
+    s32 targetState;        // the index of the state it heads for, or STATE_WALKER_STATE_NONE
     StateEdge* edge;        // the edge it is on
     f32 speed;              // the speed its animations play at; 1 at set-up
     ObjectCallback* listeners; // told as it starts an edge or finds none to start (CallStateWalkerListeners)
@@ -41,7 +41,9 @@ typedef char check_StateWalker[sizeof(StateWalker) == 0x40 ? 1 : -1];
 
 // The key that names no state: the target key of a walker heading nowhere, and the start key of one that begins in
 // the graph's first state.
-#define STATE_WALKER_KEY_NONE -1
+#define STATE_WALKER_KEY_NONE (-1)
+// The index of no state (nextState, targetState).
+#define STATE_WALKER_STATE_NONE (-1)
 
 #include "functions/state_walker.h"
 

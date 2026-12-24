@@ -26,6 +26,23 @@ f32 g_explosiveHatPushGain[] = { 0.0f, 7.5f, 0.0f, 0.0f };
 // The share of those gains it has, by the time since it was dropped.
 QuadraticCurve g_explosiveHatGainCurve = { { 0.0f, 4.0f, 0.0f } };
 
+// Returns what the explosive hat appears at: Sly's hat, worn, held or tossed, or the bone of his head when he has none.
+static inline BaseObject* FindHatPlace(Player* self)
+{
+    BaseObject* place;
+    u32 i;
+    for (i = 0; i < PLAYER_HAT_COUNT; i++) {
+        place = self->hatParts[i];
+        if (place && IsObjectAttached(place)) {
+            break;
+        }
+    }
+    if (i >= PLAYER_HAT_COUNT) {
+        place = self->headBone;
+    }
+    return place;
+}
+
 // Sly drops the hat he wears, and the explosive one takes its place.
 void DropPlayerExplosiveHat(Player* self)
 {
@@ -33,24 +50,14 @@ void DropPlayerExplosiveHat(Player* self)
     if (!hat) {
         return;
     }
-    BaseObject* target;
-    u32 i;
-    for (i = 0; i < PLAYER_HAT_COUNT; i++) {
-        target = self->hatParts[i];
-        if (target && IsObjectAttached(target)) {
-            break;
-        }
-    }
-    if (i >= PLAYER_HAT_COUNT) {
-        target = self->headBone;
-    }
+    BaseObject* place = FindHatPlace(self);
     hat->desc->addToParent(hat);
     hat->descriptor()->reparent(hat, NULL);
-    hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)target);
+    hat->descriptor()->copyFrameFrom(hat, (PlacedObject*)place);
     hat->startTime = g_gameClock.time;
     hat->spinning = 1;
-    if (target != self->headBone) {
-        target->desc->removeFromParent(target);
+    if (place != self->headBone) {
+        place->desc->removeFromParent(place);
     }
 }
 
@@ -69,30 +76,30 @@ void StepExplosiveHat(ExplosiveHat* self, f32 dt)
     Mat3 upright;
     Vec4 push;
     Vec4 spin;
-    PaddedQuadratic uprightGains;
-    SpringGains gains;
+    SpringGains uprightGains;
+    SpringGains rateGains;
     StepCollider(self, dt);
     f32 gainShare = g_unitRange.Limit(g_explosiveHatGainCurve.Eval(g_gameClock.time - self->startTime));
     RotateMatrixUpright(&self->rot, NULL, &upright);
     StoreScaledQuadword(&uprightGains, gainShare, g_explosiveHatUprightGain);
-    StoreScaledQuadword(&gains, gainShare, g_explosiveHatSpinGain);
+    StoreScaledQuadword(&rateGains, gainShare, g_explosiveHatSpinGain);
     if (self->spinning != 0) {
         Vu0::Q(spin) = Vu0::MulX(Vu0::Q(self->rot.r[2]), Vu0::LoadScalar(g_explosiveHatSpinRate));
     } else {
         spin = g_zeroVector;
-        uprightGains = g_zeroCurve;
+        Vu0::Q(uprightGains) = Vu0::Q(g_zeroCurve); // all zero: it is no longer held upright
     }
-    SteerColliderTowardRotation(self, &upright, uprightGains.c, &spin, gains.gains, dt);
+    SteerColliderTowardRotation(self, &upright, uprightGains.gains, &spin, rateGains.gains, dt);
     if (self->spinning != 0) {
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->rot.r[0]), Vu0::LoadScalar(g_explosiveHatPushSpeed));
     } else {
         push = g_zeroVector;
     }
-    StoreScaledQuadword(&gains, gainShare, g_explosiveHatPushGain);
-    SteerColliderTowardPosition(self, NULL, NULL, &push, gains.gains, dt);
+    StoreScaledQuadword(&rateGains, gainShare, g_explosiveHatPushGain);
+    SteerColliderTowardPosition(self, NULL, NULL, &push, rateGains.gains, dt);
 }
 
-void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end)
+void HandleExplosiveHatContact(ExplosiveHat* self, BodyContact* contact, s32 end)
 {
     HandleExplosiveContact(self, contact, end);
     self->spinning = 0;

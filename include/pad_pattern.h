@@ -20,8 +20,8 @@ struct PadPattern {
     PadStep steps[PAD_PATTERN_STEP_CAPACITY];
 };
 
-// The patterns the code plays itself, by their index in g_padPatterns (StartPadRecordPattern). The levels' animations and
-// scripts name any of them by number.
+// The patterns the code plays itself, by their index in g_padPatterns (StartPadRecordPattern). The levels' animations
+// and scripts name any of them by number.
 enum PadPatternIndex {
     PAD_PATTERN_INDEX_REPEATER_HIT = 2,     // Sly strikes a signal repeater
     PAD_PATTERN_INDEX_DART_STUCK = 4,       // a dart sticks in the barrel Sly is in
@@ -30,11 +30,12 @@ enum PadPatternIndex {
 
 // PadPatternPlayer::state.
 enum PadPatternState {
+    PAD_PATTERN_NONE = -1,      // for a moment in StartPadPattern, so that a pattern being played starts over
     PAD_PATTERN_UNCLAIMED = 0,  // no pad yet (ClaimPadPatternPlayer gives it one)
     PAD_PATTERN_IDLE = 1,
     PAD_PATTERN_PLAYING = 2,
     PAD_PATTERN_RELEASING = 3,  // holds the motors off for a moment, then idle
-    PAD_PATTERN_STOPPING = 4,   // the same, then unclaimed
+    PAD_PATTERN_STOPPING = 4,   // the same, then unclaimed; never set
 };
 
 struct PadPatternPlayer {

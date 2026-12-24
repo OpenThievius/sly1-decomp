@@ -7,7 +7,7 @@
 #include "common.h"
 #include <sort_compare_fn.h>
 
-void SwapSortRecords(u8* base, s32 stride, s32 rowB, s32 rowA);
+void SwapSortRecords(u8* base, s32 stride, s32 rowA, s32 rowB);
 void HeapSortRecords(void* records, s32 n, s32 size, SortCompareFn compare);
 
 #endif

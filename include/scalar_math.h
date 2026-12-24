@@ -35,6 +35,14 @@ inline f32 ClampBetween(f32 v, f32 lo, f32 hi)
     return v;
 }
 
+// Exchanges two values.
+template <class T> static inline void Swap(T& a, T& b)
+{
+    T swap = a;
+    a = b;
+    b = swap;
+}
+
 // The value a fraction t of the way from a to b.
 inline f32 Lerp(f32 t, f32 a, f32 b)
 {

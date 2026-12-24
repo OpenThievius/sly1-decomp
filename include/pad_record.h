@@ -65,6 +65,17 @@ enum PadConnectionStep {
 // The directions a stick's widest reach is tracked along (g_stickDirectionAxes).
 #define STICK_DIRECTION_COUNT 4
 
+// An analog stick as ReadAnalogStick reads it.
+struct PadStick {
+    f32 x;                  // -1 to 1, right and up positive
+    f32 y;
+    f32 magnitude;
+    u8 previousRawX;        // the bytes of the last report
+    u8 previousRawY;
+    s32 active;             // it has read off center or moved since the pad was set up
+    ValueRange ranges[STICK_DIRECTION_COUNT]; // its widest reach yet along each direction
+};
+
 struct PadRecord {
     u8 unused[4];
     s32 port;
@@ -82,20 +93,8 @@ struct PadRecord {
     f32 stepDelayX;
     f32 nextStepTimeY;
     f32 stepDelayY;
-    f32 stickX;             // the left stick, or the d-pad, -1 to 1
-    f32 stickY;
-    f32 stickMagnitude;
-    u8 stickPrevRawX;
-    u8 stickPrevRawY;
-    s32 stickActive;        // it has read off center or moved since the pad was set up
-    ValueRange stickRanges[STICK_DIRECTION_COUNT]; // its widest reach yet along each direction
-    f32 secondStickX;       // the same for the right stick
-    f32 secondStickY;
-    f32 secondStickMagnitude;
-    u8 secondStickPrevRawX;
-    u8 secondStickPrevRawY;
-    s32 secondStickActive;
-    ValueRange secondStickRanges[STICK_DIRECTION_COUNT];
+    PadStick leftStick;     // or the d-pad
+    PadStick rightStick;
     u16 buttons;            // the buttons down (PadButton)
     u16 pressed;            // the buttons newly down; a reader that takes a press clears its bit
     u16 released;           // the buttons newly let go

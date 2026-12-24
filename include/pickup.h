@@ -4,9 +4,9 @@
 // the Master Thief Sprint's hourglass and the nitro of the Cooper Van races.
 //
 // A pickup lies at rest, falls and bounces when dropped, and can be thrown out of a pool: every one
-// that goes gone joins the world's drop pool, unless it is notPooled, and guards and breakables drop
-// coins and lives from it (ScatterPickups). A placed extra life stays collected in the flag table, so
-// that a restart from a checkpoint does not bring it back.
+// that leaves the world (PICKUP_STATE_GONE) joins the world's drop pool, unless it is notPooled, and
+// guards and breakables drop coins and lives from it (ScatterPickups). A placed extra life stays collected
+// in the flag table, so that a restart from a checkpoint does not bring it back.
 #ifndef PICKUP_H
 #define PICKUP_H
 

@@ -6,6 +6,8 @@
 
 #include "collider.h"
 
+struct Animation;       // animation.h
+struct ZoneShape;       // transform_object.h
 struct StateGraph;      // state_graph.h
 struct StateWalker;     // state_walker.h
 
@@ -16,11 +18,11 @@ struct SignalRepeater : Collider {
     s32 animationIdCount;
     s32 animationIds[SIGNAL_REPEATER_ANIMATION_CAPACITY]; // the animations the level names by id
     s32 animationCount;
-    BaseObject* animations[SIGNAL_REPEATER_ANIMATION_CAPACITY]; // played as it activates
+    Animation* animations[SIGNAL_REPEATER_ANIMATION_CAPACITY]; // played as it activates
     s32 triggerIdCount;
     s32 triggerIds[SIGNAL_REPEATER_TRIGGER_CAPACITY]; // the trigger shapes the level names by id
     s32 triggerCount;
-    BaseObject* triggers[SIGNAL_REPEATER_TRIGGER_CAPACITY]; // the shapes Sly activates it by entering
+    ZoneShape* triggers[SIGNAL_REPEATER_TRIGGER_CAPACITY]; // the shapes Sly activates it by entering
     s32 arrivalId;          // the id of arrivalPoint, or OBJECT_ID_NONE for the one among its children
     BaseObject* arrivalPoint; // where Sly comes back
     StateGraph* stateGraph;

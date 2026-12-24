@@ -41,9 +41,13 @@
 
 // Each cane mode's counterpart in the other stance, moving or standing.
 struct CaneModeCounterparts {
-    s32 mode[12];           // by PlayerCaneMode
+    s32 mode[PLAYER_CANE_MODE_COUNT]; // by PlayerCaneMode
     f32 unusedDuration;
 };
+
+// Whether the next swing is a backhand: the middle of the cane, in his frame, is on his left. The two globals force a
+// side.
+#define IS_BACKHAND_NEXT(middle) (g_forceForehand == 0 && (g_forceBackhand != 0 || !((middle).y < 0.0f)))
 
 #define CANE_REACH_DURATION 0.1f
 #define SQUARE_PRESS_WINDOW 0.35f   // how long ago a Square press still starts an attack
@@ -78,25 +82,10 @@ Vec4 g_jumpAttackAimOffset = { 125.0f, 0.0f, 0.0f, 0.0f };
 s32 g_forceForehand = 0;
 s32 g_forceBackhand = 0;
 
-// Changes what the player's cane does: lets go of what it held, and starts the new mode's clip and sound.
-// An attack picks its side and stance and aims at the nearest thing to hit, turning to it when he stands. When only
-// the stance changes, the new stance's clip goes on from the time the old one was at.
-void SetPlayerCaneMode(Player* self, s32 mode)
+// Ends the cane's mode: lets go of what it held, with its sound, and has him just stand after a standing attack.
+static inline void LeavePlayerCaneMode(Player* self)
 {
-    s32 old = self->caneMode;
-    if (old == mode) {
-        return;
-    }
-    // A change of stance in the middle of an attack keeps the hitbox and the clip's time.
-    s32 stanceChanged = mode != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE
-        && mode == g_caneModeStanceCounterpart.mode[old];
-    Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
-    if (hitbox && !stanceChanged) {
-        hitbox->desc->removeFromParent(hitbox);
-    }
     s32 releaseSound;
-    self->pendingFlags &= ~PLAYER_PENDING_CANE_MODE;
-    // Leave the old mode.
     switch (self->caneMode) {
     case PLAYER_CANE_MODE_HOOK:
         releaseSound = self->swingHook->releaseSound;
@@ -120,7 +109,76 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_NONE:
         break;
     }
-    // Enter the new one.
+}
+
+// Has the parts that ease toward an animation's pose reach it in delay seconds.
+static inline void ReachAnimationPoseWithin(AnimationPlayer* player, f32 delay)
+{
+    for (TrackPoseSource* follower = (TrackPoseSource*)player->followers.head; follower;
+         follower = follower->playerLink.next) {
+        if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
+            follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
+            follower->endTime = g_gameClock.time + delay;
+        }
+        if (follower->rotationMode == POSE_SOURCE_MODE_RAMP) {
+            follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
+            follower->endTime = g_gameClock.time + delay;
+        }
+    }
+}
+
+// Starts a swing (a CaneSwingKind), which has hit nothing yet, aimed at the nearest thing to hit.
+static inline void StartCaneSwing(Player* self, s32 swing)
+{
+    self->attackedObjectCount = 0;
+    AimPlayerCaneAttackAhead(self, self->caneSwings[swing].clips, self->caneSwings[swing].blend);
+}
+
+// Puts his state graph in the standing attack's state, if it has one.
+static inline void PlayStandingAttackState(Player* self)
+{
+    if (FindGraphStateIndex(self->stateGraph, PLAYER_KEY_STANDING_ATTACK) >= 0) {
+        TeleportStateWalker(self->stateWalker, PLAYER_KEY_STANDING_ATTACK);
+    }
+}
+
+// The cane on his back takes the place of the one in his hand while he climbs.
+static inline void SwapClimbCane(Player* self, s32 mode)
+{
+    s32 wasClimbing = self->caneMode == PLAYER_CANE_MODE_CLIMB_RELEASE || self->caneMode == PLAYER_CANE_MODE_CLIMB;
+    s32 isClimbing = mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB;
+    if (wasClimbing != isClimbing) {
+        if (mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB) {
+            self->climbCane->desc->addToParent(self->climbCane);
+            self->climbCane->descriptor()->copyFrameFrom(self->climbCane, self->cane);
+            self->cane->desc->removeFromParent(self->cane);
+        } else {
+            self->cane->desc->addToParent(self->cane);
+            self->cane->descriptor()->copyFrameFrom(self->cane, self->climbCane);
+            self->climbCane->desc->removeFromParent(self->climbCane);
+        }
+    }
+}
+
+// Changes what the player's cane does: lets go of what it held, and starts the new mode's clip and sound.
+// An attack picks its side and stance and aims at the nearest thing to hit, turning to it when he stands. When only
+// the stance changes, the new stance's clip goes on from the time the old one was at.
+void SetPlayerCaneMode(Player* self, s32 mode)
+{
+    s32 old = self->caneMode;
+    if (old == mode) {
+        return;
+    }
+    // A change of stance in the middle of an attack keeps the hitbox and the clip's time.
+    s32 stanceChanged = mode != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE
+        && mode == g_caneModeStanceCounterpart.mode[old];
+    Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
+    if (hitbox && !stanceChanged) {
+        hitbox->desc->removeFromParent(hitbox);
+    }
+    self->pendingFlags &= ~PLAYER_PENDING_CANE_MODE;
+    LeavePlayerCaneMode(self);
+    // Enter the new mode.
     f32 start = 0.0f;
     Animation* anim = NULL;
     f32 speed = 1.0f;
@@ -151,7 +209,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         sound = SOUND_EFFECT_CANE_REACH;
         speed = 0.0f;
         anim = reach;
-        start = reach->sequences->ranges[1].start;
+        start = reach->sequences->ranges[AIM_GRID_RANGE_SECOND_PART].start;
         self->stateBits = 0;
         self->releasedHook = NULL;
         self->releasedClimbable = NULL;
@@ -160,20 +218,19 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     }
     case PLAYER_CANE_MODE_ATTACK: {
         // The side the cane is on now, so that the swings of a combo go back and forth.
-        Vec4 tip;
+        Vec4 canePoint; // the tip in his frame, then the middle of the cane
         self->attackedObjectCount = 0;
         self->squarePressTime = -1.0f;
-        TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &tip);
-        Vu0::Q(tip) = Vu0::PointBetween(tip, self->rightHand->pos, 0.5f);
+        TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &canePoint);
+        Vu0::Q(canePoint) = Vu0::PointBetween(canePoint, self->rightHand->pos, 0.5f);
         if (self->state == PLAYER_STATE_STAND) {
-            if (g_forceForehand == 0 && (g_forceBackhand != 0 || !(tip.y < 0.0f))) {
+            if (IS_BACKHAND_NEXT(canePoint)) {
                 mode = PLAYER_CANE_MODE_BACKHAND_STANDING;
                 goto backhandStanding;
             }
             mode = PLAYER_CANE_MODE_FOREHAND_STANDING;
             goto forehandStanding;
-        }
-        if (g_forceForehand == 0 && (g_forceBackhand != 0 || !(tip.y < 0.0f))) {
+        } else if (IS_BACKHAND_NEXT(canePoint)) {
             mode = PLAYER_CANE_MODE_BACKHAND;
             goto backhand;
         }
@@ -181,44 +238,36 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     }
     // fall through
     case PLAYER_CANE_MODE_FOREHAND:
-        self->attackedObjectCount = 0;
-        AimPlayerCaneAttackAhead(self, self->forehandClips, self->forehandBlend);
+        StartCaneSwing(self, CANE_SWING_FOREHAND);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->forehandBlend;
+        anim = self->caneSwings[CANE_SWING_FOREHAND].blend;
         self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
     case PLAYER_CANE_MODE_BACKHAND:
     backhand:
-        self->attackedObjectCount = 0;
-        AimPlayerCaneAttackAhead(self, self->backhandClips, self->backhandBlend);
+        StartCaneSwing(self, CANE_SWING_BACKHAND);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->backhandBlend;
+        anim = self->caneSwings[CANE_SWING_BACKHAND].blend;
         self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;
     case PLAYER_CANE_MODE_FOREHAND_STANDING:
     forehandStanding:
-        self->attackedObjectCount = 0;
-        AimPlayerCaneAttackAhead(self, self->standingForehandClips, self->standingForehandBlend);
+        StartCaneSwing(self, CANE_SWING_FOREHAND_STANDING);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->standingForehandBlend;
-        if (FindGraphStateIndex(self->stateGraph, PLAYER_KEY_STANDING_ATTACK) >= 0) {
-            TeleportStateWalker(self->stateWalker, PLAYER_KEY_STANDING_ATTACK);
-        }
+        anim = self->caneSwings[CANE_SWING_FOREHAND_STANDING].blend;
+        PlayStandingAttackState(self);
         self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
     case PLAYER_CANE_MODE_BACKHAND_STANDING:
     backhandStanding:
-        self->attackedObjectCount = 0;
-        AimPlayerCaneAttackAhead(self, self->standingBackhandClips, self->standingBackhandBlend);
+        StartCaneSwing(self, CANE_SWING_BACKHAND_STANDING);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->standingBackhandBlend;
-        if (FindGraphStateIndex(self->stateGraph, PLAYER_KEY_STANDING_ATTACK) >= 0) {
-            TeleportStateWalker(self->stateWalker, PLAYER_KEY_STANDING_ATTACK);
-        }
+        anim = self->caneSwings[CANE_SWING_BACKHAND_STANDING].blend;
+        PlayStandingAttackState(self);
         self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;
     case PLAYER_CANE_MODE_FOREHAND_RECOIL:
@@ -246,37 +295,13 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     } else {
         self->nextAttackAllowed = 0;
     }
-    // The cane on his back takes the place of the one in his hand while he climbs.
-    s32 wasClimbing = self->caneMode == PLAYER_CANE_MODE_CLIMB_RELEASE || self->caneMode == PLAYER_CANE_MODE_CLIMB;
-    s32 isClimbing = mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB;
-    if (wasClimbing != isClimbing) {
-        if (mode == PLAYER_CANE_MODE_CLIMB_RELEASE || mode == PLAYER_CANE_MODE_CLIMB) {
-            self->climbCane->desc->addToParent(self->climbCane);
-            self->climbCane->descriptor()->copyFrameFrom(self->climbCane, self->cane);
-            self->cane->desc->removeFromParent(self->cane);
-        } else {
-            self->cane->desc->addToParent(self->cane);
-            self->cane->descriptor()->copyFrameFrom(self->cane, self->climbCane);
-            self->climbCane->desc->removeFromParent(self->climbCane);
-        }
-    }
+    SwapClimbCane(self, mode);
     self->caneMode = mode;
     self->caneModeStartTime = g_gameClock.time;
     self->caneReachPointCount = 0;
-    ReplaceAnimationPlayer(anim, self, 1, &self->caneAnimPlayer, start, speed);
+    ReplaceAnimationPlayer(anim, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->caneAnimPlayer, start, speed);
     if (delay != 0.0f) {
-        // The parts the clip drives reach its pose by the end of the delay.
-        for (TrackPoseSource* follower = (TrackPoseSource*)self->caneAnimPlayer->followers.head; follower;
-             follower = follower->playerLink.next) {
-            if (follower->positionMode == POSE_SOURCE_MODE_RAMP) {
-                follower->positionMode = POSE_SOURCE_MODE_RAMP_BY_END;
-                follower->endTime = g_gameClock.time + delay;
-            }
-            if (follower->rotationMode == POSE_SOURCE_MODE_RAMP) {
-                follower->rotationMode = POSE_SOURCE_MODE_RAMP_BY_END;
-                follower->endTime = g_gameClock.time + delay;
-            }
-        }
+        ReachAnimationPoseWithin(self->caneAnimPlayer, delay);
     }
     if (sound != SOUND_EFFECT_NONE) {
         PlaySoundEffectAt(sound, &self->worldPos);
@@ -339,7 +364,7 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
         mayAttack = 0;
         break;
     case PLAYER_STATE_STAND:
-        if (self->standingForehandBlend && self->standingBackhandBlend) {
+        if (self->caneSwings[CANE_SWING_FOREHAND_STANDING].blend && self->caneSwings[CANE_SWING_BACKHAND_STANDING].blend) {
             switch (self->caneMode) {
             case PLAYER_CANE_MODE_FOREHAND:
                 SetPlayerCaneMode(self, PLAYER_CANE_MODE_FOREHAND_STANDING);
@@ -376,13 +401,13 @@ void HandlePlayerSquareButton(Player* self, PadRecord* pad)
 
 // Finds the aim spot of an attack kind nearest to where the attack will strike: offset in the player's
 // frame, leadTime from now, as he and the spot move. Only spots within maxAngle of his heading count, and one of a
-// character or another controllable is preferred. outDir takes the way to it from where he will be.
+// character or another controllable is preferred. outDir takes the way to it from where he will be, if there is one.
 void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot** outSpot, Vec4* outDir,
                              f32 leadTime, f32 maxAngle)
 {
     ListFrame frame;
     Mat3 headingRot;
-    Vec4 eye;
+    Vec4 laterPos;
     Vec4 offsetNow;
     Vec4 offsetLater;
     Vec4 shift;
@@ -390,14 +415,14 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot
     Vec4 spotOrigin;
     Vec4 spotNow;
     Vec4 spotLater;
-    Vec4 bestPoint;
+    Vec4 wayToBest;
     ObjectList* list = &g_aimSpotList.list;
     f32 bestDist = AIM_SPOT_MAX_DISTANCE;
     AimSpot* best = NULL;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingRot);
-    Vu0::Q(eye) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(leadTime));
+    Vu0::Q(laterPos) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(self->velocity), Vu0::Scalar(leadTime));
     TransformPointBetweenFrames(self, NULL, offset, &offsetNow);
-    Vu0::Q(offsetLater) = Vu0::Add(Vu0::Rotate(headingRot, Vu0::Q(*offset)), Vu0::Q(eye));
+    Vu0::Q(offsetLater) = Vu0::Add(Vu0::Rotate(headingRot, Vu0::Q(*offset)), Vu0::Q(laterPos));
     Vu0::Q(shift) = Vu0::Sub(Vu0::Q(offsetLater), Vu0::Q(offsetNow));
     for (AimSpot* spot = (AimSpot*)list->head; spot; spot = (AimSpot*)spot->link.next) {
         f32 segmentParam;
@@ -410,7 +435,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot
         Vu0::Q(spotNow) = Vu0::Add(Vu0::Q(spotNow), Vu0::Q(shift));
         Vu0::Q(spotLater) = Vu0::Add(Vu0::Rotate(spotRot, Vu0::Q(spot->pos)), Vu0::Q(spotOrigin));
         MeasurePointToSegment(&offsetLater, &spotNow, &spotLater, &segmentParam, &distance);
-        if (spot->parent && spot->parent->root->desc->flags & CLASS_FLAG_CONTROLLABLE) {
+        if (spot->parent && (spot->parent->root->desc->flags & CLASS_FLAG_CONTROLLABLE)) {
             distance += g_characterAimBias;
         }
         if (distance < bestDist) {
@@ -421,12 +446,36 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot
                 continue;
             }
             best = spot;
-            Vu0::Q(bestPoint) = Vu0::Sub(Vu0::Q(spotLater), Vu0::Q(eye));
+            Vu0::Q(wayToBest) = Vu0::Sub(Vu0::Q(spotLater), Vu0::Q(laterPos));
             bestDist = distance;
         }
     }
     *outSpot = best;
-    *outDir = bestPoint;
+    *outDir = wayToBest;
+}
+
+// Makes a spot, or none, what the player aims at, in place of a hook or a climbable.
+static inline void TakeAimTarget(Player* self, AimSpot* spot)
+{
+    self->swingHook = NULL;
+    self->aimTarget = spot;
+    self->climbable = NULL;
+}
+
+// Turns the player along dir.
+static inline void TurnPlayerAlong(Player* self, const Vec4& dir)
+{
+    self->heading = ArctangentOfRatio(dir.y, dir.x);
+    TurnCharacterTowardHeading(self);
+}
+
+// Aims at a spot, or none, and turns the player along dir, the way to it.
+static inline void TurnTowardAimSpot(Player* self, AimSpot* spot, const Vec4& dir)
+{
+    TakeAimTarget(self, spot);
+    if (spot) {
+        TurnPlayerAlong(self, dir);
+    }
 }
 
 // Aims a cane attack at the nearest spot ahead: blends the low swing into the high one by its height, and
@@ -447,27 +496,12 @@ void AimPlayerCaneAttackAhead(Player* self, BlendItemSlot* clips, BlendAnimation
     if (g_aimBlendOverride >= 0.0f) {
         high = g_aimBlendOverride;
     }
-    clips[CANE_SWING_LOW].weight = 1.0f - high;
-    clips[CANE_SWING_HIGH].weight = high;
+    clips[CANE_SWING_CLIP_LOW].weight = 1.0f - high;
+    clips[CANE_SWING_CLIP_HIGH].weight = high;
     SetBlendItemWeights(blend, sizeof(BlendItemSlot), CANE_SWING_CLIP_COUNT, clips);
-    self->swingHook = NULL;
-    self->aimTarget = spot;
-    self->climbable = NULL;
+    TakeAimTarget(self, spot);
     if (spot && self->state == PLAYER_STATE_STAND) {
-        self->heading = ArctangentOfRatio(dir.y, dir.x);
-        TurnCharacterTowardHeading(self);
-    }
-}
-
-// Makes a spot, or none, the aim target and turns the player along dir, the way to it.
-static inline void TurnTowardAimSpot(Player* self, AimSpot* spot, const Vec4& dir)
-{
-    self->swingHook = NULL;
-    self->aimTarget = spot;
-    self->climbable = NULL;
-    if (spot) {
-        self->heading = ArctangentOfRatio(dir.y, dir.x);
-        TurnCharacterTowardHeading(self);
+        TurnPlayerAlong(self, dir);
     }
 }
 

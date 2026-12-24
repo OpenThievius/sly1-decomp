@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
-// What scripts call on the world and the save: the world's light, sound level and brightness, the progress and saved values
-// of levels, the lives and lucky charms, the assist level, the pad, the letterbox and the pause menu. Also the object that
-// shows its screen elements.
+// What scripts call on the world and the save: the world's light, sound level and brightness, the progress and saved
+// values of levels, the lives and lucky charms, the assist level, the pad, the letterbox and the pause menu. Also the
+// object that shows its screen elements.
 #include "common.h"
 #include "unaligned_word.h"
 #include "sound_volume_channel.h"
@@ -77,31 +77,34 @@ s32 IsSprintBeaten(void* unused, s32 levelId)
     return GetLevelProgressFlags(levelId) & LEVEL_FLAG_SPRINT;
 }
 
+// Returns whether a goal of a level is unlocked: the level has it (has: its goals), and the goals it needs are done.
+// Bug: looks at what is done in the current level, not in the one whose goals has holds.
+static inline s32 IsGoalUnlocked(u32 has, u32 goal, u32 needed)
+{
+    return (has & goal) && (needed & g_currentLevel->flags) == needed;
+}
+
 // Script built-in: whether the key of the level with the id is unlocked. A level's goals come in order: the
 // visit, the key, the vault and the Master Thief Sprint; one is unlocked once every earlier goal the
 // level has is done.
-// Bug: this and the two below look at what is done in the current level, not in the one with the id.
 s32 IsKeyUnlocked(void* unused, s32 levelId)
 {
     u32 has = GetLevelGoals(levelId);
-    u32 needed = LEVEL_FLAG_VISITED;
-    return (has & LEVEL_FLAG_KEY) && (needed & g_currentLevel->flags) == needed;
+    return IsGoalUnlocked(has, LEVEL_FLAG_KEY, LEVEL_FLAG_VISITED);
 }
 
 // Script built-in: whether the vault of the level with the id is unlocked.
 s32 IsVaultUnlocked(void* unused, s32 levelId)
 {
     u32 has = GetLevelGoals(levelId);
-    u32 needed = has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY);
-    return (has & LEVEL_FLAG_VAULT) && (needed & g_currentLevel->flags) == needed;
+    return IsGoalUnlocked(has, LEVEL_FLAG_VAULT, has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY));
 }
 
 // Script built-in: whether the Master Thief Sprint of the level with the id is unlocked.
 s32 IsSprintUnlocked(void* unused, s32 levelId)
 {
     u32 has = GetLevelGoals(levelId);
-    u32 needed = has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT);
-    return (has & LEVEL_FLAG_SPRINT) && (needed & g_currentLevel->flags) == needed;
+    return IsGoalUnlocked(has, LEVEL_FLAG_SPRINT, has & (LEVEL_FLAG_VISITED | LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT));
 }
 
 // Script built-in: keeps a value under a key in a level's record of the save. A level has room for
@@ -242,10 +245,9 @@ void SetWorldBrightnessTarget(World* self, f32 brightness)
 void PopActiveSequenceElement(World* world)
 {
     StepSequence* sequence = g_binocucomScreen.sequence;
-    if (sequence && sequence->state != SEQUENCE_STATE_CLOSING) {
-        if (sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION || sequence->mode == SEQUENCE_MODE_CUTSCENE) {
-            PopStackElement(&g_elementStack);
-        }
+    if (sequence && sequence->state != SEQUENCE_STATE_CLOSING
+        && (sequence->mode == SEQUENCE_MODE_FRAMED_CAPTION || sequence->mode == SEQUENCE_MODE_CUTSCENE)) {
+        PopStackElement(&g_elementStack);
     }
 }
 

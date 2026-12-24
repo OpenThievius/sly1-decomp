@@ -9,6 +9,9 @@ enum LevelDataId {
     // Every level's first object, a collider at the origin: its ground and walls.
     OBJECT_ID_LEVEL = 0x001,
 
+    // Sly.
+    OBJECT_ID_PLAYER = 0x005,
+
     // Objects the code creates itself.
     CREATED_WORLD_ID = 0x003,
     CREATED_CAMERA_ID = 0x004,

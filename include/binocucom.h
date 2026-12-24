@@ -4,6 +4,7 @@
 #ifndef BINOCUCOM_H
 #define BINOCUCOM_H
 
+#include "gs_color.h"
 #include "screen_element.h"
 
 struct Collider;     // collider.h
@@ -122,5 +123,9 @@ typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x6E8 ? 1 : -1];
 #else
 typedef char check_BinocucomScreen[sizeof(BinocucomScreen) == 0x458 ? 1 : -1];
 #endif
+
+// The two blues of the Binocucom, which the portrait windows use too.
+extern GsColor g_binocucomBlueColor;
+extern GsColor g_binocucomDarkBlueColor;
 
 #endif

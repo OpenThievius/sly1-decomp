@@ -48,10 +48,10 @@ void GetBezierScalarCurveTimes(BezierScalarCurve* self, s32* outCount, f32** out
 void EvaluateLinearScalarCurve(LinearScalarCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, f32* outValue, f32* outRate);
 void ReadLinearScalarCurve(LinearScalarCurve* self, BufferedStream* stream);
 void GetLinearScalarCurveTimes(LinearScalarCurve* self, s32* outCount, f32** outTimes);
-void EvaluateAxisCurves(ScalarCurve** curves, PlacedObject* owner, s32 flags, Vec4* base, Vec4* outValue, Vec4* outRate, f32 time, f32 speed);
+void EvaluateAxisCurves(ScalarCurve** curves, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* base, Vec4* outValue, Vec4* outRate);
 void ReadAxisCurves(ScalarCurve** curves, Vec4* base, BufferedStream* stream);
 void GatherAxisCurveTimes(ScalarCurve** curves, s32* outCount, f32** outTimes);
-void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, s32 flags, Vec4* outValue, Vec4* outRate, f32 time, f32 speed);
+void EvaluateVectorKeyCurve(s32 count, VectorKey* keys, f32 time, f32 speed, s32 flags, Vec4* outValue, Vec4* outRate);
 void ReadVectorKeys(s32* outCount, VectorKey** outKeys, BufferedStream* stream);
 void GetVectorKeyTimes(s32 count, VectorKey* keys, s32* outCount, f32** outTimes);
 void EvaluateAxisPositionCurve(AxisPositionCurve* self, PlacedObject* owner, f32 time, f32 speed, s32 flags, Vec4* outPosition, Vec4* outVelocity);

@@ -9,18 +9,9 @@
 
 #include "base_object.h"
 #include "animation.h"  // Animation, BlendAnimation
-
 #include "collider.h"  // CollisionMesh
 
 struct PlacedObject;
-struct Vec4;
-struct Mat3;
-
-// Samples where an animation played at a speed puts the object at time t, in top's frame, and as many of its
-// parents below top as depthCount asks for: their positions, rotations, velocities and spins, each output
-// optional (animation.cpp).
-void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* object, PlacedObject* top, s32 depthCount,
-                               Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin);
 
 // A cell of the grid, a tetrahedron: its corners' indices among the grid's points.
 #define AIM_GRID_CELL_CORNER_COUNT 4
@@ -41,13 +32,16 @@ struct AimGridPointWeights {
     f32 weights[AIM_GRID_SLOT_COUNT];
 };
 
+// AimGridSlot::keyRanges: the parts of a clip, between its two markers.
+enum AimGridKeyRange { AIM_GRID_RANGE_FIRST_PART, AIM_GRID_RANGE_SECOND_PART, AIM_GRID_RANGE_COUNT };
+
 // One of the poses (an item of the grid's combined blend).
 struct AimGridSlot {
     f32 weight;             // its weight in the blend
     Animation* clip;
     u8 reserved[4];
     s32 id;                 // the clip's id
-    BlendKeyRange keyRanges[2]; // the clip's ranges between its markers (FillBlendItemKeyRanges)
+    BlendKeyRange keyRanges[AIM_GRID_RANGE_COUNT]; // the clip's ranges between its markers (FillBlendItemKeyRanges)
 };
 
 struct AimBlendGrid : BaseObject {

@@ -33,6 +33,13 @@
 #include "functions/global_tables.h"
 #include "libm.h"
 
+// Below this product of two unit directions they count as opposite.
+#define CLIMB_OPPOSITE_DOT -0.9f
+// The stick's level and the speed that count as none, and the seconds he takes to stop at the end of a climbable.
+#define CLIMB_IDLE_LEVEL 0.01f
+#define CLIMB_IDLE_SPEED 0.01f
+#define CLIMB_STOP_TIME 0.2f
+
 f32 g_climbFinishMargin = 35.0f;
 f32 g_climbStartMargin = 100.0f;
 f32 g_climbSteepSlope = 0.5f;
@@ -62,6 +69,15 @@ void CreatePlayerClimbBlend(Player* self)
     self->climbHandPoint.y = self->climbFootPoint.y = 0.0f;
 }
 
+// A probe's distance from the length asked for: none at first, then on either side, ever farther.
+static inline f32 GetProbeOffset(s32 probe)
+{
+    if (probe & 1) {
+        return (f32)(probe + 1) * g_climbFrameProbeStep;
+    }
+    return (f32)probe * -g_climbFrameProbeStep;
+}
+
 // Finds the player's frame on a climbable at a length: z along the curve and x along its front axis, y and z turned
 // about when he climbs against it. The front axis is carried along from the curve's start by the shortest turn
 // between the two directions; a direction that is nearly opposite to the start's leaves that turn
@@ -76,14 +92,11 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
     SAMPLE_CURVE_AT_TIME(curve, curve->times[0], NULL, &startDir);
     Vu0::Q(startDir) = Vu0::NormalizeOr(Vu0::Q(startDir), Vu0::Q(g_unitXVector));
     for (s32 probe = 0;; probe++) {
-        f32 step = (probe & 1) ? (f32)(probe + 1) * g_climbFrameProbeStep : (f32)probe * -g_climbFrameProbeStep;
-        f32 probeAt = length + step;
+        f32 probeAt = length + GetProbeOffset(probe);
         if (curve->wrap == 0) {
-            if (probeAt < curve->lengths[0]) {
-                continue;
-            }
-            // Bug: tests the given length, not the probed one, so a length past the curve's end never leaves the loop.
-            if (endLength < length) {
+            // Bug: endLength is held against the given length, not the probed one, so a length past the curve's end
+            // never leaves the loop.
+            if (probeAt < curve->lengths[0] || endLength < length) {
                 continue;
             }
         } else {
@@ -97,7 +110,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
         if (probe == 0) {
             firstDir = dir;
         }
-        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(startDir), Vu0::Q(dir))) > -0.9f) {
+        if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(startDir), Vu0::Q(dir))) > CLIMB_OPPOSITE_DOT) {
             break;
         }
     }
@@ -143,6 +156,18 @@ void StepPlayerClimbing(Player* self)
     Vu0::Q(self->spin) = Vu0::MulX(Vu0::Q(axis), Vu0::Scalar(angle / g_gameClock.dt));
 }
 
+// Where he comes to a stop near either end of an open curve: farther from the end at his feet.
+static inline void GetClimbLimits(Player* self, PathCurve* curve, f32* start, f32* end)
+{
+    if (self->climbReversed != 0) {
+        *start = curve->lengths[0] + g_climbFinishMargin;
+        *end = curve->lengths[curve->count - 1] - g_climbStartMargin;
+    } else {
+        *start = curve->lengths[0] + g_climbStartMargin;
+        *end = curve->lengths[curve->count - 1] - g_climbFinishMargin;
+    }
+}
+
 // Moves the player along his climbable each frame, as the stick or a script asks (ClimbDrive). Under the stick he turns
 // head up on a steep stretch, and on a flatter one turns round once he has moved backward for a while.
 void ControlPlayerClimbing(Player* self, PadRecord* pad)
@@ -180,11 +205,8 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
                 return;
             }
         }
-        if (g_climbTurnThreshold < self->climbSpeedEased && self->climbReversed != 0 && -g_climbTurnSlopeLimit < dir.z) {
-            SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
-            return;
-        }
-        if (self->climbSpeedEased < -g_climbTurnThreshold && self->climbReversed == 0 && dir.z < g_climbTurnSlopeLimit) {
+        if ((g_climbTurnThreshold < self->climbSpeedEased && self->climbReversed != 0 && -g_climbTurnSlopeLimit < dir.z)
+            || (self->climbSpeedEased < -g_climbTurnThreshold && self->climbReversed == 0 && dir.z < g_climbTurnSlopeLimit)) {
             SetPlayerState(self, PLAYER_STATE_CLIMB, PLAYER_SUBSTATE_CLIMB_TURN);
             return;
         }
@@ -226,7 +248,7 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         break;
     default: {
         Vec4 stick;
-        Vu0::Set(stick, Vu0::FromFloats(pad->stickX, pad->stickY, 0.0f));
+        Vu0::Set(stick, Vu0::FromFloats(pad->leftStick.x, pad->leftStick.y, 0.0f));
         f32 stickLength = NormalizeVector(stick, g_zeroVector);
         amount = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(stick)));
         UpdatePathStickSide(self, amount, stickLength, stickLength);
@@ -247,54 +269,48 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         break;
     }
     }
-    // A speed between the two clips'; positive runs against the curve.
-    f32 velocity;
-    if (amount > 0.01f) {
-        velocity = Lerp(amount, self->climbClips[GAIT_SPEED_SLOW].speed, self->climbClips[GAIT_SPEED_FAST].speed);
+    // How fast his feet go, between the two clips' speeds; he moves the other way along the curve.
+    f32 footVelocity;
+    if (amount > CLIMB_IDLE_LEVEL) {
+        footVelocity = Lerp(amount, self->climbClips[GAIT_SPEED_SLOW].speed, self->climbClips[GAIT_SPEED_FAST].speed);
         if (subState == PLAYER_SUBSTATE_CLIMB_BACKWARD) {
-            velocity = -velocity;
+            footVelocity = -footVelocity;
         }
     } else {
-        velocity = 0.0f;
+        footVelocity = 0.0f;
         subState = PLAYER_SUBSTATE_CLIMB_IDLE;
     }
     if (self->climbReversed != 0) {
-        velocity = -velocity;
+        footVelocity = -footVelocity;
     }
     RampProfileHead ramp;
     f32 easeStep = g_climbSpeedEaseRate * g_gameClock.dt;
     ramp.maxSpeed = fabsf(self->climbClips[GAIT_SPEED_FAST].speed);
     ramp.endSpeed = 0.0f;
-    ramp.rampTime = 0.2f;
-    self->climbSpeedEased = -easeStep * velocity / ramp.maxSpeed + (1.0f - easeStep) * self->climbSpeedEased;
+    ramp.rampTime = CLIMB_STOP_TIME;
+    self->climbSpeedEased = -easeStep * footVelocity / ramp.maxSpeed + (1.0f - easeStep) * self->climbSpeedEased;
     // Slow to a stop before either end of an open curve.
     if (curve->wrap == 0) {
         f32 startStop;
         f32 endStop;
         f32 startStopSpeed;
         f32 endStopSpeed;
-        if (self->climbReversed != 0) {
-            startStop = curve->lengths[0] + g_climbFinishMargin;
-            endStop = curve->lengths[curve->count - 1] - g_climbStartMargin;
-        } else {
-            startStop = curve->lengths[0] + g_climbStartMargin;
-            endStop = curve->lengths[curve->count - 1] - g_climbFinishMargin;
-        }
+        GetClimbLimits(self, curve, &startStop, &endStop);
         ApproachValueWithRamp(self->climbPos, startStop, g_gameClock.dt, &ramp, &startStopSpeed);
         ApproachValueWithRamp(self->climbPos, endStop, g_gameClock.dt, &ramp, &endStopSpeed);
-        velocity = ClampBetween(velocity, -endStopSpeed, -startStopSpeed);
+        footVelocity = ClampBetween(footVelocity, -endStopSpeed, -startStopSpeed);
     }
-    self->climbSpeed = -velocity;
+    self->climbSpeed = -footVelocity;
     self->climbPos += self->climbSpeed * g_gameClock.dt;
     if (curve->wrap != 0) {
         self->climbPos = WrapModulo(self->climbPos, curve->vt->endLength(curve));
     }
-    if (fabsf(velocity) < 0.01f) {
+    if (fabsf(footVelocity) < CLIMB_IDLE_SPEED) {
         subState = PLAYER_SUBSTATE_CLIMB_IDLE;
         SetPlayerClimbDrive(self, CLIMB_DRIVE_STICK);
     } else {
         // The fast clip's weight at the speed the ends allow.
-        amount = (fabsf(velocity) - fabsf(self->climbClips[GAIT_SPEED_SLOW].speed)) /
+        amount = (fabsf(footVelocity) - fabsf(self->climbClips[GAIT_SPEED_SLOW].speed)) /
                  (fabsf(self->climbClips[GAIT_SPEED_FAST].speed) - fabsf(self->climbClips[GAIT_SPEED_SLOW].speed));
         amount = ClampBetween(amount, 0.0f, 1.0f);
         self->climbClips[GAIT_SPEED_FAST].weight = amount;

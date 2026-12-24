@@ -32,9 +32,10 @@ void BindCrossfadeAnimator(CrossfadeAnimator* self)
     if (second && !second->animator && self->cursor.material->animator == self) {
         second->animator = self;
     }
-    s32 firstFrames = self->cursor.material ? self->cursor.material->frameCount : 0;
+    Material* first = self->cursor.material;
+    s32 firstFrames = first ? first->frameCount : 0;
     s32 secondFrames = self->secondCursor.material ? self->secondCursor.material->frameCount : 0;
-    self->mode = -1;
+    self->mode = CROSSFADE_NONE;
     self->frameCount = MaxInt(secondFrames, firstFrames);
     SetCrossfadeMode(self, CROSSFADE_WAITING);
 }
@@ -56,7 +57,6 @@ void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode)
         } else {
             self->wait = RandomFloatInRange(self->waitMin, self->waitMax);
         }
-        self->mode = mode;
         break;
     }
     case CROSSFADE_HELD: {
@@ -64,14 +64,21 @@ void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode)
         if ((s32)self->framePosition != last) {
             self->framePosition = (f32)last;
         }
-    }
-    // fall through
-    case CROSSFADE_FORWARD:
-    default:
-        self->mode = mode;
         break;
     }
+    case CROSSFADE_FORWARD:
+    case CROSSFADE_BACK:
+        break;
+    }
+    self->mode = mode;
     self->modeChangeTime = g_gameClock.time;
+}
+
+// Sets both cursors to the frame the crossfade is at.
+static inline void ShowCrossfadeFrame(CrossfadeAnimator* self)
+{
+    SetCursorFrame(&self->cursor, (s32)self->framePosition);
+    SetCursorFrame(&self->secondCursor, (s32)self->framePosition);
 }
 
 // The crossfade animator's step method: waits, runs forward to the last frame and back to the ratio's
@@ -111,8 +118,7 @@ void StepCrossfadeAnimator(CrossfadeAnimator* self, f32 dt)
         break;
     }
     SetCrossfadeMode(self, mode);
-    SetCursorFrame(&self->cursor, (s32)self->framePosition);
-    SetCursorFrame(&self->secondCursor, (s32)self->framePosition);
+    ShowCrossfadeFrame(self);
 }
 
 // Sets the ratio, the share of the frames the crossfade runs back to, and starts again from there.
@@ -122,11 +128,10 @@ void SetCrossfadeRatio(CrossfadeAnimator* self, f32 ratio)
     if (ratio >= 1.0f) {
         SetCrossfadeMode(self, CROSSFADE_HELD);
     } else {
-        self->mode = -1;
+        self->mode = CROSSFADE_NONE;
         SetCrossfadeMode(self, CROSSFADE_WAITING);
     }
-    SetCursorFrame(&self->cursor, (s32)self->framePosition);
-    SetCursorFrame(&self->secondCursor, (s32)self->framePosition);
+    ShowCrossfadeFrame(self);
 }
 
 // Returns the animator's cursor that shows a material, or null.

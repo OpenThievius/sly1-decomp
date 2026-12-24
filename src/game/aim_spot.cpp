@@ -9,6 +9,8 @@
 #include "functions/object_list.h"
 #include "functions/transform_object.h"
 
+#define AIM_SPOT_DEFAULT_RADIUS 25.0f
+
 AimSpotList g_aimSpotList = { NULL };
 
 void InitAimSpotList()
@@ -25,7 +27,7 @@ void InitAimSpot(AimSpot* self)
 {
     InitTransformObject(self);
     self->attackMask = ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE | ATTACK_KIND_PROJECTILE;
-    self->radius = 25.0f;
+    self->radius = AIM_SPOT_DEFAULT_RADIUS;
 }
 
 void RegisterAimSpot(AimSpot* self)

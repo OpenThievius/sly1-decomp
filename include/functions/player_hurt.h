@@ -5,6 +5,7 @@
 #define FUNCTIONS_PLAYER_HURT_H
 
 #include "common.h"
+#include <player.h>
 
 struct DeferredRequest;
 struct HitRequest;
@@ -18,7 +19,7 @@ struct Vec4;
 void ResolvePlayerRingAnchors(Player* self);
 void StepPlayerHurt(Player* self);
 void UpdatePlayerHurt(Player* self);
-void SetPlayerHurtCallback(Player* self, void (*callback)(Player* self));
+void SetPlayerHurtCallback(Player* self, PlayerHurtFn callback);
 void RunPlayerHurtCallback(Player* self);
 s32 ApplyHitToPlayer(Player* self, HitRequest* hit);
 void ContinueAfterPlayerKnockback(Player* self);

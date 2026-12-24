@@ -71,6 +71,19 @@
 #define SCAN_LINE_BLACK 0x30000000
 #define SCAN_LINE_GRAY 0x30808080
 
+// The static dots on a scan line: the fewest, and what its brightness adds, cut to a whole number (3 at full
+// brightness).
+#define SCAN_LINE_MIN_DOTS 2
+#define SCAN_LINE_EXTRA_DOTS 3.999f
+// The brightest a scan line settles at.
+#define SCAN_LINE_MAX_REST_BRIGHTNESS 0.05f
+
+// Where the talking head looks from the camera's place: this far to the other speaker's side and up. In a
+// conversation a stick moves the point by up to PORTRAIT_STICK_REACH each way.
+#define PORTRAIT_LOOK_SIDE 150.0f
+#define PORTRAIT_LOOK_HEIGHT 20.0f
+#define PORTRAIT_STICK_REACH 150.0f
+
 // The quadwords of the temporary GS packets of the mask.
 #define PORTRAIT_MASK_BEGIN_QUADWORDS 256
 #define PORTRAIT_MASK_END_QUADWORDS 512
@@ -82,10 +95,6 @@
 #define PORTRAIT_TEST_DEPTH_ONLY_MARKED GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
 // (0 - 0) * Ad + Cd: the color stays, only the source's alpha is written.
 #define PORTRAIT_ALPHA_KEEP_COLOR GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST)
-#define PORTRAIT_SCISSOR_FULL_SCREEN GS_SCISSOR(0, GS_FIELD_WIDTH - 1, 0, GS_FIELD_HEIGHT - 1)
-
-extern GsColor g_binocucomBlueColor;
-extern GsColor g_binocucomDarkBlueColor;
 
 // The color a scan line takes at full brightness.
 GsColor g_scanLineBrightColor(0x80, 0x80, 0x80, 0x80);
@@ -118,6 +127,7 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
         line->topX = bulge * Fpu::Sqrt(1.0f - y * y);
         line->unusedColor.word = line->color.word = (i & 1) ? SCAN_LINE_BLACK : SCAN_LINE_GRAY;
         line->brightness = line->restBrightness = 0.0f;
+        // The left window's lines settle faster.
         if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
             line->ramp.maxSpeed = RandomFloatInRange(0.6f, 0.8f);
             line->ramp.endSpeed = RandomFloatInRange(0.4f, 0.6f);
@@ -135,6 +145,7 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
     }
     self->lines[PORTRAIT_SCAN_LINE_COUNT - 1].bottomY = 1.0f;
     self->lines[PORTRAIT_SCAN_LINE_COUNT - 1].bottomX = 0.0f;
+    // And its sweep runs faster.
     if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
         self->sweepRamp.maxSpeed = RandomFloatInRange(1.0f, 1.4f);
         self->sweepRamp.endSpeed = RandomFloatInRange(0.6f, 0.8f);
@@ -146,8 +157,8 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
     }
 }
 
-// Makes the light of the talking head, a point light with the default lights' color and falloff. It is
-// kept out of the world, so that it lights nothing else.
+// Makes the light of the talking head, a point light with the default lights' color and tones but a range of its own.
+// It is kept out of the world, so that it lights nothing else.
 void CreatePortraitLight(PortraitWindow* self)
 {
     SetupScreenElementText(self);
@@ -242,19 +253,21 @@ void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet)
     BeginGifTag(packet, GS_PRIM_POINT, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
         PortraitScanLine* line = &self->lines[i];
-        s32 dots = (s32)(line->brightness * 3.999f) + 2;
-        if (dots != 0) {    // always true
-            f32 topX = centerX + line->topX * PORTRAIT_RADIUS;
-            f32 bottomX = centerX + line->bottomX * PORTRAIT_RADIUS;
-            f32 left = bottomX <? (edgeX < topX ? edgeX : topX);
-            f32 right = bottomX >? (topX < edgeX ? edgeX : topX);
-            f32 topY = centerY + line->topY * PORTRAIT_RADIUS;
-            f32 bottomY = centerY + line->bottomY * PORTRAIT_RADIUS;
-            for (s32 j = 0; j < dots; j++) {
-                f32 x = RandomFloatInRange(left, right);
-                f32 y = RandomFloatInRange(topY, bottomY);
-                AddGifXyzfEntry(packet, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-            }
+        s32 dots = (s32)(line->brightness * SCAN_LINE_EXTRA_DOTS) + SCAN_LINE_MIN_DOTS;
+        // Never true: every line has at least SCAN_LINE_MIN_DOTS.
+        if (dots == 0) {
+            continue;
+        }
+        f32 topX = centerX + line->topX * PORTRAIT_RADIUS;
+        f32 bottomX = centerX + line->bottomX * PORTRAIT_RADIUS;
+        f32 left = bottomX <? (edgeX < topX ? edgeX : topX);
+        f32 right = bottomX >? (topX < edgeX ? edgeX : topX);
+        f32 topY = centerY + line->topY * PORTRAIT_RADIUS;
+        f32 bottomY = centerY + line->bottomY * PORTRAIT_RADIUS;
+        for (s32 j = 0; j < dots; j++) {
+            f32 x = RandomFloatInRange(left, right);
+            f32 y = RandomFloatInRange(topY, bottomY);
+            AddGifXyzfEntry(packet, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
         }
     }
 }
@@ -371,7 +384,7 @@ void SetPortraitPhase(PortraitWindow* self, s32 phase)
         for (s32 i = 0; i < PORTRAIT_SCAN_LINE_COUNT; i++) {
             PortraitScanLine* line = &self->lines[i];
             line->brightness = 1.0f;
-            line->restBrightness = RandomFloatInRange(0.0f, 0.05f);
+            line->restBrightness = RandomFloatInRange(0.0f, SCAN_LINE_MAX_REST_BRIGHTNESS);
             line->ramp.maxSpeed = 1.0f;
             line->ramp.endSpeed = 0.6f;
             line->ramp.rampTime = 0.2f;
@@ -412,8 +425,8 @@ void SetPortraitWindowMode(PortraitWindow* self, s32 mode)
         }
     }
     if (mode == SCREEN_ELEMENT_MODE_SHOWN && g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        // No phase, so that the change to closed takes
-        self->phase = -1;
+        // So that the change to closed takes
+        self->phase = PORTRAIT_PHASE_NONE;
         SetPortraitPhase(self, PORTRAIT_PHASE_CLOSED);
     }
 }
@@ -429,9 +442,8 @@ void UpdatePortraitWindow(PortraitWindow* self)
     case SCREEN_ELEMENT_MODE_HIDDEN:
         if (self->shownSpeaker) {
             mode = SCREEN_ELEMENT_MODE_SHOWN;
-        } else if (self->speaker) {
-            mode = g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN ? SCREEN_ELEMENT_MODE_SLIDING_IN
-                                                                       : SCREEN_ELEMENT_MODE_HIDDEN;
+        } else if (self->speaker && g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
+            mode = SCREEN_ELEMENT_MODE_SLIDING_IN;
         }
         break;
     case SCREEN_ELEMENT_MODE_SLIDING_OUT:
@@ -495,7 +507,7 @@ void UpdatePortraitWindow(PortraitWindow* self)
                         line->ramp.endSpeed = RandomFloatInRange(0.2f, 0.3f);
                         line->ramp.rampTime = RandomFloatInRange(0.1f, 0.4f);
                     }
-                    line->restBrightness = RandomFloatInRange(0.0f, 0.05f);
+                    line->restBrightness = RandomFloatInRange(0.0f, SCAN_LINE_MAX_REST_BRIGHTNESS);
                 } else {
                     line->brightness = ApproachValueWithRamp(line->brightness, line->restBrightness, g_gameClock.step,
                                                              &line->ramp, NULL);
@@ -506,12 +518,6 @@ void UpdatePortraitWindow(PortraitWindow* self)
     }
     self->vt->setMode(self, mode);
     SetPortraitPhase(self, phase);
-}
-
-// Clears a request before it is filled in.
-static inline void ClearDeferredRequest(DeferredRequest* request)
-{
-    FillMemory(request, 0, sizeof(*request));
 }
 
 // Where the talking head is drawn, and what that is worked out from. A cutscene caption uses only `place`.
@@ -531,7 +537,7 @@ static inline void PlaceSpeakerInWindow(PortraitWindow* self, SpeakerPose* pose)
     f32 screenX = ScreenToProjectionX(Lerp(speaker->portraitPlace.x, self->x, self->x + self->w));
     f32 screenY = ScreenToProjectionY(Lerp(speaker->portraitPlace.y, self->y, self->y + self->h));
     Vu0::Q(pose->screen) = Vu0::FromFloats(screenX, screenY, speaker->portraitDistance);
-    UnprojectCameraPoint(g_camera, &pose->screen.x, &pose->world);
+    UnprojectCameraPoint(g_camera, &pose->screen, &pose->world);
 }
 
 // Stands the speaker at its point in the world, turned to one beside and above the camera.
@@ -554,23 +560,29 @@ static inline void DrawSpeakerPose(PortraitWindow* self, SpeakerPose* pose)
     self->shownSpeaker->flags |= PLACED_FLAG_HIDDEN;
 }
 
+// The square of a stick's push, with its sign, which keeps small moves fine.
+static inline f32 SquareKeepingSign(f32 push)
+{
+    return fabsf(push) * push;
+}
+
 // Lights and draws the talking head: through the window or, in a cutscene caption, in place of the speaker's
 // body, if it has one.
 static inline void DrawPortraitSpeaker(PortraitWindow* self)
 {
     SpeakerPose pose;
     PlaceSpeakerInWindow(self, &pose);
-    // The point it looks at, beside and above the camera; the stick's square keeps small moves fine
-    f32 side = 150.0f;
-    f32 height = 20.0f;
+    // The point it looks at, beside and above the camera
+    f32 side = PORTRAIT_LOOK_SIDE;
+    f32 height = PORTRAIT_LOOK_HEIGHT;
     switch (g_binocucomScreen.state) {
     case BINOCUCOM_STATE_CONVERSATION:
         if (self->index == SCREEN_ELEMENT_LEFT_PORTRAIT) {
-            side = fabsf(g_padRecord.stickX) * g_padRecord.stickX * 150.0f + side;
-            height = fabsf(g_padRecord.stickY) * g_padRecord.stickY * 150.0f + height;
+            side += SquareKeepingSign(g_padRecord.leftStick.x) * PORTRAIT_STICK_REACH;
+            height += SquareKeepingSign(g_padRecord.leftStick.y) * PORTRAIT_STICK_REACH;
         } else {
-            side = fabsf(g_padRecord.secondStickX) * g_padRecord.secondStickX * -150.0f + side;
-            height = fabsf(g_padRecord.secondStickY) * g_padRecord.secondStickY * 150.0f + height;
+            side += SquareKeepingSign(g_padRecord.rightStick.x) * -PORTRAIT_STICK_REACH;
+            height += SquareKeepingSign(g_padRecord.rightStick.y) * PORTRAIT_STICK_REACH;
         }
         // fall through
     case BINOCUCOM_STATE_FRAMED_CAPTION: {
@@ -600,7 +612,7 @@ static inline void DrawPortraitSpeaker(PortraitWindow* self)
     }
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         DeferredRequest request;
-        ClearDeferredRequest(&request);
+        FillMemory(&request, 0, sizeof(request));
         request.group = DRAW_GROUP_PORTRAIT;
         request.callback = BeginPortraitMask;
         request.portrait = self;
@@ -609,7 +621,7 @@ static inline void DrawPortraitSpeaker(PortraitWindow* self)
     DrawSpeakerPose(self, &pose);
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         DeferredRequest request;
-        ClearDeferredRequest(&request);
+        FillMemory(&request, 0, sizeof(request));
         request.group = DRAW_GROUP_PORTRAIT;
         request.callback = EndPortraitMask;
         request.portrait = self;
@@ -741,7 +753,7 @@ void EndPortraitMask(DeferredRequest* request)
     AddGifXyzfEntry(&packet, gsLeft, gsTop, 0, 0);
     AddGifXyzfEntry(&packet, gsRight, gsBottom, 0, 0);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&packet, GS_SCISSOR_1, PORTRAIT_SCISSOR_FULL_SCREEN);
+    AddGifRegisterWrite(&packet, GS_SCISSOR_1, GS_SCISSOR_FULL_SCREEN);
     EndGifPacket(&packet);
     QueuePortraitPacket(&packet);
     PopBackMemoryMark();
@@ -801,7 +813,7 @@ void SetPortraitSpeakerBody(PortraitWindow* self, PlacedObject* body)
 void ResetPortraitWindow(PortraitWindow* self)
 {
     ResetScreenElement(self);
-    self->openness = 0;
+    self->openness = 0.0f;
     self->shownSpeaker = NULL;
     self->speaker = NULL;
     self->phase = PORTRAIT_PHASE_CLOSED;

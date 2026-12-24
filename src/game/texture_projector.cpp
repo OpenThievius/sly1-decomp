@@ -44,7 +44,7 @@
 // The projector microprogram's parameters. nearZ and farZ are the slab's depths: the image stretches
 // from its edge past them, and nothing nearer than clipZ gets any.
 struct ProjectorUniforms {
-    u8 viewProjection[64];
+    Mat4A viewProjection;
     s32 color[4];
     f32 nearZ;
     f32 farZ;
@@ -53,6 +53,8 @@ struct ProjectorUniforms {
 };
 
 // The size of a projector that is given none.
+#define PROJECTOR_DEFAULT_NEAR_DISTANCE 100.0f
+#define PROJECTOR_DEFAULT_FAR_DISTANCE 400.0f
 #define PROJECTOR_DEFAULT_NEAR_HALF_WIDTH 100.0f
 #define PROJECTOR_DEFAULT_FAR_HALF_WIDTH 400.0f
 // The tolerance under which two half-widths or coordinates count as equal.
@@ -71,8 +73,8 @@ void InitTextureProjector(TextureProjector* self)
     self->nearHalfWidth = -1.0f;
     self->farHalfWidth = -1.0f;
     self->up = g_unitYVector;
-    self->nearDistance = 100.0f;
-    self->farDistance = 400.0f;
+    self->nearDistance = PROJECTOR_DEFAULT_NEAR_DISTANCE;
+    self->farDistance = PROJECTOR_DEFAULT_FAR_DISTANCE;
     self->shadowCasterId = OBJECT_ID_NONE;
     Vu0::Q(self->direction) = Vu0::Negate(Vu0::Q(g_unitZVector));
 }
@@ -260,32 +262,34 @@ static inline void AddProjectorToStrips(TextureProjector* self)
     if (colliderCount != 0) {
         Vu0::V(nearPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
                                          Vu0::Vec::LoadScalar(self->nearDistance));
-        Vu0::Q(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
-                                        Vu0::Vec::LoadScalar(self->farDistance)).q;
+        Vu0::V(farPoint) = Vu0::MulAddX(Vu0::Vec::Of(self->origin), Vu0::Vec::Of(self->direction),
+                                        Vu0::Vec::LoadScalar(self->farDistance));
     }
     ColliderSpan hit;
     for (s32 i = 0; i < colliderCount; i++) {
         Collider* collider = colliders[i];
-        if (CollectFaceTreeSpans(collider->tree.nodes, &nearPoint, &farPoint, NULL, 1, &hit) != 0 && hit.entryFace) {
-            s32 face = hit.entryFace - collider->meshCopy.faces;
-            s32 end = collider->faceStarts[face + 1];
-            for (s32 j = collider->faceStarts[face]; j < end; j++) {
-                FaceStripRef* ref = &collider->faceStrips[j];
-                ModelPart* part = &collider->model.parts[ref->part];
-                if (DoesTextureProjectorAffectPart(self, part->flags)) {
-                    ModelPartState* state = &collider->model.partStates[ref->part];
-                    StripDrawCache* strip = &state->strips[ref->strip];
-                    if (strip->projectorTime != g_gameClock.time) {
-                        strip->projectorTime = g_gameClock.time;
-                        strip->projectorCount = 0;
-                    }
-                    if (strip->projectorCount >= ARRAY_COUNT(strip->projectors)) {
-                        return;
-                    }
-                    strip->projectors[strip->projectorCount] = self;
-                    strip->projectorCount++;
-                }
+        if (CollectFaceTreeSpans(collider->tree.nodes, &nearPoint, &farPoint, NULL, 1, &hit) == 0 || !hit.entryFace) {
+            continue;
+        }
+        s32 face = hit.entryFace - collider->meshCopy.faces;
+        s32 end = collider->faceStarts[face + 1];
+        for (s32 j = collider->faceStarts[face]; j < end; j++) {
+            FaceStripRef* ref = &collider->faceStrips[j];
+            ModelPart* part = &collider->model.parts[ref->part];
+            if (!DoesTextureProjectorAffectPart(self, part->flags)) {
+                continue;
             }
+            ModelPartState* state = &collider->model.partStates[ref->part];
+            StripDrawCache* strip = &state->strips[ref->strip];
+            if (strip->projectorTime != g_gameClock.time) {
+                strip->projectorTime = g_gameClock.time;
+                strip->projectorCount = 0;
+            }
+            if (strip->projectorCount >= ARRAY_COUNT(strip->projectors)) {
+                return;
+            }
+            strip->projectors[strip->projectorCount] = self;
+            strip->projectorCount++;
         }
     }
 }
@@ -310,7 +314,7 @@ void BuildTextureProjectorPacket(TextureProjector* self)
     ProjectorUniforms* uniforms;
     PacketCopy spareCopy;
     PacketCopy* imageCopy = self->imageCopy ? self->imageCopy : &spareCopy;
-    UsePacketBufferMemory(&packet, sizeof(self->packet) / 16, self->packet);
+    UsePacketBufferMemory(&packet, PROJECTOR_PACKET_CAPACITY, self->packet);
     ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, PROJECTOR_VU_UNIFORM_QUADWORDS, PROJECTOR_VU_UNIFORMS, NULL, &uniforms);
     MaterialPass* imageSetup = self->image->passes;
     ReserveVifUnpack(&packet, VIF_UNPACK_V4_32, imageSetup->frameQuadwords, PROJECTOR_VU_IMAGE, &imageCopy->size,
@@ -358,7 +362,7 @@ void BuildTextureProjectorPacket(TextureProjector* self)
         uniforms->clipZ = uniforms->nearZ - g_projectorClipMargin;
     }
     BuildViewProjectionMatrix(&eye, &basis, &projection, &self->viewProjection);
-    CopyMemory(uniforms, &self->viewProjection, sizeof(self->viewProjection));
+    CopyMemory(&uniforms->viewProjection, &self->viewProjection, sizeof(self->viewProjection));
     for (s32 i = 0; i < 4; i++) {
         uniforms->color[i] = HalveColorLevel(self->image->color[i]);
     }

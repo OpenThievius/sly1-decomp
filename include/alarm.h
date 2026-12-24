@@ -18,8 +18,9 @@ struct PlayingSound;
 struct SoundLevelEntry;
 struct StateWalker;       // state_walker.h
 
-// Alarm::state; -1 before the alarm starts.
+// Alarm::state.
 enum AlarmState {
+    ALARM_STATE_NONE = -1,      // before the alarm starts
     ALARM_STATE_IDLE = 0,       // its devices in idle mode
     ALARM_STATE_DISABLED = 1,   // off for good (its alarm boxes broken, or its guards gone), its flag-table bit set
     ALARM_STATE_SOUNDING = 2,   // the siren on, its devices in alarm mode

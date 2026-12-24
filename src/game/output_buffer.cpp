@@ -80,7 +80,7 @@ s32 AppendToOutputBuffer(OutputBuffer* self, const void* src, s32 size)
 // none; does nothing for a buffer that writes into memory.
 void FlushOutputBuffer(OutputBuffer* self)
 {
-    u8 piece[OUTPUT_BUFFER_PRINT_PIECE + 16];
+    u8 piece[OUTPUT_BUFFER_PRINT_PIECE + 1];
     if (self->pending == 0 || self->target) {
         return;
     }

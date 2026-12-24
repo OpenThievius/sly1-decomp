@@ -26,6 +26,9 @@ struct TreeWalkEntry {
     MeshFace* face;         // the face crossed at start
 };
 
+// How many parts of the segment can wait on the walk's stack.
+#define TREE_WALK_CAPACITY 32
+
 // Intersects a segment with a face tree: writes to spans (at most max) each run of the segment
 // that lies inside the solid, with the points, the fractions of the segment and the faces where it
 // enters and leaves. With groups (one per node) a run is also split where the solid node's group
@@ -33,7 +36,7 @@ struct TreeWalkEntry {
 s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* groups, s32 max, ColliderSpan* spans)
 {
     TreeWalkEntry cur;
-    TreeWalkEntry stack[32];
+    TreeWalkEntry stack[TREE_WALK_CAPACITY];
     TreeWalkEntry* top = stack;
     ColliderSpan* span = NULL;
     ColliderSpan* freeSpan = spans;
@@ -88,8 +91,7 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         }
         // A node: both ends on one side follow that side; a crossing within the part splits it,
         // the far piece pushed for later.
-        FaceTreeNode* node = cur.node;
-        MeshFace* face = node->face;
+        MeshFace* face = cur.node->face;
         f32 startDistance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(*segStart), Vu0::Vec::Of(face->normal))) - face->dist;
         f32 endDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*segEnd), Vu0::Vec::Of(face->normal))) - face->dist;
         if (startDistance <= 0.0f && endDistance <= 0.0f) {
@@ -107,7 +109,7 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
         f32 partStartDistance = endDistance * cur.start + (1.0f - cur.start) * startDistance;
         f32 partEndDistance = endDistance * top->start + (1.0f - top->start) * startDistance;
         if (cur.start < crossAt && crossAt < top->start) {
-            top++;
+            top++; // Bug: nothing checks that the stack has room.
             top->start = crossAt;
             top->face = cur.node->face;
             if (partStartDistance <= 0.0f) {
@@ -194,7 +196,7 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceT
         goto done;
     }
     // A leaf: the side of the last plane it is on.
-    answer = radius < distance;
+    answer = radius < distance ? FACE_TREE_OUTSIDE : FACE_TREE_INSIDE;
 done:
     return answer;
 }
@@ -205,7 +207,8 @@ FaceTreeNode* FindFaceTreeNodeForPoint(Vec4* pos, FaceTreeNode* node)
 {
     u128 p = Vu0::Q(*pos);
     for (;;) {
-        if (Vu0::ToFpuFloat(Vu0::Dot(p, Vu0::Q(node->face->normal))) - node->face->dist < 0.0001f) {
+        MeshFace* face = node->face;
+        if (Vu0::ToFpuFloat(Vu0::Dot(p, Vu0::Q(face->normal))) - face->dist < 0.0001f) {
             if (!node->back) {
                 return node;
             }

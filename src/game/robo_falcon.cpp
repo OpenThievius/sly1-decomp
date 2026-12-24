@@ -45,6 +45,10 @@ RampProfile g_roboFalconRotationRamp = { 20.0f, 0.0f, 0.5f, 0.0f };
 
 // How many keys its distance curve has room for, one for each node of its path.
 #define ROBO_FALCON_KEY_CAPACITY 128
+// How far to each side of a node its path's direction is sampled, to find how sharply it bends there.
+#define ROBO_FALCON_BEND_PROBE 0.5f
+// How far past the path's end its ramp ends, so that it still has speed at the end.
+#define ROBO_FALCON_RAMP_OVERSHOOT 100.0f
 
 void InitRoboFalcon(RoboFalcon* self)
 {
@@ -131,11 +135,11 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
 
 // Sends the falcon along a path in the given time: slower where the path bends and, by its ramp, toward
 // the end.
+// Bug: a path of more than ROBO_FALCON_KEY_CAPACITY nodes writes past the end of the keys.
 void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
 {
     Vec4 before;
     Vec4 after;
-    f32 rampSpeed;
     s32 i;
     PushBackMemoryMark();
     self->path = path;
@@ -146,14 +150,14 @@ void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
     HermiteScalarKey* keys = self->distanceCurve->keys;
     self->distanceCurve->count = nodeCount;
     f32* speeds = (f32*)AllocateBackMemory(nodeCount * sizeof(f32));
-    // before and after are the path's directions to each side of the node, so that their difference is
-    // how sharply it bends there.
     for (i = 0; i < nodeCount; i++) {
-        SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[i] - 0.5f, NULL, &before);
-        SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[i] + 0.5f, NULL, &after);
+        SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[i] - ROBO_FALCON_BEND_PROBE, NULL, &before);
+        SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[i] + ROBO_FALCON_BEND_PROBE, NULL, &after);
         f32 bend = Vu0::Distance(before, after);
         speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / bend);
-        ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp.ramp, &rampSpeed);
+        // A step of no time only gives the ramp's speed there.
+        f32 rampSpeed;
+        ApproachValueWithRamp(curve->lengths[i], totalLength + ROBO_FALCON_RAMP_OVERSHOOT, 0.0f, &self->ramp.ramp, &rampSpeed);
         speeds[i] = MinF(rampSpeed, speeds[i]);
     }
     HermiteScalarKey* key;
@@ -168,7 +172,7 @@ void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
         key->inTangentType = SCALAR_KEY_TANGENT_SMOOTH;
         key->inSlope = speeds[i];
     }
-    // Scale the time the run takes at those speeds to the duration.
+    // Scale the time the run takes at those speeds, the last key's, to the duration.
     f32 scale = duration / key->time;
     for (i = 0; i < nodeCount; i++) {
         key = &keys[i];

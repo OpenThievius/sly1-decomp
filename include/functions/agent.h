@@ -82,7 +82,7 @@ PlacedObject* SelectAgentTarget(Agent* self);
 void StoreAgentTarget(Agent* self, PlacedObject** out);
 void AssignAgentTarget(Agent* self, PlacedObject* target);
 void PickAgentAssignedTarget(Agent* self);
-void SetAgentDecoyTarget(Agent* self, BaseObject* decoy);
+void SetAgentDecoyTarget(Agent* self, PlacedObject* decoy);
 void ComputeAgentContactMaterial(Agent* self, BodyContact* out, s32 side);
 void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item);
 void SetAgentAttackAngleDegrees(Agent* self, f32 degrees);

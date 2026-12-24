@@ -9,6 +9,7 @@
 #define BUFFERED_STREAM_H
 
 #include "common.h"
+#include "functions/load_progress.h"
 
 struct LoadProgress;    // load_progress.h
 
@@ -55,6 +56,20 @@ struct BufferedStream {
     BufferedStream(s32 size, u8* buffer, s32 flags);
     ~BufferedStream();
     void SetProgress(LoadProgress* p) { progress = p; }
+
+    void BeginProgress()
+    {
+        if (progress) {
+            BeginLoadProgress(progress);
+        }
+    }
+
+    void EndProgress()
+    {
+        if (progress) {
+            EndLoadProgress(progress);
+        }
+    }
 };
 
 #endif

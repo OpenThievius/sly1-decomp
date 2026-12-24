@@ -131,24 +131,65 @@ void StartHackingAvatar(HackingAvatar* self)
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);
 }
 
+// Counts the code it touched and takes it out of the world, setting off its effect.
+static inline void CollectTouchedCode(HackingAvatar* self)
+{
+    TriggeredEffect* effect = (TriggeredEffect*)FindFirstObjectOfClass(
+        self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedCode);
+    if (effect) {
+        TriggerEffect(effect);
+    }
+    self->codesCollected++;
+    self->collectedCode->desc->removeFromParent(self->collectedCode);
+    self->collectedCode = NULL;
+}
+
+// Slows the game down and swells the avatar while the clip of a hit plays, and puts both back afterwards.
+static inline void UpdateHackingAvatarHitEffects(HackingAvatar* self)
+{
+    f32 progress;
+    if (self->hitPlayer) {
+        progress = self->hitPlayer->time / self->hitPlayer->anim->length;
+        g_stepScale = g_unitRange.Limit(g_hackingAvatarStepScaleCurve.Eval(progress));
+    } else {
+        g_stepScale = 1.0f;
+        progress = 0.0f;
+    }
+    f32 radius = progress * g_hackingAvatarHitRadius + (1.0f - progress) * self->baseRadius;
+    self->outerRadius = radius;
+    self->sphereRadius = radius;
+}
+
+// Colors its outlines, which flash red while it recovers: at full strength during the hit's clip and then fading to a
+// quarter over HACKING_AVATAR_RECOVER_DURATION.
+static inline void ColorHackingAvatarOutlines(HackingAvatar* self)
+{
+    AlignedRgba color;
+    AlignedRgba hitColor;
+    color.word = HACKING_AVATAR_COLOR_NORMAL;
+    hitColor.word = HACKING_AVATAR_COLOR_HIT;
+    if (self->recovering) {
+        // How far the recovery has got, from 0 to 1.
+        f32 fade = self->state != HACKING_AVATAR_STATE_SAVED
+            ? (g_gameClock.time - self->stateTime) / HACKING_AVATAR_RECOVER_DURATION : 0.0f;
+        f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
+        f32 hit = g_unitRange.Limit(g_hackingAvatarHitFadeCurve.Eval(fade))
+            * g_unitRange.Limit(g_hackingAvatarHitPulseCurve.Eval(pulse));
+        f32 normal = 1.0f - hit;
+        color.r = (s32)(normal * color.r + hit * hitColor.r);
+        color.g = (s32)(normal * color.g + hit * hitColor.g);
+        color.b = (s32)(normal * color.b + hit * hitColor.b);
+    }
+    SetObjectTreeOutlineColor(self, color.word);
+}
+
 // Collects the code it touched and takes the hits noted since its last update. A hit that takes a health
 // bar slows the game down and swells the avatar, which pushes away what is around it.
 void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
 {
-    Mat3 aimTurn;
-    Mat3 aimRotation;
-    AlignedRgba color;
-    AlignedRgba hitColor;
     UpdateControllable(self, dt);
     if (self->collectedCode) {
-        TriggeredEffect* effect = (TriggeredEffect*)FindFirstObjectOfClass(
-            self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_TRIGGERED_EFFECT, self->collectedCode);
-        if (effect) {
-            TriggerEffect(effect);
-        }
-        self->codesCollected++;
-        self->collectedCode->desc->removeFromParent(self->collectedCode);
-        self->collectedCode = NULL;
+        CollectTouchedCode(self);
     }
     if (self->touchedItem) {
         KnockBackHackingAvatar(self, self->touchedItem);
@@ -162,44 +203,17 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         g_hackingHitsCaption.shownCount = -1; // redraw it at once
     }
     self->hitPending = 0;
-    f32 progress;
-    if (self->hitPlayer) {
-        progress = self->hitPlayer->time / self->hitPlayer->anim->length;
-        g_stepScale = g_unitRange.Limit(g_hackingAvatarStepScaleCurve.Eval(progress));
-    } else {
-        g_stepScale = 1.0f;
-        progress = 0.0f;
-    }
-    f32 radius = progress * g_hackingAvatarHitRadius + (1.0f - progress) * self->baseRadius;
-    self->outerRadius = radius;
-    self->sphereRadius = radius;
+    UpdateHackingAvatarHitEffects(self);
     if (self->recovering && g_gameClock.time - self->hitEndTime > HACKING_AVATAR_RECOVER_DURATION) {
         self->recovering = 0;
     }
     f32 heading = GetRotationHeading(self->rot);
+    Mat3 aimTurn;
+    Mat3 aimRotation;
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
     ApproachRotationWithRamp(&self->turret->rot, &aimTurn, &g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
     self->turret->descriptor()->setRotation(self->turret, &aimRotation);
-    // Its outlines flash red while it recovers, at full strength during the hit's clip and then fading to a quarter
-    // over HACKING_AVATAR_RECOVER_DURATION.
-    color.word = HACKING_AVATAR_COLOR_NORMAL;
-    hitColor.word = HACKING_AVATAR_COLOR_HIT;
-    if (self->recovering) {
-        f32 stateAge;
-        if (self->state != HACKING_AVATAR_STATE_SAVED) {
-            stateAge = (g_gameClock.time - self->stateTime) / HACKING_AVATAR_RECOVER_DURATION;
-        } else {
-            stateAge = 0.0f;
-        }
-        f32 pulse = Cosine((g_gameClock.time - self->hitTime) * OUTLINE_PULSE_RATE);
-        f32 hit = g_unitRange.Limit(g_hackingAvatarHitFadeCurve.Eval(stateAge))
-            * g_unitRange.Limit(g_hackingAvatarHitPulseCurve.Eval(pulse));
-        f32 normal = 1.0f - hit;
-        color.r = (s32)(normal * color.r + hit * hitColor.r);
-        color.g = (s32)(normal * color.g + hit * hitColor.g);
-        color.b = (s32)(normal * color.b + hit * hitColor.b);
-    }
-    SetObjectTreeOutlineColor(self, color.word);
+    ColorHackingAvatarOutlines(self);
     self->exhaustSpawner->rateRange.lo = self->exhaustScale * self->exhaustRate.lo;
     self->exhaustSpawner->rateRange.hi = self->exhaustScale * self->exhaustRate.hi;
     self->exhaustSpawner->rateInterval = 0.0f;
@@ -236,14 +250,14 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt)
         self->accelScale = g_hackingAvatarMinAccelScale;
         self->desiredVelocity = g_zeroVector;
     } else {
-        if (pad->stickMagnitude > 0.0f) {
+        if (pad->leftStick.magnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
         }
         f32 topSpeed = g_hackingAvatarTopSpeed[0];
-        self->accelScale = MaxF(g_hackingAvatarMinAccelScale, pad->stickMagnitude);
-        ComputePolarOffset(&self->desiredVelocity, self->heading, topSpeed * pad->stickMagnitude, 0.0f);
-        self->exhaustScale = MaxF(g_hackingAvatarMinExhaustScale, pad->stickMagnitude);
-        if (pad->secondStickMagnitude > 0.0f) {
+        self->accelScale = MaxF(g_hackingAvatarMinAccelScale, pad->leftStick.magnitude);
+        ComputePolarOffset(&self->desiredVelocity, self->heading, topSpeed * pad->leftStick.magnitude, 0.0f);
+        self->exhaustScale = MaxF(g_hackingAvatarMinExhaustScale, pad->leftStick.magnitude);
+        if (pad->rightStick.magnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
             if (self->walker) {
                 SetStateWalkerTarget(self->walker, WALKER_KEY_ATTACK);
@@ -298,7 +312,7 @@ void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 
     }
 }
 
-s32 IsHackingAvatarImmuneToHit(HackingAvatar* self)
+s32 IsHackingAvatarImmuneToHit(HackingAvatar* self, s32 kind)
 {
     if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
         return 1;
@@ -376,8 +390,8 @@ void KnockBackHackingAvatar(HackingAvatar* self, BaseObject* hitter)
     self->descriptor()->applyHit(self, &request);
 }
 
-// Enters a state and starts its clip. A hit empties the health bars and spins the avatar around to
-// face against its motion, so toward what has just knocked it back; the end of the saved state gives it some of them back.
+// Enters a state and starts its clip. A hit empties the health bars and spins the avatar around to face against its
+// motion, so toward what has just knocked it back; the end of the saved state gives it some of them back.
 void SetHackingAvatarState(HackingAvatar* self, s32 state)
 {
     if (state == self->state) {
@@ -435,6 +449,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
 
 void AddHackingAvatarPlacePoint(HackingAvatar* self, BaseObject* point)
 {
+    // Bug: nothing checks that the list has room.
     self->placePoints[self->placePointCount++] = point;
 }
 
@@ -448,7 +463,6 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
             break;
         }
     }
-    s32 countWithSlot = slot + 1;
     if (!IsObjectAttached(item)) {
         Vec4 point;
         Vec4 best = g_zeroVector;
@@ -479,6 +493,6 @@ void PlaceHackingAvatarItem(HackingAvatar* self, PlacedObject* item)
             item->descriptor()->setSpin(item, &spin);
         }
     }
-    self->items[slot] = item;
-    self->itemCount = MaxInt(countWithSlot, self->itemCount);
+    self->items[slot] = item; // Bug: nothing checks that the list has room.
+    self->itemCount = MaxInt(slot + 1, self->itemCount);
 }

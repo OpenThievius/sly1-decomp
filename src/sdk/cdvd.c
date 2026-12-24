@@ -66,11 +66,7 @@ static inline void SpinBeforeRebind(void)
 #define DISC_S_COMMAND_STOP 0x1E
 #define DISC_S_COMMAND_MEDIA_MODE 0x22
 
-/* InitDiscLibrary's modes: set the library up, set it up without checking the disc, close it. */
-#define DISC_INIT_MODE_INIT 0
-#define DISC_INIT_MODE_NO_CHECK 1
-#define DISC_INIT_MODE_EXIT 5
-/* Its reply's status words (any other has the modules' versions checked), and its answer when one
+/* The status words of InitDiscLibrary's reply (any other has the modules' versions checked), and its answer when one
  * of the IOP's modules is older than version 2. */
 #define DISC_INIT_STATUS_PLAIN 0xFF
 #define DISC_INIT_STATUS_MESSAGES 0xFE

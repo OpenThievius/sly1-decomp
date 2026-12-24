@@ -12,10 +12,9 @@ struct DrawForwardingCollider;
 struct DrawForwardingObject;
 struct FadedTransform;
 struct HookSpot;
-struct TransformObject;
 
 void InitHookSpot(HookSpot* self);
-void LoadHookSpot(TransformObject* self, BufferedStream* stream);
+void LoadHookSpot(HookSpot* self, BufferedStream* stream);
 void ForwardColliderDraw(DrawForwardingCollider* self, Camera* camera, FadedTransform* transform);
 void ForwardPlacedObjectDraw(DrawForwardingObject* self, Camera* camera, FadedTransform* transform);
 

@@ -56,4 +56,7 @@ enum PauseMenuLayer {
     PAUSE_MENU_LAYER_COUNT = 3,
 };
 
+// The size of a choice label that changes (g_saveSlotLabel0 and those after it), its ending 0 included.
+#define MENU_LABEL_CAPACITY 64
+
 #endif

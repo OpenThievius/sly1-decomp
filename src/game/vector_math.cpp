@@ -79,21 +79,21 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
 {
     Vec4 w;
     f32 x = v->x;
-    f32 y = v->y;
     f32 ax = fabsf(x);
-    f32 z = v->z;
+    f32 y = v->y;
     f32 ay = fabsf(y);
+    f32 z = v->z;
     f32 az = fabsf(z);
     // w is perpendicular to v too, made of v's two larger components so that it is never near zero
     if (ax <= ay) {
         if (ax <= az) {
-            w.y = z;
             w.x = 0.0f;
+            w.y = z;
             w.z = -y;
         } else {
             w.x = y;
-            w.z = 0.0f;
             w.y = -x;
+            w.z = 0.0f;
         }
     } else if (ay <= az) {
         w.x = z;
@@ -101,8 +101,8 @@ void ComputeUnitPerpendicular(const Vec4* v, Vec4* out)
         w.z = -x;
     } else {
         w.x = y;
-        w.z = 0.0f;
         w.y = -x;
+        w.z = 0.0f;
     }
     Vu0::Q(*out) = Vu0::Normalize(Vu0::Cross(Vu0::Q(*v), Vu0::Q(w)));
 }
@@ -159,6 +159,18 @@ void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Ve
     Vu0::Q(*normal) = n.q;
 }
 
+// Makes v unit length in place, or fallback, and stores the length it had.
+static inline void NormalizeWithLength(Vec4& v, const Vec4& fallback, f32* length)
+{
+    Vu0::Vec len = Vu0::Length(Vu0::Vec::Of(v));
+    if (Vu0::ToFpuFloat(len) < 0.0001f) {
+        v = fallback;
+    } else {
+        Vu0::V(v) = Vu0::DivX(Vu0::Vec::Of(v), len);
+    }
+    Vu0::StoreX(*length, len.q);
+}
+
 // Finds where the segments p0-p1 and q0-q1 come closest, as FindClosestLineParams does for the lines; dir
 // is x when they meet. Each param is cut to its segment on its own, so the points may not be the closest when one
 // of the lines' lies beyond its segment.
@@ -178,14 +190,7 @@ void FindClosestPointsOnSegments(const Vec4* p0, const Vec4* p1, const Vec4* q0,
     Vu0::Vec weightQ1 = Vu0::Vec::Scalar(outParams[1]);
     Vu0::Vec pointQ1 = Vu0::Vec::Of(*q1);
     Vu0::Q(*dir) = Vu0::MulXSum4(pointP0, weightP0, pointP1, weightP1, pointQ0, weightQ0, pointQ1, weightQ1).q;
-    const Vec4* fallback = &g_unitXVector;
-    u128 length = Vu0::Length(Vu0::Q(*dir));
-    if (Vu0::ToFpuFloat(length) < 0.0001f) {
-        *dir = *fallback;
-    } else {
-        Vu0::Q(*dir) = Vu0::DivX(Vu0::Q(*dir), length);
-    }
-    Vu0::StoreX(*dist, length);
+    NormalizeWithLength(*dir, g_unitXVector, dist);
 }
 
 // The heading of a vector and its elevation above the xy plane, each optional.
@@ -213,6 +218,12 @@ void ConvertEulerRatesToSpin(const Vec4* angles, const Vec4* rates, Vec4* out)
     out->z = -sinY * rates->x + rates->z;
 }
 
+// The gravity a body falls under; the world's when there is no body.
+static inline Vec4* GetGravityFor(Collider* body)
+{
+    return body ? &body->gravity : &g_currentWorld->gravity;
+}
+
 // The velocity that throws an object from `from` to `to` at a pitch, under the gravity of body (the world's
 // when null). A pitch of 0 is straight at the target, or level at one below, and a quarter turn straight
 // up. Returns 0 when no speed gets there.
@@ -220,12 +231,7 @@ s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Co
 {
     Vec4 toTarget;
     f32 steepness = Sine(pitch);
-    Vec4* gravity;
-    if (body) {
-        gravity = &body->gravity;
-    } else {
-        gravity = &g_currentWorld->gravity;
-    }
+    Vec4* gravity = GetGravityFor(body);
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
     f32 rise = toTarget.z;
     toTarget.z = 0.0f;
@@ -258,42 +264,31 @@ s32 ComputeLaunchVelocityForPitch(f32 pitch, Vec4* from, Vec4* to, Vec4* out, Co
 s32 ComputeLaunchVelocityForSpeed(f32 speed, Vec4* from, Vec4* to, Vec4* out, Collider* body)
 {
     Vec4 toTarget;
-    Vec4* gravity;
-    if (body) {
-        gravity = &body->gravity;
-    } else {
-        gravity = &g_currentWorld->gravity;
-    }
-    f32 accel = gravity->z;
+    f32 accel = GetGravityFor(body)->z;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(*to), Vu0::Q(*from));
     if (fabsf(accel) < 1.0f) {
         // No gravity to speak of: straight at it
         u128 speedVec = Vu0::Scalar(speed);
-        u128 direction = Vu0::NormalizeOr(Vu0::Q(toTarget), Vu0::Q(g_zeroVector));
-        Vu0::Q(*out) = Vu0::MulX(direction, speedVec);
+        Vu0::Q(*out) = Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(toTarget), Vu0::Q(g_zeroVector)), speedVec);
         return 1;
     }
     f32 rise = MaxF(toTarget.z, 0.0f);
-    f32 speedSq = speed * speed;
     toTarget.z = 0.0f;
-    f32 accelRise = accel * rise;
-    f32 riseSq = rise * rise;
     f32 distance = NormalizeVector(toTarget);
-    f32 quadB = accelRise + speedSq;
+    f32 quadB = -(accel * rise + speed * speed);
     f32 quadA = accel * (accel * 0.25f);
-    f32 discriminant = (-quadB) * (-quadB) - quadA * ((distance * distance + riseSq) * 4.0f);
+    f32 discriminant = quadB * quadB - quadA * (4.0f * (distance * distance + rise * rise));
     if (discriminant < 0.0f) {
         return 0;
     }
     discriminant = Fpu::Sqrt(discriminant);
-    f32 twoA = 2.0f * quadA;
-    f32 secondRoot = (quadB + discriminant) / twoA;
-    f32 firstRoot = (quadB - discriminant) / twoA;
-    f32 time;
-    if (firstRoot > 0.0f) {
-        time = firstRoot;
-    } else if (secondRoot > 0.0f) {
-        time = secondRoot;
+    f32 highTimeSq = (-quadB + discriminant) / (2.0f * quadA);
+    f32 flatTimeSq = (-quadB - discriminant) / (2.0f * quadA);
+    f32 time; // its square until the root is taken below
+    if (flatTimeSq > 0.0f) {
+        time = flatTimeSq;
+    } else if (highTimeSq > 0.0f) {
+        time = highTimeSq;
     } else {
         return 0;
     }

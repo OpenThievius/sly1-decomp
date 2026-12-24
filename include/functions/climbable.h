@@ -8,7 +8,7 @@
 
 struct Climbable;
 
-void InitClimbableList();
+void InitClimbableList(void);
 void ClearClimbableList(void);
 void InitClimbable(Climbable* self);
 void RegisterClimbable(Climbable* self);

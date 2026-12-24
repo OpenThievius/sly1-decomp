@@ -13,8 +13,7 @@ struct GraphPoint;
 
 // A link between two points; length is their distance on the ground plane, the cost of crossing it.
 struct GraphLink {
-    GraphPoint* a;
-    GraphPoint* b;
+    GraphPoint* ends[2];
     f32 length;
 };
 
@@ -26,8 +25,10 @@ struct GraphPoint {
     GraphLink** links;
 };
 
+#define GRAPH_TRI_CORNER_COUNT 3
+
 struct GraphTri {
-    GraphPoint* corner[3];
+    GraphPoint* corner[GRAPH_TRI_CORNER_COUNT];
 };
 
 struct PointGraph {

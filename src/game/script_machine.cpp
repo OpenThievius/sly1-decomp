@@ -4,9 +4,9 @@
 //
 // The evaluator walks the lists the level stores (ReadScriptList). A constant is its own value, a
 // symbol is the variable of that name, and a list is a special form when its first item is an
-// operator (ScriptFormKind) and otherwise a call. Each special form has an evaluator below, which
-// takes the whole form and the scope it is evaluated in. Only the bool false is false for or, and,
-// cond, case and while.
+// operator (ScriptFormKind) and otherwise a call. Each special form but quote has an evaluator below,
+// which takes the whole form and the scope it is evaluated in. Only the bool false is false for or,
+// and, cond and while.
 #include "common.h"
 #include "entry_pool.h"
 #include "script_collector.h"
@@ -95,7 +95,7 @@ ScriptValue EvalScriptOr(ScriptCell* expr, ScriptScope* scope)
     ScriptValue result;
     for (ScriptCell* operand = expr->value.list->next; operand; operand = operand->next) {
         result = EvalScriptExpression(operand, scope);
-        if (result.tag != SCRIPT_TAG_BOOL || result.i != 0) {
+        if (!IS_BOOL_FALSE(result)) {
             return result;
         }
     }
@@ -111,7 +111,7 @@ ScriptValue EvalScriptAnd(ScriptCell* expr, ScriptScope* scope)
     SetScriptValueBool(&result, 1);
     for (ScriptCell* operand = expr->value.list->next; operand; operand = operand->next) {
         result = EvalScriptExpression(operand, scope);
-        if (result.tag == SCRIPT_TAG_BOOL && result.i == 0) {
+        if (IS_BOOL_FALSE(result)) {
             return result;
         }
     }
@@ -132,7 +132,7 @@ ScriptValue EvalScriptCond(ScriptCell* expr, ScriptScope* scope)
             matched = 1;
         } else {
             test = EvalScriptExpression(cell, scope);
-            matched = test.tag != SCRIPT_TAG_BOOL || test.i != 0;
+            matched = !IS_BOOL_FALSE(test);
             if (matched && !cell->next) {
                 result = test;
             }
@@ -171,7 +171,7 @@ ScriptValue EvalScriptCase(ScriptCell* expr, ScriptScope* scope)
             while (constant) {
                 compared[1] = constant->value;
                 same = AreScriptValuesIdentical(2, compared, scope);
-                if (same.tag == SCRIPT_TAG_BOOL && same.i != 0) {
+                if (IS_BOOL_TRUE(same)) {
                     matched = 1;
                     constant = NULL;
                 } else {
@@ -224,7 +224,7 @@ ScriptValue EvalScriptWhile(ScriptCell* expr, ScriptScope* scope)
     ScriptCell* body = test->next;
     for (;;) {
         value = EvalScriptExpression(test, scope);
-        if (value.tag == SCRIPT_TAG_BOOL && value.i == 0) {
+        if (IS_BOOL_FALSE(value)) {
             break;
         }
         value = EvalScriptExpression(body, scope);
@@ -445,6 +445,8 @@ void SetScriptScopeParent(ScriptScope* scope, ScriptScope* parent)
     scope->parentCount = 1;
 }
 
+// Adds a parent, searched after those the scope has.
+// Bug: nothing stops one more than SCRIPT_SCOPE_PARENT_CAPACITY from being written over the variables.
 void AddScriptScopeParent(ScriptScope* scope, ScriptScope* parent)
 {
     scope->parents[scope->parentCount++] = parent;

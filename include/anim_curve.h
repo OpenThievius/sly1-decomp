@@ -49,6 +49,18 @@ struct BlendKeyRange {
     f32 length;             // seconds; the last range runs round the cycle's end
 };
 
+// Returns the item at an index of a blend's items, which are stride bytes apart.
+static inline BlendEntry* GetBlendEntry(void* items, s32 stride, s32 index)
+{
+    return (BlendEntry*)((u8*)items + index * stride);
+}
+
+// Returns an item's own ranges for a sequence.
+static inline BlendKeyRange* GetEntryRanges(BlendEntry* entry, s32 rangeOffset)
+{
+    return (BlendKeyRange*)((u8*)entry + rangeOffset);
+}
+
 // The markers a blend keeps its clips in step by (the footfalls of a walk, for one): every clip passes
 // each marker as the blend does.
 struct BlendSequence {

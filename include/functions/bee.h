@@ -50,7 +50,7 @@ extern ObjectLink g_beeLoadLinks[2];
 extern ObjectLink g_beeStartLinks[2];
 extern RampProfile g_beeTurnRamp;
 extern SpringGains g_beeFallVelocityGains;
-extern f32 g_beeFallSpinGains[];
+extern SpringGains g_beeFallSpinGains;
 extern PaddedQuadratic g_beeFadeOutCurve;
 extern PaddedQuadratic g_beeFadeInCurve;
 

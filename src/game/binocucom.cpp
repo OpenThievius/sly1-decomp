@@ -150,7 +150,7 @@ static inline void AddShadedColumnNoDraw(GifWriter* gs, f32 x, f32 firstY, const
     AddScreenVertexNoDraw(gs, x, secondY);
 }
 
-// Adds the next two vertices of a band of the lens mask, one above the other: at the screen's end and at the view's edge.
+// Adds the next two vertices of a band of the lens mask, one above the other: at the screen's end and the view's edge.
 static inline void AddLensMaskColumn(GifWriter* gs, f32 x, f32 screenEndY, f32 edgeY)
 {
     s32 gsX = ScreenToGs::X(x);
@@ -224,8 +224,8 @@ GsColor g_binocucomGreen(0x2F, 0x72, 0x3E, 0x80);
 // The vault rewards that bring the markers back when the view opens, by whether they were on when
 // it closed: any episode's blueprints, either way.
 s32 g_binocucomMarkerRewardMasks[] = {
-    VAULT_REWARD_BLUEPRINTS_1 | VAULT_REWARD_BLUEPRINTS_2 | VAULT_REWARD_BLUEPRINTS_3 | VAULT_REWARD_BLUEPRINTS_4,
-    VAULT_REWARD_BLUEPRINTS_1 | VAULT_REWARD_BLUEPRINTS_2 | VAULT_REWARD_BLUEPRINTS_3 | VAULT_REWARD_BLUEPRINTS_4,
+    VAULT_REWARD_BLUEPRINTS_ANY,
+    VAULT_REWARD_BLUEPRINTS_ANY,
 };
 
 // From north, counterclockwise.
@@ -521,13 +521,7 @@ void DrawBinocucomCompass(BinocucomScreen* self, GifWriter* gs)
 // The glyphs of the button icons' font for the two sticks.
 enum { GLYPH_LEFT_STICK = '(', GLYPH_RIGHT_STICK = ')' };
 
-static inline void AlignText(TextBoxLayout* layout, s32 horizontal, s32 vertical)
-{
-    layout->horizontalAlign = horizontal;
-    layout->verticalAlign = vertical;
-}
-
-static inline void AlignText(TextBoxLayout* layout, s32 horizontal)
+static inline void AlignTextHorizontally(TextBoxLayout* layout, s32 horizontal)
 {
     layout->horizontalAlign = horizontal;
 }
@@ -579,14 +573,14 @@ void DrawBinocucomZoomGaugeAndStickHints(BinocucomScreen* self, GifWriter* gs)
     AlignText(&layout, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);
     layout.w = 0.0f;
     layout.h = 0.0f;
-    f32 glyphScale = self->open != 0 && pad->stickMagnitude != 0.0f ? 0.5f : 0.4f;
+    f32 glyphScale = self->open != 0 && pad->leftStick.magnitude != 0.0f ? 0.5f : 0.4f;
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 265.0f;
     layout.y = rowY;
     DrawFontString(glyphFont, glyph, &layout, NULL, gs);
     PopFontScale(glyphFont);
     FormatToString(glyph, "%c", GLYPH_RIGHT_STICK);
-    glyphScale = self->open != 0 && pad->secondStickMagnitude != 0.0f ? 0.5f : 0.4f;
+    glyphScale = self->open != 0 && pad->rightStick.magnitude != 0.0f ? 0.5f : 0.4f;
     PushFontScale(glyphFont, glyphScale, glyphScale);
     layout.x = 375.0f;
     layout.y = rowY;
@@ -594,7 +588,7 @@ void DrawBinocucomZoomGaugeAndStickHints(BinocucomScreen* self, GifWriter* gs)
     PopFontScale(glyphFont);
     layout.color = BINOCUCOM_LIGHT_BLUE;
     PushFontScale(textFont, 0.6f, 0.6f);
-    AlignText(&layout, TEXT_ALIGN_END);
+    AlignTextHorizontally(&layout, TEXT_ALIGN_END);
     layout.x = (f32)((s32)SCREEN_CENTER_X - g_binocucomStickHintOffset);
     layout.y = rowY;
 #ifdef VERSION_EU
@@ -603,7 +597,7 @@ void DrawBinocucomZoomGaugeAndStickHints(BinocucomScreen* self, GifWriter* gs)
 #else
     DrawFontString(textFont, "Move", &layout, NULL, gs);
 #endif
-    AlignText(&layout, TEXT_ALIGN_START);
+    AlignTextHorizontally(&layout, TEXT_ALIGN_START);
     layout.x = (f32)(g_binocucomStickHintOffset + (s32)SCREEN_CENTER_X);
     layout.y = rowY;
 #ifdef VERSION_EU
@@ -631,9 +625,9 @@ static inline void AdvanceColorPhase(BinocucomScreen* self)
 {
     PadRecord* pad = (g_padRouting & PAD_ROUTING_PLAYER) ? &g_padRecord : &g_blankPadRecord;
     f32 phaseSpeed = 3.0f;
-    if (pad->secondStickY > 0.0f) {
+    if (pad->rightStick.y > 0.0f) {
         phaseSpeed = 6.0f;
-    } else if (pad->secondStickY < 0.0f) {
+    } else if (pad->rightStick.y < 0.0f) {
         phaseSpeed = -6.0f;
     }
     self->colorPhase = WrapAngle(self->colorPhase + g_gameClock.dt * phaseSpeed);
@@ -998,7 +992,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
     if (GetUsableVaultRewards() & VAULT_REWARD_COMPUTER_HACKING) {
         DrawBinocucomLabels(self, gs);
     }
-    u32 blueprints;
+    s32 blueprints;
     GetEpisodeBlueprintsReward(&blueprints);
     if (!(GetUsableVaultRewards() & blueprints)) {
         return;
@@ -1066,7 +1060,7 @@ void SetBinocucomScreenMode(BinocucomScreen* self, s32 mode)
     SetScreenElementMode(self, mode);
 }
 
-// Changes what the screen shows, with the sounds of raising and lowering the Binocucom when Sly's own look starts and ends.
+// Changes what the screen shows, with the sounds of raising and lowering the Binocucom as Sly's look starts or ends.
 void SetBinocucomState(BinocucomScreen* self, s32 state)
 {
     if (state == self->state) {
@@ -1277,7 +1271,7 @@ void SetBinocucomMarkersOn(BinocucomScreen* self, s32 markersOn, s32 removeNow)
 // Keeps markers on the nearest clue bottles and breakables while the episode's blueprints are usable.
 void UpdateBinocucomMarkers(BinocucomScreen* self, PadRecord* pad)
 {
-    u32 blueprints;
+    s32 blueprints;
     GetEpisodeBlueprintsReward(&blueprints);
     if ((GetUsableVaultRewards() & blueprints) == 0) {
         SetBinocucomMarkersOn(self, 0, 1);
@@ -1304,8 +1298,8 @@ void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
         Vec4 eased;
         RampProfileHead activeRamp = g_binocucomAimActiveRamp;
         RampProfileHead idleRamp = g_binocucomAimIdleRamp;
-        f32 sideways = ClampBetween(pad->stickX + pad->secondStickX, -1.0f, 1.0f);
-        f32 vertical = ClampBetween(pad->stickY, -1.0f, 1.0f);
+        f32 sideways = ClampBetween(pad->leftStick.x + pad->rightStick.x, -1.0f, 1.0f);
+        f32 vertical = ClampBetween(pad->leftStick.y, -1.0f, 1.0f);
         if (g_saveData->flags & GAME_FLAG_INVERT_LOOK) {
             vertical = -vertical;
         }
@@ -1316,7 +1310,7 @@ void HandleBinocucomInput(BinocucomScreen* self, PadRecord* pad)
         target.y = vertical * AIM_REACH;
         target.z = 0;
         Vu0::Q(eased) = ApproachPointWithRamp(Vu0::Q(aim), Vu0::Q(target), g_gameClock.dt,
-                                       (pad->stickMagnitude + pad->secondStickMagnitude > 0.0001f) ? &activeRamp
+                                       (pad->leftStick.magnitude + pad->rightStick.magnitude > 0.0001f) ? &activeRamp
                                                                                                    : &idleRamp,
                                        NULL);
         self->compassScroll += sideways * -0.08f;
@@ -1354,7 +1348,7 @@ void SetBinocucomScreenOpen(BinocucomScreen* self, s32 open)
     self->reticlePalette = RETICLE_PALETTE_BLUE;
     if (open != 0) {
         self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
-        u32 blueprints;
+        s32 blueprints;
         GetEpisodeBlueprintsReward(&blueprints);
         if ((GetUsableVaultRewards() & blueprints) &&
             (GetUsableVaultRewards() & g_binocucomMarkerRewardMasks[self->savedMarkersOn])) {

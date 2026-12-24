@@ -5,6 +5,9 @@
 
 #include "placed_object.h"
 #include "screen_element.h"
+#include "level_data_ids.h"
+#include "unaligned_word.h"
+#include "functions/material.h"
 
 struct AimSpot;  // aim_spot.h
 struct Material; // material.h
@@ -17,5 +20,12 @@ struct AimReticle : ScreenElement {
     Material* icon;             // the sprite (RETICLE_ICON)
     f32 alphaScale;             // 0 to 1, eased as the menus and fades come and go (DrawAimReticle)
 };
+
+// Gives the reticle its icon, and has it fade in from nothing.
+inline void ResetAimReticle(AimReticle* reticle)
+{
+    STORE_FLOAT(&reticle->alphaScale, 0.0f);
+    reticle->icon = FindMaterial(RETICLE_ICON);
+}
 
 #endif

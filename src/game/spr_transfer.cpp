@@ -11,7 +11,7 @@
 #include "functions/spr_transfer.h"
 #include "functions/packet_writer.h"
 
-// Transfer `index`: its tags, read uncached, and its half of the scratchpad.
+// Transfer `index`: its tags, written uncached, so that the DMA reads them from memory, and its half of the scratchpad.
 static inline SprTransfer MakeSprTransfer(s32 index)
 {
     SprTransfer transfer;
@@ -67,8 +67,8 @@ void StartToSprChain(s32 size, ...)
 }
 
 // Sends the blocks of the current transfer, as StartToSprChain laid them out, from the scratchpad back
-// to the main memory addresses given, one for each block and ended by null. A block's tag goes in the
-// quadword before it. The other transfer is free from here on.
+// to the main memory addresses given, ended by null. With fewer addresses than blocks, they are for the last ones.
+// A block's tag goes in the quadword before it. The other transfer is free from here on.
 void StartFromSprChain(void* firstDst, ...)
 {
     void* dsts[SPR_TRANSFER_BLOCK_CAPACITY];
@@ -80,6 +80,7 @@ void StartFromSprChain(void* firstDst, ...)
     for (void* dst = firstDst; dst; dst = VA_ARG_WORD(ap, void*)) {
         dsts[block++] = dst;
     }
+    // The last block's tag ends the chain.
     s32 i = 0;
     for (block = transfer->count - block; block < transfer->count - 1; block++, i++) {
         ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_CNT, transfer->sizes[block] >> 4, dsts[i]);

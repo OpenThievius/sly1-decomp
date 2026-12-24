@@ -40,13 +40,28 @@
 s32 g_projectionConstantsUploaded;
 s32 g_colorCleared;
 s32 g_depthCleared;
-u32 g_cameraUploadedThisFrame;
+s32 g_cameraUploadedThisFrame;
 
 SharedBuffers g_sharedBuffers;
 
-// From clip space, after the divide by w, to the GS's coordinates in the low bits of the floats.
-f32 g_projectionScale[] = { 33218888.0f, 33218888.0f, 4.2520177e+09f, 0.0f };
-f32 g_projectionOffset[] = { 8.623489e+09f, 8.623489e+09f, 1.2884902e+10f, 0.0f };
+// From clip space, after the divide by w, to the GS's coordinates (PROJECTION_BIAS): x and y around 2048 in 12.4
+// fixed point, z around 2^22. The clip space's edges, -1 and 1, come out at PROJECTION_EXTENT of the way from the
+// center to the ends of the range.
+#define PROJECTION_EXTENT 0.99f
+#define PROJECTION_CENTER_XY 32768.0f
+#define PROJECTION_CENTER_Z 4194304.0f
+f32 g_projectionScale[] = {
+    PROJECTION_EXTENT * PROJECTION_CENTER_XY * PROJECTION_BIAS_UNIT,
+    PROJECTION_EXTENT * PROJECTION_CENTER_XY * PROJECTION_BIAS_UNIT,
+    PROJECTION_EXTENT * PROJECTION_CENTER_Z * PROJECTION_BIAS_UNIT,
+    0.0f
+};
+f32 g_projectionOffset[] = {
+    PROJECTION_CENTER_XY * PROJECTION_BIAS_UNIT + PROJECTION_BIAS,
+    PROJECTION_CENTER_XY * PROJECTION_BIAS_UNIT + PROJECTION_BIAS,
+    PROJECTION_CENTER_Z * PROJECTION_BIAS_UNIT + PROJECTION_BIAS,
+    0.0f
+};
 
 DeferredQueue g_deferredQueue;
 s32 g_clipperGifTag[4];                           // begins each triangle fan the VU's clipper draws
@@ -173,7 +188,7 @@ void UploadProjectionConstants(void)
 // Sends the camera's matrices, once a frame.
 void UploadCameraOncePerFrame(void)
 {
-    if (!g_cameraUploadedThisFrame) {
+    if (g_cameraUploadedThisFrame == 0) {
         g_cameraUploadedThisFrame = 1;
         WriteCameraMatricesPacket(g_camera);
     }
@@ -206,9 +221,9 @@ void PrepareTextureTargetGroup(DeferredRequest* marker)
     AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
 }
 
-// The background, drawn in place of the color clear. The frame's masked images start uploading
-// through PATH3 here, over the memory of the depth buffer, which is cleared after this group; the
-// flush waits for them.
+// The background, drawn in place of the color clear. It asks for the sky's images, which go over the memory of the
+// depth buffer, cleared after this group: ActivateRenderFrame starts sending them through PATH3 as the frame is
+// drawn, and the flush waits for them.
 void PrepareBackgroundGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
@@ -340,7 +355,7 @@ void InitDrawGroupMarkers(void)
     g_drawGroupMarkers[DRAW_GROUP_OVERLAY].callback = PrepareStandardGroup;
     g_drawGroupMarkers[DRAW_GROUP_UNZOOMED].callback = PrepareUnzoomedGroup;
 
-    for (s32 i = DRAW_GROUP_COUNT - 1; i >= 0; i--) {
-        g_drawGroupMarkers[i].group = -1;
+    for (s32 i = 0; i < DRAW_GROUP_COUNT; i++) {
+        g_drawGroupMarkers[i].group = DRAW_GROUP_NONE;
     }
 }

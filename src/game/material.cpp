@@ -53,6 +53,17 @@
 #define LIT_MATERIAL_PASS_COUNT 3
 #define VOLUME_MATERIAL_PASS_COUNT 4
 
+// The quadwords of the packets BuildFramePackets builds: their GIF tags, and the registers under them.
+#define TEXTURE_REGISTER_COUNT 3    // AddTextureRegisters
+#define UNLIT_PACKET_QUADWORDS (2 + 3 + TEXTURE_REGISTER_COUNT)
+#define LIT_PACKET_QUADWORDS (2 + 3 + TEXTURE_REGISTER_COUNT)
+#define VOLUME_MARK_PACKET_QUADWORDS (2 + 3)
+#define VOLUME_COLOR_PACKET_QUADWORDS (2 + 5)
+#define VOLUME_FAN_PACKET_QUADWORDS 4
+#define PROJECTED_PACKET_QUADWORDS (1 + 2 + TEXTURE_REGISTER_COUNT)
+#define RENDER_TO_TEXTURE_PACKET_QUADWORDS (2 + 2 + TEXTURE_REGISTER_COUNT)
+#define DEST_ALPHA_MASK_PACKET_QUADWORDS (2 + 2)
+
 // The alpha test's reference value in the textured packets' TEST registers.
 #define MATERIAL_ALPHA_REF 0x7E
 
@@ -64,11 +75,22 @@ union GifWord {
         u64 : 4;
         u64 mmag : 1;   // the filter of a magnified texture
         u64 mmin : 3;   // the filter of a minified texture
-    } tex1;
+    } tex1Fields;
     struct {
         u64 wms : 2;    // how u wraps
         u64 wmt : 2;    // how v wraps
-    } clamp;
+    } clampFields;
+
+    GifWord() { FillMemory(this, 0, sizeof(*this)); }
+};
+
+// The texture registers of a drawing context, all zero at first.
+struct TextureRegisters {
+    GifWord tex0;
+    GifWord tex1;
+    GifWord tex2;       // unused
+    GifWord miptbp1;    // unused
+    GifWord clamp;
 };
 
 // The level's materials, images and palettes.
@@ -101,41 +123,43 @@ u64 GetTextureTex0(TextureSet* textures, s32 frame, s32 pass)
     return bits;
 }
 
+// Returns the one of a texture register's two addresses that belongs to the drawing context a kind of material is drawn
+// in: the second for one that draws to a texture, else the first.
+static inline s32 GetContextRegister(s32 materialKind, s32 context1Register, s32 context2Register)
+{
+    return materialKind != MATERIAL_KIND_RENDER_TO_TEXTURE ? context1Register : context2Register;
+}
+
 // Adds to a packet the texture set-up of a material's frame and pass: TEX0, TEX1 (bilinear) and CLAMP,
 // in the drawing context the kind of material is drawn in.
 void AddTextureRegisters(TextureSet* textures, s32 frame, s32 pass, s32 materialKind, GifWriter* packet)
 {
-    GifWord tex0;
-    GifWord tex1;
-    GifWord tex2;       // unused
-    GifWord miptbp1;    // unused
-    GifWord clamp;
-    s32 inContext1 = materialKind ^ MATERIAL_KIND_RENDER_TO_TEXTURE;
-
-    FillMemory(&tex0, 0, sizeof(tex0));
-    FillMemory(&tex1, 0, sizeof(tex1));
-    FillMemory(&tex2, 0, sizeof(tex2));
-    FillMemory(&miptbp1, 0, sizeof(miptbp1));
-    FillMemory(&clamp, 0, sizeof(clamp));
+    TextureRegisters registers;
 
     // TEX0: the image and its palette.
-    tex0.bits = GetTextureTex0(textures, frame, pass);
-    AddGifRegisterWrite(packet, inContext1 ? GS_TEX0_1 : GS_TEX0_2, tex0.bits);
+    registers.tex0.bits = GetTextureTex0(textures, frame, pass);
+    AddGifRegisterWrite(packet, GetContextRegister(materialKind, GS_TEX0_1, GS_TEX0_2), registers.tex0.bits);
 
     // TEX1: a fixed level of detail, bilinear both ways.
-    tex1.tex1.lcm = 1;
-    tex1.tex1.mmag = GS_FILTER_LINEAR;
-    tex1.tex1.mmin = GS_FILTER_LINEAR;
-    AddGifRegisterWrite(packet, inContext1 ? GS_TEX1_1 : GS_TEX1_2, tex1.bits);
+    registers.tex1.tex1Fields.lcm = 1;
+    registers.tex1.tex1Fields.mmag = GS_FILTER_LINEAR;
+    registers.tex1.tex1Fields.mmin = GS_FILTER_LINEAR;
+    AddGifRegisterWrite(packet, GetContextRegister(materialKind, GS_TEX1_1, GS_TEX1_2), registers.tex1.bits);
 
     // CLAMP: each axis clamps when the set says so, else repeats.
     if (textures->flags & TEXTURE_SET_CLAMP_U) {
-        clamp.clamp.wms = GS_WRAP_CLAMP;
+        registers.clamp.clampFields.wms = GS_WRAP_CLAMP;
     }
     if (textures->flags & TEXTURE_SET_CLAMP_V) {
-        clamp.clamp.wmt = GS_WRAP_CLAMP;
+        registers.clamp.clampFields.wmt = GS_WRAP_CLAMP;
     }
-    AddGifRegisterWrite(packet, inContext1 ? GS_CLAMP_1 : GS_CLAMP_2, clamp.bits);
+    AddGifRegisterWrite(packet, GetContextRegister(materialKind, GS_CLAMP_1, GS_CLAMP_2), registers.clamp.bits);
+}
+
+// The quadwords that hold a number of bytes.
+static inline u32 BytesToQuadwords(u32 bytes)
+{
+    return ALIGN_UP(bytes, sizeof(Quad16)) / sizeof(Quad16);
 }
 
 // Reads a palette: its data offset becomes an address in the level's texture data, and its size is
@@ -144,7 +168,7 @@ void ReadPalette(BufferedStream* stream, PaletteRecord* palette)
 {
     ReadStreamBytes(stream, PALETTE_STREAM_SIZE, palette);
     palette->data = g_levelImageData + palette->dataOffset;
-    palette->blockCount = (palette->colorCount * 4u + 15) >> 4;
+    palette->blockCount = BytesToQuadwords(palette->colorCount * sizeof(Rgba));
 }
 
 // Reads the level's palettes and finds how many an upload packet needs room for: the resident ones are
@@ -170,7 +194,7 @@ void ReadImage(BufferedStream* stream, ImageRecord* image)
 {
     ReadStreamBytes(stream, IMAGE_STREAM_SIZE, image);
     image->data = g_levelImageData + image->dataOffset;
-    image->blockCount = (image->bytes + 0xF) >> 4;
+    image->blockCount = BytesToQuadwords(image->bytes);
 }
 
 // Reads the level's images, as LoadPalettes does the palettes.
@@ -225,6 +249,18 @@ void ReadTextureSet(BufferedStream* stream, TextureSet* textures)
     }
 }
 
+// Reads a material's texture sets. Its frames are the images of the first.
+static inline void ReadMaterialTextureSets(BufferedStream* stream, Material* material)
+{
+    material->textureSets = (TextureSet*)AllocateZeroedFrontMemory(material->textureSetCount * sizeof(TextureSet));
+    for (s32 i = 0; i < material->textureSetCount; i++) {
+        TextureSet* textures = &material->textureSets[i];
+        ReadTextureSet(stream, textures);
+        textures->material = material;
+    }
+    material->frameCount = material->textureSets->imageCount;
+}
+
 // Makes room for a pass's packets, one for each of the material's frames.
 static inline void AllocatePassFrames(Material* material, MaterialPass* pass, s32 frameQuadwords)
 {
@@ -232,107 +268,78 @@ static inline void AllocatePassFrames(Material* material, MaterialPass* pass, s3
     pass->frames = (Quad16*)AllocateZeroedFrontMemory(material->frameCount * frameQuadwords * sizeof(Quad16));
 }
 
-// Loads the level's graphics (LoadWorld): palettes, images, materials with their animators, and fonts;
-// then sends what stays in GS memory and builds the packets that send the rest.
-void LoadGraphics(BufferedStream* stream)
+// Makes room for the packets of a material's passes: each has the quadwords BuildFramePackets writes in it.
+static inline void AllocateMaterialPasses(Material* material)
+{
+    switch (material->kind) {
+    case MATERIAL_KIND_LIT:
+        material->passCount = LIT_MATERIAL_PASS_COUNT;
+        break;
+    case MATERIAL_KIND_UNLIT:
+    case MATERIAL_KIND_PROJECTED_SHADOW:
+    case MATERIAL_KIND_PROJECTED_LIGHT:
+    case MATERIAL_KIND_RENDER_TO_TEXTURE:
+    case MATERIAL_KIND_SKY:
+    case MATERIAL_KIND_OVERLAY:
+    case MATERIAL_KIND_WARP_PAGE:
+    case MATERIAL_KIND_DEST_ALPHA_MASK:
+    case MATERIAL_KIND_DEST_ALPHA_BLEND:
+        material->passCount = 1;
+        break;
+    case MATERIAL_KIND_VOLUME:
+        material->passCount = VOLUME_MATERIAL_PASS_COUNT;
+        break;
+    }
+    material->passes = (MaterialPass*)AllocateZeroedFrontMemory(material->passCount * sizeof(MaterialPass));
+
+    MaterialPass* pass = material->passes;
+    switch (material->kind) {
+    case MATERIAL_KIND_UNLIT:
+    case MATERIAL_KIND_SKY:
+    case MATERIAL_KIND_OVERLAY:
+    case MATERIAL_KIND_WARP_PAGE:
+    case MATERIAL_KIND_DEST_ALPHA_BLEND:
+        AllocatePassFrames(material, pass, UNLIT_PACKET_QUADWORDS);
+        break;
+    case MATERIAL_KIND_VOLUME: {
+        s32 textureQuadwords = (material->flags & MATERIAL_FLAG_TEXTURED) ? TEXTURE_REGISTER_COUNT : 0;
+        AllocatePassFrames(material, pass, textureQuadwords + VOLUME_MARK_PACKET_QUADWORDS);
+        pass++;
+        AllocatePassFrames(material, pass, VOLUME_MARK_PACKET_QUADWORDS);
+        pass++;
+        AllocatePassFrames(material, pass, VOLUME_COLOR_PACKET_QUADWORDS);
+        pass++;
+        AllocatePassFrames(material, pass, VOLUME_FAN_PACKET_QUADWORDS);
+        break;
+    }
+    case MATERIAL_KIND_PROJECTED_SHADOW:
+    case MATERIAL_KIND_PROJECTED_LIGHT:
+        AllocatePassFrames(material, pass, PROJECTED_PACKET_QUADWORDS);
+        break;
+    case MATERIAL_KIND_LIT:
+        AllocatePassFrames(material, pass, LIT_PACKET_QUADWORDS);
+        pass++;
+        AllocatePassFrames(material, pass, LIT_PACKET_QUADWORDS);
+        pass++;
+        AllocatePassFrames(material, pass, LIT_PACKET_QUADWORDS);
+        break;
+    case MATERIAL_KIND_RENDER_TO_TEXTURE:
+        AllocatePassFrames(material, pass, RENDER_TO_TEXTURE_PACKET_QUADWORDS);
+        break;
+    case MATERIAL_KIND_DEST_ALPHA_MASK:
+        // Room for one frame, the only one of a mask, which shows no image.
+        pass->frameQuadwords = DEST_ALPHA_MASK_PACKET_QUADWORDS;
+        pass->frames = (Quad16*)AllocateZeroedFrontMemory(DEST_ALPHA_MASK_PACKET_QUADWORDS * sizeof(Quad16));
+        break;
+    }
+}
+
+// Gives the resident images their places at the start of GS memory, whose rest is for the visibility areas' images, and
+// builds their materials' packets; uploads the fonts' images and sets up the screen elements; and builds the packets
+// that send the images of the warp pages and the sky.
+static inline void SetUpLevelImages(void)
 {
     BumpAllocator residentBlocks;
-
-    LoadPalettes(stream);
-    LoadImages(stream);
-    g_materialCount = ReadStreamU16(stream);
-    g_materials = (Material*)AllocateZeroedFrontMemory(g_materialCount * sizeof(Material));
-    g_materialAnimatorCount = ReadStreamU16(stream);
-    g_materialAnimators = (MaterialAnimator**)AllocateZeroedFrontMemory(g_materialAnimatorCount * sizeof(MaterialAnimator*));
-    MaterialAnimator** nextAnimator = g_materialAnimators;
-    for (s32 i = 0; i < g_materialCount; i++) {
-        // The material, its animator (if it has one) and its texture sets.
-        Material* material = &g_materials[i];
-        ReadStreamBytes(stream, MATERIAL_STREAM_SIZE, material);
-        material->animator = ReadAnimator(stream);
-        if (material->animator) {
-            material->animator->cursor.material = material;
-            *nextAnimator++ = material->animator;
-        }
-        material->textureSets = (TextureSet*)AllocateZeroedFrontMemory(material->textureSetCount * sizeof(TextureSet));
-        for (s32 j = 0; j < material->textureSetCount; j++) {
-            TextureSet* textures = &material->textureSets[j];
-            ReadTextureSet(stream, textures);
-            textures->material = material;
-        }
-        material->frameCount = material->textureSets->imageCount;
-
-        switch (material->kind) {
-        case MATERIAL_KIND_LIT:
-            material->passCount = LIT_MATERIAL_PASS_COUNT;
-            break;
-        case MATERIAL_KIND_UNLIT:
-        case MATERIAL_KIND_PROJECTED_SHADOW:
-        case MATERIAL_KIND_PROJECTED_LIGHT:
-        case MATERIAL_KIND_RENDER_TO_TEXTURE:
-        case MATERIAL_KIND_SKY:
-        case MATERIAL_KIND_OVERLAY:
-        case MATERIAL_KIND_WARP_PAGE:
-        case MATERIAL_KIND_DEST_ALPHA_MASK:
-        case MATERIAL_KIND_DEST_ALPHA_BLEND:
-            material->passCount = 1;
-            break;
-        case MATERIAL_KIND_VOLUME:
-            material->passCount = VOLUME_MATERIAL_PASS_COUNT;
-            break;
-        }
-        material->passes = (MaterialPass*)AllocateZeroedFrontMemory(material->passCount * sizeof(MaterialPass));
-
-        // Each packet has the quadwords BuildMaterialPackets writes in it.
-        MaterialPass* pass = material->passes;
-        switch (material->kind) {
-        case MATERIAL_KIND_UNLIT:
-        case MATERIAL_KIND_SKY:
-        case MATERIAL_KIND_OVERLAY:
-        case MATERIAL_KIND_WARP_PAGE:
-        case MATERIAL_KIND_DEST_ALPHA_BLEND:
-            AllocatePassFrames(material, pass, 8);
-            break;
-        case MATERIAL_KIND_VOLUME: {
-            s32 textureQuadwords = (material->flags & MATERIAL_FLAG_TEXTURED) ? 3 : 0;
-            AllocatePassFrames(material, pass, textureQuadwords + 5);
-            pass++;
-            AllocatePassFrames(material, pass, 5);
-            pass++;
-            AllocatePassFrames(material, pass, 7);
-            pass++;
-            AllocatePassFrames(material, pass, 4);
-            break;
-        }
-        case MATERIAL_KIND_PROJECTED_SHADOW:
-        case MATERIAL_KIND_PROJECTED_LIGHT:
-            AllocatePassFrames(material, pass, 6);
-            break;
-        case MATERIAL_KIND_LIT:
-            AllocatePassFrames(material, pass, 8);
-            pass++;
-            AllocatePassFrames(material, pass, 8);
-            pass++;
-            AllocatePassFrames(material, pass, 8);
-            break;
-        case MATERIAL_KIND_RENDER_TO_TEXTURE:
-            AllocatePassFrames(material, pass, 7);
-            break;
-        case MATERIAL_KIND_DEST_ALPHA_MASK:
-            // It shows no image: there is room for one frame only.
-            pass->frameQuadwords = 4;
-            pass->frames = (Quad16*)AllocateZeroedFrontMemory(4 * sizeof(Quad16));
-            break;
-        }
-    }
-
-    LoadFonts(stream);
-    // The animators look up the materials they move, now that all are read.
-    for (s32 k = 0; k < g_materialAnimatorCount; k++) {
-        g_materialAnimators[k]->methods->bind(g_materialAnimators[k]);
-    }
-
-    // The resident images go first in GS memory; the rest of it is for the visibility areas' images.
     InitBumpAllocator(&residentBlocks, GS_IMAGE_BLOCK_START, GS_MEMORY_BLOCKS);
     PlaceMaskedImages(IMAGE_MASK_RESIDENT, &residentBlocks, NULL);
     BuildMaterialPackets(IMAGE_MASK_RESIDENT);
@@ -345,8 +352,41 @@ void LoadGraphics(BufferedStream* stream)
     g_skyImagesPacket = BuildMaskedImagesGifPacket(IMAGE_MASK_SKY);
 }
 
-// Sends the resident images to the GS again (with a scratch allocator over the image blocks) and
-// forgets the active image mask, so the next SwitchActiveImageMask sends its images too.
+// Loads the level's graphics (LoadWorld): palettes, images, materials with their animators, and fonts. Then sets up
+// what GS memory holds; the resident images are sent there later (SendResidentImages).
+void LoadGraphics(BufferedStream* stream)
+{
+    LoadPalettes(stream);
+    LoadImages(stream);
+    g_materialCount = ReadStreamU16(stream);
+    g_materials = (Material*)AllocateZeroedFrontMemory(g_materialCount * sizeof(Material));
+    g_materialAnimatorCount = ReadStreamU16(stream);
+    g_materialAnimators = (MaterialAnimator**)AllocateZeroedFrontMemory(g_materialAnimatorCount * sizeof(MaterialAnimator*));
+    MaterialAnimator** nextAnimator = g_materialAnimators;
+    for (s32 i = 0; i < g_materialCount; i++) {
+        Material* material = &g_materials[i];
+        ReadStreamBytes(stream, MATERIAL_STREAM_SIZE, material);
+        material->animator = ReadAnimator(stream);
+        if (material->animator) {
+            material->animator->cursor.material = material;
+            *nextAnimator++ = material->animator;
+        }
+        ReadMaterialTextureSets(stream, material);
+        AllocateMaterialPasses(material);
+    }
+
+    LoadFonts(stream);
+    // The animators look up the materials they move, now that all are read.
+    for (s32 i = 0; i < g_materialAnimatorCount; i++) {
+        g_materialAnimators[i]->methods->bind(g_materialAnimators[i]);
+    }
+
+    SetUpLevelImages();
+}
+
+// Sends the resident images to the GS, as a level is loaded and again after a movie has overwritten them (with a
+// scratch allocator over the image blocks), and forgets the active image mask, so the next SwitchActiveImageMask
+// sends its images too.
 void SendResidentImages(void)
 {
     BumpAllocator scratch;
@@ -382,7 +422,7 @@ static inline void StartNextFramePacket(GifWriter* packet, MaterialPass* pass, s
 {
     CloseDmaTag(packet);
     ClearPacketBuffer(packet);
-    UsePacketBufferMemory(packet, pass->frameQuadwords, pass->frames + frame * pass->frameQuadwords);
+    StartFramePacket(packet, pass, frame);
 }
 
 // The primitives the vertices are drawn as: Gouraud-shaded, blended strips and fans, ORed with their
@@ -397,6 +437,19 @@ static inline void StartNextFramePacket(GifWriter* packet, MaterialPass* pass, s
 // ALPHA's (0 - 0) * FIX + Cd: the destination's color kept (only the alpha is drawn).
 #define GS_ALPHA_KEEP_DEST GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST)
 
+// The colors of the vertices of a volume's mark passes, which draw only the alpha: none, and full.
+#define VOLUME_MARK_CLEAR GS_RGBAQ_BITS(0x20, 0, 0, 0, 1)
+#define VOLUME_MARK_SET GS_RGBAQ_BITS(0, 0x20, 0, GS_ALPHA_ONE, 1)
+
+// The alpha and depth test of a lit surface that is not opaque.
+static inline u64 GetLitSurfaceTest(const Material* material)
+{
+    if (material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) {
+        return GS_TEST(1, GS_ATEST_GEQUAL, MATERIAL_ALPHA_REF, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GREATER);
+    }
+    return GS_TEST(1, GS_ATEST_GEQUAL, MATERIAL_ALPHA_REF, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER);
+}
+
 // The alpha and depth test of a blended surface of the kinds that share the unlit case: MATERIAL_KIND_UNLIT tests
 // its image's alpha and the depth, the others (sky, overlay, warp page) neither.
 static inline u64 GetBlendedSurfaceTest(const Material* material)
@@ -404,6 +457,15 @@ static inline u64 GetBlendedSurfaceTest(const Material* material)
     return GS_TEST(1, (material->kind == MATERIAL_KIND_UNLIT) ? GS_ATEST_GEQUAL : GS_ATEST_NEVER, MATERIAL_ALPHA_REF,
                    (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY : GS_AFAIL_FRAME_ONLY),
                    0, 0, 1, (material->kind == MATERIAL_KIND_UNLIT) ? GS_ZTEST_GREATER : GS_ZTEST_ALWAYS);
+}
+
+// The same for a surface that leaves the depth buffer alone: no pixel passes the alpha test, and one that fails
+// writes the frame only.
+static inline u64 GetNoDepthWriteTest(const Material* material)
+{
+    return GS_TEST(1, GS_ATEST_NEVER, 0,
+                   (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY : GS_AFAIL_FRAME_ONLY),
+                   0, 0, 1, (material->kind != MATERIAL_KIND_UNLIT) ? GS_ZTEST_ALWAYS : GS_ZTEST_GREATER);
 }
 
 // The blend of a surface drawn over what is there: (Cs - B) * As + Cd, B the destination (a mix) or
@@ -414,15 +476,225 @@ static inline u64 GetSurfaceBlend(const Material* material)
     return GS_ALPHA(GS_BLEND_SOURCE, blendB, GS_BLEND_SOURCE, GS_BLEND_DEST);
 }
 
-// Sets the blend of the passes a lit material adds over its first: Cs * 1.0 + Cd when opaque, else Cs * As + Cd.
-static inline void AddLaterPassBlend(const Material* material, GifWriter* packet)
+// Builds the packet of a surface drawn in one pass: its image, in the vertices' colors alone.
+static inline void BuildUnlitSurfacePacket(Material* material, MaterialPass* pass, s32 frame)
 {
+    GifWriter packet;
+    StartFramePacket(&packet, pass, frame);
+    ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
+    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+    if (material->kind == MATERIAL_KIND_DEST_ALPHA_BLEND) {
+        AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, GS_BLEND_SOURCE, GS_BLEND_DEST, GS_BLEND_SOURCE));
+    } else if (material->flags & MATERIAL_FLAG_OPAQUE) {
+        AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_GEQUAL, 1, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
+    } else if (material->flags & MATERIAL_FLAG_NO_DEPTH_WRITE) {
+        AddGifRegisterWrite(&packet, GS_TEST_1, GetNoDepthWriteTest(material));
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
+    } else if (material->flags & MATERIAL_FLAG_INVERSE_BLEND) {
+        AddGifRegisterWrite(&packet, GS_TEST_1, GetBlendedSurfaceTest(material));
+        // (Cd - B) * As + Cs, B the source or (additive) zero.
+        u64 blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_SOURCE;
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, blendB, GS_BLEND_SOURCE, GS_BLEND_SOURCE));
+    } else {
+        AddGifRegisterWrite(&packet, GS_TEST_1, GetBlendedSurfaceTest(material));
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
+    }
+    AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
+    AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
+    CloseDmaTag(&packet);
+}
+
+// Adds the tags of a volume's pass that writes only the frame's alpha: color is one of the marks.
+static inline void AddVolumeMarkPass(GifWriter* packet, u64 color)
+{
+    ReserveGifPackedData(packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, NULL);
+    BeginGifTag(packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
+    AddGifRegisterWrite(packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
+    AddGifRegisterWrite(packet, GS_RGBAQ, color);
+}
+
+// Adds the tags of a volume's pass that lays its color where the frame's alpha is clear.
+static inline void AddVolumeColorPass(GifWriter* packet, const Material* material)
+{
+    ReserveGifPackedData(packet, FRAME_STRIP | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, NULL);
+    BeginGifTag(packet, 0, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_ST, GIF_REG_RGBAQ));
+    AddGifRegisterWrite(packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 1, 0, 1, GS_ZTEST_GREATER));
+    AddGifRegisterWrite(packet, GS_ALPHA_1, GetSurfaceBlend(material));
+    AddGifRegisterWrite(packet, GS_FOGCOL, g_camera->fogColor.word);
+    AddGifStEntry(packet, 0.0f, 0.0f, 1.0f);
+    Rgba halfColor;
+    halfColor.r = HalveColorLevel(material->volumeColor[0]);
+    halfColor.g = HalveColorLevel(material->volumeColor[1]);
+    halfColor.b = HalveColorLevel(material->volumeColor[2]);
+    halfColor.a = HalveColorLevel(material->volumeColor[3]);
+    AddGifRgbaEntry(packet, halfColor.word);
+}
+
+// Builds the packet of a projected image. No tags are reserved: the image is drawn with the vertices of what it falls
+// on, where the frame's alpha lets it.
+static inline void BuildProjectedImagePacket(Material* material, MaterialPass* pass, s32 frame)
+{
+    GifWriter packet;
+    StartFramePacket(&packet, pass, frame);
+    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 1, 1, 1, GS_ZTEST_GEQUAL));
+    if (material->kind == MATERIAL_KIND_PROJECTED_SHADOW) {
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
+    } else {
+        AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
+    }
+    AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
+    packet.Close(1);
+}
+
+// Begins the registers of a pass a lit material adds over its first, with their test and their blend: Cs * 1.0 + Cd
+// when opaque, else Cs * As + Cd.
+static inline void BeginLitAddedPass(GifWriter* packet, const Material* material)
+{
+    BeginGifTag(packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
     if (material->flags & MATERIAL_FLAG_OPAQUE) {
         AddGifRegisterWrite(packet, GS_ALPHA_1,
                             GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_FIX, GS_BLEND_DEST, GS_ALPHA_ONE));
     } else {
-        AddGifRegisterWrite(packet, GS_ALPHA_1,
-                            GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
+        AddGifRegisterWrite(packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
+    }
+}
+
+// Builds the packet of an image drawn into a texture.
+static inline void BuildRenderToTexturePacket(Material* material, MaterialPass* pass, s32 frame)
+{
+    GifWriter packet;
+    StartFramePacket(&packet, pass, frame);
+    ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_CONTEXT2, 0, 3, TEXTURED_VERTEX, NULL);
+    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_TEST_2, GS_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(&packet, GS_ALPHA_2, GS_ALPHA_NORMAL);
+    AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
+    CloseDmaTag(&packet);
+}
+
+// Builds the packet of an alpha mask: only the vertices' alpha is drawn; the color there stays.
+static inline void BuildDestAlphaMaskPacket(MaterialPass* pass, s32 frame)
+{
+    GifWriter packet;
+    StartFramePacket(&packet, pass, frame);
+    ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, GIF_REGS3(GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
+    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
+    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
+    CloseDmaTag(&packet);
+}
+
+// Builds the packets of a material's frame, one for each of its passes.
+static inline void BuildFramePackets(Material* material, s32 frame)
+{
+    MaterialPass* pass = material->passes;
+    switch (material->kind) {
+    case MATERIAL_KIND_UNLIT:
+    case MATERIAL_KIND_SKY:
+    case MATERIAL_KIND_OVERLAY:
+    case MATERIAL_KIND_WARP_PAGE:
+    case MATERIAL_KIND_DEST_ALPHA_BLEND:
+        BuildUnlitSurfacePacket(material, pass, frame);
+        break;
+    // A volume is drawn through marks in the frame's alpha: the first pass clears the alpha
+    // (drawing the image, if the volume has one), the second sets it, and the third lays the
+    // volume's color where it is clear. The last has the tags of the fans clipping makes.
+    case MATERIAL_KIND_VOLUME: {
+        GifWriter packet;
+        StartFramePacket(&packet, pass, frame);
+        if (material->flags & MATERIAL_FLAG_TEXTURED) {
+            ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
+            BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+            AddGifRegisterWrite(&packet, GS_TEST_1,
+                                GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
+            AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
+            AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
+            AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
+        } else {
+            AddVolumeMarkPass(&packet, VOLUME_MARK_CLEAR);
+        }
+
+        pass++;
+        StartNextFramePacket(&packet, pass, frame);
+        AddVolumeMarkPass(&packet, VOLUME_MARK_SET);
+
+        pass++;
+        StartNextFramePacket(&packet, pass, frame);
+        AddVolumeColorPass(&packet, material);
+
+        pass++;
+        StartNextFramePacket(&packet, pass, frame);
+        if (material->flags & MATERIAL_FLAG_TEXTURED) {
+            ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
+        } else {
+            ReserveGifPackedData(&packet, FRAME_FAN, 0, 3, POSITION_VERTEX, NULL);
+        }
+        ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, NULL);
+        if (material->flags & MATERIAL_FLAG_TEXTURED) {
+            ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED, 0, 1, GIF_REG_XYZF2, NULL);
+        } else {
+            ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
+        }
+        ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
+        CloseDmaTag(&packet);
+        break;
+    }
+    case MATERIAL_KIND_PROJECTED_SHADOW:
+    case MATERIAL_KIND_PROJECTED_LIGHT:
+        BuildProjectedImagePacket(material, pass, frame);
+        break;
+    // The image, fogged; then the image with its other two palettes added over it, which the fog fades to
+    // black. The last pass can take another material's images.
+    case MATERIAL_KIND_LIT: {
+        GifWriter packet;
+        StartFramePacket(&packet, pass, frame);
+        ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
+                             GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
+        BeginGifTag(&packet, 0, 1, GIF_REG_AD);
+        if (material->flags & MATERIAL_FLAG_OPAQUE) {
+            AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
+            AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
+        } else {
+            AddGifRegisterWrite(&packet, GS_TEST_1, GetLitSurfaceTest(material));
+            AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
+        }
+        AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
+        AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
+
+        pass++;
+        StartNextFramePacket(&packet, pass, frame);
+        ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
+                             GIF_REGS4(GIF_REG_ST, GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
+        BeginLitAddedPass(&packet, material);
+        AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
+        AddTextureRegisters(material->textureSets, frame, 1, material->kind, &packet);
+
+        pass++;
+        StartNextFramePacket(&packet, pass, frame);
+        ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
+                             GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
+        BeginLitAddedPass(&packet, material);
+        AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
+        Material* thirdPassMaterial = FindMaterial(material->thirdPassMaterialKey);
+        if (thirdPassMaterial) {
+            AddTextureRegisters(thirdPassMaterial->textureSets, frame, 0, material->kind, &packet);
+        } else {
+            AddTextureRegisters(material->textureSets, frame, 2, material->kind, &packet);
+        }
+        CloseDmaTag(&packet);
+        break;
+    }
+    case MATERIAL_KIND_RENDER_TO_TEXTURE:
+        BuildRenderToTexturePacket(material, pass, frame);
+        break;
+    case MATERIAL_KIND_DEST_ALPHA_MASK:
+        BuildDestAlphaMaskPacket(pass, frame);
+        break;
     }
 }
 
@@ -440,203 +712,7 @@ void BuildMaterialPackets(s32 mask)
             continue;
         }
         for (s32 frame = 0; frame < material->frameCount; frame++) {
-            MaterialPass* pass = material->passes;
-            switch (material->kind) {
-            case MATERIAL_KIND_UNLIT:
-            case MATERIAL_KIND_SKY:
-            case MATERIAL_KIND_OVERLAY:
-            case MATERIAL_KIND_WARP_PAGE:
-            case MATERIAL_KIND_DEST_ALPHA_BLEND: {
-                GifWriter packet;
-                StartFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                if (material->kind == MATERIAL_KIND_DEST_ALPHA_BLEND) {
-                    AddGifRegisterWrite(&packet, GS_TEST_1,
-                                        GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA(GS_BLEND_DEST, GS_BLEND_SOURCE, GS_BLEND_DEST, GS_BLEND_SOURCE));
-                } else if (material->flags & MATERIAL_FLAG_OPAQUE) {
-                    AddGifRegisterWrite(&packet, GS_TEST_1,
-                                        GS_TEST(1, GS_ATEST_GEQUAL, 1, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_GREATER));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
-                } else if (material->flags & MATERIAL_FLAG_NO_DEPTH_WRITE) {
-                    u64 test = GS_TEST(1, GS_ATEST_NEVER, 0,
-                                       (u64)((material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA) ? GS_AFAIL_RGB_ONLY
-                                                                                              : GS_AFAIL_FRAME_ONLY),
-                                       0, 0, 1,
-                                       (material->kind != MATERIAL_KIND_UNLIT) ? GS_ZTEST_ALWAYS : GS_ZTEST_GREATER);
-                    AddGifRegisterWrite(&packet, GS_TEST_1, test);
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
-                } else if (material->flags & MATERIAL_FLAG_INVERSE_BLEND) {
-                    AddGifRegisterWrite(&packet, GS_TEST_1, GetBlendedSurfaceTest(material));
-                    // (Cd - B) * As + Cs, B the source or (additive) zero.
-                    u64 blendB = (material->flags & MATERIAL_FLAG_ADDITIVE) ? GS_BLEND_ZERO : GS_BLEND_SOURCE;
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA(GS_BLEND_DEST, blendB, GS_BLEND_SOURCE, GS_BLEND_SOURCE));
-                } else {
-                    AddGifRegisterWrite(&packet, GS_TEST_1, GetBlendedSurfaceTest(material));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
-                }
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
-                AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
-                CloseDmaTag(&packet);
-                break;
-            }
-            // A volume is drawn through marks in the frame's alpha: the first pass clears the alpha
-            // (drawing the image, if the volume has one), the second sets it, and the third lays the
-            // volume's color where it is clear. The last has the tags of the fans clipping makes.
-            case MATERIAL_KIND_VOLUME: {
-                GifWriter packet;
-                StartFramePacket(&packet, pass, frame);
-                if (material->flags & MATERIAL_FLAG_TEXTURED) {
-                    ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
-                    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                    AddGifRegisterWrite(&packet, GS_TEST_1,
-                                        GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
-                    AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
-                    AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
-                } else {
-                    ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, NULL);
-                    BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                    AddGifRegisterWrite(&packet, GS_TEST_1,
-                                        GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
-                    AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(0x20, 0, 0, 0, 1));
-                }
-                pass++;
-                StartNextFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, POSITION_VERTEX, NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_1,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GREATER));
-                AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
-                AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(0, 0x20, 0, 0x80, 1));
-                pass++;
-                StartNextFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, NULL);
-                BeginGifTag(&packet, 0, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_ST, GIF_REG_RGBAQ));
-                AddGifRegisterWrite(&packet, GS_TEST_1,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 1, 0, 1, GS_ZTEST_GREATER));
-                AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
-                AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
-                Rgba halfColor;
-                halfColor.r = HalveColorLevel(material->volumeColor[0]);
-                halfColor.g = HalveColorLevel(material->volumeColor[1]);
-                halfColor.b = HalveColorLevel(material->volumeColor[2]);
-                halfColor.a = HalveColorLevel(material->volumeColor[3]);
-                AddGifRgbaEntry(&packet, halfColor.word);
-                pass++;
-                StartNextFramePacket(&packet, pass, frame);
-                if (material->flags & MATERIAL_FLAG_TEXTURED) {
-                    ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 3, TEXTURED_VERTEX, NULL);
-                } else {
-                    ReserveGifPackedData(&packet, FRAME_FAN, 0, 3, POSITION_VERTEX, NULL);
-                }
-                ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_FOG, 0, 3, POSITION_VERTEX, NULL);
-                if (material->flags & MATERIAL_FLAG_TEXTURED) {
-                    ReserveGifPackedData(&packet, FRAME_FAN | GS_PRIM_TEXTURED, 0, 1, GIF_REG_XYZF2, NULL);
-                } else {
-                    ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
-                }
-                ReserveGifPackedData(&packet, FRAME_FAN, 0, 1, GIF_REG_XYZF2, NULL);
-                CloseDmaTag(&packet);
-                break;
-            }
-            // No tags are reserved: the projected image is drawn with the vertices of what it falls on,
-            // where the frame's alpha lets it.
-            case MATERIAL_KIND_PROJECTED_SHADOW:
-            case MATERIAL_KIND_PROJECTED_LIGHT: {
-                GifWriter packet;
-                StartFramePacket(&packet, pass, frame);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_1,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 1, 1, 1, GS_ZTEST_GEQUAL));
-                if (material->kind == MATERIAL_KIND_PROJECTED_SHADOW) {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
-                } else {
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1,
-                                        GS_ALPHA(GS_BLEND_DEST, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST));
-                }
-                AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
-                packet.Close(1);
-                break;
-            }
-            // The image, fogged; then the image with its other two palettes added over it, which the fog fades to
-            // black. The last pass can take another material's images.
-            case MATERIAL_KIND_LIT: {
-                GifWriter packet;
-                StartFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
-                                     GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                if (material->flags & MATERIAL_FLAG_OPAQUE) {
-                    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_GREATER));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_SOURCE_ONLY);
-                } else {
-                    AddGifRegisterWrite(&packet, GS_TEST_1,
-                                        (material->flags & MATERIAL_FLAG_KEEP_DEST_ALPHA)
-                                            ? GS_TEST(1, GS_ATEST_GEQUAL, MATERIAL_ALPHA_REF, GS_AFAIL_RGB_ONLY, 0, 0, 1,
-                                                      GS_ZTEST_GREATER)
-                                            : GS_TEST(1, GS_ATEST_GEQUAL, MATERIAL_ALPHA_REF, GS_AFAIL_FRAME_ONLY, 0, 0, 1,
-                                                      GS_ZTEST_GREATER));
-                    AddGifRegisterWrite(&packet, GS_ALPHA_1, GetSurfaceBlend(material));
-                }
-                AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
-                AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
-                pass++;
-                StartNextFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
-                                     GIF_REGS4(GIF_REG_ST, GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_1,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
-                AddLaterPassBlend(material, &packet);
-                AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
-                AddTextureRegisters(material->textureSets, frame, 1, material->kind, &packet);
-                pass++;
-                StartNextFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_TEXTURED | GS_PRIM_FOG, 0, 4,
-                                     GIF_REGS4(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_NOP, GIF_REG_XYZF2), NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_1,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_RGB_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
-                AddLaterPassBlend(material, &packet);
-                AddGifRegisterWrite(&packet, GS_FOGCOL, 0);
-                Material* thirdPassMaterial = FindMaterial(material->thirdPassMaterialKey);
-                if (thirdPassMaterial) {
-                    AddTextureRegisters(thirdPassMaterial->textureSets, frame, 0, material->kind, &packet);
-                } else {
-                    AddTextureRegisters(material->textureSets, frame, 2, material->kind, &packet);
-                }
-                CloseDmaTag(&packet);
-                break;
-            }
-            case MATERIAL_KIND_RENDER_TO_TEXTURE: {
-                GifWriter packet;
-                StartFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_CONTEXT2, 0, 3, TEXTURED_VERTEX, NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_2, GS_TEST_COLOR_ONLY);
-                AddGifRegisterWrite(&packet, GS_ALPHA_2, GS_ALPHA_NORMAL);
-                AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
-                CloseDmaTag(&packet);
-                break;
-            }
-            // Only the vertices' alpha is drawn; the color there stays.
-            case MATERIAL_KIND_DEST_ALPHA_MASK: {
-                GifWriter packet;
-                StartFramePacket(&packet, pass, frame);
-                ReserveGifPackedData(&packet, FRAME_STRIP, 0, 3, GIF_REGS3(GIF_REG_NOP, GIF_REG_RGBAQ, GIF_REG_XYZF2), NULL);
-                BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_1,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_GEQUAL));
-                AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_KEEP_DEST);
-                CloseDmaTag(&packet);
-                break;
-            }
-            }
+            BuildFramePackets(material, frame);
         }
     }
 }
@@ -761,10 +837,10 @@ void ConvertRgb255ToHsv255(Vec4* rgb, Vec4* hsv)
     hsv->z *= 255.0f;
 }
 
-// The material with this key; null for the key -1 (none) or no match.
+// The material with this key; null for MATERIAL_KEY_NONE or no match.
 Material* FindMaterial(s32 key)
 {
-    if (key == -1) {
+    if (key == MATERIAL_KEY_NONE) {
         return NULL;
     }
     for (s32 i = 0; i < g_materialCount; i++) {

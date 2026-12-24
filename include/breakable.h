@@ -10,6 +10,7 @@
 
 #include "collider.h"
 #include "ramp_profile.h"
+#include "value_range.h"
 #include "common.h"
 #include "functions/collider.h"
 
@@ -78,8 +79,8 @@ struct Breakable : Collider {
     s32 breakRadiusKind;    // a BreakRadiusKind
     f32 breakEffectScale;   // scales its break effect; 0 leaves the size to the radius breakRadiusKind picks, in percent
     f32 knockScale;         // the share of an attack's velocity a knock pushes it with; 1 at set-up
-    f32 outwardScaleMin;    // a flung object's velocity away from the center is its offset times a
-    f32 outwardScaleMax;    // random factor in this range (0.8 to 1.2 at set-up) ...
+    ValueRange outwardScale; // a flung object's velocity away from the center is its offset times a
+                            // random factor in this range (0.8 to 1.2 at set-up) ...
     f32 flingSpeed;         // ... plus a random part up to this along each axis
     f32 flingSpin;          // the most random spin about each axis
     s32 alwaysReleasedId;   // the content of this id is let go even when the world is full of bodies
@@ -176,12 +177,15 @@ struct RoboFalcon : StrikeBreakable {
 
 typedef char check_RoboFalcon[sizeof(RoboFalcon) == 0x6F0 ? 1 : -1];
 
+// A contact breakable's anchor preset that leaves the anchor as it is.
+#define ANCHOR_PRESET_NONE -1
+
 // A breakable that breaks open on the update after an object that can break it touches it: only what the
 // player controls at set-up. A vehicle's wheels break it too (vehicle_update.cpp); the tally kind of vehicle scores the
 // ones of VEHICLE_TALLY_COLLIDER_ID by who broke them (Burning Rubber's computers).
 struct ContactBreakable : Breakable {
     f32 touchedMassScale;   // its mass is multiplied by this when it is touched; 1 at set-up
-    s32 linearAnchorPreset; // the anchor presets applied when it is touched; -1 for none
+    s32 linearAnchorPreset; // the anchor presets applied when it is touched, or ANCHOR_PRESET_NONE
     s32 angularAnchorPreset;
     Collider* toucher;      // the body that touched it
 };
@@ -191,10 +195,10 @@ typedef char check_ContactBreakable[sizeof(ContactBreakable) == 0x6D0 ? 1 : -1];
 // Has a contact breakable that is touched change its anchors and mass, and break on its next update.
 inline void TouchContactBreakable(ContactBreakable* self, Collider* toucher)
 {
-    if (self->linearAnchorPreset != -1) {
+    if (self->linearAnchorPreset != ANCHOR_PRESET_NONE) {
         SetColliderLinearAnchorPreset(self, self->linearAnchorPreset);
     }
-    if (self->angularAnchorPreset != -1) {
+    if (self->angularAnchorPreset != ANCHOR_PRESET_NONE) {
         SetColliderAngularAnchorPreset(self, self->angularAnchorPreset);
     }
     self->breakPending = 1;

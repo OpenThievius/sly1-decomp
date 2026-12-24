@@ -10,11 +10,8 @@
 
 struct ObjectGroup;
 
-// A member of a group (ObjectGroup::members). The member's groupRecord points to it, so it starts like
-// an ObjectGroupRecord (base_object.h).
-struct ObjectGroupMember {
-    PlacedObject* object;
-    s32 groupId;
+// A member of a group (ObjectGroup::members): the record the member's groupRecord points to, and its links.
+struct ObjectGroupMember : ObjectGroupRecord {
     ObjectGroupMember* next;
     ObjectGroupMember* prev;
 };

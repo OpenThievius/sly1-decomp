@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The oscillators (oscillator.h), which move the vertices of model parts in waves and wobbles, and the noise they are made of.
+// The oscillators (oscillator.h), which move the vertices of model parts in waves and wobbles, and the noise they are
+// made of.
 #include "common.h"
 #include "fpu.h"
 #include "math_constants.h"
@@ -18,6 +19,9 @@
 #include "functions/math_helpers.h"
 #include "functions/matrix.h"
 #include "functions/oscillator.h"
+
+// The most vertices a strip of an oscillated part may have.
+#define STRIP_VERTEX_CAPACITY 256
 
 void InitOscillator(Oscillator* self)
 {
@@ -48,18 +52,112 @@ void AttachPartToOscillator(Oscillator* self, PlacedObject* object, ModelPart* p
     }
 }
 
-// What the rows of a frame are multiplied by for a vertex (StripOscillation::vertexTerms), its weight in them already:
-// the cosine and sine of each of two waves' phases, or a wobble's offset from the pivot.
-struct VertexTerms {
-    f32 f[4];
+// How the weight goes along a part's ramp: a line in the distance, or in the coordinate along the ramp, held between
+// the weights of its two ends.
+struct WeightRamp {
+    PaddedQuadratic line;
+    ValueRange range;
+
+    f32 WeightAt(f32 distance) const { return range.Limit(line.Eval(distance)); }
 };
 
-#define STRIP_VERTEX_CAPACITY 256
+// Works out a part's weight ramp from the distances and weights of its two ends.
+static inline void SetWeightRamp(const OscillatedPart* link, WeightRamp* ramp)
+{
+    ramp->range.lo = Lesser(link->endWeight, link->startWeight);
+    ramp->range.hi = Greater(link->endWeight, link->startWeight);
+    ramp->line.c[1] = (link->endWeight - link->startWeight) / (link->endDistance - link->startDistance);
+    ramp->line.c[0] = link->endWeight - ramp->line.c[1] * link->endDistance;
+    ramp->line.c[2] = 0.0f;
+}
 
 // The point on an axis halfway between the ends of a part's weight ramp.
 static inline u128 RampMiddleAlong(OscillatedPart* part, const Vec4& axis)
 {
     return Vu0::MulX(Vu0::Q(axis), Vu0::Scalar((part->endDistance + part->startDistance) * 0.5f));
+}
+
+// The pivot in the ramp's frame: its center when the weight goes by distance, or else the middle of the ramp along the
+// axis.
+static inline u128 GetPivotInRamp(OscillatedPart* link)
+{
+    switch (link->weightMode) {
+    case OSC_WEIGHT_MODE_ALONG_X:
+        return RampMiddleAlong(link, g_unitXVector);
+    case OSC_WEIGHT_MODE_ALONG_Y:
+        return RampMiddleAlong(link, g_unitYVector);
+    case OSC_WEIGHT_MODE_ALONG_Z:
+        return RampMiddleAlong(link, g_unitZVector);
+    default:
+        return Vu0::Q(g_zeroVector);
+    }
+}
+
+// Returns the weight of a vertex: toRamp takes it into the ramp's frame, where weightMode says what the weight goes by.
+static inline f32 ComputeVertexWeight(const OscillatedPart* link, const Mat4A& toRamp, const WeightRamp& ramp, const Vec4& vertex)
+{
+    Vec4 inRamp;
+    f32 distance;
+    Vu0::Q(inRamp) = Vu0::Transform(toRamp, Vu0::Q(vertex), 1.0f);
+    switch (link->weightMode) {
+    case OSC_WEIGHT_MODE_NONE:
+    default:
+        return 1.0f;
+    case OSC_WEIGHT_MODE_DISTANCE:
+        distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
+        break;
+    case OSC_WEIGHT_MODE_DISTANCE_XY:
+        inRamp.z = 0.0f;
+        distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
+        break;
+    case OSC_WEIGHT_MODE_DISTANCE_XZ:
+        inRamp.y = 0.0f;
+        distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
+        break;
+    case OSC_WEIGHT_MODE_DISTANCE_YZ:
+        inRamp.x = 0.0f;
+        distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
+        break;
+    case OSC_WEIGHT_MODE_ALONG_X:
+        distance = inRamp.x;
+        break;
+    case OSC_WEIGHT_MODE_ALONG_Y:
+        distance = inRamp.y;
+        break;
+    case OSC_WEIGHT_MODE_ALONG_Z:
+        distance = inRamp.z;
+        break;
+    }
+    return ramp.WeightAt(distance);
+}
+
+// Sets a vertex's terms for an entry. world is the vertex and pivot the part's, both in the world.
+static inline void SetVertexTerms(VertexTerms* out, const OscillatorEntry* entry, Vu0::Vec world, Vu0::Vec pivot,
+                                  const f32& weight)
+{
+    switch (entry->kind) {
+    // The cosine and sine of the vertex's own phase. The frame has those of the time's, and the
+    // products add up to those of the two phases together.
+    case OSC_ENTRY_KIND_WAVE: {
+        f32 sn, cs;
+        f32 phase = Vu0::ToFpuFloat(Vu0::Dot(world, Vu0::Vec::Of(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
+        s32 row = entry->row;
+        ComputeSinCos(phase, &sn, &cs);
+        out->f[row] = cs * weight;
+        out->f[row + 1] = sn * weight;
+        break;
+    }
+    // The vertex's offset from the pivot, which the frame turns.
+    case OSC_ENTRY_KIND_WOBBLE: {
+        Vec4 offset;
+        Vu0::V(offset) = Vu0::Sub(world, pivot);
+        out->f[0] = weight * offset.x;
+        out->f[1] = weight * offset.y;
+        out->f[2] = weight * offset.z;
+        out->f[3] = 1.0f;
+        break;
+    }
+    }
 }
 
 // Works out the terms of every vertex of the parts after a change: their weights, and from those, for each
@@ -70,34 +168,16 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
         PlacedObject* obj = link->object;
         ModelPart* part = link->part;
         Mat4A toRamp;
-        QuadraticCurve ramp;
-        ValueRange rampClamp;
+        WeightRamp ramp;
         u128 pivotInObject;
         if (link->weightMode == OSC_WEIGHT_MODE_NONE) {
             InitIdentityMatrix(&toRamp);
             pivotInObject = Vu0::Q(g_zeroVector);
         } else {
             toRamp = link->frame;
-            rampClamp.lo = Lesser(link->endWeight, link->startWeight);
-            rampClamp.hi = Greater(link->endWeight, link->startWeight);
-            ramp.c[1] = (link->endWeight - link->startWeight) / (link->endDistance - link->startDistance);
-            ramp.c[0] = link->endWeight - ramp.c[1] * link->endDistance;
-            ramp.c[2] = 0.0f;
-            // The pivot, in the ramp's frame: the center of the distance modes, halfway along the ramp of the others.
-            switch (link->weightMode) {
-            case OSC_WEIGHT_MODE_ALONG_X:
-                pivotInObject = RampMiddleAlong(link, g_unitXVector);
-                break;
-            case OSC_WEIGHT_MODE_ALONG_Y:
-                pivotInObject = RampMiddleAlong(link, g_unitYVector);
-                break;
-            case OSC_WEIGHT_MODE_ALONG_Z:
-                pivotInObject = RampMiddleAlong(link, g_unitZVector);
-                break;
-            default:
-                pivotInObject = Vu0::Q(g_zeroVector);
-                break;
-            }
+            SetWeightRamp(link, &ramp);
+            // First in the ramp's frame, then taken out of it.
+            pivotInObject = GetPivotInRamp(link);
             Mat4A fromRamp;
             InvertMatrix4x4(&toRamp, &fromRamp);
             pivotInObject = Vu0::TransformRows(Vu0::Q(fromRamp.m[0]), Vu0::Q(fromRamp.m[1]), Vu0::Q(fromRamp.m[2]),
@@ -109,87 +189,33 @@ void RefreshOscillatorVertexTerms(Oscillator* self)
         for (s32 i = 0; i < part->stripCount; i++) {
             ModelStrip* strip = &part->strips[i];
             StripOscillation* oscillation = strip->oscillation;
-            StripUnpackHeader* vertexRange = strip->unpack;
+            StripUnpackHeader* unpack = strip->unpack;
             Vec4 verts[STRIP_VERTEX_CAPACITY];
             f32 weights[STRIP_VERTEX_CAPACITY];
-            s32 vertexCount = (vertexRange->arraysEnd - vertexRange->arrayOffset) / vertexRange->arrayStride;
+            s32 vertexCount = (unpack->arraysEnd - unpack->arrayOffset) / unpack->arrayStride;
             Vec4* end = verts + vertexCount;
             CopyMemory(verts, oscillation->positions, vertexCount * sizeof(Vec4));
             Vec4* vert;
             f32* weight = weights;
             for (vert = verts; vert < end; vert++, weight++) {
-                Vec4 inRamp;
-                f32 distance;
-                Vu0::Q(inRamp) = Vu0::Transform(toRamp, Vu0::Q(*vert), 1.0f);
-                switch (link->weightMode) {
-                case OSC_WEIGHT_MODE_NONE:
-                default:
-                    *weight = 1.0f;
-                    continue;
-                case OSC_WEIGHT_MODE_DISTANCE:
-                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
-                    break;
-                case OSC_WEIGHT_MODE_DISTANCE_XY:
-                    inRamp.z = 0.0f;
-                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inRamp)));
-                    break;
-                case OSC_WEIGHT_MODE_DISTANCE_XZ:
-                    inRamp.y = 0.0f;
-                    distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(inRamp)));
-                    break;
-                case OSC_WEIGHT_MODE_DISTANCE_YZ:
-                    inRamp.x = 0.0f;
-                    distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(inRamp)));
-                    break;
-                case OSC_WEIGHT_MODE_ALONG_X:
-                    distance = inRamp.x;
-                    break;
-                case OSC_WEIGHT_MODE_ALONG_Y:
-                    distance = inRamp.y;
-                    break;
-                case OSC_WEIGHT_MODE_ALONG_Z:
-                    distance = inRamp.z;
-                    break;
-                }
-                *weight = rampClamp.Limit(ramp.Eval(distance));
+                *weight = ComputeVertexWeight(link, toRamp, ramp, *vert);
             }
             Mat4A toWorld;
             BuildMatrixFromRotationAndTranslation(&obj->worldPos, &obj->worldRot, &toWorld);
             if (part->matrix) {
                 toWorld = MultiplyMatrices(toWorld, *part->matrix);
             }
-            u128 pivot = Vu0::Add(Vu0::Q(obj->worldPos), Vu0::RotateXyz(obj->worldRot, pivotInObject));
+            Vu0::Vec pivot = Vu0::Add(Vu0::Vec::Of(obj->worldPos),
+                                      Vu0::Vec::Of(Vu0::RotateXyz(obj->worldRot, pivotInObject)));
             for (s32 j = 0; j < self->entryCount; j++) {
                 OscillatorEntry* entry = &self->entries[j];
-                VertexTerms* out = (VertexTerms*)oscillation->vertexTerms[entry->frame];
+                VertexTerms* out = oscillation->vertexTerms[entry->frame];
                 weight = weights;
                 for (vert = verts; vert < end; vert++, out++, weight++) {
-                    u128 world = Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]), Vu0::Q(toWorld.m[2]),
-                                                    Vu0::Q(toWorld.m[3]), Vu0::Q(*vert), 1.0f);
-                    u128 worldCopy = Vu0::Copy(world);
-                    switch (entry->kind) {
-                    // The cosine and sine of the vertex's own phase. The frame has those of the time's, and the
-                    // products add up to those of the two phases together.
-                    case OSC_ENTRY_KIND_WAVE: {
-                        f32 sn, cs;
-                        f32 phase = Vu0::ToFpuFloat(Vu0::Dot(worldCopy, Vu0::Q(entry->waveAxis))) * (entry->waveNumber * TWO_PI);
-                        s32 row = entry->row;
-                        ComputeSinCos(phase, &sn, &cs);
-                        out->f[row] = cs * *weight;
-                        out->f[row + 1] = sn * *weight;
-                        break;
-                    }
-                    // The vertex's offset from the pivot, which the frame turns.
-                    case OSC_ENTRY_KIND_WOBBLE: {
-                        Vec4 offset;
-                        Vu0::Q(offset) = Vu0::Sub(world, pivot);
-                        out->f[0] = *weight * offset.x;
-                        out->f[1] = *weight * offset.y;
-                        out->f[2] = *weight * offset.z;
-                        out->f[3] = 1.0f;
-                        break;
-                    }
-                    }
+                    Vu0::Vec world = Vu0::Vec::Of(Vu0::TransformRows(Vu0::Q(toWorld.m[0]), Vu0::Q(toWorld.m[1]),
+                                                                     Vu0::Q(toWorld.m[2]), Vu0::Q(toWorld.m[3]),
+                                                                     Vu0::Q(*vert), 1.0f));
+                    SetVertexTerms(out, entry, world, pivot, *weight);
                 }
             }
         }
@@ -228,17 +254,17 @@ void ComputeOscillatorDisplacement(Oscillator* self, f32 minWavelength, Vec4* po
         }
     }
     if (outPoint) {
-        Vu0::Q(*outPoint) = moved.q;
+        Vu0::Set(*outPoint, moved);
     }
     if (outSlope) {
-        Vu0::Q(*outSlope) = slope.q;
+        Vu0::Set(*outSlope, slope);
     }
     if (axes && outAxes) {
         for (s32 k = 0; k < 3; k++) {
             Vec4 axisEnd;
-            Vu0::Set(axisEnd, Vu0::Add(Vu0::Q(*point), Vu0::Q(axes[k])));
+            Vu0::Set(axisEnd, Vu0::Add(Vu0::Vec::Of(*point), Vu0::Vec::Of(axes[k])));
             ComputeOscillatorDisplacement(self, minWavelength, &axisEnd, NULL, &axisEnd, NULL, NULL);
-            Vu0::Q(outAxes[k]) = Vu0::Sub(Vu0::Q(axisEnd), moved.q);
+            Vu0::Set(outAxes[k], Vu0::Sub(Vu0::Vec::Of(axisEnd), moved));
         }
     }
 }
@@ -254,8 +280,8 @@ void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
         switch (wave->kind) {
         case OSC_ENTRY_KIND_WAVE: {
             f32* axisAmplitude = &amplitude.x;
-            f32* cosine = &wave->positionCosine.x;
-            f32* sine = &wave->positionSine.x;
+            const Vec4& cosine = wave->positionCosine;
+            const Vec4& sine = wave->positionSine;
             for (s32 axis = 0; axis < 3; axis++) {
                 axisAmplitude[axis] = Fpu::Sqrt(cosine[axis] * cosine[axis] + sine[axis] * sine[axis]);
             }
@@ -324,6 +350,60 @@ f32 EvaluateNoiseBlend(NoiseBlend* blend)
     return blend->lo + t * (blend->hi - blend->lo);
 }
 
+// Sets a row of a position frame, whose fourth lane is not used.
+static inline void SetFrameRow(OscillatorFrame* frame, s32 row, const Vec4& v)
+{
+    frame->r[row].x = v.x;
+    frame->r[row].y = v.y;
+    frame->r[row].z = v.z;
+}
+
+// Sets a row of a texture coordinate frame, which has two lanes in use.
+static inline void SetTexCoordFrameRow(OscillatorFrame* frame, s32 row, const Vec4& v)
+{
+    frame->r[row].x = v.x;
+    frame->r[row].y = v.y;
+}
+
+// Fills a wave's rows of its frames: its displacement at the phase of the time alone and, in the next row, its slope
+// there.
+static inline void EvaluateWave(const OscillatorEntry* entry, OscillatorFrame* positionFrame, OscillatorFrame* texCoordFrame)
+{
+    f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
+    f32 sn, cs;
+    ComputeSinCos(phase * TWO_PI, &sn, &cs);
+    Vec4 position;
+    Vec4 texCoord;
+    s32 row = entry->row;
+    Vu0::Q(position) = Vu0::MulXSum(Vu0::Q(entry->positionCosine), Vu0::LoadScalar(cs),
+                                     Vu0::Q(entry->positionSine), Vu0::Scalar(sn));
+    SetFrameRow(positionFrame, row, position);
+    Vu0::Q(position) = Vu0::MulXSum(Vu0::Q(entry->positionCosine), Vu0::FromFloat(-sn),
+                                     Vu0::Q(entry->positionSine), Vu0::LoadScalar(cs));
+    SetFrameRow(positionFrame, row + 1, position);
+    Vu0::Q(texCoord) = Vu0::MulXSum(Vu0::Q(entry->texCoordCosine), Vu0::LoadScalar(cs),
+                                     Vu0::Q(entry->texCoordSine), Vu0::Scalar(sn));
+    SetTexCoordFrameRow(texCoordFrame, row, texCoord);
+    u128 texCoordCosine = Vu0::Q(entry->texCoordCosine);
+    Vu0::Q(texCoord) = Vu0::MulXSum(texCoordCosine, Vu0::FromFloat(-sn),
+                                     Vu0::Q(entry->texCoordSine), Vu0::LoadScalar(cs));
+    SetTexCoordFrameRow(texCoordFrame, row + 1, texCoord);
+}
+
+// Fills a frame with a turn less the identity, which leaves how far it moves a point.
+static inline void SetFrameToTurn(OscillatorFrame* frame, const Mat3& turn)
+{
+    frame->r[0].x = turn.r[0].x - 1.0f;
+    frame->r[0].y = turn.r[0].y;
+    frame->r[0].z = turn.r[0].z;
+    frame->r[1].x = turn.r[1].x;
+    frame->r[1].y = turn.r[1].y - 1.0f;
+    frame->r[1].z = turn.r[1].z;
+    frame->r[2].x = turn.r[2].x;
+    frame->r[2].y = turn.r[2].y;
+    frame->r[2].z = turn.r[2].z - 1.0f;
+}
+
 // Brings the frames up to the game time. It does nothing more if that was done this frame, so every part that is
 // drawn can ask for it.
 void EvaluateOscillator(Oscillator* self)
@@ -339,36 +419,9 @@ void EvaluateOscillator(Oscillator* self)
         OscillatorFrame* positionFrame = &self->positionFrames[entry->frame];
         OscillatorFrame* texCoordFrame = &self->texCoordFrames[entry->frame];
         switch (entry->kind) {
-        // The wave's displacement at the phase of the time alone and, in the next row, its slope there.
-        case OSC_ENTRY_KIND_WAVE: {
-            f32 phase = g_gameClock.time * entry->frequency + entry->phaseOffset;
-            f32 sn, cs;
-            ComputeSinCos(phase * TWO_PI, &sn, &cs);
-            Vec4 position;
-            Vec4 texCoord;
-            s32 row = entry->row;
-            Vu0::Q(position) = Vu0::MulXSum(Vu0::Q(entry->positionCosine), Vu0::LoadScalar(cs),
-                                             Vu0::Q(entry->positionSine), Vu0::Scalar(sn));
-            positionFrame->r[row].x = position.x;
-            positionFrame->r[row].y = position.y;
-            positionFrame->r[row].z = position.z;
-            Vu0::Q(position) = Vu0::MulXSum(Vu0::Q(entry->positionCosine), Vu0::FromFloat(-sn),
-                                             Vu0::Q(entry->positionSine), Vu0::LoadScalar(cs));
-            positionFrame->r[row + 1].x = position.x;
-            positionFrame->r[row + 1].y = position.y;
-            positionFrame->r[row + 1].z = position.z;
-            Vu0::Q(texCoord) = Vu0::MulXSum(Vu0::Q(entry->texCoordCosine), Vu0::LoadScalar(cs),
-                                             Vu0::Q(entry->texCoordSine), Vu0::Scalar(sn));
-            texCoordFrame->r[row].x = texCoord.x;
-            texCoordFrame->r[row].y = texCoord.y;
-            u128 texCoordCosine = Vu0::Q(entry->texCoordCosine);
-            Vu0::Q(texCoord) = Vu0::MulXSum(texCoordCosine, Vu0::FromFloat(-sn),
-                                             Vu0::Q(entry->texCoordSine), Vu0::LoadScalar(cs));
-            texCoordFrame->r[row + 1].x = texCoord.x;
-            texCoordFrame->r[row + 1].y = texCoord.y;
+        case OSC_ENTRY_KIND_WAVE:
+            EvaluateWave(entry, positionFrame, texCoordFrame);
             break;
-        }
-        // The turn less the identity, which leaves how far it moves a point.
         case OSC_ENTRY_KIND_WOBBLE: {
             f32 angle = EvaluateNoiseBlend(&entry->angleNoise);
             Mat3 turn;
@@ -378,15 +431,7 @@ void EvaluateOscillator(Oscillator* self)
             BuildAxisAngleMatrix(&entry->tiltAxis, tiltAngle, &tilt);
             Vu0::Set(axis, Vu0::Rotate(tilt, Vu0::Vec::Of(entry->turnAxis)).q);
             BuildAxisAngleMatrix(&axis, angle, &turn);
-            positionFrame->r[0].x = turn.r[0].x - 1.0f;
-            positionFrame->r[0].y = turn.r[0].y;
-            positionFrame->r[0].z = turn.r[0].z;
-            positionFrame->r[1].x = turn.r[1].x;
-            positionFrame->r[1].y = turn.r[1].y - 1.0f;
-            positionFrame->r[1].z = turn.r[1].z;
-            positionFrame->r[2].x = turn.r[2].x;
-            positionFrame->r[2].y = turn.r[2].y;
-            positionFrame->r[2].z = turn.r[2].z - 1.0f;
+            SetFrameToTurn(positionFrame, turn);
             break;
         }
         }
@@ -395,6 +440,7 @@ void EvaluateOscillator(Oscillator* self)
 }
 
 // Adds a wave, along x until told otherwise. It becomes the current entry if the last one was.
+// Bug: neither this nor AddOscillatorWobble checks that there is room for another entry or frame.
 void AddOscillatorWave(Oscillator* self)
 {
     OscillatorEntry* entry = &self->entries[self->entryCount++];
@@ -428,6 +474,7 @@ void AddOscillatorWobble(Oscillator* self)
 
 // Returns the current entry, null when there are none; kind is not checked. With forWrite, as for a caller that
 // will change it, the vertices' terms are marked out of date.
+// Bug: those that use the entry do not check for null.
 OscillatorEntry* GetCurrentOscillatorEntry(Oscillator* self, s32 forWrite, s32 kind)
 {
     if (self->entryCount == 0) {

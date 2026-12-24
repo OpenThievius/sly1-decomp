@@ -169,19 +169,13 @@ void FinishHoverBlasterHit(HoverBlaster* self)
     SetHoverBlasterState(self, HOVER_BLASTER_STATE_STEERED);
 }
 
-// Returns the rotation m turned by r.
-static inline Mat3 TurnRotationRows(const Mat3& r, const Mat3& m) return turned
-{
-    MulRotationByRow(&turned, r, m);
-}
-
 // Ends a hit whose clip is over, or cuts the clip short on a push of the right stick late in it. Then the walker stands, and
 // the keys it is at are read again.
 static inline void FinishHoverBlasterHitClip(HoverBlaster* self, PadRecord* pad, s32* currentKey, s32* targetKey)
 {
     if (*currentKey == HOVER_BLASTER_KEY_STAND) {
         self->descriptor()->finishHit(self);
-    } else if (self->pressArmed != 0 && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
+    } else if (self->pressArmed != 0 && pad->rightStick.magnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         self->descriptor()->finishHit(self);
         TeleportStateWalker(self->walker, HOVER_BLASTER_KEY_STAND);
         GetStateWalkerCurrentKey(self->walker, currentKey);
@@ -192,7 +186,7 @@ static inline void FinishHoverBlasterHitClip(HoverBlaster* self, PadRecord* pad,
 // Turns the blaster with the right stick, and fires once it faces that way unless the game's code was found changed.
 static inline void AimHoverBlaster(HoverBlaster* self, PadRecord* pad)
 {
-    if (!IsTopCameraController(&g_camera->idleController) && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
+    if (!IsTopCameraController(&g_camera->idleController) && pad->rightStick.magnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
         if (fabsf(WrapAngle(self->heading - GetRotationHeading(self->rot))) < HOVER_BLASTER_FIRE_MAX_ANGLE
             && g_movieChecksumFailed == 0) {
@@ -240,11 +234,11 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
     Vec4 passingVelocity; // how the ground passes under it: the way back from the stick
     Vec4 axis;
     ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &stickHeading);
-    f32 stickSpeed = g_hoverBlasterStickSpeedRange.Limit(g_hoverBlasterStickSpeedCurve.Eval(pad->stickMagnitude));
+    f32 stickSpeed = g_hoverBlasterStickSpeedRange.Limit(g_hoverBlasterStickSpeedCurve.Eval(pad->leftStick.magnitude));
     ComputePolarOffset(&passingVelocity, stickHeading + PI, stickSpeed, 0.0f);
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vu0::Q(axis) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(axis));
-    f32 leanAmount = g_unitRange.Limit(g_hoverBlasterLeanCurve.Eval(pad->stickMagnitude));
+    f32 leanAmount = g_unitRange.Limit(g_hoverBlasterLeanCurve.Eval(pad->leftStick.magnitude));
     Mat3 tilt;
     Mat3 turn;
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanAngle * leanAmount, &tilt);
@@ -258,15 +252,15 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
     Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(passingVelocity));
     Mat3 riderRot = lean;
     // Bug: the rider leans by the blaster's amount, not by its own. The two curves are the same, so it does not show.
-    f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->stickMagnitude));
+    f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->leftStick.magnitude));
     BuildAxisAngleMatrix(&axis, g_hoverBlasterRiderLeanAngle * leanAmount, &lean);
     const Mat3& frame = self->riderTorso->parent->worldRot;
-    riderRot = ComputeRotationInFrame(frame, TurnRotationRows(lean, frame));
+    riderRot = ComputeRotationInFrame(frame, MulRotationByRow(lean, frame));
     self->riderTorsoPose->rot = riderRot;
     self->riderHeadPose->rot = riderRot;
     // The rider sways the way the blaster moves and the way the stick points.
     f32 speedSway = GetHoverBlasterSpeedSway(Vu0::ToFloat(Vu0::Length(Vu0::Q(self->velocity))));
-    f32 stickSway = g_hoverBlasterStickSway * g_unitRange.Limit(g_hoverBlasterStickSwayCurve.Eval(pad->stickMagnitude));
+    f32 stickSway = g_hoverBlasterStickSway * g_unitRange.Limit(g_hoverBlasterStickSwayCurve.Eval(pad->leftStick.magnitude));
     ComputePolarOffset(&axis, stickHeading, 1.0f, 0.0f);
     Vec4 sway;
     Vu0::Q(sway) = Vu0::MulXSum(Vu0::Q(self->velocity), Vu0::Scalar(speedSway), Vu0::Q(axis), Vu0::Scalar(stickSway));

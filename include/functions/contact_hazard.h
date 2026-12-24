@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct BodyContact;
 struct Camera;
 struct Collider;
 struct ContactHazard;
@@ -21,7 +22,7 @@ void StartContactHazard(ContactHazard* self);
 void UpdateContactHazard(ContactHazard* self, f32 dt);
 void CopyContactHazard(ContactHazard* self, ContactHazard* source);
 void DrawContactHazardTree(ContactHazard* self, Camera* camera, FadedTransform* transform);
-int PrepareContactHazardHit(ContactHazard* self, void* contact, HitRequest* hit);
+s32 PrepareContactHazardHit(ContactHazard* self, BodyContact* contact, HitRequest* hit);
 HazardReturnPoints* GetHazardReturnPoints(ContactHazard* self);
 void ClearHazardReturnPoints(ContactHazard* self);
 void InitHazardZone(HazardZone* self);
@@ -29,7 +30,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt);
 void InitHazardReturnPoints(HazardReturnPoints* self, Collider* owner);
 void FillHazardReturnPoints(HazardReturnPoints* self);
 void ReturnPlayerFromHazard(HazardReturnPoints* self, Player* player);
-void PrepareHazardHit(HazardReturnPoints* self, void* contact, HitRequest* out);
+void PrepareHazardHit(HazardReturnPoints* self, BodyContact* contact, HitRequest* out);
 void AddHazardReturnPointId(HazardReturnPoints* self, s32 id);
 void AddHazardReturnPoint(HazardReturnPoints* self, BaseObject* object);
 void RemoveHazardReturnPoint(HazardReturnPoints* self, BaseObject* object);

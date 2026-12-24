@@ -111,6 +111,8 @@ u16* AppendStringToWide(u16* dst, const char* src)
 
 // The full-width space.
 #define WIDE_IDEOGRAPHIC_SPACE 0x3000
+// The full-width 0; the other digits follow it.
+#define WIDE_DIGIT_ZERO 0xFF10
 
 // Returns whether a character is white space or the full-width space.
 s32 IsWideCharSpace(s32 wide)
@@ -122,14 +124,14 @@ s32 IsWideCharSpace(s32 wide)
     return c == WIDE_IDEOGRAPHIC_SPACE;
 }
 
-// Returns whether a character is a digit, plain or full-width (0xFF10 to 0xFF19).
-u32 IsWideCharDigit(s32 wide)
+// Returns whether a character is a digit, plain or full-width.
+s32 IsWideCharDigit(s32 wide)
 {
     u16 c = (u16)wide;
     if (c < 0x80) {
         return HasCharClass(c, CHAR_CLASS_DIGIT);
     }
-    return (u16)(c - 0xFF10) < 10;
+    return (u16)(c - WIDE_DIGIT_ZERO) < 10;
 }
 
 void UppercaseByteString(char* text)

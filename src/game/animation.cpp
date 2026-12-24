@@ -78,8 +78,7 @@ void InitAnimation(Animation* self)
     InitObject(self);
     SetListLinkOffset(&self->players, offsetof(AnimationPlayer, animNext));
     self->assistSpeedCurve.Set(1.0f, 0.0f, 0.0f);
-    self->assistSpeedMin = 0.0f;
-    self->assistSpeedMax = 1.0f;
+    self->assistSpeedLimits.Set(0.0f, 1.0f);
     self->assistSpeed = 1.0f;
 }
 
@@ -363,7 +362,7 @@ void StartAnimation(Animation* self)
 {
     StartObject(self);
     f32 speed = self->assistSpeedCurve.Eval(g_currentLevel->assistLevel);
-    self->assistSpeed = ClampBetween(speed, self->assistSpeedMin, self->assistSpeedMax);
+    self->assistSpeed = ClampBetween(speed, self->assistSpeedLimits.lo, self->assistSpeedLimits.hi);
     if (self->autoStart) {
         AppendQueuedCallOnce(self->world, (QueuedCallFn)PlayAutoStartAnimation, self, 0, 0);
     }
@@ -1192,8 +1191,8 @@ static inline void SetSpawnMessageTarget(ObjectMessage* message, BaseObject* tar
     }
 }
 
-// Has an effect spawner spawn as an event says: at the event's target, or without one at the spawner's parent, or at the
-// spawner itself when it has no parent in the scene.
+// Has an effect spawner spawn as an event says: at the event's target, or without one at the spawner's parent, or at
+// the spawner itself when it has no parent in the scene.
 static inline void SendEventSpawnMessage(World* world, EventSpawnMessage* spawn, BaseObject* scope)
 {
     BaseObject* spawner = FindEventObject(world, scope, spawn->spawnerId);

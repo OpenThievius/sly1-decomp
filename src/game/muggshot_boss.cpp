@@ -125,6 +125,9 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
                           self->ringAnchors, &params, request);
 }
 
+// The speed he takes his shots to fly at when he leads his target.
+#define MUGGSHOT_SHOT_SPEED 6000.0f
+
 // The classes that never block his line of fire.
 s32 g_muggshotBossSeeThroughClasses[] = { CLASS_MODEL_PART_COLLIDER, CLASS_CONTROLLABLE, CLASS_EXPLOSIVE_SHOT,
                                           CLASS_TRIGGER_VOLUME, CLASS_DECOY };
@@ -170,7 +173,7 @@ Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32
 
     for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
-        s32 hitCount = CollectSweptColliderSpans(collider, start, end, radius, 2, hits);
+        s32 hitCount = CollectSweptColliderSpans(collider, start, end, radius, ARRAY_COUNT(hits), hits);
         s32 first = FindFirstCountedSpan(flags, hitCount, hits);
         if (first < hitCount) {
             ColliderSpan* hit = &hits[first];
@@ -224,6 +227,14 @@ s32 IsMuggshotBossLineBlocked(MuggshotBoss* self, Vec4* start, Vec4* end)
     return blocker != NULL;
 }
 
+// Returns the stage of the level he is in: a MUGGSHOT_STAGE_KEY.
+static inline s32 GetMuggshotStage(MuggshotBoss* self)
+{
+    s32 stage;
+    GetStateWalkerCurrentKey(self->walker, &stage);
+    return stage;
+}
+
 // Whether he may fire. In his first two fights he needs a clear line to Sly, or to where Sly will be
 // in a moment; in the third he fires regardless.
 s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
@@ -238,9 +249,7 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
     if ((target->desc->flags & CLASS_FLAG_CONTROLLABLE) && target->descriptor()->getHitPhase(target)) {
         return 0;
     }
-    s32 stage;
-    GetStateWalkerCurrentKey(self->walker, &stage);
-    switch (stage) {
+    switch (GetMuggshotStage(self)) {
     case MUGGSHOT_STAGE_KEY_FIGHT_1:
     case MUGGSHOT_STAGE_KEY_FIGHT_2:
         if (!IsMuggshotBossLineBlocked(self, &self->worldPos, &target->worldPos)) {
@@ -261,13 +270,11 @@ s32 CanMuggshotBossAttackTarget(MuggshotBoss* self)
 // Whether he goes for Sly: only during his fights, and not while hurt.
 s32 CanMuggshotBossSeeTarget(MuggshotBoss* self)
 {
-    s32 stage;
     if (IsPadSelectFlagHeld(self->world) || self->disabled != 0 || self->state == AGENT_STATE_HURT
         || self->state == AGENT_STATE_DEFEATED || !self->descriptor()->selectTarget(self)) {
         return 0;
     }
-    GetStateWalkerCurrentKey(self->walker, &stage);
-    switch (stage) {
+    switch (GetMuggshotStage(self)) {
     default:
         return 0;
     case MUGGSHOT_STAGE_KEY_FIGHT_1:
@@ -298,9 +305,7 @@ void EnterMuggshotBossState(MuggshotBoss* self, s32 previousState, Animation* cl
 s32 ChooseMuggshotBossState(MuggshotBoss* self)
 {
     if (self->state == AGENT_STATE_RETURN) {
-        s32 stage;
-        GetStateWalkerCurrentKey(self->walker, &stage);
-        if (stage == MUGGSHOT_STAGE_KEY_START && GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM) {
+        if (GetMuggshotStage(self) == MUGGSHOT_STAGE_KEY_START && GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM) {
             return AGENT_STATE_IDLE;
         }
     }
@@ -325,8 +330,7 @@ void UpdateMuggshotBoss(MuggshotBoss* self, f32 dt)
 // Shows the gauge of the fights he has left during each of them.
 void ShowMuggshotBossGauge(MuggshotBoss* self)
 {
-    s32 stage;
-    GetStateWalkerCurrentKey(self->walker, &stage);
+    s32 stage = GetMuggshotStage(self);
     s32 visible = 0;
     switch (stage) {
     case MUGGSHOT_STAGE_KEY_FIGHT_1:
@@ -349,9 +353,7 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 onEntry)
             GetObjectWorldPosition(self->returnObject, &pos);
             SetAgentGoalPoint(self, &pos);
         } else {
-            s32 stage;
-            GetStateWalkerCurrentKey(self->walker, &stage);
-            switch (stage) {
+            switch (GetMuggshotStage(self)) {
             case MUGGSHOT_STAGE_KEY_START:
             case MUGGSHOT_STAGE_KEY_INTRO:
                 SetAgentGoalPoint(self, &self->worldPos);
@@ -425,7 +427,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
             break;
         }
         Vec4 toAim;
-        PaddedQuadratic leadCurve = { { 0.0f, 1.0f / 6000.0f, 0.0f } }; // a shot's flight time
+        PaddedQuadratic leadCurve = { { 0.0f, 1.0f / MUGGSHOT_SHOT_SPEED, 0.0f } }; // a shot's flight time
         f32 assist;
         GetMuggshotBossAssistFactor(self, &assist);
         f32 leadLimit = Lerp(1.0f - assist, g_muggshotBossLeadTimeLimits[0], g_muggshotBossLeadTimeLimits[1]);
@@ -459,9 +461,7 @@ void HandleMuggshotBossNotification(MuggshotBoss* self, s32 kind, ObjectNotice* 
         case MUGGSHOT_MARKER_FIRE_LEFT:
         case MUGGSHOT_MARKER_FIRE_RIGHT: {
             ObjectPool* pool = notice->code == MUGGSHOT_MARKER_FIRE_LEFT ? self->leftGunPool : self->rightGunPool;
-            s32 stage;
-            GetStateWalkerCurrentKey(self->walker, &stage);
-            switch (stage) {
+            switch (GetMuggshotStage(self)) {
             // In these two fights his shots go level with him, a little above his center, whatever Sly's height is.
             case MUGGSHOT_STAGE_KEY_FIGHT_1:
             case MUGGSHOT_STAGE_KEY_FIGHT_2:
@@ -494,12 +494,10 @@ static inline f32 EarlyFightAssistFactor()
 }
 
 // How much the game eases his fight, from 0 to 1, by the times Sly has failed the level: he then
-// chases more slowly, leads his shots less and waits longer between them.
+// chases more slowly, leads his shots less and, by the level's script, waits longer between them.
 void GetMuggshotBossAssistFactor(MuggshotBoss* self, f32* factorOut)
 {
-    s32 stage;
-    GetStateWalkerCurrentKey(self->walker, &stage);
-    switch (stage) {
+    switch (GetMuggshotStage(self)) {
     case MUGGSHOT_STAGE_KEY_FIGHT_1:
         *factorOut = EarlyFightAssistFactor();
         break;

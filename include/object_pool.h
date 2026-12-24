@@ -12,6 +12,7 @@
 #include "quadratic_curve.h"
 #include "value_range.h"
 
+struct Collider;        // collider.h
 struct PointObject;     // point_object.h
 struct TransformObject; // transform_object.h
 struct AimSpot;
@@ -75,7 +76,7 @@ typedef char check_ObjectPoolShare[sizeof(ObjectPoolShare) == 0x20 ? 1 : -1];
 struct ObjectPoolEntry {
     s32 id;                 // the object's id
     s32 count;              // how many can be chosen now, from the first on: total or fewer
-    PlacedObject** objects; // the object and its copies, less those that left the entry when they were chosen
+    Collider** objects;     // the object and its copies, less those that left the entry when they were chosen
     s32 total;              // all the objects there are
     u32 keepsObjects : 1;   // a chosen object stays in the entry, to be launched again
     u32 enabled : 1;        // objects can be chosen from the entry
@@ -135,7 +136,7 @@ struct ObjectPool : BaseObject {
     ObjectPoolShare* share; // null until it is asked for (GetObjectPoolShare)
     s32 holdsEntry;         // choose from the same entry each time instead of going on to the next one
     s32 entryIndex;         // the entry the last choice came from
-    PlacedObject* chosenObject; // the object to launch next, or null
+    Collider* chosenObject; // the object to launch next, or null
     s32 launchSourceId;     // the ids of the objects the records follow
     s32 targetId;
     s32 headingSourceId;

@@ -64,8 +64,14 @@
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 
-// The end of the ids of a clue bottle's bob keyframes, 32 from CLUE_BOTTLE_KEYFRAME_FIRST on.
-#define CLUE_BOTTLE_KEYFRAME_END (CLUE_BOTTLE_KEYFRAME_FIRST + 32)
+// The most keyframes a clue bottle's bob has; their ids run from CLUE_BOTTLE_KEYFRAME_FIRST on.
+#define CLUE_BOTTLE_KEYFRAME_CAPACITY 32
+
+// The magnet leaves a clue bottle alone that closes in on the player's reach object at this speed or faster.
+#define CLUE_BOTTLE_MAGNET_CLOSING_SPEED 50.0f
+
+// The most clue bottles the button code finds at once.
+#define CLUE_BOTTLE_GATHER_CAPACITY 256
 
 f32 g_collectiblePushSpeed = 100.0f;
 f32 g_collectibleLiftSpeed = 0.0f;
@@ -93,6 +99,8 @@ void InitCollectible(Collectible* self)
 }
 
 // Loads a collectible with its collect effect and the collect animations among its children.
+// Bug: the capacity is not checked, here or in PostLoadCollectible, so with more than COLLECTIBLE_ANIMATION_CAPACITY
+// collect animations they write past animations.
 void LoadCollectible(Collectible* self, BufferedStream* stream)
 {
     LoadCollider(self, stream);
@@ -172,14 +180,20 @@ void UpdateCollectible(Collectible* self, f32 dt)
     self->descriptor()->collect(self);
 }
 
-// Collects a collectible: it leaves the world, playing its collect animations and effect.
-void CollectCollectible(Collectible* self)
+// Plays its collect animations.
+static inline void PlayCollectAnimations(Collectible* self)
 {
-    self->desc->removeFromParent(self);
     s32 i = self->animationCount;
     while (--i >= 0) {
         FindOrCreateSeekedAnimationPlayer(self->animations[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
     }
+}
+
+// Collects a collectible: it leaves the world, playing its collect animations and effect.
+void CollectCollectible(Collectible* self)
+{
+    self->desc->removeFromParent(self);
+    PlayCollectAnimations(self);
     self->descriptor()->playCollectEffect(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
@@ -206,6 +220,8 @@ s32 GetCollectibleActivationState(Collectible* self)
 }
 
 // Adds the id of a collect animation outside the collectible.
+// Bug: the capacity is not checked, so with more than COLLECTIBLE_ANIMATION_ID_CAPACITY ids this writes past
+// animationIds.
 void AddCollectibleAnimationId(Collectible* self, s32 id)
 {
     self->animationIds[self->animationIdCount++] = id;
@@ -304,7 +320,7 @@ void StartKeyLock(KeyLock* self)
 {
     StartPlacedObject(self);
     self->padlockCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_DESCENDANTS, CLASS_PADLOCK, self,
-                                              KEY_LOCK_MAX_PADLOCKS, self->padlocks);
+                                              ARRAY_COUNT(self->padlocks), self->padlocks);
     Padlock* padlock;
     for (s32 i = 0; i < self->padlockIdCount; i++) {
         padlock = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->padlockIds[i], self);
@@ -359,6 +375,15 @@ static inline void CountClueBottleFound(LevelProgress* level, s32 number)
     }
 }
 
+// Undoes CountClueBottleFound.
+static inline void ForgetClueBottle(LevelProgress* level, s32 number)
+{
+    if (IsClueBottleMarked(level, number)) {
+        ClearBit(level->clueBottleBits, number);
+        level->clueBottlesFound--;
+    }
+}
+
 void InitClueBottle(ClueBottle* self)
 {
     InitCollectible(self);
@@ -371,9 +396,8 @@ void LoadClueBottle(ClueBottle* self, BufferedStream* stream)
 {
     LoadCollectible(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_clueBottleLinks), g_clueBottleLinks);
-    self->keyframes = (TransformObject**)AllocateFrontMemory(
-        (CLUE_BOTTLE_KEYFRAME_END - CLUE_BOTTLE_KEYFRAME_FIRST) * sizeof(TransformObject*));
-    for (s32 id = CLUE_BOTTLE_KEYFRAME_FIRST; id < CLUE_BOTTLE_KEYFRAME_END; id++) {
+    self->keyframes = (TransformObject**)AllocateFrontMemory(CLUE_BOTTLE_KEYFRAME_CAPACITY * sizeof(TransformObject*));
+    for (s32 id = CLUE_BOTTLE_KEYFRAME_FIRST; id < CLUE_BOTTLE_KEYFRAME_FIRST + CLUE_BOTTLE_KEYFRAME_CAPACITY; id++) {
         TransformObject* keyframe = (TransformObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, id, self);
         if (!keyframe) {
             break;
@@ -411,12 +435,7 @@ void StartClueBottle(ClueBottle* self)
     }
 
     if (g_memoryChecksumFailed != 0 && RandomIntInRange(0, 100) < 20) {
-        LevelProgress* level = g_currentLevel;
-        s32 number = self->bottleNumber;
-        if (IsClueBottleMarked(level, number)) {
-            ClearBit(level->clueBottleBits, number);
-            level->clueBottlesFound--;
-        }
+        ForgetClueBottle(g_currentLevel, self->bottleNumber);
         self->desc->removeFromParent(self);
     }
 }
@@ -453,7 +472,7 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));
     u128 awayDir = Vu0::NormalizeOr(away, Vu0::Q(g_zeroVector));
-    if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -50.0f) {
+    if (Vu0::ToFloat(Vu0::Dot(relativeMotion, awayDir)) > -CLUE_BOTTLE_MAGNET_CLOSING_SPEED) {
         self->descriptor()->collect(self);
     }
 }
@@ -471,7 +490,7 @@ void RecordClueBottleFound(ClueBottle* self)
             sequenceId = SEQUENCE_FIRST_BOTTLE;
             onceFlag = GAME_FLAG_FIRST_BOTTLE_SCENE_PLAYED;
         }
-    } else if ((g_saveData->flags & GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED) == 0
+    } else if (!(g_saveData->flags & GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED)
                && found >= g_currentWorld->clueBottleCount) {
         sequenceId = SEQUENCE_LAST_BOTTLE;
         onceFlag = GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED;
@@ -519,10 +538,7 @@ void MarkClueBottleFound(ClueBottle* self)
 {
     self->desc->removeFromParent(self);
     CountClueBottleFound(g_currentLevel, self->bottleNumber);
-    s32 i = self->animationCount;
-    while (--i >= 0) {
-        FindOrCreateSeekedAnimationPlayer(self->animations[i], NULL, ANIM_SEEK_RELATIVE, 0, 0.0f, 1.0f);
-    }
+    PlayCollectAnimations(self);
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
@@ -590,7 +606,7 @@ void DrawClueBottleTree(ClueBottle* self, Camera* camera, FadedTransform* transf
 // the breakables that hold them.
 void CollectAllClueBottles(s32 arg)
 {
-    ClueBottle* bottles[256];
+    ClueBottle* bottles[CLUE_BOTTLE_GATHER_CAPACITY];
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD,
                                      CLASS_CLUE_BOTTLE, NULL, ARRAY_COUNT(bottles), bottles);
     for (s32 i = count - 1; i >= 0; i--) {
@@ -613,25 +629,23 @@ void SetVaultRewards(s32 value)
 // story is finished.
 s32 IsLastVaultLocked(s32 reward)
 {
-    s64 all = (u32)VAULT_REWARD_ALL;
-    if ((g_saveData->vaultRewards & all) == all) {
+    if ((g_saveData->vaultRewards & VAULT_REWARD_ALL) == VAULT_REWARD_ALL) {
         return 0;
     }
     if (ComputeCompletedGoals() & LEVEL_FLAG_KEY) {
         return 0;
     }
-    s64 withReward = g_saveData->vaultRewards | reward;
-    if ((withReward & all) != all) {
+    if (((g_saveData->vaultRewards | reward) & VAULT_REWARD_ALL) != VAULT_REWARD_ALL) {
         return 0;
     }
     return 1;
 }
 
-// Opens an episode (-1: the one being played): all its levels count as visited and its key locks as
+// Opens an episode (EPISODE_NONE: the one being played): all its levels count as visited and its key locks as
 // opened.
 void UnlockEpisode(s32 index)
 {
-    if (index == -1) {
+    if (index == EPISODE_NONE) {
         index = g_saveData->episodeIndex;
     }
     EpisodeProgress* episode = &g_saveData->episodes[index];

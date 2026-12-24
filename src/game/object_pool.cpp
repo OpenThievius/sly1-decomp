@@ -1,44 +1,44 @@
 // SPDX-License-Identifier: CC0-1.0
 // The object pool: the objects it holds, the one it chooses, and how it launches it.
 #include "common.h"
-#include "class_id.h"
 #include "agent_state.h"
-#include "pose_source.h"
-#include "list_walk.h"
-#include "functions/base_object.h"
-#include "object_pool.h"
-#include "explosive.h"
-#include "breakable.h"
-#include "point_object.h"
-#include "game_clock.h"
-#include "cone_guard.h"
 #include "aim_spot.h"
-#include "object_finder.h"
-#include "functions/agent.h"
-#include "functions/collider.h"
-#include "functions/game_clock.h"
-#include "functions/heap.h"
-#include "functions/matrix.h"
-#include "functions/transform_object.h"
-#include "functions/placed_object.h"
-#include "functions/object_class.h"
-#include "functions/point_object.h"
-#include "functions/object_list.h"
-#include "functions/math_helpers.h"
-#include "functions/vector_math.h"
-#include "functions/world.h"
-#include "functions/arctangent_of_ratio.h"
-#include "functions/object_finder.h"
-#include "functions/global_tables.h"
-#include "functions/memory_move.h"
-#include "functions/memory_set.h"
-#include "functions/object_pool.h"
+#include "breakable.h"
+#include "class_id.h"
 #include "collider.h"
+#include "cone_guard.h"
+#include "explosive.h"
+#include "game_clock.h"
 #include "heading_direction.h"
-#include "quadratic_curve.h"
+#include "list_walk.h"
 #include "math_constants.h"
 #include "normalize.h"
+#include "object_finder.h"
+#include "object_pool.h"
+#include "point_object.h"
+#include "pose_source.h"
+#include "quadratic_curve.h"
 #include "scalar_math.h"
+#include "functions/agent.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/base_object.h"
+#include "functions/collider.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/heap.h"
+#include "functions/math_helpers.h"
+#include "functions/matrix.h"
+#include "functions/memory_move.h"
+#include "functions/memory_set.h"
+#include "functions/object_class.h"
+#include "functions/object_finder.h"
+#include "functions/object_list.h"
+#include "functions/object_pool.h"
+#include "functions/placed_object.h"
+#include "functions/point_object.h"
+#include "functions/transform_object.h"
+#include "functions/vector_math.h"
+#include "functions/world.h"
 
 #define OBJECT_POOL_ENTRY_CAPACITY 4
 #define OBJECT_POOL_MAX_REACH 20000.0f
@@ -46,6 +46,24 @@
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX
 // The pitch of a throw for which the heading record gives neither a pitch nor a speed.
 #define OBJECT_POOL_DEFAULT_PITCH 0.5f
+
+// Whether a pool shares its objects with its copies. A macro: pool is evaluated twice.
+#define IS_OBJECT_POOL_SHARED(pool) ((pool)->share && (pool)->share->shared != 0)
+
+// Makes a launch record an empty one.
+static inline void ClearLaunchRecord(ObjectPoolLaunch* launch)
+{
+    FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
+    launch->rot = g_identityMatrix;
+}
+
+// Makes a target record an empty one: throws reach as far as the target is.
+static inline void ClearTargetRecord(ObjectPoolTarget* target)
+{
+    FillMemory(target, 0, sizeof(ObjectPoolTarget));
+    target->reachCurve.Set(0.0f, 1.0f, 0.0f);
+    target->reachRange.Set(0.0f, OBJECT_POOL_MAX_REACH);
+}
 
 // Sets up a pool that throws as far as the target is. Its objects are found and copied once the level is
 // loaded.
@@ -56,12 +74,8 @@ void InitObjectPool(ObjectPool* self)
     self->targetId = OBJECT_ID_NONE;
     self->headingSourceId = OBJECT_ID_NONE;
     self->frameId = OBJECT_ID_NONE;
-    ObjectPoolLaunch* launch = &self->launch;
-    FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
-    launch->rot = g_identityMatrix;
-    FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
-    self->target.reachCurve.Set(0.0f, 1.0f, 0.0f);
-    self->target.reachRange.Set(0.0f, OBJECT_POOL_MAX_REACH);
+    ClearLaunchRecord(&self->launch);
+    ClearTargetRecord(&self->target);
     FillMemory(&self->heading, 0, sizeof(ObjectPoolHeading));
     self->launch.lifetime = OBJECT_POOL_DEFAULT_LIFETIME;
     self->idsResolved = 0;
@@ -69,7 +83,7 @@ void InitObjectPool(ObjectPool* self)
     AppendQueuedCall(self->world, (QueuedCallFn)SpawnObjectPoolCopies, self, 0, 0);
 }
 
-// Takes the pool out of the world and drops its choice.
+// The pool's unregister method, run as it leaves the world: drops its choice.
 void UnregisterObjectPool(ObjectPool* self)
 {
     UnregisterObject(self);
@@ -87,6 +101,7 @@ ObjectPoolShare* GetObjectPoolShare(ObjectPool* self)
 }
 
 // Adds an entry: count objects like the one with the id.
+// Bug: a pool's fifth entry is written past the end of the array.
 void AddObjectPoolEntry(ObjectPool* self, s32 id, s32 count, s32 keepsObjects, s32 enabled)
 {
     if (!self->entries) {
@@ -107,7 +122,7 @@ static inline void BecomeObjectPoolShareOwner(ObjectPool* pool)
 }
 
 // Starts an object and takes it out of the level until the pool launches it.
-static inline void ParkPoolObject(PlacedObject* object)
+static inline void ParkPoolObject(Collider* object)
 {
     if (object->desc->postLoad) {
         object->desc->postLoad(object);
@@ -121,19 +136,19 @@ static inline void ParkPoolObject(PlacedObject* object)
 // sharer counts too: the owner makes that many copies fewer, and the sharers none.
 void SpawnObjectPoolCopies(ObjectPool* self)
 {
-    if (self->share && self->share->shared != 0) {
+    if (IS_OBJECT_POOL_SHARED(self)) {
         self->share->savedPoses = (ObjectPoolPose*)AllocateFrontMemory(self->entryCount * sizeof(ObjectPoolPose));
     }
     for (s32 i = 0; i < self->entryCount; i++) {
         ObjectPoolEntry* entry = &self->entries[i];
-        PlacedObject* prototype = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
+        Collider* prototype = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, entry->id, self);
         if (!prototype) {
             entry->count = 0;
             continue;
         }
         s32 slots;
         s32 copies;
-        if (self->share && self->share->shared != 0) {
+        if (IS_OBJECT_POOL_SHARED(self)) {
             switch (self->share->role) {
             case OBJECT_POOL_SHARE_ROLE_SHARER:
                 slots = 0;
@@ -154,16 +169,16 @@ void SpawnObjectPoolCopies(ObjectPool* self)
             copies = slots - 1;
         }
         if (slots != 0) {
-            entry->objects = (PlacedObject**)AllocateFrontMemory(slots * sizeof(PlacedObject*));
+            entry->objects = (Collider**)AllocateFrontMemory(slots * sizeof(Collider*));
         }
         entry->objects[entry->total++] = prototype;
         for (s32 j = 0; j < copies; j++) {
-            PlacedObject* copy = (PlacedObject*)CreateObjectCopy(prototype, prototype->world, prototype->parent);
+            Collider* copy = (Collider*)CreateObjectCopy(prototype, prototype->world, prototype->parent);
             entry->objects[entry->total++] = copy;
             ParkPoolObject(copy);
         }
         ParkPoolObject(prototype);
-        if (self->share && self->share->shared != 0) {
+        if (IS_OBJECT_POOL_SHARED(self)) {
             ObjectPoolPose* saved = &self->share->savedPoses[i];
             saved->pos = prototype->initialPos;
             saved->angles = prototype->initialAngles;
@@ -173,10 +188,12 @@ void SpawnObjectPoolCopies(ObjectPool* self)
 
 // Makes the pool a copy of another, sharing the other's objects when it shares them, or else with entries of
 // its own.
+// Bug: the entries of a pool that has spawned its objects are copied with their totals, and SpawnObjectPoolCopies
+// goes on from there: it stores the new pool's objects past the ends of its arrays.
 void CopyObjectPool(ObjectPool* self, ObjectPool* other)
 {
     CopyObjectData(self, other);
-    if (self->share && self->share->shared != 0) {
+    if (IS_OBJECT_POOL_SHARED(self)) {
         if (other->share->role == OBJECT_POOL_SHARE_ROLE_NONE) {
             BecomeObjectPoolShareOwner(other);
         }
@@ -250,11 +267,9 @@ void SetObjectPoolFrozen(ObjectPool* self, s32 frozen)
 // Returns the entry of the object with an id, or null.
 ObjectPoolEntry* FindObjectPoolEntry(ObjectPool* self, s32 id)
 {
-    s32 i;
-    for (i = 0; i < self->entryCount; i++) {
-        if (self->entries[i].id == id) {
-            break;
-        }
+    s32 i = 0;
+    while (i < self->entryCount && self->entries[i].id != id) {
+        i++;
     }
     if (i < self->entryCount) {
         return &self->entries[i];
@@ -309,7 +324,7 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* object)
 
 // Whether an object can be launched: it is not in the level already, it is neither an explosive that cannot be
 // chosen nor a broken object, and no other pool that shares it has chosen it.
-s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object)
+s32 IsPoolObjectFree(ObjectPool* self, Collider* object)
 {
     ObjectPoolShare* share = self->share;
     if (share && share->shared != 0) {
@@ -361,27 +376,23 @@ void AdvanceObjectPoolEntry(ObjectPool* self)
     for (tried = 1; tried < self->entryCount; tried++) {
         ObjectPoolEntry* entry = &self->entries[entryIndex];
         if (entry->enabled) {
-            s32 i = 0;
-            if (i < entry->count) {
-                s32 isFree;
-                do {
-                    isFree = IsPoolObjectFree(self, entry->objects[i]);
-                } while (!isFree && ++i < entry->count);
-                if (isFree) {
-                    break;
+            for (s32 i = 0; i < entry->count; i++) {
+                if (IsPoolObjectFree(self, entry->objects[i])) {
+                    goto done;
                 }
             }
         }
         entryIndex = (entryIndex + 1) % self->entryCount;
     }
+done:
     if (tried < self->entryCount) {
         self->entryIndex = entryIndex;
     }
 }
 
-static inline void MovePoolObjects(PlacedObject** dst, PlacedObject** src, s32 count)
+static inline void MovePoolObjects(Collider** dst, Collider** src, s32 count)
 {
-    MoveMemory(dst, src, count * sizeof(PlacedObject*));
+    MoveMemory(dst, src, count * sizeof(Collider*));
 }
 
 // Chooses the object to launch next, if any is free: from the next entry, or the same one when the pool holds
@@ -389,7 +400,7 @@ static inline void MovePoolObjects(PlacedObject** dst, PlacedObject** src, s32 c
 void ChoosePoolObject(ObjectPool* self)
 {
     ObjectPoolPose* chosenPose = NULL;
-    PlacedObject* chosen = NULL;
+    Collider* chosen = NULL;
     if (self->entryCount != 0) {
         if (self->holdsEntry == 0) {
             AdvanceObjectPoolEntry(self);
@@ -399,7 +410,7 @@ void ChoosePoolObject(ObjectPool* self)
             for (s32 i = 0; i < entry->count; i++) {
                 if (IsPoolObjectFree(self, entry->objects[i])) {
                     chosen = entry->objects[i];
-                    if (self->share && self->share->shared != 0) {
+                    if (IS_OBJECT_POOL_SHARED(self)) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];
                     }
                     if (!entry->keepsObjects) {
@@ -412,7 +423,7 @@ void ChoosePoolObject(ObjectPool* self)
         }
     }
     self->chosenObject = chosen;
-    if (self->share && self->share->shared != 0) {
+    if (IS_OBJECT_POOL_SHARED(self)) {
         self->share->chosenPose = chosenPose;
     }
 }
@@ -427,12 +438,37 @@ s32 EnsureObjectPoolChoice(ObjectPool* self)
     return self->chosenObject != NULL;
 }
 
+// Sets the launch velocity of an object thrown in an arc that comes down on the point it is aimed at.
+// Bug: the heading's yaw has no effect; it is only compared with the target's.
+// Bug: when a throw at the heading's pitch or speed cannot reach the point, the velocity stays as it was.
+static inline void ComputeArcLaunchVelocity(ObjectPool* self, Collider* obj, Vec4* launchPos, Vec4* aimPoint)
+{
+    ObjectPoolHeading* heading = &self->heading;
+    Vec4 delta;
+    Vu0::Q(delta) = Vu0::Sub(Vu0::Q(*aimPoint), Vu0::Q(*launchPos));
+    if (heading->flags & OBJECT_POOL_HEADING_FLAG_YAW) {
+        f32 yaw;
+        f32 directYaw = ArctangentOfRatio(delta.y, delta.x);
+        GetObjectPoolHeadingYaw(heading, &yaw, self->launchFrame);
+        AreFloatsNearlyEqual(WrapAngle(directYaw), WrapAngle(yaw), 0.0001f);
+    }
+    if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
+        f32 launchPitch;
+        GetObjectPoolHeadingPitch(heading, &launchPitch, self->launchFrame);
+        ComputePoolLaunchVelocity(launchPitch, launchPos, aimPoint, &self->launch.velocity, obj);
+    } else if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
+        ComputeLaunchVelocityForSpeed(heading->speed, launchPos, aimPoint, &self->launch.velocity, obj);
+    } else {
+        ComputeLaunchVelocityForPitch(OBJECT_POOL_DEFAULT_PITCH, launchPos, aimPoint, &self->launch.velocity, obj);
+    }
+}
+
 // Launches the pool's object, choosing one first if need be. It takes the motion of the placed object it starts
 // from; with none, it goes at the target when aimAtTarget is set, or else with the velocity the level sets.
 // Returns 0 when there is no object.
 s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
 {
-    PlacedObject* obj = self->chosenObject;
+    Collider* obj = self->chosenObject;
     if (!obj) {
         ChoosePoolObject(self);
         if (!self->chosenObject) {
@@ -470,10 +506,10 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
 
     // Put it into the level. One from a shared pool takes its entry's initial pose as its own again.
     obj->desc->addToParent(obj);
-    SetColliderAnchors((Collider*)obj, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
+    SetColliderAnchors(obj, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     obj->descriptor()->setPosition(obj, &launchPos);
     obj->descriptor()->setRotation(obj, &launchRot);
-    if (self->share && self->share->shared != 0) {
+    if (IS_OBJECT_POOL_SHARED(self)) {
         ObjectPoolPose* pose = self->share->chosenPose;
         obj->initialPos = pose->pos;
         obj->initialAngles = pose->angles;
@@ -511,28 +547,8 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
                 BuildYawPitchMatrix(yaw, pitch, &headingRot);
                 Vu0::Q(self->launch.velocity) = Vu0::MulX(Vu0::Q(headingRot.r[0]), Vu0::Scalar(speed));
             } else {
-                // Everything else is thrown in an arc that comes down on the target.
-                // Bug: the heading's yaw has no effect; it is only compared with the target's.
-                Vec4 delta;
-                Vu0::Q(delta) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(launchPos));
-                if (heading->flags & OBJECT_POOL_HEADING_FLAG_YAW) {
-                    f32 yaw;
-                    f32 directYaw = ArctangentOfRatio(delta.y, delta.x);
-                    GetObjectPoolHeadingYaw(heading, &yaw, self->launchFrame);
-                    AreFloatsNearlyEqual(WrapAngle(directYaw), WrapAngle(yaw), 0.0001f);
-                }
-                if (heading->flags & OBJECT_POOL_HEADING_FLAG_PITCH) {
-                    f32 launchPitch;
-                    GetObjectPoolHeadingPitch(heading, &launchPitch, self->launchFrame);
-                    ComputePoolLaunchVelocity(launchPitch, &launchPos, &aimPoint, &self->launch.velocity,
-                                                   (Collider*)obj);
-                } else if (heading->flags & OBJECT_POOL_HEADING_FLAG_SPEED) {
-                    ComputeLaunchVelocityForSpeed(heading->speed, &launchPos, &aimPoint, &self->launch.velocity,
-                                                 (Collider*)obj);
-                } else {
-                    ComputeLaunchVelocityForPitch(OBJECT_POOL_DEFAULT_PITCH, &launchPos, &aimPoint, &self->launch.velocity,
-                                                  (Collider*)obj);
-                }
+                // Everything else is thrown in an arc.
+                ComputeArcLaunchVelocity(self, obj, &launchPos, &aimPoint);
             }
         }
         obj->descriptor()->setVelocity(obj, &self->launch.velocity);
@@ -577,7 +593,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
         }
     }
 
-    // A guard thrown into the level tumbles in as if it had been hit.
+    // An agent launched into the level starts out as if it had been hit.
     if (IsObjectOfKind(obj, CLASS_AGENT)) {
         ChangeAgentState((Agent*)obj, AGENT_STATE_HURT, NULL);
         if (IsObjectOfKind(obj, CLASS_CONE_GUARD)) {
@@ -585,8 +601,8 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
         }
     }
 
-    PlacedObject** launched = &obj;
-    TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, &launched);
+    void* args[] = { &obj };
+    TriggerScriptEvent(self, SCRIPT_EVENT_LAUNCHED, 1, args);
     ClearObjectPoolChoice(self);
     return 1;
 }
@@ -595,7 +611,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
 void ClearObjectPoolChoice(ObjectPool* self)
 {
     self->chosenObject = NULL;
-    if (self->share && self->share->shared != 0) {
+    if (IS_OBJECT_POOL_SHARED(self)) {
         self->share->chosenPose = NULL;
     }
 }
@@ -603,18 +619,14 @@ void ClearObjectPoolChoice(ObjectPool* self)
 // Sets the launch record back to an empty one.
 void ResetObjectPoolLaunch(ObjectPool* self)
 {
-    ObjectPoolLaunch* launch = &self->launch;
-    FillMemory(launch, 0, sizeof(ObjectPoolLaunch));
-    launch->rot = g_identityMatrix;
+    ClearLaunchRecord(&self->launch);
 }
 
 // Sets the target record back to an empty one.
 // Bug: unlike InitObjectPool it leaves the lead time limited to 0.
 void ResetObjectPoolTarget(ObjectPool* self)
 {
-    FillMemory(&self->target, 0, sizeof(ObjectPoolTarget));
-    self->target.reachCurve.Set(0.0f, 1.0f, 0.0f);
-    self->target.reachRange.Set(0.0f, OBJECT_POOL_MAX_REACH);
+    ClearTargetRecord(&self->target);
 }
 
 // Sets the heading record back to an empty one.

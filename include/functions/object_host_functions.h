@@ -86,8 +86,8 @@ ScriptValue SetObjectScrollScaleFromScript(PlacedObject* obj, s32 count, ScriptV
 ScriptValue SetObjectTreeCrossfadeRatioFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue PlayObjectSoundFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue StopObjectSoundFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
-ScriptValue FadeInPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* args);
-ScriptValue FadeOutPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* args);
+ScriptValue FadeInPlacedObjectFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
+ScriptValue FadeOutPlacedObjectFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue FindObjectStateWalkerFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue FindObjectAnimationPlayerFromScript(PlacedObject* obj, s32 count, ScriptValue* args);
 ScriptValue FindDrivingAnimationPlayerFromScript(PlacedObject* obj, s32 count, ScriptValue* args);

@@ -11,6 +11,8 @@
 #include "functions/packet_writer.h"
 #include "kernel_calls.h"
 
+#define QUADWORD_SIZE 16
+
 // Resets the DMA controller and the GS paths, and looks up the channels the game uses.
 void InitDmaChannels()
 {
@@ -47,43 +49,40 @@ void RewindPacketBuffer(PacketWriter* self)
     self->cur = self->begin;
 }
 
+// Has the writer write into size bytes of memory from now on.
+static inline void SetPacketBuffer(PacketWriter* self, void* memory, u32 size)
+{
+    u8* buffer = (u8*)memory;
+    self->begin = buffer;
+    self->cur = buffer;
+    self->end = buffer + size;
+}
+
 // Gives the writer a buffer of quadwordCount quadwords of permanent memory.
 void AllocatePermanentPacketBuffer(PacketWriter* self, s32 quadwordCount)
 {
-    s32 size = quadwordCount * 16;
-    u8* buffer = (u8*)ReservePermanentMemory(size);
-    self->cur = buffer;
-    self->end = buffer + size;
-    self->begin = buffer;
+    s32 size = quadwordCount * QUADWORD_SIZE;
+    SetPacketBuffer(self, ReservePermanentMemory(size), size);
 }
 
 // The same in front memory, which lasts as long as the level (memoryTag: a PacketMemoryTag, unused).
-void AllocateFrontPacketBuffer(PacketWriter* self, u32 quadwordCount, u32 memoryTag)
+void AllocateFrontPacketBuffer(PacketWriter* self, s32 quadwordCount, s32 memoryTag)
 {
-    u32 size = quadwordCount * 16;
-    u8* buffer = (u8*)AllocateFrontMemory(size);
-    self->cur = buffer;
-    self->end = buffer + size;
-    self->begin = buffer;
+    s32 size = quadwordCount * QUADWORD_SIZE;
+    SetPacketBuffer(self, AllocateFrontMemory(size), size);
 }
 
 // The same in back memory, which lasts until its mark is popped.
-void AllocateBackPacketBuffer(PacketWriter* self, u32 quadwordCount)
+void AllocateBackPacketBuffer(PacketWriter* self, s32 quadwordCount)
 {
-    u32 size = quadwordCount * 16;
-    u8* buffer = (u8*)AllocateBackMemory(size);
-    self->cur = buffer;
-    self->end = buffer + size;
-    self->begin = buffer;
+    s32 size = quadwordCount * QUADWORD_SIZE;
+    SetPacketBuffer(self, AllocateBackMemory(size), size);
 }
 
 // The same in memory of the caller's.
 void UsePacketBufferMemory(PacketWriter* self, s32 quadwordCount, void* memory)
 {
-    u8* buffer = (u8*)memory;
-    self->begin = buffer;
-    self->cur = buffer;
-    self->end = buffer + quadwordCount * 16;
+    SetPacketBuffer(self, memory, quadwordCount * QUADWORD_SIZE);
 }
 
 // Closes the packet and lets go of the buffer. The packet's size in quadwords and its start go to
@@ -92,7 +91,7 @@ void DetachPacketBuffer(PacketWriter* self, s32* outQuadwordCount, u8** outPacke
 {
     CloseDmaTag(self);
     if (outQuadwordCount) {
-        *outQuadwordCount = (u32)(self->cur - self->begin) / 16;
+        *outQuadwordCount = (u32)(self->cur - self->begin) / QUADWORD_SIZE;
     }
     if (outPacket) {
         *outPacket = self->begin;
@@ -104,7 +103,7 @@ void DetachPacketBuffer(PacketWriter* self, s32* outQuadwordCount, u8** outPacke
 void DetachPacketBufferCopy(PacketWriter* self, s32* outQuadwordCount, u8** outPacket, u8** outCopy, s32 memoryTag)
 {
     CloseDmaTag(self);
-    u32 quadwordCount = (u32)(self->cur - self->begin) / 16;
+    u32 quadwordCount = (u32)(self->cur - self->begin) / QUADWORD_SIZE;
     if (outQuadwordCount) {
         *outQuadwordCount = quadwordCount;
     }
@@ -112,7 +111,7 @@ void DetachPacketBufferCopy(PacketWriter* self, s32* outQuadwordCount, u8** outP
         *outPacket = self->begin;
     }
     if (outCopy) {
-        *outCopy = (u8*)CopyToFrontMemory(quadwordCount * 16, self->begin);
+        *outCopy = (u8*)CopyToFrontMemory(quadwordCount * QUADWORD_SIZE, self->begin);
     }
     ClearPacketBuffer(self);
 }
@@ -153,15 +152,22 @@ void BeginDmaTag(PacketWriter* self)
     OpenCountTag(self);
 }
 
+// Closes the open count tag, if there is one. Returns whether there was.
+static inline s32 CloseCountTag(PacketWriter* self)
+{
+    s32 wasOpen = 0;
+    if (self->openDmaTag) {
+        CloseDmaTag(self);
+        wasOpen = 1;
+    }
+    return wasOpen;
+}
+
 // Appends a reference tag, which sends quadwordCount quadwords from address. An open count tag is closed and
 // opened again after it.
 void AddDmaRefTag(PacketWriter* self, s32 quadwordCount, void* address)
 {
-    s32 reopen = 0;
-    if (self->openDmaTag) {
-        CloseDmaTag(self);
-        reopen = 1;
-    }
+    s32 reopen = CloseCountTag(self);
     AppendDmaTag(self, DMA_TAG(DMA_TAG_REFS, quadwordCount, address));
     if (reopen) {
         OpenCountTag(self);
@@ -172,11 +178,7 @@ void AddDmaRefTag(PacketWriter* self, s32 quadwordCount, void* address)
 // closed and opened again after it.
 void AddDmaCallTag(PacketWriter* self, void* address)
 {
-    s32 reopen = 0;
-    if (self->openDmaTag) {
-        CloseDmaTag(self);
-        reopen = 1;
-    }
+    s32 reopen = CloseCountTag(self);
     AppendDmaTag(self, DMA_TAG(DMA_TAG_CALL, 0, address));
     if (reopen) {
         OpenCountTag(self);
@@ -194,7 +196,7 @@ void AddDmaReturnTag(PacketWriter* self)
 void AppendPacketQuadwords(PacketWriter* self, s32 quadwordCount, void* data)
 {
     CopyQuadwords(self->cur, data, quadwordCount);
-    self->cur += quadwordCount * 16;
+    self->cur += quadwordCount * QUADWORD_SIZE;
 }
 
 // Ends the chain.
@@ -210,7 +212,7 @@ void CloseDmaTag(PacketWriter* self)
 {
     if (self->padsOnClose) {
         u32* cursor = (u32*)self->cur;
-        while ((uptr)cursor & 0xF) {
+        while ((uptr)cursor & (QUADWORD_SIZE - 1)) {
             *cursor++ = 0;
         }
         self->cur = (u8*)cursor;

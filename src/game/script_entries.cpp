@@ -49,7 +49,7 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     SetScriptValueTag(&emptyList, SCRIPT_TAG_EMPTY_LIST);
     DefineScriptVariable(self->scriptScope, self->scheduledCallsKey, &emptyList);
     for (i = 0; i < self->scriptEntryCount; i++) {
-        ScriptValue result;
+        ScriptValue result;     // not used
         result = EvalScriptEntry(i, self);
     }
 }

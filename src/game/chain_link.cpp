@@ -32,20 +32,19 @@ void InitChainLink(ChainLink* self)
 // for the tip. A single link that does not swing needs none.
 void StartChainLink(ChainLink* self)
 {
-    BaseObject* next;
-
     StartPlacedObject(self);
     if (self->parent && IsObjectOfKind(self->parent, CLASS_CHAIN_LINK)) {
         return;
     }
-    PlacedObject* link = self;
+    ChainLink* link = self;
+    BaseObject* next;
     while (link) {
         self->stepCount++;
         next = (BaseObject*)link->children.head;
         while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
             next = next->next;
         }
-        link = (PlacedObject*)next;
+        link = (ChainLink*)next;
     }
     if (self->stepCount < 2 && self->headSwings == 0) {
         self->stepCount = 0;
@@ -56,15 +55,15 @@ void StartChainLink(ChainLink* self)
     ChainStep* step = self->steps;
     link = self;
     while (link) {
-        ((ChainLink*)link)->head = self;
+        link->head = self;
         step->node = link;
         step->pos = link->worldPos;
-        Vu0::StoreX(step->length, Vu0::ToBits(Vu0::Length(Vu0::Q(link->pos))));
+        Vu0::StoreX(step->length, Vu0::Length(Vu0::Q(link->pos)));
         next = (BaseObject*)link->children.head;
         while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
             next = next->next;
         }
-        link = (PlacedObject*)next;
+        link = (ChainLink*)next;
         if (next) {
             step->restOffset = link->pos;
         } else {
@@ -106,8 +105,8 @@ void SimulateChain(ChainLink* self)
     Vec4 relVel;
     Vec4 pull;
     // After a jump, start again from where the objects are.
-    // Bug: the last step's place is not set, since step is still on the one before it. Only the last step gets a
-    // velocity, since the second loop does not move step.
+    // Bug: the last step's place is not set, since step is still on the one before it; with a single link step[-1] is
+    // even before the first. Only the last step gets a velocity, since the second loop does not move step.
     if (self->resync != 0) {
         for (i = 0; i < self->stepCount - 1; i++) {
             step = &self->steps[i];
@@ -139,7 +138,7 @@ void SimulateChain(ChainLink* self)
                 Vu0::Set(bendFrom, Vu0::RotateXyz(self->parent->worldRot, Vec::Of(bendFrom)));
             }
         } else {
-            Vu0::Set(bendFrom, Vu0::Sub(Vec::Of(self->steps[1].pos), Vec::Of(self->steps[0].pos)));
+            Vu0::Set(bendFrom, Vu0::Sub(Vu0::Q(self->steps[1].pos), Vu0::Q(self->steps[0].pos)));
         }
         for (i = first; i < self->stepCount; i++) {
             step = &self->steps[i];
@@ -169,9 +168,7 @@ void SimulateChain(ChainLink* self)
             step = &self->steps[i];
             prev = &self->steps[i - 1];
             Vu0::Set(axis, Vu0::Sub(Vec::Of(step->pos), Vec::Of(prev->pos)));
-            Vec unit;
-            unit.q = Vu0::NormalizeOr(Vec::Of(axis).q, Vec::Of(g_unitXVector).q);
-            Vu0::Set(axis, unit);
+            Vu0::Set(axis, Vu0::NormalizeOr(Vec::Of(axis), Vec::Of(g_unitXVector)));
             Vu0::Set(step->pos, Vu0::MulAddX(Vec::Of(prev->pos), Vec::Of(axis), Vec::LoadScalar(step->length)));
             Vec4 along;
             Vec4 rest;
@@ -180,12 +177,12 @@ void SimulateChain(ChainLink* self)
             Vu0::Set(step->vel, Vu0::Add(Vec::Of(along), Vec::Of(rest)));
         }
     }
+    // Turn the objects down the chain: each from its rest rotation in the frame of the one before, by
+    // the turn that points its rest offset along its segment.
     Vec4 restDir;
     Mat3 turn;
     Mat3 linkRot;
     Mat3 frameRot;
-    // Turn the objects down the chain: each from its rest rotation in the frame of the one before, by
-    // the turn that points its rest offset along its segment.
     if (self->headSwings != 0) {
         if (self->parent) {
             frameRot = self->parent->worldRot;
@@ -197,14 +194,13 @@ void SimulateChain(ChainLink* self)
     }
     for (i = first - 1; i < self->stepCount - 1; i++) {
         step = &self->steps[i];
-        Vu0::Set(segment, Vu0::Sub(Vec::Of(step[1].pos), Vec::Of(step->pos)));
-        LinkRecord* linkRecord = step->node->linkRecord;
-        if (linkRecord) {
-            linkRot = MulRotationDirect(MulRotationDirect(MulRotationDirect(frameRot, linkRecord->outerRotation),
+        Vu0::Set(segment, Vu0::Sub(Vu0::Q(step[1].pos), Vu0::Q(step->pos)));
+        if (step->node->linkRecord) {
+            linkRot = MulRotationDirect(MulRotationDirect(MulRotationDirect(frameRot, step->node->linkRecord->outerRotation),
                                                           step->node->initialRot),
                                         step->node->linkRecord->innerRotation);
         } else {
-            MulRotationInto(&linkRot, frameRot, step->node->initialRot);
+            linkRot = MulRotationDirect(frameRot, step->node->initialRot);
         }
         Vu0::Set(restDir, Vu0::Rotate(linkRot, Vec::Of(step->restOffset)));
         BuildRotationBetweenVectors(&restDir, &segment, &turn);

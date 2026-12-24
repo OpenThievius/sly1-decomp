@@ -13,6 +13,7 @@
 #include "plane_node.h"
 #include "disc_file_key.h"
 #include "disc_sync.h"
+#include "ee_registers.h"
 #include "functions/buffered_stream.h"
 #include "functions/disc_access.h"
 #include "functions/heap.h"
@@ -28,7 +29,7 @@
 #define BUFFERED_STREAM_REFILL_MAX 0x8000   // the most bytes a refill hands over
 
 // A packed stream is unpacked into this window on the scratchpad, one window full at a time.
-#define UNPACK_WINDOW ((u8*)0x70000000)
+#define UNPACK_WINDOW ((u8*)EE_SCRATCHPAD)
 #define UNPACK_WINDOW_BYTES 0x2000
 #define UNPACK_WINDOW_MASK (UNPACK_WINDOW_BYTES - 1)
 // Its data is a flag byte, a bit for each of the eight items that follow it: a literal byte, or two
@@ -149,6 +150,66 @@ static inline void IssueSectorRead(BufferedStream* self, s32 sector, s32 sectorC
     }
 }
 
+// Whether the read IssueSectorRead started is still going on.
+static inline s32 IsSectorReadBusy(BufferedStream* self)
+{
+    if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) {
+        return SyncDiscNCommand(DISC_SYNC_POLL);
+    }
+    return SyncDiscRead(DISC_SYNC_POLL);
+}
+
+// Returns the error that read ended with, 0 for none.
+static inline s32 GetSectorReadError(BufferedStream* self)
+{
+    if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) {
+        return GetDiscError();
+    }
+    return GetDiscReadError();
+}
+
+// Sees how far the read in flight has got. When it is done goes on to the next sector, or after an error reads the
+// rest again.
+static inline void PollSectorRead(BufferedStream* self, s32 chunkBytes)
+{
+    if (self->readSize > 0) {
+        s32 arrived = (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) ? GetDiscReadPosition() : 0;
+        arrived = MinInt(arrived + self->readStart, self->readSize);
+        if (self->readDone < arrived) {
+            self->readDone = arrived;
+        } else if (!IsSectorReadBusy(self)) {
+            if (GetSectorReadError(self) == 0) {
+                s32 readSize = self->readSize;
+                self->readDone = readSize;
+                self->sector += readSize / DISC_SECTOR_SIZE;
+                self->bytesLeft -= readSize;
+                self->readSize = 0;
+                self->readStart = 0;
+            } else {
+                s32 readDone = self->readDone;
+                u8* dst = self->buffer + self->writeChunk * chunkBytes + readDone;
+                s32 sectorCount = SectorsFor(self->readSize - readDone);
+                self->readStart = readDone;
+                IssueSectorRead(self, self->sector + readDone / DISC_SECTOR_SIZE, sectorCount, dst);
+            }
+        }
+    }
+}
+
+// Starts reading into the next chunk, if it is free, nothing is being read and there is more to read.
+static inline void StartNextChunkRead(BufferedStream* self, s32 chunkBytes)
+{
+    if (self->filledChunks < self->chunkCount && self->readSize == 0 && self->bytesLeft > 0) {
+        s32 readSize = MinInt(self->bytesLeft, chunkBytes);
+        self->readDone = 0;
+        self->readSize = readSize;
+        s32 chunk = (self->writeChunk + 1) % self->chunkCount;
+        self->filledChunks++;
+        self->writeChunk = chunk;
+        IssueSectorRead(self, self->sector, SectorsFor(readSize), self->buffer + chunk * chunkBytes);
+    }
+}
+
 // Hands over the next block of the ring of chunks: frees the chunk the reader has finished, keeps a read
 // going into the next free chunk, and waits until some of the reader's own chunk has arrived.
 void RefillBufferedStreamFromSectors(BufferedStream* self)
@@ -166,56 +227,8 @@ void RefillBufferedStreamFromSectors(BufferedStream* self)
         }
     }
     do {
-        // See how far the read in flight has got. When it is done go on to the next sector, or after an
-        // error read the rest again.
-        if (self->readSize > 0) {
-            s32 arrived = (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) ? GetDiscReadPosition() : 0;
-            arrived = MinInt(arrived + self->readStart, self->readSize);
-            if (self->readDone < arrived) {
-                self->readDone = arrived;
-            } else {
-                s32 busy;
-                if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) {
-                    busy = SyncDiscNCommand(DISC_SYNC_POLL);
-                } else {
-                    busy = SyncDiscRead(DISC_SYNC_POLL);
-                }
-                if (busy == 0) {
-                    s32 error;
-                    if (self->flags & BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC) {
-                        error = GetDiscError();
-                    } else {
-                        error = GetDiscReadError();
-                    }
-                    if (error == 0) {
-                        s32 readSize = self->readSize;
-                        self->readDone = readSize;
-                        self->sector += readSize / DISC_SECTOR_SIZE;
-                        self->bytesLeft -= readSize;
-                        self->readSize = 0;
-                        self->readStart = 0;
-                    } else {
-                        s32 readDone = self->readDone;
-                        u8* dst = self->buffer + self->writeChunk * chunkBytes + readDone;
-                        s32 sectorCount = SectorsFor(self->readSize - readDone);
-                        self->readStart = readDone;
-                        IssueSectorRead(self, self->sector + readDone / DISC_SECTOR_SIZE, sectorCount, dst);
-                    }
-                }
-            }
-        }
-
-        // Start reading into a free chunk.
-        if (self->filledChunks < self->chunkCount && self->readSize == 0 && self->bytesLeft > 0) {
-            s32 readSize = MinInt(self->bytesLeft, chunkBytes);
-            self->readDone = 0;
-            self->readSize = readSize;
-            s32 chunk = (self->writeChunk + 1) % self->chunkCount;
-            self->filledChunks++;
-            self->writeChunk = chunk;
-            IssueSectorRead(self, self->sector, SectorsFor(readSize), self->buffer + chunk * chunkBytes);
-        }
-
+        PollSectorRead(self, chunkBytes);
+        StartNextChunkRead(self, chunkBytes);
         // Hand over the rest of the reader's chunk, or as much as has arrived of the one being read.
         if (self->filledChunks == 0) {
             self->nextCount = 0;
@@ -305,7 +318,7 @@ void UnpackBufferedStream(BufferedStream* self)
             s32 copy = low + (*input++ << 8);
             s32 length = (copy >> UNPACK_COPY_OFFSET_BITS) + UNPACK_COPY_MIN_LENGTH;
             s32 src = copy & UNPACK_WINDOW_MASK;
-            for (s32 i = length - 1; i >= 0; i--) {
+            while (--length >= 0) {
                 window[pos++] = window[src++ & UNPACK_WINDOW_MASK];
             }
         }
@@ -319,12 +332,13 @@ void UnpackBufferedStream(BufferedStream* self)
         self->unpackCarry = 0;
     }
     self->next = input;
+    // Bug: at the end of the data this is -1, so a read past it can get the last byte again.
     self->nextCount = inputLeft;
     self->unpackFlags = flags;
 }
 
 // Reads bytes into out, or skips them when out is null. Once a read has gone past the
-// end of the stream, later ones read nothing.
+// end of a stream that is not packed, later ones read nothing.
 void ReadStreamBytes(BufferedStream* self, s32 bytes, void* out)
 {
     u8* dst = (u8*)out;
@@ -591,6 +605,17 @@ void ReadFaceTree(BufferedStream* self, CollisionMesh* mesh, MeshTree* out)
     }
 }
 
+// Reads a link of a plane node of the tree *nodes: a leaf's mask as it is, or a node's index, made the node's address.
+static inline void ReadPlaneLink(BufferedStream* self, PlaneNode** nodes, sptr* out)
+{
+    s32 link = ReadStreamU32(self);
+    if (link & PLANE_LINK_LEAF) {
+        *out = link;
+    } else {
+        *out = (sptr)&(*nodes)[link];
+    }
+}
+
 // Reads the tree of planes that divides a level into visibility areas.
 void ReadPlaneTree(BufferedStream* self, s32* count, PlaneNode** out)
 {
@@ -600,18 +625,8 @@ void ReadPlaneTree(BufferedStream* self, s32* count, PlaneNode** out)
         PlaneNode* node = &(*out)[i];
         ReadStreamVector3(self, &node->normal);
         node->offset = ReadStreamFloat(self);
-        s32 below = ReadStreamU32(self);
-        if (below & PLANE_LINK_LEAF) {
-            node->below = below;
-        } else {
-            node->below = (sptr)&(*out)[below];
-        }
-        s32 above = ReadStreamU32(self);
-        if (above & PLANE_LINK_LEAF) {
-            node->above = above;
-        } else {
-            node->above = (sptr)&(*out)[above];
-        }
+        ReadPlaneLink(self, out, &node->below);
+        ReadPlaneLink(self, out, &node->above);
     }
 }
 

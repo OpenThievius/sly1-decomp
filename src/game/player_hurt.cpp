@@ -143,17 +143,21 @@ void StepPlayerHurt(Player* self)
     TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
 }
 
-// The update of PLAYER_STATE_HURT. Knocked back, Sly turns away from his flight and goes on a
-// quarter second into it, once he touches the ground. Tossed to safety, he goes on when the toss
-// ends, or takes hold of a hook, a climbable or a sneak, rail or spire target in its last quarter
-// second.
+// Knocked back, Sly flies this long before the ground ends it.
+#define KNOCKBACK_MIN_FLIGHT 0.25f
+// Tossed to safety, he may take hold of his target this long before the toss ends.
+#define TOSS_GRAB_WINDOW 0.25f
+
+// The update of PLAYER_STATE_HURT. Knocked back, Sly turns away from his flight and goes on once he touches the
+// ground. Tossed to safety, he goes on when the toss ends, or takes hold of a hook, a climbable or a sneak, rail or
+// spire target shortly before.
 void UpdatePlayerHurt(Player* self)
 {
     switch (self->subState) {
     case PLAYER_SUBSTATE_KNOCKED_BACK: {
         f32 flight = ArctangentOfRatio(self->velocity.y, self->velocity.x);
         self->heading = ApproachAngleWithRamp(self->heading, flight + PI, g_gameClock.dt, &g_knockbackTurnAwayRamp.ramp, NULL);
-        if (g_gameClock.time - self->subStateStartTime > 0.25f && self->groundContact) {
+        if (g_gameClock.time - self->subStateStartTime > KNOCKBACK_MIN_FLIGHT && self->groundContact) {
             RunPlayerHurtCallback(self);
         }
         break;
@@ -161,7 +165,7 @@ void UpdatePlayerHurt(Player* self)
     case PLAYER_SUBSTATE_TOSSED_TO_SAFETY:
         if (self->landingPoseSource->endTime < g_gameClock.time) {
             RunPlayerHurtCallback(self);
-        } else if (self->tossTarget.obj && self->landingPoseSource->endTime < g_gameClock.time + 0.25f
+        } else if (self->tossTarget.obj && self->landingPoseSource->endTime < g_gameClock.time + TOSS_GRAB_WINDOW
                    && (IsObjectOfKind(self->tossTarget.obj, CLASS_HOOK_SPOT)
                        || IsObjectOfKind(self->tossTarget.obj, CLASS_CLIMBABLE)
                        || IsObjectOfKind(self->tossTarget.obj, CLASS_RAIL)
@@ -185,7 +189,7 @@ void UpdatePlayerHurt(Player* self)
 }
 
 // Sets what follows the hurt sub-state (RunPlayerHurtCallback).
-void SetPlayerHurtCallback(Player* self, void (*callback)(Player* self))
+void SetPlayerHurtCallback(Player* self, PlayerHurtFn callback)
 {
     self->hurtCallback = callback;
 }
@@ -194,7 +198,7 @@ void SetPlayerHurtCallback(Player* self, void (*callback)(Player* self))
 // life and anything else drops Sly into a fall.
 void RunPlayerHurtCallback(Player* self)
 {
-    void (*callback)(Player* self) = self->hurtCallback;
+    PlayerHurtFn callback = self->hurtCallback;
     self->pendingFlags &= ~PLAYER_PENDING_HURT_CALLBACK;
     self->hurtCallback = NULL;
     if (callback) {
@@ -208,6 +212,9 @@ void RunPlayerHurtCallback(Player* self)
     }
 }
 
+// A knockdown is heard when it throws him up faster than this.
+#define KNOCKDOWN_SOUND_SPEED 400.0f
+
 // Sends Sly flying: as the hit has it, or knocked back.
 static inline void KnockPlayerBack(Player* self)
 {
@@ -220,23 +227,11 @@ static inline void KnockPlayerBack(Player* self)
     }
 }
 
-// Sly is hit. Unless he is immune to it, or in a barrel that takes it for him, he goes into
-// PLAYER_STATE_HURT by the kind of hit, with what follows set to end in a recovery or a death.
-// Returns whether this hit, or the one he is still hurt by, costs a Lucky Charm or a life. Any does but a fall in
-// water or a pit with the page that saves him from it, or while he is protected.
-s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
+// Sets hitCounted, so that the hit costs a Lucky Charm or a life, unless Sly is already hurt, protected or moved by a
+// script, hits are off, or he has the page that saves him from this water or pit. If he has a charm, his protection
+// starts.
+static inline void CountPlayerHit(Player* self)
 {
-    if (self->descriptor()->isImmuneToHit(self, hit->kind)) {
-        return 0;
-    }
-    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
-        HitRequest* argument = hit;
-        TriggerScriptEvent(self->barrel, SCRIPT_EVENT_HIT, 1, &argument);
-        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
-        return 0;
-    }
-    self->lastHit = *hit;
-    // Water and a pit take him even while he is hurt or protected, but cost nothing more then.
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && !self->pulseActive &&
         !AreHitsOff(self)) {
         switch (self->lastHit.kind) {
@@ -259,7 +254,11 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
             self->pulseStartTime = g_gameClock.time;
         }
     }
-    SetPlayerHurtCallback(self, NULL);
+}
+
+// Puts Sly into the hurt sub-state for the kind of hit, or into a death, and sets what follows it.
+static inline void StartHurtState(Player* self, HitRequest* hit)
+{
     switch (hit->kind) {
     case HIT_KIND_KNOCKBACK:
         PlaySoundEffect(SOUND_EFFECT_HURT_HIT);
@@ -268,7 +267,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
         break;
     case HIT_KIND_KNOCKDOWN:
         KnockPlayerBack(self);
-        if (self->velocity.z > 400.0f) {
+        if (self->velocity.z > KNOCKDOWN_SOUND_SPEED) {
             PlaySoundEffect(SOUND_EFFECT_HURT_HIT);
         }
         SetPlayerHurtCallback(self, ContinueAfterPlayerKnockdown);
@@ -321,6 +320,27 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
         }
         break;
     }
+}
+
+// Sly is hit. Unless he is immune to it, or in a barrel that takes it for him, he goes into
+// PLAYER_STATE_HURT by the kind of hit, with what follows set to end in a recovery or a death.
+// Returns whether this hit, or the one he is still hurt by, costs a Lucky Charm or a life. Any does but a fall in
+// water or a pit with the page that saves him from it, or while he is protected.
+s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
+{
+    if (self->descriptor()->isImmuneToHit(self, hit->kind)) {
+        return 0;
+    }
+    if (self->state == PLAYER_STATE_CONTEXT && self->contextMode == PLAYER_CONTEXT_MODE_BARREL) {
+        s32* kind = &hit->kind;
+        TriggerScriptEvent(self->barrel, SCRIPT_EVENT_HIT, 1, &kind);
+        SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_BARREL_EXIT);
+        return 0;
+    }
+    self->lastHit = *hit;
+    CountPlayerHit(self);
+    SetPlayerHurtCallback(self, NULL);
+    StartHurtState(self, hit);
     if (self->hitCounted) {
         SendHitNotice(self, hit->source);
     }
@@ -365,8 +385,8 @@ void ContinueAfterPlayerKnockdown(Player* self)
     SetPlayerHurtCallback(self, RecoverPlayerOrDie);
 }
 
-// Sly recovers if a Lucky Charm takes the hit, else he dies.
-void RecoverPlayerOrDie(Player* self)
+// The end of a hit in RecoverPlayerOrDie and RestorePlayerMotionAfterHold: a Lucky Charm takes it, or Sly dies.
+static inline void FinishHitOrDie(Player* self)
 {
     if (HasLuckyCharm()) {
         self->descriptor()->finishHit(self);
@@ -375,16 +395,18 @@ void RecoverPlayerOrDie(Player* self)
     }
 }
 
+// Sly recovers if a Lucky Charm takes the hit, else he dies.
+void RecoverPlayerOrDie(Player* self)
+{
+    FinishHitOrDie(self);
+}
+
 // The end of a shock or a burn: gives Sly back the motion it held, then he recovers or dies.
 void RestorePlayerMotionAfterHold(Player* self)
 {
     self->descriptor()->setVelocity(self, &self->savedVelocity);
     self->descriptor()->setSpin(self, &self->savedSpin);
-    if (HasLuckyCharm()) {
-        self->descriptor()->finishHit(self);
-    } else {
-        SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_DEATH_KNOCKED);
-    }
+    FinishHitOrDie(self);
 }
 
 // Whether a hit of this kind cannot touch Sly now. Water and pits do unless he is already in one or tossed out of
@@ -403,11 +425,6 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
             case PLAYER_SUBSTATE_DEATH_DROWN:
             case PLAYER_SUBSTATE_DEATH_PIT:
                 return 1;
-            case PLAYER_SUBSTATE_SINK_SURVIVE:
-            case PLAYER_SUBSTATE_KNOCKED_DOWN:
-            case PLAYER_SUBSTATE_KNOCKED_BACK:
-            case PLAYER_SUBSTATE_DEATH_KNOCKED:
-            case PLAYER_SUBSTATE_DEATH_COLLAPSE:
             default:
                 return 0;
             }
@@ -428,7 +445,6 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
                 return 1;
             }
             // fall through
-        case PLAYER_STATE_STRAFE:
         default:
             return self->state == PLAYER_STATE_SCRIPTED || IsPadSelectFlagHeld(self->world);
         case PLAYER_STATE_SWING:
@@ -444,7 +460,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
     return 0;
 }
 
-// The end of a death: Sly is dissolved and loses a life.
+// The end of a death: Sly's crossfading textures are held at their last frame, and he loses a life.
 void FinishPlayerDeath(Player* self)
 {
     SetObjectTreeCrossfadeRatio(self, 1.0f);
@@ -488,7 +504,6 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     RingEntry* lowestEntry = NULL;
     s32 count = 0;
     s32 i;
-    s32 next;
     RingEntry* entry;
     // The outline around each anchor, on the screen, at the middle's depth.
     ProjectPointToCamera(g_camera, middle, &center);
@@ -497,11 +512,11 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
         for (s32 k = 0; k < outlineCount; k++) {
             Point2* offset = &outline[k];
             Vu0::Vec base = Vu0::Vec::Of(anchor->obj->worldPos);
-            Vu0::Vec alongX = Vu0::Vec::Scalar(offset->x * anchor->scale);
-            Vu0::Vec cameraX = Vu0::Vec::Of(g_camera->rotationMatrix.r[1]);
-            Vu0::Vec alongY = Vu0::Vec::Scalar(offset->y * anchor->scale);
-            Vu0::Vec cameraY = Vu0::Vec::Of(g_camera->rotationMatrix.r[2]);
-            Vu0::V(point) = Vu0::MulAddX2(base, cameraX, alongX, cameraY, alongY);
+            Vu0::Vec alongLeft = Vu0::Vec::Scalar(offset->x * anchor->scale);
+            Vu0::Vec cameraLeft = Vu0::Vec::Of(g_camera->rotationMatrix.r[1]);
+            Vu0::Vec alongUp = Vu0::Vec::Scalar(offset->y * anchor->scale);
+            Vu0::Vec cameraUp = Vu0::Vec::Of(g_camera->rotationMatrix.r[2]);
+            Vu0::V(point) = Vu0::MulAddX2(base, cameraLeft, alongLeft, cameraUp, alongUp);
             entry = &entries[count++];
             ProjectPointToCamera(g_camera, &point, &entry->pos);
             entry->pos.z = center.z;
@@ -521,8 +536,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     }
     SortElements(&entries[1], count - 1, sizeof(RingEntry), (ElementCompareFn)CompareRingEntryAngles);
     RingEntry* top = &entries[0];
-    for (i = 0; i < count; i = next) {
-        next = i + 1;
+    for (i = 0; i < count; i++) {
         entry = &entries[i];
         while (top >= &entries[2]) {
             Vu0::Vec edgeNormal = Vu0::Cross(Vu0::Sub(Vu0::Vec::Of(top[-1].pos), Vu0::Vec::Of(top[-2].pos)),
@@ -569,9 +583,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     entries[count] = entries[0];
     Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);     // entry is the first of entries here
     f32 prevAngle = entry[count].angle;
-    s32 down;
-    for (i = count - 1; i >= 0; i = down) {
-        down = i - 1;
+    for (i = count - 1; i >= 0; i--) {
         Vu0::Vec from;
         Vu0::Vec to;
         from = prev;
@@ -584,10 +596,10 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
             for (s32 j = 0; j < steps; j++) {
                 f32 fraction = (f32)(j + 1) / (f32)(steps + 1);
                 Vec4 fromCenter;
-                entry = &entries[count++];
-                Vu0::V(entry->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
-                Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
-                entry->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
+                RingEntry* added = &entries[count++];
+                Vu0::V(added->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
+                Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(added->pos), Vu0::Vec::Of(center));
+                added->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
             }
         }
     }
@@ -611,24 +623,23 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
         f32 lastAngle = -PI;
         SetVertexBatchMaterial(&batch, texture);
         f32 scroll = WrapModulo(g_gameClock.time * params->rate, 1.0f);
-        for (i = 0; i <= count; i = next) {
+        for (i = 0; i <= count; i++) {
             Vec4 fromCenter;
             Point2 texCoord;
-            next = i + 1;
             entry = &entries[i];
             Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
             f32 angle = entry->angle;
             while (angle < lastAngle) {
-                angle += 2.0f * PI;
+                angle += TWO_PI;
             }
             lastAngle = angle;
             switch (params->mode) {
             case RING_TEXTURE_AROUND:
             default:
-                texCoord.x = scroll + params->uScale * angle * (1.0f / (2.0f * PI));
+                texCoord.x = scroll + params->uScale * angle * (1.0f / TWO_PI);
                 break;
             case RING_TEXTURE_FROM_TOP:
-                texCoord.x = scroll + params->uScale * fabsf(WrapAngle(angle - PI / 2.0f)) * (1.0f / (2.0f * PI));
+                texCoord.x = scroll + params->uScale * fabsf(WrapAngle(angle - HALF_PI)) * (1.0f / TWO_PI);
                 break;
             }
             for (row = strip; row <= strip + 1; row++) {
@@ -638,7 +649,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
                 Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter),
                                               radiusScale, Vu0::Vec::Of(g_unitZVector),
                                               Vu0::Vec::LoadScalar(params->rows[row].lift));
-                UnprojectCameraPoint(g_camera, (f32*)&point, &point);
+                UnprojectCameraPoint(g_camera, &point, &point);
                 SetVertexTexCoord(&batch, &texCoord);
                 RingColor color = params->rows[row].color;
                 SetVertexColor(&batch, (const Rgba*)&color);

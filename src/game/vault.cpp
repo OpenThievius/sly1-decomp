@@ -38,9 +38,6 @@
 #include "state_walker.h"
 #include "state_graph.h"
 
-// VAULT_REWARD_ALL as the mask a reward is tested against.
-#define VAULT_REWARD_MASK ((s64)(u32)VAULT_REWARD_ALL)
-
 // What the pad asks of the dials.
 enum VaultMove {
     VAULT_MOVE_NONE = -1,
@@ -134,6 +131,35 @@ void StartVaultDial(VaultDial* self, s32 startKey)
     self->walker = CreateStateWalker(self->stateGraph, self->wheel, startKey, 0);
 }
 
+// Finds the lines of each reaction by their ids and picks the one to start with at random.
+static inline void FindVaultReactionLines(Vault* self)
+{
+    for (s32 i = 0; i < VAULT_REACTION_COUNT; i++) {
+        VaultReactionGroup* group = &self->reactionGroups[i];
+        for (s32 j = 0; j < group->lineIdCount; j++) {
+            StepSequence* line = (StepSequence*)FindNearestObjectById(self->world, group->lineIds[j], self);
+            if (line) {
+                group->lines[group->lineCount++] = line;
+            }
+        }
+        if (group->lineCount > 0) {
+            group->nextLine = RandomIntInRange(0, group->lineCount - 1);
+        }
+    }
+}
+
+// Returns how many of the episode's vaults are open.
+static inline s32 CountOpenVaults()
+{
+    s32 openVaults = 0;
+    for (u32 i = 0; i < ARRAY_COUNT(g_currentEpisode->levels); i++) {
+        if (g_currentEpisode->levels[i].flags & LEVEL_FLAG_VAULT) {
+            openVaults++;
+        }
+    }
+    return openVaults;
+}
+
 // Sets up the dials and the lines and picks the reward: in Paris the Police File; in an episode with two
 // vaults open its blueprints; else the first page Sly lacks. A vault opened before stands open.
 void StartVault(Vault* self)
@@ -151,18 +177,7 @@ void StartVault(Vault* self)
         return;
     }
     self->world->vault = self;
-    for (s32 i = 0; i < VAULT_REACTION_COUNT; i++) {
-        VaultReactionGroup* group = &self->reactionGroups[i];
-        for (s32 j = 0; j < group->lineIdCount; j++) {
-            StepSequence* line = (StepSequence*)FindNearestObjectById(self->world, group->lineIds[j], self);
-            if (line) {
-                group->lines[group->lineCount++] = line;
-            }
-        }
-        if (group->lineCount > 0) {
-            group->nextLine = RandomIntInRange(0, group->lineCount - 1);
-        }
-    }
+    FindVaultReactionLines(self);
     self->combinationLine = (StepSequence*)FindNearestObjectById(self->world, self->combinationLineId, self);
     self->approachZone = FindNearestObjectById(self->world, self->approachZoneId, self);
     if (self->approachZone) {
@@ -171,27 +186,20 @@ void StartVault(Vault* self)
     if (GetCurrentLevelId() == LEVEL_PARIS_FRANCE) {
         self->reward = VAULT_REWARD_POLICE_FILE;
     } else {
-        GetEpisodeBlueprintsReward((u32*)&self->reward);
-        if (self->reward & VAULT_REWARD_MASK) {
-            s32 openVaults = 0;
-            for (u32 i = 0; i < ARRAY_COUNT(g_currentEpisode->levels); i++) {
-                if (g_currentEpisode->levels[i].flags & LEVEL_FLAG_VAULT) {
-                    openVaults++;
-                }
-            }
-            if (openVaults != 2) {
-                self->reward = 0;
-            }
+        GetEpisodeBlueprintsReward(&self->reward);
+        // The third vault opened in an episode holds its blueprints
+        if ((self->reward & VAULT_REWARD_ALL) && CountOpenVaults() != 2) {
+            self->reward = 0;
         }
-        if ((self->reward & VAULT_REWARD_MASK) == 0) {
+        if ((self->reward & VAULT_REWARD_ALL) == 0) {
             self->reward = VAULT_REWARD_DIVE;
-            while ((self->reward & VAULT_REWARD_MASK) && (g_saveData->vaultRewards & self->reward)) {
+            while ((self->reward & VAULT_REWARD_ALL) && (g_saveData->vaultRewards & self->reward)) {
                 self->reward <<= 1;
             }
             self->reward &= VAULT_REWARD_ALL;
         }
     }
-    if ((self->reward & VAULT_REWARD_MASK) == 0) {
+    if ((self->reward & VAULT_REWARD_ALL) == 0) {
         return;
     }
     for (self->rewardIndex = 0; self->rewardIndex < VAULT_REWARD_COUNT; self->rewardIndex++) {
@@ -248,6 +256,130 @@ void HandleVaultActivation(Vault* self, s32 active)
     }
 }
 
+// Selects the power-up a vault's reward gives, if it gives one.
+static inline void SelectRewardPowerUp(s32 reward)
+{
+    switch (reward) {
+    case VAULT_REWARD_DIVE:
+    case VAULT_REWARD_DIVE_COLLECTION:
+        SelectPowerUp(POWER_UP_DIVE);
+        break;
+    case VAULT_REWARD_FAST:
+        SelectPowerUp(POWER_UP_FAST);
+        break;
+    case VAULT_REWARD_SLOW_MOTION:
+    case VAULT_REWARD_PERPETUAL_SLOW:
+        SelectPowerUp(POWER_UP_SLOW);
+        break;
+    case VAULT_REWARD_ROLL:
+    case VAULT_REWARD_ELECTRIC_ROLL:
+        SelectPowerUp(POWER_UP_ROLL);
+        break;
+    case VAULT_REWARD_DECOY:
+        SelectPowerUp(POWER_UP_DECOY);
+        break;
+    case VAULT_REWARD_STUN:
+        SelectPowerUp(POWER_UP_STUN);
+        break;
+    case VAULT_REWARD_MINE:
+        SelectPowerUp(POWER_UP_MINE);
+        break;
+    }
+}
+
+// Reads what the pad asks of the dials, by its directions or by its buttons, and takes the buttons.
+static inline s32 ReadVaultMove(PadRecord* pad)
+{
+    s32 move = VAULT_MOVE_NONE;
+    s32 stepX = GetPadHorizontalStep(pad);
+    s32 stepY = GetPadVerticalStep(pad);
+    if (stepX < 0) {
+        move = VAULT_MOVE_PREVIOUS_DIAL;
+    } else if (stepX > 0) {
+        move = VAULT_MOVE_NEXT_DIAL;
+    } else if (stepY < 0) {
+        move = VAULT_MOVE_UP;
+    } else if (stepY > 0) {
+        move = VAULT_MOVE_DOWN;
+    } else if (pad->pressed & PAD_BUTTON_CIRCLE) {
+        move = VAULT_MOVE_NEXT_DIAL;
+    } else if (pad->pressed & PAD_BUTTON_SQUARE) {
+        move = VAULT_MOVE_PREVIOUS_DIAL;
+    } else if (pad->pressed & PAD_BUTTON_TRIANGLE) {
+        move = VAULT_MOVE_UP;
+    } else if (pad->pressed & PAD_BUTTON_CROSS) {
+        move = VAULT_MOVE_DOWN;
+    }
+    ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE);
+    return move;
+}
+
+// Turns the picked dial (key tells which) one way: firstKey, secondKey and thirdKey are the walker keys that turn
+// dials 0, 1 and 2 that way.
+static inline void TurnVaultDial(Vault* self, s32 key, s32 firstKey, s32 secondKey, s32 thirdKey)
+{
+    switch (key) {
+    case VAULT_KEY_DIAL0:
+    case VAULT_KEY_DIAL0_UP:
+    case VAULT_KEY_DIAL0_DOWN:
+        SetStateWalkerTarget(self->stateWalker, firstKey);
+        break;
+    case VAULT_KEY_DIAL1:
+    case VAULT_KEY_DIAL1_UP:
+    case VAULT_KEY_DIAL1_DOWN:
+        SetStateWalkerTarget(self->stateWalker, secondKey);
+        break;
+    case VAULT_KEY_DIAL2:
+    case VAULT_KEY_DIAL2_UP:
+    case VAULT_KEY_DIAL2_DOWN:
+        SetStateWalkerTarget(self->stateWalker, thirdKey);
+        break;
+    }
+}
+
+// Picks another dial or turns the picked one; key, the vault's walker key, tells which is picked.
+static inline void ApplyVaultMove(Vault* self, s32 key, s32 move)
+{
+    switch (move) {
+    case VAULT_MOVE_NEXT_DIAL:
+        if (key < VAULT_KEY_DIAL0) {
+            break;
+        }
+        if (key < VAULT_KEY_DIAL1) {
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
+        } else if (key < VAULT_KEY_DIAL2) {
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2);
+        }
+        break;
+    case VAULT_MOVE_PREVIOUS_DIAL:
+        if (key < VAULT_KEY_DIAL1) {
+            break;
+        }
+        if (key < VAULT_KEY_DIAL2) {
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
+        } else if (key < VAULT_KEY_OPENING) {
+            SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
+        }
+        break;
+    case VAULT_MOVE_UP:
+        TurnVaultDial(self, key, VAULT_KEY_DIAL0_UP, VAULT_KEY_DIAL1_UP, VAULT_KEY_DIAL2_UP);
+        break;
+    case VAULT_MOVE_DOWN:
+        TurnVaultDial(self, key, VAULT_KEY_DIAL0_DOWN, VAULT_KEY_DIAL1_DOWN, VAULT_KEY_DIAL2_DOWN);
+        break;
+    }
+}
+
+// Plays the next of the queued lines once Bentley is silent.
+static inline void PlayNextVaultLine(Vault* self)
+{
+    if (self->queueCount > 0 && !g_binocucomScreen.sequence) {
+        TriggerStepSequence(self->queue[0]);
+        self->queueCount--;
+        CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
+    }
+}
+
 // Works the lock: left and right pick a dial, up and down turn it. With the three dials at rest on the
 // combination's digits, hundreds first, the vault opens; once its lines are over, the move it gave is
 // selected and Sly walks again.
@@ -266,118 +398,14 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
     if (current == VAULT_KEY_OPENING && target == current) {
         if (self->queueCount == 0 && !g_binocucomScreen.sequence) {
             SetStateWalkerTarget(self->stateWalker, VAULT_KEY_OPEN);
-            switch (self->reward) {
-            case VAULT_REWARD_DIVE:
-            case VAULT_REWARD_DIVE_COLLECTION:
-                SelectPowerUp(POWER_UP_DIVE);
-                break;
-            case VAULT_REWARD_FAST:
-                SelectPowerUp(POWER_UP_FAST);
-                break;
-            case VAULT_REWARD_SLOW_MOTION:
-            case VAULT_REWARD_PERPETUAL_SLOW:
-                SelectPowerUp(POWER_UP_SLOW);
-                break;
-            case VAULT_REWARD_ROLL:
-            case VAULT_REWARD_ELECTRIC_ROLL:
-                SelectPowerUp(POWER_UP_ROLL);
-                break;
-            case VAULT_REWARD_DECOY:
-                SelectPowerUp(POWER_UP_DECOY);
-                break;
-            case VAULT_REWARD_STUN:
-                SelectPowerUp(POWER_UP_STUN);
-                break;
-            case VAULT_REWARD_MINE:
-                SelectPowerUp(POWER_UP_MINE);
-                break;
-            }
+            SelectRewardPowerUp(self->reward);
         }
     } else if (target != VAULT_KEY_OPEN) {
         if (target == VAULT_KEY_OPENING) {
             return;
         }
-        s32 move = VAULT_MOVE_NONE;
-        s32 stepX = GetPadHorizontalStep(pad);
-        s32 stepY = GetPadVerticalStep(pad);
-        if (stepX < 0) {
-            move = VAULT_MOVE_PREVIOUS_DIAL;
-        } else if (stepX > 0) {
-            move = VAULT_MOVE_NEXT_DIAL;
-        } else if (stepY < 0) {
-            move = VAULT_MOVE_UP;
-        } else if (stepY > 0) {
-            move = VAULT_MOVE_DOWN;
-        } else if (pad->pressed & PAD_BUTTON_CIRCLE) {
-            move = VAULT_MOVE_NEXT_DIAL;
-        } else if (pad->pressed & PAD_BUTTON_SQUARE) {
-            move = VAULT_MOVE_PREVIOUS_DIAL;
-        } else if (pad->pressed & PAD_BUTTON_TRIANGLE) {
-            move = VAULT_MOVE_UP;
-        } else if (pad->pressed & PAD_BUTTON_CROSS) {
-            move = VAULT_MOVE_DOWN;
-        }
-        ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE | PAD_BUTTON_CIRCLE | PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE);
-        switch (move) {
-        case VAULT_MOVE_NEXT_DIAL:
-            if (key < VAULT_KEY_DIAL0) {
-                break;
-            }
-            if (key < VAULT_KEY_DIAL1) {
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
-            } else if (key < VAULT_KEY_DIAL2) {
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2);
-            }
-            break;
-        case VAULT_MOVE_PREVIOUS_DIAL:
-            if (key < VAULT_KEY_DIAL1) {
-                break;
-            }
-            if (key < VAULT_KEY_DIAL2) {
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0);
-            } else if (key < VAULT_KEY_OPENING) {
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1);
-            }
-            break;
-        case VAULT_MOVE_UP:
-            switch (key) {
-            case VAULT_KEY_DIAL0:
-            case VAULT_KEY_DIAL0_UP:
-            case VAULT_KEY_DIAL0_DOWN:
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0_UP);
-                break;
-            case VAULT_KEY_DIAL1:
-            case VAULT_KEY_DIAL1_UP:
-            case VAULT_KEY_DIAL1_DOWN:
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1_UP);
-                break;
-            case VAULT_KEY_DIAL2:
-            case VAULT_KEY_DIAL2_UP:
-            case VAULT_KEY_DIAL2_DOWN:
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2_UP);
-                break;
-            }
-            break;
-        case VAULT_MOVE_DOWN:
-            switch (key) {
-            case VAULT_KEY_DIAL0:
-            case VAULT_KEY_DIAL0_UP:
-            case VAULT_KEY_DIAL0_DOWN:
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL0_DOWN);
-                break;
-            case VAULT_KEY_DIAL1:
-            case VAULT_KEY_DIAL1_UP:
-            case VAULT_KEY_DIAL1_DOWN:
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL1_DOWN);
-                break;
-            case VAULT_KEY_DIAL2:
-            case VAULT_KEY_DIAL2_UP:
-            case VAULT_KEY_DIAL2_DOWN:
-                SetStateWalkerTarget(self->stateWalker, VAULT_KEY_DIAL2_DOWN);
-                break;
-            }
-            break;
-        }
+        ApplyVaultMove(self, key, ReadVaultMove(pad));
+        // Compare each dial with its digit, up to one that is still turning or wrong
         s32 i = 0;
         s32 code = self->combination;
         for (; i < VAULT_DIAL_COUNT; i++, code *= 10) {
@@ -398,15 +426,8 @@ void ControlVaultDials(Vault* self, PadRecord* pad, f32 dt)
             return;
         }
     }
-    if (self->queueCount > 0 && !g_binocucomScreen.sequence) {
-        TriggerStepSequence(self->queue[0]);
-        self->queueCount--;
-        CopyMemory(&self->queue[0], &self->queue[1], self->queueCount * sizeof(self->queue[0]));
-    }
+    PlayNextVaultLine(self);
 }
-
-// Any episode's blueprints (VAULT_REWARD_BLUEPRINTS_1..4).
-#define VAULT_REWARD_BLUEPRINTS_ANY 0xF0000000
 
 // Sly comes near the vault. In Paris he turns to it at once. Elsewhere Bentley comments on the clue bottles: when
 // all are found, and before that on how many are left, but only until Sly has an episode's blueprints.
@@ -473,7 +494,7 @@ void OpenVault(Vault* self)
     if (g_binocucomScreen.open != 0) {
         PopStackElement(&g_elementStack);
     }
-    if ((self->reward & VAULT_REWARD_MASK) == 0) {
+    if ((self->reward & VAULT_REWARD_ALL) == 0) {
         return;
     }
     g_currentEpisode->vaultsOpened++;

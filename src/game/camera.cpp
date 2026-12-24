@@ -71,6 +71,8 @@
 #define CAMERA_SLOW_TRACK_DAMPING -10.0f
 // A shake start long enough ago that no shake is running.
 #define CAMERA_NO_SHAKE_TIME -10.0f
+// How far into a stretch free of colliders FindNearestFreePointAround puts its point.
+#define CAMERA_FREE_POINT_DEPTH 5.0f
 // How long a part stays faded once it is out of the way.
 #define CAMERA_PART_FADE_TIME 0.1f
 // A point no farther ahead than this is taken to be at the camera.
@@ -193,8 +195,8 @@ void GetCameraTargetPose(Camera* self, Collider* target, CameraTargetPose* out, 
 void ComputeCameraFogTerms(Camera* self, f32* out, f32 factor)
 {
     f32 strength = self->fogStrength * factor;
-    FitReciprocalThroughPoints(out, out + 1, 1.0f, CAMERA_FOG_SCALE, self->fogFar / self->fogNear,
-                               (1.0f - strength) * CAMERA_FOG_SCALE);
+    FitReciprocalThroughPoints(1.0f, CAMERA_FOG_SCALE, self->fogFar / self->fogNear,
+                               (1.0f - strength) * CAMERA_FOG_SCALE, out, out + 1);
     out[0] += CAMERA_FOG_INTEGER_BIAS;
     out[2] = self->fogNear;
     out[3] = out[0] + CAMERA_FOG_TERM_OFFSET;
@@ -415,6 +417,19 @@ s32 IsCameraObstacle(void* context, Collider* collider)
         || collider->nodeFadeGroups;
 }
 
+// Fades the parts of a collider's model in a span's fade group: the entries from the span's group up to the next one
+// that starts a group.
+static inline void FadePartGroup(Collider* collider, ColliderSpan* span)
+{
+    for (s32 i = span->group; i < collider->fadePartCount; i++) {
+        FadeGroupPart* entry = &collider->fadeParts[i];
+        if (entry->group >= 0 && i != span->group) {
+            break;
+        }
+        collider->model.partStates[entry->part].fadeUntil = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
+    }
+}
+
 // Fades the model parts that stand between the camera and the objects it tracks.
 void FadeCameraObstructingParts(Camera* self)
 {
@@ -444,16 +459,8 @@ void FadeCameraObstructingParts(Camera* self)
                                                  collider->nodeFadeGroups, ARRAY_COUNT(spans), spans);
             ColliderSpan* end = &spans[spanCount];
             for (ColliderSpan* span = spans; span < end; span++) {
-                if (span->group < 0) {
-                    continue;
-                }
-                // The group runs up to the next entry that starts one
-                for (s32 g = span->group; g < collider->fadePartCount; g++) {
-                    FadeGroupPart* entry = &collider->fadeParts[g];
-                    if (entry->group >= 0 && g != span->group) {
-                        break;
-                    }
-                    collider->model.partStates[entry->part].fadeUntil = g_gameClock.elapsed + CAMERA_PART_FADE_TIME;
+                if (span->group >= 0) {
+                    FadePartGroup(collider, span);
                 }
             }
         }
@@ -474,35 +481,33 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
         CameraController* controller = self->controllers[0].controller;
         CameraController* previous = NULL;
         Collider* trackedTarget = NULL;
-        if (controller) {
-            do {
-                // A target's pose is captured once a frame, however many controllers follow it
-                Collider* target = self->controllers[0].target;
-                CameraTargetPose* targetPose;
-                if (target) {
-                    targetPose = &self->targetPose;
-                    if (target != trackedTarget) {
-                        target->descriptor()->capturePose(target, dt, &targetPose->pose);
-                        if (previous || target != self->currentTarget) {
-                            ResetCameraTracking(self, target, targetPose);
-                        }
-                        TrackCameraTarget(self, target, dt, targetPose);
-                        self->currentTarget = target;
-                        trackedTarget = target;
+        while (controller != previous) {
+            // A target's pose is captured once a frame, however many controllers follow it
+            Collider* target = self->controllers[0].target;
+            CameraTargetPose* targetPose;
+            if (target) {
+                targetPose = &self->targetPose;
+                if (target != trackedTarget) {
+                    target->descriptor()->capturePose(target, dt, &targetPose->pose);
+                    if (previous || target != self->currentTarget) {
+                        ResetCameraTracking(self, target, targetPose);
                     }
-                } else {
-                    targetPose = NULL;
+                    TrackCameraTarget(self, target, dt, targetPose);
+                    self->currentTarget = target;
+                    trackedTarget = target;
                 }
-                if (controller->vt->update) {
-                    controller->vt->update(controller, targetPose,
-                                           (g_padRouting & PAD_ROUTING_CAMERA) ? &g_padRecord : &g_blankPadRecord, dt);
-                }
-                previous = controller;
-                if (self->controllerCount <= 0) {
-                    break;
-                }
-                controller = self->controllers[0].controller;
-            } while (controller != previous);
+            } else {
+                targetPose = NULL;
+            }
+            if (controller->vt->update) {
+                controller->vt->update(controller, targetPose,
+                                       (g_padRouting & PAD_ROUTING_CAMERA) ? &g_padRecord : &g_blankPadRecord, dt);
+            }
+            previous = controller;
+            if (self->controllerCount <= 0) {
+                break;
+            }
+            controller = self->controllers[0].controller;
         }
     }
     if (self->snapping != 0) {
@@ -522,8 +527,8 @@ void UpdateCamera(Camera* self, s32 endSnap, f32 dt)
 void BuildCameraFacingFrames(Camera* self)
 {
     Mat3 m;
-    Vu0::V(m.r[0]) = Vu0::Vec::Of(Vu0::FromFloats(-self->forward.x, -self->forward.y, 0.0f));
-    Vu0::Q(m.r[0]) = Vu0::NormalizeOr(Vu0::Vec::Of(m.r[0]), Vu0::Vec::Of(g_unitXVector)).q;
+    Vu0::Set(m.r[0], Vu0::Vec::Of(Vu0::FromFloats(-self->forward.x, -self->forward.y, 0.0f)));
+    Vu0::Set(m.r[0], Vu0::NormalizeOr(Vu0::Vec::Of(m.r[0]), Vu0::Vec::Of(g_unitXVector)));
     Vu0::Q(m.r[1]) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(m.r[0]));
     m.r[2] = g_unitZVector;
     self->groundFrame = m;
@@ -534,12 +539,12 @@ void BuildCameraFacingFrames(Camera* self)
 }
 
 // Computes the world point at a place on the screen and a depth: the inverse of ProjectPointToCamera.
-void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out)
+void UnprojectCameraPoint(Camera* camera, const Vec4* screen, Vec4* out)
 {
     Vec4 local;
-    local.x = screen[2];
-    local.y = -screen[0];
-    local.z = screen[1];
+    local.x = screen->z;
+    local.y = -screen->x;
+    local.z = screen->y;
     if (local.x > CAMERA_MIN_DEPTH) {
         local.y *= local.x;
         local.z *= local.x;
@@ -689,41 +694,44 @@ void PlaceCameraLookingAt(Camera* self, const Vec4* eye, const Vec4* focus)
     UpdateOrbitCameraPlacement(self, 0, eye, focus, 0, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f);
 }
 
+// Closer to its focus than this, an orbit's angles turn no faster than they would here.
+#define CAMERA_ORBIT_MIN_RADIUS 100.0f
+
 // Turns a velocity at eye into the rates of an orbit around focus: of its heading, its pitch and its distance.
 // Near the focus the angles' rates are held down.
 void ComputeOrbitRates(const Vec4* focus, const Vec4* eye, const Vec4* velocity, f32* headingRate, f32* pitchRate,
                        f32* distanceRate)
 {
-    Mat3 m;
-    Vec4 d;
-    Vec4 v;
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(*eye), Vu0::Q(*focus));
-    BuildBasisFromX(&d, &m);
-    f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(d)));
+    Mat3 basis;
+    Vec4 offset;
+    Vec4 local;
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*eye), Vu0::Q(*focus));
+    BuildBasisFromX(&offset, &basis);
+    f32 len = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
     if (len < 1e-4f) {
         *distanceRate = *headingRate = *pitchRate = 0.0f;
     } else {
-        Vu0::Q(v) = Vu0::RotateTransposed(m, Vu0::Q(*velocity));
-        if (len < 100.0f) {
-            len = 100.0f;
+        Vu0::Q(local) = Vu0::RotateTransposed(basis, Vu0::Q(*velocity));
+        if (len < CAMERA_ORBIT_MIN_RADIUS) {
+            len = CAMERA_ORBIT_MIN_RADIUS;
         }
-        *distanceRate = v.x;
-        *headingRate = v.y / len;
-        *pitchRate = v.z / len;
+        *distanceRate = local.x;
+        *headingRate = local.y / len;
+        *pitchRate = local.z / len;
     }
 }
 
 // Computes the velocity at eye of an orbit around focus: the inverse of ComputeOrbitRates.
 void ComputeOrbitVelocity(const Vec4* focus, const Vec4* eye, Vec4* velocity, f32 headingRate, f32 pitchRate, f32 distanceRate)
 {
-    Mat3 m;
-    Vec4 d;
-    Vec4 v;
-    Vu0::Q(d) = Vu0::Sub(Vu0::Q(*eye), Vu0::Q(*focus));
-    BuildBasisFromX(&d, &m);
-    f32 len = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(d)));
-    Vu0::Q(v) = Vu0::FromFloats(distanceRate, len * headingRate, len * pitchRate);
-    Vu0::Q(*velocity) = Vu0::RotateXyz(m, Vu0::Q(v));
+    Mat3 basis;
+    Vec4 offset;
+    Vec4 local;
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*eye), Vu0::Q(*focus));
+    BuildBasisFromX(&offset, &basis);
+    f32 len = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset)));
+    Vu0::Q(local) = Vu0::FromFloats(distanceRate, len * headingRate, len * pitchRate);
+    Vu0::Q(*velocity) = Vu0::RotateXyz(basis, Vu0::Q(local));
 }
 
 // Moves the orbit to another focus, keeping the camera's velocity, so that its motion does not jump.
@@ -735,10 +743,54 @@ void MoveCameraOrbitFocus(Camera* self, const Vec4* focus)
     self->orbitFocus = *focus;
 }
 
+// Where position and view each have more than this to turn, in opposite ways, one goes the other way round.
+#define CAMERA_ORBIT_FAR_TURN 2.0f
 // The farthest the orbit's springs may pull at once: turns in radians, the distance in units.
 #define CAMERA_ORBIT_MAX_TURN 1.5f
 #define CAMERA_ORBIT_MAX_PITCH 0.75f
 #define CAMERA_ORBIT_MAX_DISTANCE 500.0f
+
+// Returns a turn that ends at the same angle the other way round.
+static inline f32 TurnOtherWay(f32 turn)
+{
+    if (turn < 0.0f) {
+        return turn + TWO_PI;
+    }
+    return turn - TWO_PI;
+}
+
+// Steps one of the orbit's rates as a damped spring with delta left to go.
+static inline void SpringOrbitRate(f32* rate, f32 delta, f32 stiffness, f32 damping, f32 dt)
+{
+    *rate += (delta * stiffness + *rate * damping) * dt;
+}
+
+// Returns how many times too far an orbit's springs would pull with this much left to go, at least 1.
+static inline f32 ComputeOrbitOvershoot(f32 heading, f32 pitch, f32 distance, f32 yaw, f32 tilt)
+{
+    f32 overshoot = 1.0f;
+    f32 ratio = fabsf(heading) * (1.0f / CAMERA_ORBIT_MAX_TURN);
+    if (overshoot < ratio) {
+        overshoot = ratio;
+    }
+    ratio = fabsf(pitch) * (1.0f / CAMERA_ORBIT_MAX_PITCH);
+    if (overshoot < ratio) {
+        overshoot = ratio;
+    }
+    ratio = fabsf(distance) * (1.0f / CAMERA_ORBIT_MAX_DISTANCE);
+    if (overshoot < ratio) {
+        overshoot = ratio;
+    }
+    ratio = fabsf(yaw) * (1.0f / CAMERA_ORBIT_MAX_TURN);
+    if (overshoot < ratio) {
+        overshoot = ratio;
+    }
+    ratio = fabsf(tilt) * (1.0f / CAMERA_ORBIT_MAX_PITCH);
+    if (overshoot < ratio) {
+        overshoot = ratio;
+    }
+    return overshoot;
+}
 
 // Puts the camera at eye, looking at focus, which it keeps at (screenOffsetX, screenOffsetY) on the screen,
 // from -1 to 1 to the right and up. With CAMERA_ORBIT_EASED it springs there, turning around focus rather
@@ -774,51 +826,25 @@ void UpdateOrbitCameraPlacement(Camera* self, s32 flags, const Vec4* eye, const 
         f32 dTilt = tilt - curTilt;
         // When the position and the view both have far to turn, in opposite ways, the one with less to turn goes
         // round the other way, so that they turn together
-        if (fabsf(dHeading) > 2.0f && fabsf(dYaw) > 2.0f && dHeading * dYaw < 0.0f) {
+        if (fabsf(dHeading) > CAMERA_ORBIT_FAR_TURN && fabsf(dYaw) > CAMERA_ORBIT_FAR_TURN && dHeading * dYaw < 0.0f) {
             if (fabsf(dYaw) < fabsf(dHeading)) {
-                if (dYaw < 0.0f) {
-                    dYaw += TWO_PI;
-                } else {
-                    dYaw -= TWO_PI;
-                }
-            } else if (dHeading < 0.0f) {
-                dHeading += TWO_PI;
+                dYaw = TurnOtherWay(dYaw);
             } else {
-                dHeading -= TWO_PI;
+                dHeading = TurnOtherWay(dHeading);
             }
         }
         // Scale all five down together, so that the path stays the same
-        f32 overshoot = 1.0f;
-        f32 ratio = fabsf(dHeading) * (1.0f / CAMERA_ORBIT_MAX_TURN);
-        if (overshoot < ratio) {
-            overshoot = ratio;
-        }
-        ratio = fabsf(dPitch) * (1.0f / CAMERA_ORBIT_MAX_PITCH);
-        if (overshoot < ratio) {
-            overshoot = ratio;
-        }
-        ratio = fabsf(dDist) * (1.0f / CAMERA_ORBIT_MAX_DISTANCE);
-        if (overshoot < ratio) {
-            overshoot = ratio;
-        }
-        ratio = fabsf(dYaw) * (1.0f / CAMERA_ORBIT_MAX_TURN);
-        if (overshoot < ratio) {
-            overshoot = ratio;
-        }
-        ratio = fabsf(dTilt) * (1.0f / CAMERA_ORBIT_MAX_PITCH);
-        if (overshoot < ratio) {
-            overshoot = ratio;
-        }
+        f32 overshoot = ComputeOrbitOvershoot(dHeading, dPitch, dDist, dYaw, dTilt);
         dHeading /= overshoot;
         dPitch /= overshoot;
         dDist /= overshoot;
         dYaw /= overshoot;
         dTilt /= overshoot;
-        self->headingRate += (dHeading * stiffness + self->headingRate * damping) * dt;
-        self->pitchRate += (dPitch * stiffness + self->pitchRate * damping) * dt;
-        self->distanceRate += (dDist * stiffness + self->distanceRate * damping) * dt;
-        self->yawRate += (dYaw * stiffness + self->yawRate * damping) * dt;
-        self->tiltRate += (dTilt * stiffness + self->tiltRate * damping) * dt;
+        SpringOrbitRate(&self->headingRate, dHeading, stiffness, damping, dt);
+        SpringOrbitRate(&self->pitchRate, dPitch, stiffness, damping, dt);
+        SpringOrbitRate(&self->distanceRate, dDist, stiffness, damping, dt);
+        SpringOrbitRate(&self->yawRate, dYaw, stiffness, damping, dt);
+        SpringOrbitRate(&self->tiltRate, dTilt, stiffness, damping, dt);
         newHeading = curHeading + self->headingRate * dt;
         newPitch = curPitch + self->pitchRate * dt;
         newDist = curDist + self->distanceRate * dt;
@@ -842,10 +868,10 @@ void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, 
     f32 stickAngle;
     switch (stick) {
     case CAMERA_RELATIVE_STICK_LEFT:
-        stickAngle = ArctangentOfRatio(-pad->stickX, pad->stickY);
+        stickAngle = ArctangentOfRatio(-pad->leftStick.x, pad->leftStick.y);
         break;
     case CAMERA_RELATIVE_STICK_RIGHT:
-        stickAngle = ArctangentOfRatio(-pad->secondStickX, pad->secondStickY);
+        stickAngle = ArctangentOfRatio(-pad->rightStick.x, pad->rightStick.y);
         break;
     default:
         stickAngle = 0.0f;
@@ -854,10 +880,10 @@ void ComputeCameraRelativeStickHeading(Camera* self, PadRecord* pad, s32 stick, 
     *out = WrapAngle(stickAngle + ArctangentOfRatio(self->forward.y, self->forward.x));
 }
 
-// Moves n bytes of the controllers' entries.
-static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)
+// Moves count entries of the controllers up or down their list.
+static inline void MoveControllerEntries(CameraControllerEntry* dst, const CameraControllerEntry* src, s32 count)
 {
-    MoveMemory(dst, src, n);
+    MoveMemory(dst, src, count * sizeof(CameraControllerEntry));
 }
 
 // Adds a controller to the camera, after those of the same priority or a higher one. The first moves the camera.
@@ -865,13 +891,13 @@ void PushCameraController(Camera* self, s32 priority, CameraController* controll
 {
     s32 i;
     for (i = 0; i < self->controllerCount; i++) {
-        CameraControllerEntry* entry = self->controllers + i;
+        CameraControllerEntry* entry = &self->controllers[i];
         if (entry->priority < priority) {
             break;
         }
     }
-    MoveControllerEntries(&self->controllers[i + 1], &self->controllers[i],
-                          (self->controllerCount - i) * sizeof(CameraControllerEntry));
+    // Bug: the capacity is not checked, so with too many controllers this writes past the entries.
+    MoveControllerEntries(&self->controllers[i + 1], &self->controllers[i], self->controllerCount - i);
     self->controllers[i].priority = priority;
     self->controllers[i].controller = controller;
     self->controllers[i].target = target;
@@ -1097,16 +1123,16 @@ void FindNearestFreePointAround(s32 count, Collider** colliders, Vec4* origin, V
     Vec4 best;
     f32 gapStart;
     f32 gapEnd;
-    // A free stretch counts from 10 units on, and is entered 5 units deep
-    f32 step = 5.0f / radius;
+    // A free stretch has to be longer than twice the depth the point is put at in it
+    f32 step = CAMERA_FREE_POINT_DEPTH / radius;
     f32 nearest = F32_MAX;
     best = *origin;
     // Rings from straight down to straight up, with more directions nearer the level
     for (s32 i = 0; i < (s32)ARRAY_COUNT(g_freePointRingSamples); i++) {
         f32 sampleCount = g_freePointRingSamples[i];
-        f32 pitch = (f32)(i - 4) * (PI / 8.0f);
-        for (s32 j = 0; (f32)j < sampleCount; j++) {
-            ComputeDirectionFromAngles(&dir, (f32)j * PI / sampleCount, pitch, radius);
+        f32 pitch = (i - (s32)ARRAY_COUNT(g_freePointRingSamples) / 2) * (PI / 8.0f);
+        for (s32 j = 0; j < sampleCount; j++) {
+            ComputeDirectionFromAngles(&dir, j * PI / sampleCount, pitch, radius);
             Vu0::Q(candidate) = Vu0::Add(Vu0::Q(*origin), Vu0::Q(dir));
             if (FindFirstFreeSpan(count, colliders, origin, &candidate, 2.0f * step, &gapStart, &gapEnd) != 0) {
                 if (gapStart > 0.0f) {

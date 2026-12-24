@@ -56,7 +56,7 @@ struct SwampSkiff : Controllable {
     f32 fireTime;           // when it last fired
     s32 piranhaCount;
     Piranha** piranhas;
-    f32 nextPiranhaSpawnTime; // F32_MAX while every piranha is out
+    f32 nextPiranhaSpawnTime; // TIME_NEVER while every piranha is out
     ObjectList freeSpawnPoints; // the piranhas' spawn points (SpawnPoint::link)
     ObjectList usedSpawnPoints;
     StateGraph* stageGraph;

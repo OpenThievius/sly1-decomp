@@ -48,10 +48,6 @@
 #include "pal_language.h"
 #endif
 
-#ifdef VERSION_EU
-extern "C" u32 GetSystemLanguage(void);
-#endif
-
 GameProgress g_saveDataBlock;
 
 #ifdef VERSION_EU
@@ -181,9 +177,7 @@ const LevelDefinition* FindLevelDefinitionByAnyKey(const DiscFileKey* worldKey)
     return NULL;
 }
 
-#endif
-
-#ifndef VERSION_EU
+#else
 // Returns the level whose world file has this key, or null.
 const LevelDefinition* FindLevelDefinitionByKey(const DiscFileKey* worldKey)
 {
@@ -241,7 +235,11 @@ const DiscFileKey* GetLevelFileKey(s32 id)
 #else
 const DiscFileKey* GetLevelFileKey(s32 id)
 {
-    return &FindLevelDefinition(id)->key;
+    const LevelDefinition* level = FindLevelDefinition(id);
+    if (!level) {
+        return NULL;
+    }
+    return &level->key;
 }
 #endif
 
@@ -263,7 +261,8 @@ u32 GetLevelGoals(s32 id)
     return level ? level->goalFlags : 0;
 }
 
-// Counts the levels of an episode that have a treasure key, a vault and a Master Thief Sprint.
+// Counts the levels of an episode that have a treasure key, those that have a vault and those that have a Master Thief
+// Sprint.
 void CountEpisodeGoals(s32 episode, s32* keys, s32* vaults, s32* sprints)
 {
     *keys = *vaults = *sprints = 0;
@@ -287,7 +286,7 @@ void CountEpisodeGoals(s32 episode, s32* keys, s32* vaults, s32* sprints)
 // every sprint beaten. The key goal is the story, so it also needs the five bosses beaten.
 s32 ComputeCompletedGoals(void)
 {
-    s32 goals = LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT;
+    s32 goals = LEVEL_FLAG_GOALS;
     for (u32 i = 0; i < LEVEL_COUNT; i++) {
         const LevelDefinition* level = &g_levelDefinitions[i];
         goals &= ~level->goalFlags | GetLevelProgress(level->id)->flags;
@@ -361,8 +360,8 @@ void UnlockGoalRewards(s32 goal)
     }
 }
 
-// Fades out to the hideout for a goal reached over the whole game, with the goal's movie and the credits
-// playing first. The sprints' goal has no movie.
+// Fades out to the hideout for a goal reached over the whole game. For the story and for the vaults the goal's movie
+// and the credits play first; for the sprints nothing does.
 void FadeOutToGoalMovie(s32 goal)
 {
     s32 movie = MOVIE_NONE;
@@ -397,9 +396,10 @@ void ResetGameProgress(GameProgress* self)
 // Returns the sum of the bytes of a saved game from totalTime to its end.
 s32 ChecksumGameProgress(GameProgress* progress)
 {
-    u8* byte = (u8*)&progress->totalTime;
     s32 sum = 0;
-    for (s32 i = 0; i < (u8*)(progress + 1) - (u8*)&progress->totalTime; i++) {
+    u8* byte = (u8*)&progress->totalTime;
+    s32 size = (u8*)(progress + 1) - byte;
+    for (s32 i = 0; i < size; i++) {
         sum += *byte++;
     }
     return sum;
@@ -492,27 +492,23 @@ void ResumeAtSavedLevel(void)
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f
         || !IsSameDiscFile(key, &g_worldLoadRequest.current)) {
         StartLevelFade(key, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
-    } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE) {
-        if (g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
-            ApplyMusicOption(g_saveData->flags & GAME_FLAG_MUSIC_OFF);
-            ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
-            Animation* animation = (Animation*)FindFirstObjectById(
-                g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, TITLE_ANIMATION_ID, NULL);
-            if (animation) {
-                ListWalk walk(&animation->players);
-                for (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk); player;
-                     player = NextInList<AnimationPlayer>(&walk)) {
-                    StopAnimationPlayer(player);
-                }
+    } else if (g_elementStack.resumeState == ELEMENT_STACK_TITLE && g_screenFade.mode == SCREEN_FADE_MODE_IDLE) {
+        // resumeState is always ELEMENT_STACK_TITLE by now: the first branch took every other.
+        ApplyMusicOption(g_saveData->flags & GAME_FLAG_MUSIC_OFF);
+        ApplySpeakersOption(g_saveData->flags & GAME_FLAG_SPEAKERS_MONO);
+        Animation* animation = (Animation*)FindFirstObjectById(
+            g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, TITLE_ANIMATION_ID, NULL);
+        if (animation) {
+            ListWalk walk(&animation->players);
+            AnimationPlayer* player;
+            while ((player = NextInList<AnimationPlayer>(&walk))) {
+                StopAnimationPlayer(player);
             }
-            g_elementStack.resumeState = ELEMENT_STACK_NONE;
-            SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
         }
+        g_elementStack.resumeState = ELEMENT_STACK_NONE;
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_PLAY);
     }
 }
-
-// The bosses, one in each episode but the prologue.
-#define BOSS_COUNT 5
 
 // Returns the completion percentage the pause menu shows: a point for each level visited and each of its
 // goals done, the prologue's levels aside, and a point for each boss. 0 means that nothing is done, 100
@@ -528,8 +524,10 @@ s32 ComputeCompletionPercent(GameProgress* progress)
         if (episode != EPISODE_PROLOGUE) {
             LevelProgress* reached = &progress->episodes[episode].levels[LEVEL_INDEX(id)];
             total++;
-            done += reached->flags & LEVEL_FLAG_VISITED;
-            for (s32 goal = LEVEL_FLAG_KEY; goal & (LEVEL_FLAG_KEY | LEVEL_FLAG_VAULT | LEVEL_FLAG_SPRINT); goal <<= 1) {
+            if (reached->flags & LEVEL_FLAG_VISITED) {
+                done++;
+            }
+            for (s32 goal = LEVEL_FLAG_KEY; goal & LEVEL_FLAG_GOALS; goal <<= 1) {
                 if (level->goalFlags & goal) {
                     total++;
                     if (reached->flags & goal) {
@@ -539,8 +537,8 @@ s32 ComputeCompletionPercent(GameProgress* progress)
             }
         }
     }
-    for (s32 i = 0; i < BOSS_COUNT; i++) {
-        EpisodeProgress* episode = &progress->episodes[EPISODE_TIDE_OF_TERROR + i];
+    for (s32 i = EPISODE_TIDE_OF_TERROR; i <= EPISODE_LAST; i++) {
+        EpisodeProgress* episode = &progress->episodes[i];
         total++;
         if (episode->flags & EPISODE_FLAG_BOSS_BEATEN) {
             done++;
@@ -604,7 +602,7 @@ s32 GetUsableVaultRewards()
 }
 
 // Finds the blueprints of the episode being played (VaultReward), 0 for an episode that has none.
-void GetEpisodeBlueprintsReward(u32* out)
+void GetEpisodeBlueprintsReward(s32* out)
 {
     s32 reward;
     switch (g_saveData->episodeIndex) {

@@ -28,8 +28,12 @@
 
 // How fast a collider must fall into the liquid to splash.
 #define MIN_SPLASH_FALL_SPEED 100.0f
-// The fall speed from which the splash has its full strength; whatever splashes falls faster.
+// The fall speed from which the splash has its full strength. Whatever splashes falls faster, so all splashes have it.
 #define FULL_SPLASH_FALL_SPEED 6.0f
+// The least buoyancy factor of a collider that floats.
+#define MIN_FLOATING_BUOYANCY 0.0001f
+// The most parts of a line that are looked for in the liquid.
+#define LIQUID_SPAN_CAPACITY 16
 
 void InitLiquidVolume(LiquidVolume* self)
 {
@@ -46,7 +50,7 @@ void InitLiquidVolume(LiquidVolume* self)
 
 void StartLiquidVolume(LiquidVolume* self)
 {
-    ListWalk walk(&self->children);
+    ListWalk walk(&self->children); // unused
     StartPlacedObject(self);
     FillHazardReturnPoints(&self->returnPoints);
     self->group.items = (BaseObject**)AllocateFrontMemory(LIQUID_VOLUME_GROUP_CAPACITY * sizeof(BaseObject*));
@@ -59,6 +63,8 @@ void StartLiquidVolume(LiquidVolume* self)
 // and the motion of its waves. The spin is the volume's own. Both outputs are optional.
 // Bug: takes the point into the volume's frame as a direction, without the volume's position, so the motion
 // from the volume's spin is that of another place.
+// Bug: adds how far the waves move a point per radian of their phase in place of how far per second, leaving out
+// their frequencies.
 void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* outVelocity, Vec4* outSpin)
 {
     Vec4 local;
@@ -81,6 +87,13 @@ void GetLiquidFlowAtPoint(LiquidVolume* self, Vec4* point, Vec4* outVelocity, Ve
     if (outSpin) {
         *outSpin = spin;
     }
+}
+
+// Clears the marks UpdateLiquidVolume left on a collider.
+static inline void ClearLiquidMarks(Collider* collider)
+{
+    collider->inLiquidAfter = 0;
+    collider->inLiquidBefore = 0;
 }
 
 // Attaches the floaters that got into the liquid this frame and detaches and frees those that got out, by
@@ -107,12 +120,44 @@ void SettleLiquidFloaters(World* world, ColliderAttachment** head)
             node->nextOwn = removed;
             removed = node;
         }
-        Collider* marked = node->target;
-        marked->inLiquidAfter = 0;
-        marked->inLiquidBefore = 0;
+        ClearLiquidMarks(node->target);
         node = next;
     }
     ReleaseColliderAttachments(world, removed);
+}
+
+// Finds how far the waves move a collider's position; not at all without waves.
+static inline void GetWaveOffset(LiquidVolume* self, Collider* collider, Vec4* offset)
+{
+    if (self->model.oscillatedParts) {
+        Vec4 displaced;
+        ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &collider->worldPos,
+                                      NULL, &displaced, NULL, NULL);
+        Vu0::Q(*offset) = Vu0::Sub(Vu0::Q(displaced), Vu0::Q(collider->worldPos));
+    } else {
+        *offset = g_zeroVector;
+    }
+}
+
+// Returns the height of a collider's lowest point over its position: Sly's feet, or the bottom of its bounds.
+static inline f32 GetLowestPointOffset(Collider* collider)
+{
+    if (collider == g_player) {
+        return -PLAYER_FOOT_DEPTH;
+    }
+    return collider->boundsMin.z - collider->worldPos.z;
+}
+
+// Sets a collider's inLiquid from this frame's marks, and tells it that it got in or out.
+static inline void UpdateInLiquid(LiquidVolume* self, Collider* collider)
+{
+    collider->inLiquid = collider->inLiquidAfter;
+    ObjectNotice notice;
+    notice.source = self;
+    notice.object = collider;
+    collider->desc->sendNotification(collider,
+                                     collider->inLiquidBefore ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN,
+                                     &notice);
 }
 
 // Finds what is in the liquid this frame, tells the colliders that got in or out, and makes
@@ -126,77 +171,59 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
     }
     World* world = self->world;
     ColliderAttachment* link;
-    Collider* c;
+    Collider* collider;
     for (link = self->floaters; link; link = link->nextOwn) {
         link->target->inLiquidBefore = 1;
     }
     // Find the bodies near the liquid that can float and are partly in it.
     for (ContactRow* row = self->body()->contacts->head; row; row = row->next) {
-        c = row->other;
-        if (c->buoyancyFactor < 0.0001f
-            || c->anchorsLocked || c->bodyUntouchable
-            || MeasureLiquidImmersion(self, c, NULL, NULL) == 0.0f) {
+        collider = row->other;
+        if (collider->buoyancyFactor < MIN_FLOATING_BUOYANCY || collider->anchorsLocked || collider->bodyUntouchable
+            || MeasureLiquidImmersion(self, collider, NULL, NULL) == 0.0f) {
             continue;
         }
-        c->inLiquidAfter = 1;
+        collider->inLiquidAfter = 1;
         if (self->model.oscillatedParts) {
-            ResetRootRestFrames(c);
+            ResetRootRestFrames(collider);
         }
-        if (c->inLiquidBefore) {
+        if (collider->inLiquidBefore) {
             continue;
         }
         link = TakeColliderAttachment(world);
         link->owner = self;
-        link->target = c;
+        link->target = collider;
         link->nextOwn = self->floaters;
         self->floaters = link;
-        if (self->splashes == 0 || !(c->velocity.z < -MIN_SPLASH_FALL_SPEED)) {
+        if (self->splashes == 0 || !(collider->velocity.z < -MIN_SPLASH_FALL_SPEED)) {
             continue;
         }
         // It fell in: splash where the path of its lowest point crossed the surface, both without the
         // waves.
         Vec4 from;
         Vec4 to;
-        ColliderSpan spans[16];
+        ColliderSpan spans[LIQUID_SPAN_CAPACITY];
         Vec4 waveOffset;
-        if (self->model.oscillatedParts) {
-            Vec4 displaced;
-            ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &c->worldPos,
-                                          NULL, &displaced, NULL, NULL);
-            Vu0::Q(waveOffset) = Vu0::Sub(Vu0::Vec::Of(displaced), Vu0::Vec::Of(c->worldPos)).q;
-        } else {
-            waveOffset = g_zeroVector;
-        }
-        Vu0::Q(from) = Vu0::Sub(Vu0::Vec::Of(c->previousPos), Vu0::Vec::Of(waveOffset)).q;
-        Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(c->worldPos), Vu0::Vec::Of(waveOffset)).q;
-        f32 lowest;
-        if (c == g_player) {
-            lowest = -PLAYER_FOOT_DEPTH;
-        } else {
-            lowest = c->boundsMin.z - c->worldPos.z;
-        }
+        GetWaveOffset(self, collider, &waveOffset);
+        Vu0::Q(from) = Vu0::Sub(Vu0::Vec::Of(collider->previousPos), Vu0::Vec::Of(waveOffset)).q;
+        Vu0::Q(to) = Vu0::Sub(Vu0::Vec::Of(collider->worldPos), Vu0::Vec::Of(waveOffset)).q;
+        f32 lowest = GetLowestPointOffset(collider);
         from.z += lowest;
         to.z += lowest;
         if (CollectFaceTreeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0 || !spans[0].entryFace) {
             continue;
         }
-        f32 strength = MinF(-c->velocity.z, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
-        f32 size = ((c->boundsMax.x - c->boundsMin.x) + (c->boundsMax.y - c->boundsMin.y)) * 0.5f;
-        if (c->velocity.z < 0.0f) { // always true here
-            StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, c, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
+        f32 strength = MinF(-collider->velocity.z, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
+        f32 size = ((collider->boundsMax.x - collider->boundsMin.x) + (collider->boundsMax.y - collider->boundsMin.y)) * 0.5f;
+        if (collider->velocity.z < 0.0f) { // always true here
+            StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, collider, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
             Vu0::Q(spans[0].point[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].point[0]), Vu0::Vec::Of(waveOffset)).q;
             SpawnSplashAtPoint(&spans[0].point[0], self, size * strength);
         }
     }
     for (link = self->floaters; link; link = link->nextOwn) {
-        c = link->target;
-        if (c->inLiquidBefore != c->inLiquidAfter) {
-            c->inLiquid = c->inLiquidAfter;
-            ObjectNotice notice;
-            notice.source = self;
-            notice.object = c;
-            c->desc->sendNotification(c, c->inLiquidBefore ? OBJECT_NOTIFY_CONTACT_ENDED : OBJECT_NOTIFY_CONTACT_BEGAN,
-                                      &notice);
+        collider = link->target;
+        if (collider->inLiquidBefore != collider->inLiquidAfter) {
+            UpdateInLiquid(self, collider);
             changed = 1;
         }
     }
@@ -215,6 +242,8 @@ void ApplyLiquidToFloater(LiquidVolume* self, ColliderAttachment* link, f32 dt)
 
 // When the volume leaves the world, it lets every floater go. A floater that leaves the world is taken out
 // of the liquid.
+// Bug: the inLiquid flag of the floaters it lets go stays set, and when the volume leaves they are not told that they
+// got out.
 void HandleLiquidVolumeNotification(LiquidVolume* self, s32 kind, void* arg)
 {
     s32 changed = 0;
@@ -278,7 +307,7 @@ f32 MeasureLiquidImmersion(LiquidVolume* self, Collider* collider, Vec4* outPoin
 {
     Vec4 from;
     Vec4 to;
-    ColliderSpan spans[16];
+    ColliderSpan spans[LIQUID_SPAN_CAPACITY];
     // Move the line back by the waves' displacement instead of moving the liquid.
     if (self->model.oscillatedParts) {
         ComputeOscillatorDisplacement(self->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT,
@@ -333,9 +362,9 @@ void UpdateLiquidVolumeBounds(LiquidVolume* self)
 }
 
 // Prepares the hit of a touch: water, which drowns Sly.
-s32 PrepareLiquidVolumeHit(LiquidVolume* self, void* source, HitRequest* hit)
+s32 PrepareLiquidVolumeHit(LiquidVolume* self, BodyContact* contact, HitRequest* hit)
 {
-    PrepareHazardHit(&self->returnPoints, source, hit);
+    PrepareHazardHit(&self->returnPoints, contact, hit);
     return 1;
 }
 

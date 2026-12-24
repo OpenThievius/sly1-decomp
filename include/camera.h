@@ -41,8 +41,8 @@ enum CameraControllerMatch {
 
 // The stick ComputeCameraRelativeStickHeading reads.
 enum CameraRelativeStick {
-    CAMERA_RELATIVE_STICK_LEFT = 0,     // PadRecord::stickX and stickY
-    CAMERA_RELATIVE_STICK_RIGHT = 1     // PadRecord::secondStickX and secondStickY
+    CAMERA_RELATIVE_STICK_LEFT = 0,     // PadRecord::leftStick
+    CAMERA_RELATIVE_STICK_RIGHT = 1     // PadRecord::rightStick
 };
 
 // UpdateOrbitCameraPlacement's flags.

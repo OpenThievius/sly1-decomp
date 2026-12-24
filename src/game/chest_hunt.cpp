@@ -91,8 +91,20 @@
 #define CRAB_TUBE_REACHED 10.0f
 #define CRAB_ROAM_POINT_REACHED 50.0f
 
+// How long after the key has reached the submarine the hunt ends, and after the last chest where there is no key.
+#define KEY_TAKEN_WAIT 3.0f
+#define SUCCESS_WAIT 5.0f
+
+// How far the sounds of hits on crabs and chests are heard, and up to where at full volume.
+#define HIT_SOUND_FAR_RANGE 12000.0f
+#define HIT_SOUND_NEAR_RANGE 8000.0f
+
+// The speed the released key flies to the submarine at.
+#define KEY_FLIGHT_SPEED 3000.0f
+
 // A crab's states (Crab::state).
 enum CrabState {
+    CRAB_STATE_NONE = -1,       // before the first state
     CRAB_IN_TUBE = 0,           // in reserve
     CRAB_LEAVING = 1,           // heading for its tube's exit point
     CRAB_WANDERING = 2,         // no chest is free: roams the arena
@@ -109,12 +121,22 @@ enum CrabState {
 // A treasure chest's states (TreasureChest::state): the hits it has taken, one forgotten every
 // recoverDelay, then TREASURE_CHEST_BROKEN once they reach its hit limit.
 enum TreasureChestState {
+    TREASURE_CHEST_STATE_NONE = -1, // before the first state
     TREASURE_CHEST_UNTOUCHED = 0,
+    TREASURE_CHEST_HIT_1 = 1,
+    TREASURE_CHEST_HIT_2 = 2,
+    TREASURE_CHEST_HIT_3 = 3,
+    TREASURE_CHEST_HIT_4 = 4,
+    TREASURE_CHEST_HIT_5 = 5,
+    TREASURE_CHEST_HIT_6 = 6,
+    TREASURE_CHEST_HIT_7 = 7,
+    TREASURE_CHEST_HIT_8 = 8,
     TREASURE_CHEST_BROKEN = 9,
 };
 
 // The key holder's states (ChestHuntKeyHolder::state).
 enum ChestHuntKeyHolderState {
+    KEY_HOLDER_STATE_NONE = -1,    // before the first state
     KEY_HOLDER_WAITING = 0,
     KEY_HOLDER_OPENING = 1,
     KEY_HOLDER_FLYING = 2,         // the key flies to the submarine
@@ -182,7 +204,7 @@ void InitChestHuntManager(ChestHuntManager* self)
     self->submarineId = OBJECT_ID_NONE;
     self->keyHolderId = OBJECT_ID_NONE;
     self->variant = CHEST_HUNT_VARIANT_NONE;
-    self->state = -1;
+    self->state = CHEST_HUNT_STATE_NONE;
     self->chestTotal = 40;
     ChestHuntTuning tuning = g_defaultChestHuntTuning;
     CopyMemory(&self->tunings[0], &tuning, sizeof(tuning));
@@ -215,6 +237,7 @@ void SetChestHuntKeyHolderId(ChestHuntManager* self, s32 id)
     self->keyHolderId = id;
 }
 
+// Bug: the capacity is not checked, so with more than CHEST_HUNT_TUBE_CAPACITY tubes this writes past tubeIds.
 void AddChestHuntTubeId(ChestHuntManager* self, s32 id)
 {
     self->tubeIds[self->tubeCount++] = id;
@@ -270,9 +293,9 @@ void ResolveChestHuntManagerLinks(ChestHuntManager* self)
         AppendToList(&self->spareCrabs, crab);
     }
     for (s32 i = 0; i < self->tubeCount; i++) {
-        BaseObject* found[4];
+        BaseObject* found[2];
         s32 foundCount = GatherObjectsWithId(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                             self->tubeIds[i], self, 2, found);
+                                             self->tubeIds[i], self, ARRAY_COUNT(found), found);
         SpawnPoint* tube = NULL;
         for (s32 j = 0; j < foundCount; j++) {
             if (IsObjectOfKind(found[j], CLASS_SPAWN_POINT)) {
@@ -326,8 +349,7 @@ void UpdateChestHuntManager(ChestHuntManager* self, f32 dt)
         // The key comes out once the success scene is over.
         ChestHuntKeyHolder* keyHolder = self->keyHolder;
         if (keyHolder && keyHolder->state == KEY_HOLDER_WAITING) {
-            StepSequence* sequence = self->sequence;
-            if (!sequence || sequence->state != SEQUENCE_STATE_RUNNING) {
+            if (!self->sequence || self->sequence->state != SEQUENCE_STATE_RUNNING) {
                 SetChestHuntKeyHolderState(keyHolder, KEY_HOLDER_OPENING);
             }
         }
@@ -379,13 +401,13 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
     case CHEST_HUNT_STATE_SUCCEEDED:
         // The key reaches the submarine first, if there is one to win.
         if (self->keyHolder) {
-            if (self->keyHolder->state == KEY_HOLDER_DONE && self->keyHolder->stateStartTime + 3.0f < g_gameClock.time) {
+            if (self->keyHolder->state == KEY_HOLDER_DONE
+                && self->keyHolder->stateStartTime + KEY_TAKEN_WAIT < g_gameClock.time) {
                 next = CHEST_HUNT_STATE_DONE;
             }
-        } else if (self->stateStartTime + 5.0f < g_gameClock.time) {
-            if (!self->sequence || self->sequence->state != SEQUENCE_STATE_RUNNING) {
-                next = CHEST_HUNT_STATE_DONE;
-            }
+        } else if (self->stateStartTime + SUCCESS_WAIT < g_gameClock.time
+                   && (!self->sequence || self->sequence->state != SEQUENCE_STATE_RUNNING)) {
+            next = CHEST_HUNT_STATE_DONE;
         }
         break;
     case CHEST_HUNT_STATE_TRY_AGAIN:
@@ -395,11 +417,16 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
     return next;
 }
 
+// Finds a scene of the hunt, null if the level does not have it.
+static inline StepSequence* FindChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
+{
+    return (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
+}
+
 // Finds a scene of the hunt and plays it in the Binocucom screen, if the level has it.
 static inline void PlayChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
 {
-    StepSequence* sequence = (StepSequence*)FindFirstObjectById(
-        self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
+    StepSequence* sequence = FindChestHuntSequence(self, sequenceId);
     self->sequence = sequence;
     if (sequence) {
         g_binocucomScreen.sequence = sequence;
@@ -421,16 +448,15 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_WAIT_SUBMARINE:
         break;
     case CHEST_HUNT_STATE_INTRO: {
+        // The intro, whose played flag is the first of the level's, plays only once.
         switch (self->variant) {
         case CHEST_HUNT_VARIANT_FIRST_VISIT:
         case CHEST_HUNT_VARIANT_KEY_TAKEN:
         case CHEST_HUNT_VARIANT_VAULT_OPEN:
-            // The intro plays only once.
             if (g_currentLevel->playedFlags[0]) {
                 self->sequence = NULL;
             } else {
-                self->sequence = (StepSequence*)FindFirstObjectById(
-                    self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, SEQUENCE_LEVEL_INTRO, NULL);
+                self->sequence = FindChestHuntSequence(self, SEQUENCE_LEVEL_INTRO);
             }
             break;
         }
@@ -449,6 +475,8 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         break;
     case CHEST_HUNT_STATE_SUCCEEDED:
         PlayChestHuntSequence(self, SEQUENCE_CHESTS_WON);
+        // Bug: leaving CRAB_HIT moves a crab to the end of spareCrabs, so its next is null: this walk stops there and
+        // the crabs after it keep their state.
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
             SetCrabState(crab, CRAB_HUNT_WON);
         }
@@ -457,6 +485,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     case CHEST_HUNT_STATE_FAILED:
         PlayChestHuntSequence(self, SEQUENCE_CHESTS_LOST);
         // The crabs carrying a chest go on with it.
+        // Bug: the walk stops at a crab in CRAB_HIT, as above.
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
             TreasureChest* chest = crab->chest;
             if (!chest || chest->parent != crab) {
@@ -481,21 +510,73 @@ static inline s32 IsSpotNear(const Vec4& spot, const PlacedObject* object, const
     return Vu0::DistanceXY(spot, object->worldPos) < radiusA + radiusB;
 }
 
+// Lists a waiting chest as claimed by a crab.
+static inline void ClaimChest(ChestHuntManager* self, TreasureChest* chest)
+{
+    RemoveFromList(&self->waitingChests, chest);
+    AppendToList(&self->claimedChests, chest);
+}
+
+// Lists a claimed chest as waiting for a crab again.
+static inline void UnclaimChest(ChestHuntManager* self, TreasureChest* chest)
+{
+    RemoveFromList(&self->claimedChests, chest);
+    AppendToList(&self->waitingChests, chest);
+}
+
+// Lists a free tube as used.
+static inline void ListTubeAsUsed(ChestHuntManager* self, SpawnPoint* tube)
+{
+    RemoveFromList(&self->freeTubes, tube);
+    AppendToList(&self->usedTubes, tube);
+}
+
+// Lists the tube a crab uses as free.
+static inline void ListCrabTubeAsFree(ChestHuntManager* self, Crab* crab)
+{
+    RemoveFromList(&self->usedTubes, crab->tube);
+    AppendToList(&self->freeTubes, crab->tube);
+}
+
+// Lists a crab that is out as in reserve again.
+static inline void ReserveCrab(ChestHuntManager* self, Crab* crab)
+{
+    RemoveFromList(&self->activeCrabs, crab);
+    AppendToList(&self->spareCrabs, crab);
+}
+
+// Takes a chest that is gone off chestsOut. If as many were out as the limit allows, no other could drop, so the wait
+// for the next one starts now.
+static inline void CountChestGone(ChestHuntManager* self)
+{
+    if (self->chestsOut == self->chestLimit) {
+        self->nextChestTime = g_gameClock.time + self->chestDelay.Random();
+    }
+    self->chestsOut--;
+}
+
+// The same for a crab and crabsOut.
+static inline void CountCrabGone(ChestHuntManager* self)
+{
+    if (self->crabsOut == self->crabLimit) {
+        self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
+    }
+    self->crabsOut--;
+}
+
 // Drops the next chest in at a random spot of the arena clear of the submarine, the crabs and the
 // other chests, and sends the nearest free crab after it. With as many chests out as the limit
 // allows, the next one waits until one is gone.
 void DropTreasureChest(ChestHuntManager* self)
 {
-    Vec4 spot;
-    ListFrame frame;
-    Mat3 turn;
-    s32 i;
-
     if (self->chestsOut >= self->chestLimit) {
         self->nextChestTime = TIME_NEVER;
         return;
     }
     TreasureChest* chest = (TreasureChest*)self->spareChests.head;
+    Vec4 spot;
+    ListFrame frame;
+    s32 i;
     for (i = 0; i < CHEST_DROP_TRIES; i++) {
         f32 angle = RandomFloatInRange(0.0f, TWO_PI);
         f32 radius = RandomFloatInRange(self->innerRadius + chest->outerRadius, self->chestDropRadius);
@@ -541,6 +622,7 @@ void DropTreasureChest(ChestHuntManager* self)
         spot.z = self->chestDropHeight;
         chest->descriptor()->setPosition(chest, &spot);
         f32 heading = RandomFloatInRange(0.0f, TWO_PI);
+        Mat3 turn;
         BuildAxisAngleMatrix(&g_unitZVector, heading, &turn);
         chest->descriptor()->setRotation(chest, &turn);
         StopObject(chest);
@@ -563,31 +645,32 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
     }
     Crab* crab = (Crab*)self->spareCrabs.head;
     s32 count = CountListItems(&self->freeTubes);
-    if (count != 0) {
-        ListWalk walk(&self->freeTubes);
-        SpawnPoint* tube;
-        s32 pick = RandomIntInRange(0, count - 1);
-        while (pick-- >= 0) {
-            tube = NextInList<SpawnPoint>(&walk);
-        }
-        RemoveFromList(&self->freeTubes, tube);
-        AppendToList(&self->usedTubes, tube);
-        RemoveFromList(&self->spareCrabs, crab);
-        AppendToList(&self->activeCrabs, crab);
-        crab->tube = tube;
-        self->crabsOut++;
-        crab->desc->addToParent(crab);
-        crab->descriptor()->setPosition(crab, &tube->worldPos);
-        crab->descriptor()->setRotation(crab, &tube->worldRot);
-        SetCrabState(crab, CRAB_LEAVING);
-        SetSpawnPointState(crab->tube, SPAWN_POINT_ACTIVE);
-        crab->maxSpeed = self->crabSpeed;
-        crab->maxTurn = self->crabTurn;
-        self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
-        StartSoundEffect(SOUND_EFFECT_NONE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
-                         0.0f, NULL, NULL);
-        StartSoundEffect(SOUND_EFFECT_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    if (count == 0) {
+        return;
     }
+    ListWalk walk(&self->freeTubes);
+    SpawnPoint* tube;
+    s32 pick = RandomIntInRange(0, count - 1);
+    while (pick-- >= 0) {
+        tube = NextInList<SpawnPoint>(&walk);
+    }
+    ListTubeAsUsed(self, tube);
+    RemoveFromList(&self->spareCrabs, crab);
+    AppendToList(&self->activeCrabs, crab);
+    crab->tube = tube;
+    self->crabsOut++;
+    crab->desc->addToParent(crab);
+    crab->descriptor()->setPosition(crab, &tube->worldPos);
+    crab->descriptor()->setRotation(crab, &tube->worldRot);
+    SetCrabState(crab, CRAB_LEAVING);
+    SetSpawnPointState(crab->tube, SPAWN_POINT_STATE_ACTIVE);
+    crab->maxSpeed = self->crabSpeed;
+    crab->maxTurn = self->crabTurn;
+    self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
+    // Plays nothing
+    StartSoundEffect(SOUND_EFFECT_NONE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
+                     0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Sets the hunt's delays, limits and crab speeds for its progress, the share of the chests opened.
@@ -644,25 +727,21 @@ void RemoveOpenedTreasureChest(ChestHuntManager* self, TreasureChest* chest)
     }
     chest->crab = NULL;
     chest->desc->removeFromParent(chest);
-    if (self->chestsOut == self->chestLimit) {
-        self->nextChestTime = g_gameClock.time + self->chestDelay.Random();
-    }
-    self->chestsOut--;
+    CountChestGone(self);
 }
 
 // Frees the tube of a crab that has come out of it.
 void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
 {
-    RemoveFromList(&self->usedTubes, crab->tube);
-    AppendToList(&self->freeTubes, crab->tube);
-    SetSpawnPointState(crab->tube, SPAWN_POINT_IDLE);
+    ListCrabTubeAsFree(self, crab);
+    SetSpawnPointState(crab->tube, SPAWN_POINT_STATE_IDLE);
     crab->tube = NULL;
 }
 
-// Plays a sound at a place, heard far across the arena.
-static inline void PlayChestHuntSound(s32 sound, Vec4* position)
+// Plays the sound of a shot that hit a crab or a chest where it did.
+static inline void PlayHitSound(s32 sound, Vec4* position)
 {
-    StartSoundEffect(sound, NULL, NULL, position, 12000.0f, 8000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, NULL, NULL, position, HIT_SOUND_FAR_RANGE, HIT_SOUND_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Has the crab take hold of its chest, which moves with it from then on.
@@ -687,7 +766,7 @@ void DropChestFromCrab(ChestHuntManager* self, Crab* crab)
 // Activates the tube a crab starts to back into.
 void ActivateCrabTube(ChestHuntManager* self, Crab* crab)
 {
-    SetSpawnPointState(crab->tube, SPAWN_POINT_ACTIVE);
+    SetSpawnPointState(crab->tube, SPAWN_POINT_STATE_ACTIVE);
 }
 
 // Counts the delivery of a crab that is in its tube with its chest, which loses the hunt, and takes both
@@ -697,45 +776,34 @@ void DeliverChestWithCrab(ChestHuntManager* self, Crab* crab)
     self->chestsDelivered++;
     RemoveFromList(&self->claimedChests, crab->chest);
     AppendToList(&self->spareChests, crab->chest);
-    RemoveFromList(&self->activeCrabs, crab);
-    AppendToList(&self->spareCrabs, crab);
-    RemoveFromList(&self->usedTubes, crab->tube);
-    AppendToList(&self->freeTubes, crab->tube);
+    ReserveCrab(self, crab);
+    ListCrabTubeAsFree(self, crab);
     crab->chest->desc->reparent(crab->chest, NULL);
     crab->chest->desc->removeFromParent(crab->chest);
     crab->desc->removeFromParent(crab);
-    SetSpawnPointState(crab->tube, SPAWN_POINT_IDLE);
+    SetSpawnPointState(crab->tube, SPAWN_POINT_STATE_IDLE);
     crab->tube = NULL;
     crab->chest->crab = NULL;
     crab->chest = NULL;
-    if (self->chestsOut == self->chestLimit) {
-        self->nextChestTime = g_gameClock.time + self->chestDelay.Random();
-    }
-    self->chestsOut--;
-    if (self->crabsOut == self->crabLimit) {
-        self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
-    }
-    self->crabsOut--;
+    CountChestGone(self);
+    CountCrabGone(self);
     PlaySoundEffect(SOUND_EFFECT_FAILURE);
 }
 
 // Takes a shot crab back; the chest it carried or was after goes to the nearest free crab.
 void RemoveHitCrab(ChestHuntManager* self, Crab* crab)
 {
-    RemoveFromList(&self->activeCrabs, crab);
-    AppendToList(&self->spareCrabs, crab);
+    ReserveCrab(self, crab);
     if (crab->tube) {
-        RemoveFromList(&self->usedTubes, crab->tube);
-        AppendToList(&self->freeTubes, crab->tube);
-        SetSpawnPointState(crab->tube, SPAWN_POINT_IDLE);
+        ListCrabTubeAsFree(self, crab);
+        SetSpawnPointState(crab->tube, SPAWN_POINT_STATE_IDLE);
     }
     TreasureChest* chest = crab->chest;
     if (chest) {
         if (chest->parent == crab) {
             DropChestFromCrab(self, crab);
         }
-        RemoveFromList(&self->claimedChests, chest);
-        AppendToList(&self->waitingChests, chest);
+        UnclaimChest(self, chest);
         if (PairChestWithNearestCrab(self, chest) == 0) {
             chest->crab = NULL;
         }
@@ -743,10 +811,7 @@ void RemoveHitCrab(ChestHuntManager* self, Crab* crab)
     crab->tube = NULL;
     crab->chest = NULL;
     crab->desc->removeFromParent(crab);
-    if (self->crabsOut == self->crabLimit) {
-        self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
-    }
-    self->crabsOut--;
+    CountCrabGone(self);
 }
 
 // Sends a crab after the nearest waiting chest. Returns 0 when none waits.
@@ -767,8 +832,7 @@ s32 PairCrabWithNearestChest(ChestHuntManager* self, Crab* crab)
     }
     crab->chest = nearest;
     nearest->crab = crab;
-    RemoveFromList(&self->waitingChests, nearest);
-    AppendToList(&self->claimedChests, nearest);
+    ClaimChest(self, nearest);
     return 1;
 }
 
@@ -784,12 +848,10 @@ void LinkCrabAndChest(ChestHuntManager* self, Crab* crab, TreasureChest* chest)
     crab->chest = chest;
     chest->crab = crab;
     if (!oldCrab) {
-        RemoveFromList(&self->waitingChests, chest);
-        AppendToList(&self->claimedChests, chest);
+        ClaimChest(self, chest);
     }
     if (oldChest) {
-        RemoveFromList(&self->claimedChests, oldChest);
-        AppendToList(&self->waitingChests, oldChest);
+        UnclaimChest(self, oldChest);
         oldChest->crab = NULL;
         PairChestWithNearestCrab(self, oldChest);
     }
@@ -822,8 +884,7 @@ s32 PairChestWithNearestCrab(ChestHuntManager* self, TreasureChest* chest)
     }
     chest->crab = nearest;
     nearest->chest = chest;
-    RemoveFromList(&self->waitingChests, chest);
-    AppendToList(&self->claimedChests, chest);
+    ClaimChest(self, chest);
     SetCrabState(nearest, CRAB_CHASING);
     return 1;
 }
@@ -844,8 +905,7 @@ s32 AssignNearestTubeToCrab(ChestHuntManager* self, Crab* crab)
             nearest = tube;
         }
     }
-    RemoveFromList(&self->freeTubes, nearest);
-    AppendToList(&self->usedTubes, nearest);
+    ListTubeAsUsed(self, nearest);
     crab->tube = nearest;
     return 1;
 }
@@ -868,7 +928,7 @@ ChestHuntTuning* GetChestHuntTuning(ChestHuntManager* self)
 void InitCrab(Crab* self)
 {
     InitCollider(self);
-    self->state = -1;
+    self->state = CRAB_STATE_NONE;
     self->roamWait.Set(1.0f, 2.5f);
     SetColliderAnchors(self, ANCHOR_OFF_AXIS, &g_unitZVector, ANCHOR_ON_AXIS, &g_unitZVector);
 }
@@ -936,6 +996,24 @@ void UpdateCrab(Crab* self, f32 dt)
     }
 }
 
+// When the way crosses the obstacle in the middle of the arena, moves its end to the side it passes on, 1.5 times the
+// obstacle's radius from the middle.
+static inline void AvoidArenaObstacle(Crab* self, Vec4* from, Vec4* to)
+{
+    if (self->chestHunt->innerRadius > 0.0001f) {
+        ColliderSpan span;
+        if (CollectSphereSpans(&self->chestHunt->arenaCenter, from, to, self->chestHunt->innerRadius, 1, &span)) {
+            Vec4 middle;
+            Vec4 dir;
+            Vu0::Q(middle) = Vu0::PointBetween(span.point[0], span.point[1], 0.5f);
+            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(middle), Vu0::Q(self->chestHunt->arenaCenter));
+            NormalizeVector(dir);
+            // Bug: the center of the arena is not added, so this is right only for an arena at the origin.
+            Vu0::Q(*to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->chestHunt->innerRadius * 1.5f));
+        }
+    }
+}
+
 // Steers the crab toward a goal on the ground, going around the obstacle in the middle of the arena
 // (at 1.5 times its radius). It turns in place until it faces the goal, then drives at it, backwards
 // if asked.
@@ -946,19 +1024,7 @@ void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
     Vec4 to = *goal;
     to.z = 0.0f;
     Vec4 delta;
-    ChestHuntManager* chestHunt = self->chestHunt;
-    if (chestHunt->innerRadius > 0.0001f) {
-        ColliderSpan span;
-        if (CollectSphereSpans(&chestHunt->arenaCenter, &from, &to, chestHunt->innerRadius, 1, &span)) {
-            Vec4 middle;
-            Vec4 dir;
-            Vu0::Q(middle) = Vu0::PointBetween(span.point[0], span.point[1], 0.5f);
-            Vu0::Q(dir) = Vu0::Sub(Vu0::Q(middle), Vu0::Q(self->chestHunt->arenaCenter));
-            NormalizeVector(dir);
-            // Bug: the center of the arena is not added, so this is right only for an arena at the origin.
-            Vu0::Q(to) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(self->chestHunt->innerRadius * 1.5f));
-        }
-    }
+    AvoidArenaObstacle(self, &from, &to);
     Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(from));
     f32 bearing = ArctangentOfRatio(delta.y, delta.x);
     f32 heading = GetRotationHeading(self->worldRot);
@@ -1015,10 +1081,8 @@ s32 ChooseCrabState(Crab* self)
         AnimationPlayer* grab = self->animationPlayer;
         if (grab && grab->time < self->grabAnimation->length) {
             next = CRAB_GRABBING;
-        } else if (AssignNearestTubeToCrab(self->chestHunt, self) != 0) {
-            next = CRAB_RETURNING;
         } else {
-            next = CRAB_WANDERING;
+            next = AssignNearestTubeToCrab(self->chestHunt, self) ? CRAB_RETURNING : CRAB_WANDERING;
         }
         break;
     }
@@ -1161,7 +1225,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         if (self->state == CRAB_HIT) {
             SpawnHitEffects(self->hitEffect, ev, 3000.0f);
-            PlayChestHuntSound(SOUND_EFFECT_CRAB_HIT, &ev->pos);
+            PlayHitSound(SOUND_EFFECT_CRAB_HIT, &ev->pos);
         }
     }
     return ev->eventFlags != 0;
@@ -1184,7 +1248,7 @@ void InitTreasureChest(TreasureChest* self)
     self->recoverDelay = 1.0f;
     self->hitInterval = 0.2f;
     self->hitLimit = 8;
-    self->state = -1;
+    self->state = TREASURE_CHEST_STATE_NONE;
     self->bubbleRateCurve.Set(1.0f, 0.0f, 0.0f);
 }
 
@@ -1233,8 +1297,8 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
             f32 rateMin = self->bubbleRate.lo * scale;
             f32 rateMax = self->bubbleRate.hi * scale;
             EffectSpawner* spawner = self->bubbleSpawner;
-            spawner->rateMin = rateMin;
-            spawner->rateMax = rateMax;
+            spawner->rateRange.lo = rateMin;
+            spawner->rateRange.hi = rateMax;
         } else {
             StopEffectSpawner(self->bubbleSpawner);
         }
@@ -1252,6 +1316,7 @@ void StepTreasureChest(TreasureChest* self, f32 dt)
     }
 }
 
+// Damps the bounce of a chest's contacts.
 void ComputeTreasureChestContactMaterial(TreasureChest* self, BodyContact* contact)
 {
     contact->bounce *= 0.6f;
@@ -1268,10 +1333,10 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
                 SpawnHitEffects(self->breakEffect, ev, 1000.0f);
-                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_BROKEN, &ev->pos);
+                PlayHitSound(SOUND_EFFECT_TREASURE_CHEST_BROKEN, &ev->pos);
             } else {
                 SetTreasureChestState(self, hits);
-                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_HIT, &ev->pos);
+                PlayHitSound(SOUND_EFFECT_TREASURE_CHEST_HIT, &ev->pos);
             }
         }
     }
@@ -1282,7 +1347,14 @@ s32 ChooseTreasureChestState(TreasureChest* self)
 {
     s32 next = self->state;
     switch (next) {
-    case 1: case 2: case 3: case 4: case 5: case 6: case 7: case 8:
+    case TREASURE_CHEST_HIT_1:
+    case TREASURE_CHEST_HIT_2:
+    case TREASURE_CHEST_HIT_3:
+    case TREASURE_CHEST_HIT_4:
+    case TREASURE_CHEST_HIT_5:
+    case TREASURE_CHEST_HIT_6:
+    case TREASURE_CHEST_HIT_7:
+    case TREASURE_CHEST_HIT_8:
         if (self->recoverDelay < g_gameClock.time - self->stateStartTime) {
             next--;
         }
@@ -1305,17 +1377,15 @@ void SetTreasureChestState(TreasureChest* self, s32 state)
     }
     self->state = state;
     self->stateStartTime = g_gameClock.time;
-    StateWalker* walker = self->stateWalker;
-    if (walker) {
-        s32 stateKey = g_treasureChestStateKeys[state];
-        SendStateWalker(walker, stateKey, oldState);
+    if (self->stateWalker) {
+        SendStateWalker(self->stateWalker, g_treasureChestStateKeys[state], oldState);
     }
 }
 
 void InitSpawnPoint(SpawnPoint* self)
 {
     InitCollider(self);
-    self->state = -1;
+    self->state = SPAWN_POINT_STATE_NONE;
 }
 
 void LoadSpawnPoint(SpawnPoint* self, BufferedStream* stream)
@@ -1345,7 +1415,7 @@ void StartSpawnPoint(SpawnPoint* self)
             break;
         }
     }
-    SetSpawnPointState(self, SPAWN_POINT_IDLE);
+    SetSpawnPointState(self, SPAWN_POINT_STATE_IDLE);
 }
 
 void UpdateSpawnPoint(SpawnPoint* self, f32 dt)
@@ -1370,18 +1440,16 @@ void SetSpawnPointState(SpawnPoint* self, s32 state)
         return;
     }
     self->state = state;
-    StateWalker* walker = self->stateWalker;
     self->stateStartTime = g_gameClock.time;
-    if (walker) {
-        s32 stateKey = g_spawnPointStateKeys[state];
-        SendStateWalker(walker, stateKey, oldState);
+    if (self->stateWalker) {
+        SendStateWalker(self->stateWalker, g_spawnPointStateKeys[state], oldState);
     }
 }
 
 void InitChestHuntKeyHolder(ChestHuntKeyHolder* self)
 {
     InitCollider(self);
-    self->state = -1;
+    self->state = KEY_HOLDER_STATE_NONE;
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
@@ -1407,21 +1475,20 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
 // The released key flies to the submarine, facing where it goes.
 void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
 {
-    Vec4 dir;
-    RampProfile ramp;
-    Vec4 velocity;
     UpdateCollider(self, dt);
     s32 state;
     while ((state = ChooseChestHuntKeyHolderState(self)) != self->state) {
         SetChestHuntKeyHolderState(self, state);
     }
     if (state == KEY_HOLDER_FLYING) {
-        ChestHuntManager* chestHunt = self->chestHunt;
-        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(chestHunt->submarine->worldPos), Vu0::Q(self->key->worldPos));
+        Vec4 dir;
+        Vu0::Q(dir) = Vu0::Sub(Vu0::Q(self->chestHunt->submarine->worldPos), Vu0::Q(self->key->worldPos));
         NormalizeVector(dir, g_unitXVector);
         f32 currentSpeed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->key->velocity)));
-        ramp.Set(3000.0f, 0.0f, 0.2f);
-        f32 speed = ApproachValueWithRamp(currentSpeed, 3000.0f, g_gameClock.dt, &ramp.ramp, NULL);
+        RampProfileHead ramp;
+        ramp.Set(KEY_FLIGHT_SPEED, 0.0f, 0.2f);
+        f32 speed = ApproachValueWithRamp(currentSpeed, KEY_FLIGHT_SPEED, g_gameClock.dt, &ramp, NULL);
+        Vec4 velocity;
         Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(speed));
         self->key->descriptor()->setVelocity(self->key, &velocity);
         Mat3 basis;
@@ -1440,14 +1507,12 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
     Animation* animation = NULL;
     self->stateStartTime = g_gameClock.time;
     switch (state) {
-    case KEY_HOLDER_OPENING: {
-        TriggeredEffect* effect = self->openEffect;
+    case KEY_HOLDER_OPENING:
         animation = self->openAnimation;
-        if (effect) {
-            TriggerEffectAtPoint(effect, &self->worldPos);
+        if (self->openEffect) {
+            TriggerEffectAtPoint(self->openEffect, &self->worldPos);
         }
         break;
-    }
     case KEY_HOLDER_FLYING:
         self->key->desc->reparent(self->key, NULL);
         self->key->descriptor()->setState(self->key, PICKUP_STATE_COLLECTED);
@@ -1460,9 +1525,8 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
 
 s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
 {
-    s32 state = self->state;
-    s32 next = state;
-    switch (state) {
+    s32 next = self->state;
+    switch (next) {
     case KEY_HOLDER_WAITING:
         break;
     case KEY_HOLDER_OPENING: {

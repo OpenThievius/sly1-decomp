@@ -14,8 +14,9 @@ struct StateWalker;      // state_walker.h
 
 // SpawnPoint::state (SetSpawnPointState); its walker's key for each is in g_spawnPointStateKeys.
 enum SpawnPointState {
-    SPAWN_POINT_IDLE = 0,
-    SPAWN_POINT_ACTIVE = 1,     // something is leaving it, or a crab is backing into it
+    SPAWN_POINT_STATE_NONE = -1, // before the first state
+    SPAWN_POINT_STATE_IDLE = 0,
+    SPAWN_POINT_STATE_ACTIVE = 1,     // something is leaving it, or a crab is backing into it
 };
 
 struct SpawnPoint;
@@ -25,7 +26,7 @@ struct SpawnPointListLink {
 };
 
 struct SpawnPoint : Collider {
-    s32 state;              // a SpawnPointState, -1 at set-up
+    s32 state;              // a SpawnPointState
     f32 stateStartTime;     // when it was entered
     ChestHuntManager* chestHunt; // the manager whose tube it is; none in Piranha Lake
     StateGraph* stateGraph;

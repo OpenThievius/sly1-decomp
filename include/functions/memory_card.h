@@ -54,21 +54,21 @@ s32 CreateMemoryCardDirectory(MemoryCard* card, const char* path);
 s32 OpenMemoryCardFile(MemoryCard* card, const char* name, s32 mode, s32* fd);
 s32 CloseMemoryCardFile(MemoryCard* card, s32 fd);
 s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got);
-s32 WriteMemoryCardFile(MemoryCard* card, s32 fd, const void* data, s32 n, s32* got);
+s32 WriteMemoryCardFile(MemoryCard* card, s32 fd, const void* data, s32 n, s32* written);
 s32 CreateMemoryCardFile(MemoryCard* self, const char* path, const void* data, s32 size);
 
 #include <memory_card.h>
 
 extern u8 g_backgroundJobStack[] __attribute__((aligned(16)));
-extern char g_cardDirectoryPath[80] __attribute__((aligned(64)));
+extern char g_cardDirectoryPath[] __attribute__((aligned(64)));
 extern MemoryCard g_memoryCard;
 extern BackgroundJob g_backgroundJob;
 extern const char g_cardRootPath[];
-extern const char g_saveDirectoryPath[24];
-extern const char g_saveFilePath[48];
-extern const char g_saveTitle[16];
+extern const char g_saveDirectoryPath[];
+extern const char g_saveFilePath[];
+extern const char g_saveTitle[];
 extern const char g_saveSlotPathFormat[];
-extern const char g_saveDirectoryName[24];
+extern const char g_saveDirectoryName[];
 extern const char g_saveSlotBaseName[];
 
 #endif

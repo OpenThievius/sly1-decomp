@@ -98,6 +98,26 @@ enum LevelMusicState {
 #define SOUND_BANK_COUNT 7
 #define SOUND_ENTRY_COUNT 771       // the rows of g_soundEntries
 #define MUSIC_PARAM_COUNT 8         // the parameters ClearMusicParams resets
+#define MUSIC_PARAM_CAPACITY 24     // the size of g_musicParams
+
+// How far StopStreamVoice counts through its delay between two queries of the voice.
+#define VOICE_POLL_DELAY 20000
+
+// A voice's pan is an angle in degrees (ApplyPlayingSoundVolumePan): half the circle, and its largest value.
+#define VOICE_PAN_HALF_TURN 179.5f
+#define VOICE_PAN_FULL_TURN 359
+// The pan of a sound straight to the side at its far range.
+#define SOUND_PAN_MOST 0.7f
+
+// The Doppler shift takes miles an hour; a unit is a centimeter, 160,000 to the mile.
+#define SECONDS_PER_HOUR 3600.0f
+#define MILES_PER_UNIT 6.25e-6f
+
+// The distances of an ambient sound from the listener.
+#define AMBIENT_SOUND_NEAR_DISTANCE 3000.0f
+#define AMBIENT_SOUND_FAR_DISTANCE 8000.0f
+// One percent of the way from far to near (SetLastWorldSoundEntryDistance).
+#define AMBIENT_SOUND_DISTANCE_STEP ((AMBIENT_SOUND_FAR_DISTANCE - AMBIENT_SOUND_NEAR_DISTANCE) / 100.0f)
 
 // Returns how far the listener is from a position (ChooseListenerDistanceFunction picks one).
 typedef f32 (*ListenerDistanceFn)(const Vec4* listener, const Vec4* position);
@@ -108,15 +128,12 @@ typedef f32 (*ListenerDistanceFn)(const Vec4* listener, const Vec4* position);
 #define SNEAK_NOTE_RANGE 12
 #define SNEAK_NOTE_STEP_ROWS 7
 #define SNEAK_NOTE_STEP_CHOICES 6
-struct SneakNoteSteps { s32 v[SNEAK_NOTE_STEP_ROWS][SNEAK_NOTE_STEP_CHOICES]; };
-struct SneakNoteStepRows { s32 v[2 * SNEAK_NOTE_RANGE + 1]; };  // a row's index by pitch, from -12 up
-typedef char check_SneakNoteSteps[sizeof(SneakNoteSteps) == 42 * 4 ? 1 : -1];
 
 // The sound banks, the looping sound entries and the music.
 s32 g_soundBankHandles[SOUND_BANK_COUNT];   // each bank's handle, 0 while not loaded
-s32 g_soundBankLoaded[SOUND_BANK_COUNT];    // set by a bank's first load
-s32 g_soundEntryLoops[772];                 // whether each entry loops (EnsureSoundBankLoaded); the last is unused
-s32 g_musicParams[24];                      // the level music's parameters as last set or read
+s32 g_soundBankLoopsKnown[SOUND_BANK_COUNT]; // set once g_soundEntryLoops holds the bank's sounds
+s32 g_soundEntryLoops[SOUND_ENTRY_COUNT + 1]; // whether each entry loops (EnsureSoundBankLoaded); the last is unused
+s32 g_musicParams[MUSIC_PARAM_CAPACITY];    // the level music's parameters as last set or read
 
 extern SoundEntry g_soundEntries[];
 
@@ -132,7 +149,7 @@ s32 g_loadedSoundBank = -1;
 s32 g_streamVoiceLocked = 0;
 s32 g_soundUpdateDisabled = 0;
 s32 g_nextPlayingSoundSerial = 0;
-f32 g_lastSilentSoundTime = -2.0f;
+f32 g_lastAmbientPlayTime = -2.0f;
 s32 g_soundLevelStepCountdown = SOUND_LEVEL_STEP_FRAMES;
 // Every factor 1 but the music's in row 0, which plays it at half volume.
 f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
@@ -153,7 +170,8 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
 // sound is not known.
 s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
 ValueRange g_defaultSoundInterval = { 4.0f, 6.0f };      // 4 to 6 seconds between plays
-ValueRange g_defaultSoundDistance = { 3000.0f, 8000.0f }; // low and high distance from the listener
+// Low and high distance from the listener.
+ValueRange g_defaultSoundDistance = { AMBIENT_SOUND_NEAR_DISTANCE, AMBIENT_SOUND_FAR_DISTANCE };
 s32 g_sneakNoteSemitones = 0;
 f32 g_volumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = { 0 };
 PlayingSound* g_worldSoundHandle = NULL;
@@ -207,8 +225,8 @@ s32 EnsureSoundBankLoaded(s32 bank)
         g_soundBankHandles[bank] = LoadSoundBankAtLocation(location.sector, 0);
         if (g_soundBankHandles[bank] != 0) {
             NotifyIopBanksChanged();
-            if (g_soundBankLoaded[bank] == 0) {
-                g_soundBankLoaded[bank] = 1;
+            if (g_soundBankLoopsKnown[bank] == 0) {
+                g_soundBankLoopsKnown[bank] = 1;
                 for (s32 i = 0; i < SOUND_ENTRY_COUNT; i++) {
                     if (g_soundEntries[i].bank == bank) {
                         g_soundEntryLoops[i] = TestSoundLoops(g_soundBankHandles[bank], g_soundEntries[i].index) != 0
@@ -246,7 +264,7 @@ void InitSoundParams(SoundParams** out)
 // loaded.
 s32 IsSoundEntryLooping(s32 entry)
 {
-    if (g_soundBankLoaded[g_soundEntries[entry].bank] == 0) {
+    if (g_soundBankLoopsKnown[g_soundEntries[entry].bank] == 0) {
         EnsureSoundEntryBankLoaded(entry);
     }
     return g_soundEntryLoops[entry];
@@ -260,6 +278,26 @@ void ClearStreamVoicePending(s32 reply, s64 callbackArg)
 
 // Returns whether the stream voice is locked (StartLockedStreamVoice).
 s32 IsStreamVoiceLocked(void) { return g_streamVoiceLocked; }
+
+// Has the IOP stream a voice file at full volume. Returns the voice, 0 on failure. startAwaited is as in
+// StartStreamedVoice.
+static inline s32 StartStreamFromFile(const DiscFileRange& file, s32 startAwaited)
+{
+#ifdef VERSION_EU
+    return StartStreamedVoice(file.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, startAwaited);
+#else
+    return StartStreamedVoice(file.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, startAwaited);
+#endif
+}
+
+// Turns every channel but the voices' down to half for a locked stream voice, or back up.
+static inline void SetStreamDucking(s32 ducked)
+{
+    f32 factor = ducked ? 0.5f : 1.0f;
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, factor);
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_EFFECTS, factor);
+    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_OTHER, factor);
+}
 
 // Starts the streamed voice a disc file key names in place of the one playing and locks it, with the
 // other channels turned down to half. Does nothing when the voice is locked already or there is no key; a
@@ -279,21 +317,15 @@ void StartLockedStreamVoice(DiscFileKey* key)
     if (!LocateDiscFile(&location, key)) {
         return;
     }
-#ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 0);
-#else
-    s32 voice = StartStreamedVoice(location.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0);
-#endif
+    s32 voice = StartStreamFromFile(location, 0);
     if (voice == 0) {
         return;
     }
     g_streamVoice = voice;
     g_streamVoiceLocked = 1;
     g_streamVoicePending = 0;
-    // Duck every channel but the voices' to one half (UpdateSoundSystem restores them).
-    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, 0.5f);
-    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_EFFECTS, 0.5f);
-    SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_OTHER, 0.5f);
+    // UpdateSoundSystem turns them back up.
+    SetStreamDucking(1);
 }
 
 // Unlocks the stream voice and stops it. The other channels stay turned down until the next world load
@@ -318,11 +350,7 @@ void StartStreamVoice(const DiscFileKey* key)
     if (!LocateDiscFile(&range, key)) {
         return;
     }
-#ifdef VERSION_EU
-    s32 voice = StartStreamedVoice(range.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, 1);
-#else
-    s32 voice = StartStreamedVoice(range.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 1);
-#endif
+    s32 voice = StartStreamFromFile(range, 1);
     if (voice == 0) {
         return;
     }
@@ -355,9 +383,9 @@ void ApplyPlayingSoundVolumePan(PlayingSound* self)
     s32 volume = (s32)(self->volume * VOICE_VOLUME_SCALE);
     s32 panAngle;
     if (self->pan > 0.0f) {
-        panAngle = (s32)((self->pan + 2.0f) * 179.5f) - 359;
+        panAngle = (s32)((self->pan + 2.0f) * VOICE_PAN_HALF_TURN) - VOICE_PAN_FULL_TURN;
     } else {
-        panAngle = (s32)((self->pan + 2.0f) * 179.5f);
+        panAngle = (s32)((self->pan + 2.0f) * VOICE_PAN_HALF_TURN);
     }
     SetVoiceVolumePan(self->voice, volume, panAngle);
 }
@@ -400,8 +428,7 @@ void StopStreamVoice(void)
     }
     StopSoundVoice(g_streamVoice);
     while (IsVoiceBusy(g_streamVoice)) {
-        s32 delay = 20000;
-        while (--delay >= 0) {
+        for (s32 i = 0; i < VOICE_POLL_DELAY; i++) {
         }
     }
     g_streamVoice = 0;
@@ -541,15 +568,12 @@ void RemoveSoundLevelEntry(SoundLevelEntry* self)
 // Forgets every sound level pushed and goes back to level 0 at once.
 void ClearSoundLevels(void)
 {
-    ListFrame it;
-    BeginListWalk(&it, &g_currentWorld->soundLevelEntries);
-    SoundLevelEntry* entry;
-    while ((entry = NextInList<SoundLevelEntry>(&it))) {
+    ListWalk walk(&g_currentWorld->soundLevelEntries);
+    while (SoundLevelEntry* entry = NextInList<SoundLevelEntry>(&walk)) {
         RemoveSoundLevelEntry(entry);
     }
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     g_soundLevelBelowZero = 0;
-    EndListWalk(&it);
     g_previousSoundLevel = 0;
     g_currentSoundLevel = 0;
 }
@@ -574,23 +598,20 @@ SoundLevelEntry* PushSoundLevel(s32 level)
 
 // Sets the current sound level to the highest one still pushed, or to 0 when there is none, after one was
 // released.
-void RecomputeSoundLevel(SoundLevelEntry* removed)
+void RecomputeSoundLevel(SoundLevelEntry*)
 {
-    ListFrame it;
     ObjectList* entries = &g_currentWorld->soundLevelEntries;
-    BeginListWalk(&it, entries);
+    ListWalk walk(entries);
     if (IsListEmpty(entries)) {
         g_currentSoundLevel = 0;
     } else {
         g_currentSoundLevel = SOUND_LEVEL_MIN;
-        SoundLevelEntry* entry;
-        while ((entry = NextInList<SoundLevelEntry>(&it))) {
+        while (SoundLevelEntry* entry = NextInList<SoundLevelEntry>(&walk)) {
             if (g_currentSoundLevel < entry->level) {
                 g_currentSoundLevel = entry->level;
             }
         }
     }
-    EndListWalk(&it);
 }
 
 // Removes a sound level entry; if it held the current level, recomputes the level, sends it to the IOP at
@@ -607,7 +628,7 @@ void ReleaseSoundLevel(SoundLevelEntry* self)
         if (g_currentSoundLevel >= 0) {
             g_soundLevelBelowZero = 0;
         }
-        g_previousSoundLevel = g_currentSoundLevel;
+        g_previousSoundLevel = g_currentSoundLevel;    // SOUND_LEVEL_SETTLED replaces it below
         SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
         SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
         g_previousSoundLevel = SOUND_LEVEL_SETTLED;
@@ -673,13 +694,19 @@ void ComputeSoundVolumeAndPan(f32 distance, const Vec4* pos, f32* volume, f32* p
             Vu0::Q(toSound) = Vu0::Sub(Vu0::Q(*pos), Vu0::Q(g_camera->position));
             Vu0::Q(toSound) = Vu0::Normalize(Vu0::Q(toSound));
             f32 across = Vu0::ToFloat(Vu0::Dot(Vu0::Q(toSound), Vu0::Q(g_camera->left)));
-            *pan = -across * 0.7f * (1.0f - fade);
+            *pan = -across * SOUND_PAN_MOST * (1.0f - fade);
             *volume = baseVolume * fade;
             return;
         }
     }
     *volume = baseVolume;
     *pan = 0.0f;
+}
+
+// The part of a vector along an axis of length 1.
+static inline u128 GetPartAlong(const Vec4& v, const Vec4& axis)
+{
+    return Vu0::MulX(Vu0::Q(axis), Vu0::Dot(Vu0::Q(v), Vu0::Q(axis)));
 }
 
 // Returns the distance from the listener to a position as heard through the camera: the part along the
@@ -693,10 +720,9 @@ f32 MeasureCameraWeightedDistance(const Vec4* listener, const Vec4* position)
     Camera* camera = g_camera;
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*position), Vu0::Q(*listener));
     f32 zoom = camera->targetController.zoomFraction;
-    u128 side = Vu0::Sub(Vu0::Q(offset),
-                         Vu0::MulX(Vu0::Q(camera->forward), Vu0::Dot(Vu0::Q(offset), Vu0::Q(camera->forward))));
-    Vu0::Q(alongScale) = Vu0::FromFloat(1.0f / ((1.0f - zoom) + zoom * 10.0f));
-    u128 along = Vu0::MulX(Vu0::Q(camera->forward), Vu0::Dot(Vu0::Q(offset), Vu0::Q(camera->forward)));
+    u128 side = Vu0::Sub(Vu0::Q(offset), GetPartAlong(offset, camera->forward));
+    Vu0::Q(alongScale) = Vu0::FromFloat(1.0f / Lerp(zoom, 1.0f, 10.0f));
+    u128 along = GetPartAlong(offset, camera->forward);
     Vu0::Q(weighted) = Vu0::Add(side, Vu0::MulX(along, Vu0::Q(alongScale)));
     return Vu0::ToFloat(Vu0::Length(Vu0::Q(weighted)));
 }
@@ -740,12 +766,11 @@ void UpdatePlayingSoundDoppler(PlayingSound* self)
         ComputeObjectMotionInFrame(source, NULL, &source->worldPos, &sourceVel, NULL, NULL, NULL);
         ComputeObjectMotionInFrame(listener, NULL, &listener->worldPos, &listenerVel, NULL, NULL, NULL);
         Vu0::Q(relativeVel) = Vu0::Sub(Vu0::Q(sourceVel), Vu0::Q(listenerVel));
-        // The closing speed in miles an hour (a unit is a centimeter, 160,000 to the mile).
-        f32 scale = self->dopplerScale * 3600.0f;
+        f32 scale = self->dopplerScale * SECONDS_PER_HOUR;
         Vu0::Q(toListener) = Vu0::Sub(Vu0::Q(listener->worldPos), Vu0::Q(source->worldPos));
         u128 unit = Vu0::Normalize(Vu0::Q(toListener));
         f32 closingSpeed = Vu0::ToFloat(Vu0::Dot(unit, Vu0::Q(relativeVel)));
-        self->pitchOffset = ConvertSpeedToPitchOffset((s32)(closingSpeed * scale * 6.25e-6f));
+        self->pitchOffset = ConvertSpeedToPitchOffset((s32)(closingSpeed * scale * MILES_PER_UNIT));
     } else {
         self->pitchOffset = 0;
     }
@@ -758,14 +783,13 @@ ListenerDistanceFn ChooseListenerDistanceFunction(void)
     if (!IsTopCameraController(&g_camera->targetController)) {
         return MeasureListenerDistance;
     }
-    s32 mode = GetTargetCameraMode(&g_camera->targetController);
-    if (mode >= TARGET_CAMERA_MODE_LOOK_AT) {
+    switch (GetTargetCameraMode(&g_camera->targetController)) {
+    case TARGET_CAMERA_MODE_KEEP_IN_VIEW:
+    case TARGET_CAMERA_MODE_AIM:
+        return MeasureCameraWeightedDistance;
+    default:
         return MeasureListenerDistance;
     }
-    if (mode <= TARGET_CAMERA_MODE_FREE_LOOK) {
-        return MeasureListenerDistance;
-    }
-    return MeasureCameraWeightedDistance;
 }
 
 // Returns the distance from the listener to a position, by the function ChooseListenerDistanceFunction
@@ -949,7 +973,7 @@ void StartPlayingSoundVoice(PlayingSound* self, s32 entry)
 
 // Sets when a repeating sound plays next (a random time in its interval from now) and, for one
 // without an object, picks a random place around the listener at a random distance within its
-// range, on the ground plane.
+// range, level with the listener.
 void ScheduleNextAmbientPlay(PlayingSound* self)
 {
     self->nextTime = g_gameClock.time + RandomFloatInRange(self->interval.lo, self->interval.hi);
@@ -1053,144 +1077,158 @@ void SetWorldFadeVolume(s32 includeMusic, f32 factor)
     }
 }
 
+// Lets go of a stream voice that has ended, and undoes a locked one's ducking.
+static inline void ReleaseEndedStreamVoice()
+{
+    if (g_streamVoice != 0 && !IsVoiceBusy(g_streamVoice)) {
+        if (g_streamVoiceLocked != 0) {
+            SetStreamDucking(0);
+        }
+        g_streamVoice = 0;
+        g_streamVoiceLocked = 0;
+        g_streamVoicePending = 0;
+    }
+}
+
+// Moves the IOP's sound level (g_previousSoundLevel) toward the wanted one: straight up when it rises above 0,
+// otherwise one notch every three frames, the music fading to two thirds as the level goes down to SOUND_LEVEL_MIN.
+// Bug: a step sets the music's factor only when it ends below 0, so a level that rises step by step to 0 leaves it at
+// that of the last step before, just below 1.
+static inline void StepSoundLevel()
+{
+    if (g_previousSoundLevel == SOUND_LEVEL_SETTLED) {
+        return;
+    }
+    s32 rising = g_previousSoundLevel < g_currentSoundLevel;
+    if (g_currentSoundLevel > 0 && rising) {
+        SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
+        g_previousSoundLevel = g_currentSoundLevel;
+        SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
+        g_soundLevelBelowZero = 0;
+    } else if (--g_soundLevelStepCountdown < 0) {
+        g_previousSoundLevel += g_currentSoundLevel < g_previousSoundLevel ? -1 : 1;
+        g_soundLevelBelowZero = g_previousSoundLevel < 0;
+        SendIopSoundLevel(g_previousSoundLevel + SOUND_LEVEL_IOP_BIAS);
+        if (g_previousSoundLevel < 0) {
+            // depth: 0 at level 0 to 1 at the lowest; the music keeps 1 - depth / 3.
+            f32 depth = ClampBetween((f32)g_previousSoundLevel * (1.0f / SOUND_LEVEL_MIN), 0.0f, 1.0f);
+            f32 kept = depth * (2.0f / 3.0f);
+            SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, (1.0f - depth) + kept);
+        }
+        g_soundLevelStepCountdown += SOUND_LEVEL_STEP_FRAMES;
+    }
+    // Reached (or passed) the wanted level: send it exactly and settle.
+    if (rising ? g_previousSoundLevel >= g_currentSoundLevel : g_previousSoundLevel <= g_currentSoundLevel) {
+        g_soundLevelBelowZero = g_previousSoundLevel < 0;
+        SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
+        g_previousSoundLevel = SOUND_LEVEL_SETTLED;
+    }
+}
+
+// Updates a playing sound: stops it, starts it again or silences it, and sends its volume, pan and pitch.
+static inline void UpdatePlayingSound(PlayingSound* sound, Vec4* listener, ListenerDistanceFn measureDistance)
+{
+    // A sound whose object has left the world stops.
+    if (sound->object && !IsObjectAttached(sound->object)) {
+        EndPlayingSound(sound, 0);
+        return;
+    }
+    // A voice the IOP reported finished: a repeating sound waits for its next time, a
+    // one-off (no interval) tells its object and ends unless it is kept; every fourth frame
+    // the voice is polled.
+    if (sound->silent == 0) {
+        if (sound->finished != 0) {
+            if (!(sound->interval.lo >= 0.0f)) {
+                if (sound->object) {
+                    sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
+                }
+                if (sound->keepWhenFar == 0) {
+                    EndPlayingSound(sound, 0);
+                    return;
+                }
+                StopSoundVoice(sound->voice);
+            }
+            sound->silent = 1;
+            sound->finished = 0;
+            sound->voice = 0;
+            return;
+        }
+        sound->pollTick = (sound->pollTick + 1) % SOUND_POLL_FRAMES;
+        if (sound->pollTick == 0) {
+            RequestVoiceCallback(sound->voice, MarkPlayingSoundFinished,
+                                 ((s64)sound->serial << 32) | (s64)(s32)sound);
+        }
+    }
+    // A repeating sound plays again at its next time (silent ones at most one a second).
+    // Bug: a load sets the game's time back to 0 but not g_lastAmbientPlayTime, so in the next level no silent
+    // repeating sound starts until the time is past that of the last one started before the load.
+    if (sound->interval.lo >= 0.0f) {
+        if (g_gameClock.time < sound->nextTime) {
+            if (sound->silent != 0) {
+                return;
+            }
+        } else {
+            ScheduleNextAmbientPlay(sound);
+            if (sound->silent != 0) {
+                if (g_gameClock.time - g_lastAmbientPlayTime < 1.0f) {
+                    return;
+                }
+                g_lastAmbientPlayTime = g_gameClock.time;
+            }
+        }
+    }
+    // Beyond the far range a repeating or silent sound is left as it is, a kept one goes silent and any
+    // other stops; within it, its volume and pan follow the distance.
+    if (sound->positional == 0) {
+        return;
+    }
+    Vec4* soundPos = sound->object ? &sound->object->worldPos : &sound->position;
+    f32 distance = measureDistance(listener, soundPos);
+    if (sound->farRange < distance) {
+        if (sound->interval.lo >= 0.0f || sound->silent != 0) {
+            return;
+        }
+        // Only a repeating sound has a next time, so it is always 0 here.
+        if (sound->keepWhenFar != 0 || sound->nextTime > 0.0f) {
+            StopSoundVoice(sound->voice);
+            sound->voice = 0;
+            sound->silent = 1;
+        } else {
+            EndPlayingSound(sound, 0);
+        }
+        return;
+    }
+    ComputeSoundVolumeAndPan(distance, soundPos, &sound->volume, &sound->pan, sound->baseVolume,
+                             sound->farRange, sound->nearRange);
+    // A silent sound back in range starts its voice again; then pitch, Doppler, volume and
+    // pan.
+    if (sound->silent != 0 && sound->entry != SOUND_EFFECT_STREAM_VOICE) {
+        sound->voice = StartSoundVoice(sound->bank, g_soundEntries[sound->entry].index, 0, 0, 0, 0);
+        sound->silent = 0;
+    }
+    UpdatePlayingSoundDoppler(sound);
+    SetSoundPitch(sound, sound->pitch);
+    ApplyPlayingSoundVolumePan(sound);
+}
+
 // The sound system's per-frame update: lets go of a finished stream voice, steps the IOP's sound
 // level toward the wanted one, and walks the world's playing sounds: stops those whose object is
 // gone, schedules repeating ones, silences or stops the others past their far range, and updates volume,
 // pan and Doppler pitch for the rest.
 void UpdateSoundSystem(void)
 {
-    ListFrame it;
     if (IsSoundUpdateDisabled()) {
         return;
     }
     Vec4* listener = GetSoundListenerPosition();
     ListenerDistanceFn measureDistance = ChooseListenerDistanceFunction();
-    BeginListWalk(&it, &g_currentWorld->playingSounds);
-    // A stream voice that has ended: let it go, and undo a locked one's ducking.
-    if (g_streamVoice != 0 && !IsVoiceBusy(g_streamVoice)) {
-        if (g_streamVoiceLocked != 0) {
-            SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_MUSIC, 1.0f);
-            SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_EFFECTS, 1.0f);
-            SetVolumeChannelFactor(VOLUME_ROW_STREAM_DUCK, VOLUME_CHANNEL_OTHER, 1.0f);
-        }
-        g_streamVoice = 0;
-        g_streamVoiceLocked = 0;
-        g_streamVoicePending = 0;
-    }
-    // Move the IOP's sound level (g_previousSoundLevel) toward the wanted one: straight up when it
-    // rises above 0, otherwise one notch every three frames, the music fading to two thirds as the
-    // level goes down to SOUND_LEVEL_MIN.
-    if (g_previousSoundLevel != SOUND_LEVEL_SETTLED) {
-        s32 rising = g_previousSoundLevel < g_currentSoundLevel;
-        if (g_currentSoundLevel > 0 && rising) {
-            SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
-            g_previousSoundLevel = g_currentSoundLevel;
-            SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, 1.0f);
-            g_soundLevelBelowZero = 0;
-        } else {
-            if (--g_soundLevelStepCountdown < 0) {
-                g_previousSoundLevel += g_currentSoundLevel < g_previousSoundLevel ? -1 : 1;
-                g_soundLevelBelowZero = g_previousSoundLevel < 0;
-                SendIopSoundLevel(g_previousSoundLevel + SOUND_LEVEL_IOP_BIAS);
-                if (g_previousSoundLevel < 0) {
-                    // depth: 0 at level 0 to 1 at the lowest; the music keeps 1 - depth / 3.
-                    f32 depth = ClampBetween((f32)g_previousSoundLevel * -0.05f, 0.0f, 1.0f);
-                    f32 kept = depth * 0.6666667f;
-                    SetVolumeChannelFactor(VOLUME_ROW_SOUND_LEVEL, VOLUME_CHANNEL_MUSIC, (1.0f - depth) + kept);
-                }
-                g_soundLevelStepCountdown += SOUND_LEVEL_STEP_FRAMES;
-            }
-        }
-        // Reached (or passed) the wanted level: send it exactly and settle.
-        if (rising ? g_previousSoundLevel >= g_currentSoundLevel : g_previousSoundLevel <= g_currentSoundLevel) {
-            g_soundLevelBelowZero = g_previousSoundLevel < 0;
-            SendIopSoundLevel(g_currentSoundLevel + SOUND_LEVEL_IOP_BIAS);
-            g_previousSoundLevel = SOUND_LEVEL_SETTLED;
-        }
-    }
-    PlayingSound* sound;
-    while ((sound = NextInList<PlayingSound>(&it))) {
-        // A sound whose object has left the world stops.
-        if (sound->object && !IsObjectAttached(sound->object)) {
-            EndPlayingSound(sound, 0);
-            continue;
-        }
-        // A voice the IOP reported finished: a repeating sound waits for its next time, a
-        // one-off (no interval) tells its object and ends unless it is kept; every fourth frame
-        // the voice is polled.
-        if (sound->silent == 0) {
-            if (sound->finished != 0) {
-                if (!(sound->interval.lo >= 0.0f)) {
-                    if (sound->object) {
-                        sound->object->desc->sendNotification(sound->object, OBJECT_NOTIFY_SOUND_FINISHED, sound);
-                    }
-                    if (sound->keepWhenFar == 0) {
-                        EndPlayingSound(sound, 0);
-                        continue;
-                    }
-                    StopSoundVoice(sound->voice);
-                }
-                sound->silent = 1;
-                sound->finished = 0;
-                sound->voice = 0;
-                continue;
-            }
-            sound->pollTick = (sound->pollTick + 1) % SOUND_POLL_FRAMES;
-            if (sound->pollTick == 0) {
-                RequestVoiceCallback(sound->voice, MarkPlayingSoundFinished,
-                                     ((s64)sound->serial << 32) | (s64)(s32)sound);
-            }
-        }
-        // A repeating sound plays again at its next time (silent ones at most one a second).
-        if (sound->interval.lo >= 0.0f) {
-            if (g_gameClock.time < sound->nextTime) {
-                if (sound->silent != 0) {
-                    continue;
-                }
-            } else {
-                ScheduleNextAmbientPlay(sound);
-                if (sound->silent != 0) {
-                    if (g_gameClock.time - g_lastSilentSoundTime < 1.0f) {
-                        continue;
-                    }
-                    g_lastSilentSoundTime = g_gameClock.time;
-                }
-            }
-        }
-        // Beyond the far range a repeating or silent sound is left as it is, a kept one goes silent and any
-        // other stops; within it, its volume and pan follow the distance.
-        if (sound->positional == 0) {
-            continue;
-        }
-        Vec4* soundPos = sound->object ? &sound->object->worldPos : &sound->position;
-        f32 distance = measureDistance(listener, soundPos);
-        if (sound->farRange < distance) {
-            if (sound->interval.lo >= 0.0f || sound->silent != 0) {
-                continue;
-            }
-            if (sound->keepWhenFar != 0 || sound->nextTime > 0.0f) {
-                StopSoundVoice(sound->voice);
-                sound->voice = 0;
-                sound->silent = 1;
-            } else {
-                EndPlayingSound(sound, 0);
-            }
-            continue;
-        }
-        ComputeSoundVolumeAndPan(distance, soundPos, &sound->volume, &sound->pan, sound->baseVolume,
-                                 sound->farRange, sound->nearRange);
-        // A silent sound back in range starts its voice again; then pitch, Doppler, volume and
-        // pan.
-        if (sound->silent != 0 && sound->entry != SOUND_EFFECT_STREAM_VOICE) {
-            sound->voice = StartSoundVoice(sound->bank, g_soundEntries[sound->entry].index, 0, 0, 0, 0);
-            sound->silent = 0;
-        }
-        UpdatePlayingSoundDoppler(sound);
-        SetSoundPitch(sound, sound->pitch);
-        ApplyPlayingSoundVolumePan(sound);
+    ListWalk walk(&g_currentWorld->playingSounds);
+    ReleaseEndedStreamVoice();
+    StepSoundLevel();
+    while (PlayingSound* sound = NextInList<PlayingSound>(&walk)) {
+        UpdatePlayingSound(sound, listener, measureDistance);
     }
     PollIopCommands();
-    EndListWalk(&it);
 }
 
 // Sets the volume of everything (IOP_VOLUME_CHANNEL_MASTER), 0 to 1.
@@ -1260,13 +1298,10 @@ void StopAllSoundsAndWait(void)
 void StopWorldSounds(s32 fadeMilliseconds)
 {
     if (g_currentWorld) {
-        ListFrame it;
-        PlayingSound* sound;
-        BeginListWalk(&it, &g_currentWorld->playingSounds);
-        while ((sound = NextInList<PlayingSound>(&it))) {
+        ListWalk walk(&g_currentWorld->playingSounds);
+        while (PlayingSound* sound = NextInList<PlayingSound>(&walk)) {
             EndPlayingSound(sound, fadeMilliseconds);
         }
-        EndListWalk(&it);
     }
     PollIopCommands();
 }
@@ -1331,8 +1366,8 @@ void SetLastWorldSoundEntryDistance(World* self, Point2* point)
 {
     if (self->soundCount != 0) {
         WorldSoundEntry* entry = &self->soundEntries[self->soundCount - 1];
-        entry->distance.lo = 8000.0f - point->y * 50.0f;
-        entry->distance.hi = 8000.0f - point->x * 50.0f;
+        entry->distance.lo = AMBIENT_SOUND_FAR_DISTANCE - point->y * AMBIENT_SOUND_DISTANCE_STEP;
+        entry->distance.hi = AMBIENT_SOUND_FAR_DISTANCE - point->x * AMBIENT_SOUND_DISTANCE_STEP;
     }
 }
 
@@ -1351,8 +1386,8 @@ void StartWorldSoundEntries(World* self)
 {
     for (s32 i = 0; i < self->soundCount; i++) {
         WorldSoundEntry* entry = &self->soundEntries[i];
-        StartSoundEffect(entry->sound, &g_worldSoundHandle, NULL, NULL, 8000.0f, 3000.0f, 1.0f, 0.0f, 0.0f,
-                         &entry->interval, &entry->distance);
+        StartSoundEffect(entry->sound, &g_worldSoundHandle, NULL, NULL, AMBIENT_SOUND_FAR_DISTANCE, AMBIENT_SOUND_NEAR_DISTANCE,
+                         1.0f, 0.0f, 0.0f, &entry->interval, &entry->distance);
     }
 }
 
@@ -1387,30 +1422,27 @@ void ClearMusicParams(void)
     }
 }
 
-// Each row's steps: down a fourth or up a semitone, ever more often up.
-extern const SneakNoteSteps g_sneakNoteSteps = { {
-    { -5, -5, -5, -5, -5, -5 },
-    { -5, -5, -5, -5, -5, 1 },
-    { -5, -5, -5, -5, 1, 1 },
-    { -5, -5, -5, 1, 1, 1 },
-    { -5, -5, 1, 1, 1, 1 },
-    { -5, 1, 1, 1, 1, 1 },
-    { 1, 1, 1, 1, 1, 1 },
-} };
-// Low notes always go up, high ones ever more often down.
-extern const SneakNoteStepRows g_sneakNoteStepRows = { {
-    6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5,
-    5,
-    5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 0,
-} };
-
 // Picks the next sneaking note and returns its pitch in semitones from the sound's own.
 s32 StepSneakNotePitch()
 {
-    SneakNoteSteps steps = g_sneakNoteSteps;
-    SneakNoteStepRows rows = g_sneakNoteStepRows;
+    // Each row's steps: down a fourth or up a semitone, ever more often up.
+    const s32 steps[SNEAK_NOTE_STEP_ROWS][SNEAK_NOTE_STEP_CHOICES] = {
+        { -5, -5, -5, -5, -5, -5 },
+        { -5, -5, -5, -5, -5, 1 },
+        { -5, -5, -5, -5, 1, 1 },
+        { -5, -5, -5, 1, 1, 1 },
+        { -5, -5, 1, 1, 1, 1 },
+        { -5, 1, 1, 1, 1, 1 },
+        { 1, 1, 1, 1, 1, 1 },
+    };
+    // The row for each pitch from -12 up: low notes always go up, high ones ever more often down.
+    const s32 rows[2 * SNEAK_NOTE_RANGE + 1] = {
+        6, 6, 6, 6, 6, 5, 5, 5, 5, 5, 5, 5,
+        5,
+        5, 5, 5, 5, 5, 5, 5, 4, 3, 2, 1, 0,
+    };
     s32 choice = RandomIntInRange(0, SNEAK_NOTE_STEP_CHOICES - 1);
-    g_sneakNoteSemitones += steps.v[rows.v[g_sneakNoteSemitones + SNEAK_NOTE_RANGE]][choice];
+    g_sneakNoteSemitones += steps[rows[g_sneakNoteSemitones + SNEAK_NOTE_RANGE]][choice];
     return g_sneakNoteSemitones;
 }
 

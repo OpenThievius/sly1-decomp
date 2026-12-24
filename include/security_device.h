@@ -111,6 +111,12 @@ struct LaserBeam {
 
 #define LASER_BEAM_CAPACITY 16
 
+struct Laser;
+struct LaserListLink {
+    Laser* next;
+    Laser* prev;
+};
+
 // A laser: beams that run along path curves.
 struct Laser : SecurityDevice {
     s32 testsPlayerAlone;   // 1, a laser that only Sly trips tests him alone, not all that is around its beams
@@ -120,7 +126,7 @@ struct Laser : SecurityDevice {
     PlacedObject* idleBeamObject; // what its beams are drawn with, in idle mode and in alarm mode
     PlacedObject* alarmBeamObject;
     f32 alarmEndDuration;   // how long it takes to go out in alarm mode
-    ListLink laserLink;     // its link in World::lasers
+    LaserListLink laserLink; // its link in World::lasers
     s32 inList;             // it is in that list
     f32 nextTraceTime;
     s32 watchesPlayerOnly;  // only Sly trips it
@@ -145,9 +151,11 @@ enum FrameRangeMode {
     FRAME_RANGE_MODE_PING_PONG = 1,
 };
 
+#define FRAME_RANGE_NONE (-1)
+
 // The frames a floor sensor steps through in a state.
 struct FrameRange {
-    s32 first;              // -1 for none
+    s32 first;              // first and last are both FRAME_RANGE_NONE for no frames
     s32 last;
     f32 duration;           // how long one pass takes
     s32 mode;               // FrameRangeMode
@@ -159,7 +167,7 @@ struct FloorSensor : SecurityDevice {
     FrameRange armedFrames;
     FrameRange alarmFrames; // armed in alarm mode
     FrameRange offFrames;   // coming on and off
-    s32 blinkFrame;         // the frame it blinks to as it goes out, -1 for none
+    s32 blinkFrame;         // the frame it blinks to as it goes out, FRAME_RANGE_NONE for none
     f32 blinkRate;          // how many times a second it changes between the two frames
     f32 armedDuration;      // how long it stays armed; negative for as long as nothing switches it
     f32 restartDelay;       // how long it stays off

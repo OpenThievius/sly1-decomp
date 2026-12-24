@@ -145,6 +145,7 @@ enum PlayerCaneMode {
     PLAYER_CANE_MODE_BACKHAND_RECOIL = 9,
     PLAYER_CANE_MODE_CLIMB_GRAB = 10,       // grabbing a climbable
     PLAYER_CANE_MODE_CLIMB_RELEASE = 11,    // letting go of one into the air
+    PLAYER_CANE_MODE_COUNT
 };
 
 // The changes that wait for ApplyPendingPlayerStateRequest (Player::pendingFlags).

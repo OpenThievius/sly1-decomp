@@ -132,7 +132,7 @@ FollowCameraSettings g_playerCameraZoneSettings = {
     { { { 0.0f, 1.0f, 0.0f } }, { { -225.0f, 1.0f, 0.0f } }, { { 20.0f, 1.0f, 0.0f } } },
     { { -F32_MAX, F32_MAX }, { -F32_MAX, F32_MAX }, { -F32_MAX, F32_MAX } },
     0.0f, 0.0f, 1.0f, 0.0f, 1.0f, {},
-    1.0f, 1.0f, 1.0f, {},
+    { 1.0f, 1.0f, 1.0f, 0.0f },
     1.0f, 1.0f, {},
 };
 RampProfileHead g_railSlideSpeedRamp = { 2500.0f, 0.0f, 1.0f };
@@ -616,6 +616,15 @@ static inline s32 IsClimbableOutOfRange(Player* self, const Vec4& nearestPos)
     return Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vu0::Q(nearestPos), Vu0::Q(self->worldPos)))) > g_grabTargetMaxDistance;
 }
 
+// Aims the leap's pose source at the landing chosen.
+static inline void SetLeapLanding(Player* self, f32 leapTime, const Vec4& landPoint, const Vec4& landVel)
+{
+    self->landingPoseSource->endTime = g_gameClock.time + leapTime;
+    self->landingPoseSource->pos = landPoint;
+    self->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
+    self->landingPoseSource->velocity = landVel;
+}
+
 // Circle in the air: chooses the cheapest thing in reach for the player to leap to. Only target counts, when
 // given, whatever it costs. Takes it up, sets the leap's landing and returns the sub-state of the leap;
 // with nothing to leap to, refuses with a sound and returns the sub-state he is in.
@@ -643,8 +652,9 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
 
     f32 bestCost = target ? -F32_MAX : F32_MAX;
     f32 bestLeapTime = 0.0f;
-    // Each loop below goes over one kind and keeps a candidate that costs less than the best so far, or target
-    // whatever it costs.
+    // Each loop below goes over one kind. It passes over a candidate too far below him, finds the cheapest leap to it,
+    // adds the bias of its kind to the cost, and keeps it when that is less than the best so far and nothing is in the
+    // way. target is kept whatever it costs and whatever is in the way.
     // Bug: a target too high to land on (ScorePlayerLanding) is taken too, with a landing that was not set for it.
     // Spires.
     ComputeLeapLaunchVelocity(self, &launchVel);
@@ -942,10 +952,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
     }
     // Bug: with nothing to leap to, this still ends the leap he is already making: one into a barrel puts him there in a
     // single frame, and one to a leap target point turns into a fall unless he is almost there.
-    self->landingPoseSource->endTime = g_gameClock.time + bestLeapTime;
-    self->landingPoseSource->pos = bestLandPoint;
-    self->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
-    self->landingPoseSource->velocity = bestLandVel;
+    SetLeapLanding(self, bestLeapTime, bestLandPoint, bestLandVel);
     return subState;
 }
 
@@ -958,6 +965,28 @@ static inline f32 GetSneakSpeed(Player* self)
     }
     StrafeClip* clip = &self->sneakReversedClips[STRAFE_CLIP(STRAFE_AHEAD, STRAFE_SIDE_RIGHT)];
     return Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(clip->velocity))) * self->stateAnimPlayer->speed;
+}
+
+// How far the stick pushes the player along sideDir as he sneaks, -1 to 1; below SNEAK_STICK_DEAD_ZONE it is 0.
+static inline f32 GetSneakStickPush(Player* self, const Vec4& sideDir)
+{
+    Vec4 stickDir;
+    ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
+    f32 side = ClampBetween(g_sneakStickGain * Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir))), -1.0f, 1.0f);
+    side *= self->stickLevel;
+    if (fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
+        side = 0.0f;
+    }
+    return side;
+}
+
+// The approach to the target and the move along sideDir together, as headingVelocity holds them: in the heading's
+// frame, negated.
+static inline u128 GetSneakDrive(Player* self, const Vec4& approach, const Vec4& sideDir, f32 sideSpeed)
+{
+    Vec4 sideStep;
+    Vu0::Q(sideStep) = Vu0::MulX(Vu0::Q(sideDir), Vu0::Scalar(sideSpeed));
+    return Vu0::Negate(Vu0::RotateTransposedVecRows(self->headingMatrix, Vu0::Add(Vu0::Q(approach), Vu0::Q(sideStep))));
 }
 
 // Picks the phase of a sneak with his back to the wall while it moves, by the way it goes. approach is the part of the
@@ -993,6 +1022,19 @@ static inline s32 StopSneaking(Player* self, f32 sideSpeed)
     return subState;
 }
 
+// Turns the player along his rail the way the stick pushes, or leaves him going the way he does.
+static inline void SetRailWay(Player* self)
+{
+    switch (self->pathStickSide) {
+    case PATH_STICK_FORWARD:
+        self->railReversed = 0;
+        break;
+    case PATH_STICK_BACKWARD:
+        self->railReversed = 1;
+        break;
+    }
+}
+
 // The highest stick level the player may walk along his rail with, so that he stops short of its ends.
 static inline f32 GetRailLevelLimit(Player* self, PathCurve* curve)
 {
@@ -1025,8 +1067,6 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         RampProfileHead ramp;
         Vec4 approach;
         Vec4 sideDir;
-        Vec4 stickDir;
-        Vec4 sideStep;
         // The place on the target nearest the player and the heading he takes there, then ease onto
         // that place at the sneak clip's speed.
         if (self->sneakCurve) {
@@ -1038,21 +1078,12 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         f32 speed = GetSneakSpeed(self);
         place.z = self->pos.z;
-        ramp.maxSpeed = speed;
-        ramp.endSpeed = 0.0f;
-        ramp.rampTime = g_sneakApproachRampTime;
+        ramp.Set(speed, 0.0f, g_sneakApproachRampTime);
         ApproachPointWithRamp(Vu0::Q(self->pos), Vu0::Q(place), g_gameClock.dt, &ramp, &approach);
-        // Move sideways with the stick's part along the target (none below SNEAK_STICK_DEAD_ZONE),
-        // within the speed the easing leaves, and short of an open curve's ends.
+        // Move sideways as the stick pushes, within the speed the easing leaves, and short of an open curve's ends.
         f32 sideHeading = self->contextMode == PLAYER_CONTEXT_MODE_SNEAK ? heading + HALF_PI : heading - HALF_PI;
         ComputePolarOffset(&sideDir, sideHeading, 1.0f, 0.0f);
-        ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
-        f32 side = ClampBetween(g_sneakStickGain * Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(sideDir), Vu0::Q(stickDir))), -1.0f, 1.0f);
-        side *= self->stickLevel;
-        if (fabsf(side) < SNEAK_STICK_DEAD_ZONE) {
-            side = 0.0f;
-        }
-        f32 sideSpeed = side * speed;
+        f32 sideSpeed = GetSneakStickPush(self, sideDir) * speed;
         // Bug: limits only a move along sideDir; one the other way is negative and always passes.
         sideSpeed = MinF(Fpu::Sqrt(speed * speed - Vu0::ToFloat(Vu0::Dot(Vu0::Q(approach), Vu0::Q(approach)))), sideSpeed);
         f32 limitedSpeed;
@@ -1067,10 +1098,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         } else {
             limitedSpeed = sideSpeed;
         }
-        // The approach and the sideways move together, as headingVelocity holds them: in the heading's frame, negated.
-        Vu0::Q(sideStep) = Vu0::MulX(Vu0::Q(sideDir), Vu0::Scalar(limitedSpeed));
-        u128 drive = Vu0::Negate(Vu0::RotateTransposedVecRows(self->headingMatrix,
-                                                              Vu0::Add(Vu0::Q(approach), Vu0::Q(sideStep))));
+        u128 drive = GetSneakDrive(self, approach, sideDir, limitedSpeed);
         Vu0::V(self->headingVelocity) = Vu0::V(drive);
         if (g_sneakMoveSpeed < Vu0::ToFloat(Vu0::Length(drive))) {
             subState = PLAYER_SUBSTATE_CONTEXT_SNEAK;
@@ -1161,15 +1189,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         f32 push = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stickDir), Vu0::Q(steerDir)));
         // Bug: a command queue's pad has its stick at rest, so a walk it drives picks no way here: unless he held one
         // already, he goes the way he faces even with the goal behind him.
-        UpdatePathStickSide(self, push, self->stickLevel, pad->stickMagnitude);
-        switch (self->pathStickSide) {
-        case PATH_STICK_FORWARD:
-            self->railReversed = 0;
-            break;
-        case PATH_STICK_BACKWARD:
-            self->railReversed = 1;
-            break;
-        }
+        UpdatePathStickSide(self, push, self->stickLevel, pad->leftStick.magnitude);
+        SetRailWay(self);
         // push is now how far the stick counts as pushed: short of the rail's ends, and not at all on one he slides along.
         if (rail->slides) {
             push = 0.0f;

@@ -8,6 +8,7 @@
 #define RAT_H
 
 #include "collider.h"
+#include "value_range.h"
 
 struct RatHole;         // transform_object.h
 struct TriggeredEffect; // triggered_effect.h
@@ -42,8 +43,7 @@ struct Rat : Collider {
     TriggeredEffect* catchEffect; // the effects of its being caught
     AimSpot* aimSpot;       // where Sly's attacks aim at it; out of the world while it hides
     ListLink ratLink;       // its link in World::rats
-    f32 idleTimeMin;        // the seconds it idles
-    f32 idleTimeMax;
+    ValueRange idleTime;    // the seconds it idles
     f32 wanderRadius;       // how far from its home it wanders
     f32 wanderSpeed;
     f32 fleeSpeed;

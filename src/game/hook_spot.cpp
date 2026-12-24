@@ -25,7 +25,7 @@ void InitHookSpot(HookSpot* self)
     self->maxHeightAbove = F32_MAX;
 }
 
-void LoadHookSpot(TransformObject* self, BufferedStream* stream)
+void LoadHookSpot(HookSpot* self, BufferedStream* stream)
 {
     ReadTransformObject(self, stream);
 }

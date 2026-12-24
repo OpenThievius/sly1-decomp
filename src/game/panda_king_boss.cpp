@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The Panda King, the boss of Fire in the Sky (PandaKingBoss, an agent). The level's script runs his
 // attacks; here he takes Sly's blows. While the script has given him hit animations, a blow only shakes
-// him and takes one from his power meter; without them it hurts him.
+// him and takes a cell off his gauge; without them it hurts him.
 #include "common.h"
 #include "player_state.h"
 #include "agent_state.h"
@@ -79,6 +79,20 @@ void ShowPandaKingBossGauge(PandaKingBoss* self)
     SetBossGaugeShown(AreMenusAndFadeClear());
 }
 
+// Returns what he plays for a blow by the way it falls.
+static inline Animation* ChoosePandaKingHitAnimation(PandaKingBoss* self, const ObjectEvent* event)
+{
+    if ((event->attackMask & ATTACK_KIND_CANE) != 0) {
+        if (g_player && g_player->caneMode != PLAYER_CANE_MODE_FOREHAND
+            && g_player->caneMode != PLAYER_CANE_MODE_FOREHAND_STANDING) {
+            return self->backhandHitAnimation;
+        }
+    } else if ((event->attackMask & ATTACK_KIND_JUMP_ATTACK) != 0) {
+        return self->jumpAttackHitAnimation;
+    }
+    return self->hitAnimation;
+}
+
 // While he has his hit animations a blow only counts and shakes him, the way it falls. Without them it
 // hurts or defeats him as it does any agent.
 s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
@@ -93,20 +107,8 @@ s32 HandlePandaKingBossObjectEvent(PandaKingBoss* self, ObjectEvent* event)
             Vu0::Set(message.direction, Vu0::NormalizeOr(Vu0::Q(event->velocity), Vu0::Q(g_unitXVector)));
             self->hitEffect->desc->receiveMessage(self->hitEffect, &message);
         }
-        Animation* hitAnimation;
-        if ((event->attackMask & ATTACK_KIND_CANE) != 0) {
-            if (!g_player || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND
-                || g_player->caneMode == PLAYER_CANE_MODE_FOREHAND_STANDING) {
-                hitAnimation = self->hitAnimation;
-            } else {
-                hitAnimation = self->backhandHitAnimation;
-            }
-        } else if ((event->attackMask & ATTACK_KIND_JUMP_ATTACK) != 0) {
-            hitAnimation = self->jumpAttackHitAnimation;
-        } else {
-            hitAnimation = self->hitAnimation;
-        }
-        ReplaceAnimationPlayer(hitAnimation, self, ANIMATION_PLAYER_FOLLOW_CURVES, &self->hitPlayer, 0.0f, 1.0f);
+        ReplaceAnimationPlayer(ChoosePandaKingHitAnimation(self, event), self, ANIMATION_PLAYER_FOLLOW_CURVES,
+                               &self->hitPlayer, 0.0f, 1.0f);
         event->eventFlags &= ~OBJECT_EVENT_FLAG_DAMAGE;
     }
     return HandleAgentObjectEvent(self, event);

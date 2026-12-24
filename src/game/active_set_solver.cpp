@@ -177,7 +177,7 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             f32 change = *solved++;
             if (rowItem->kind != ACTIVE_SET_KIND_EQUALITY) {
                 if (change > ACTIVE_SET_EPSILON) {
-                    if (rowItem->bounded != 0) {
+                    if (rowItem->bounded) {
                         f32 step = (rowItem->limit - rowItem->x) / change;
                         if (step < bestStep) {
                             bestStep = step;
@@ -197,24 +197,26 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         }
         for (ActiveSetItem* resting = (ActiveSetItem*)self->atLow.head; resting; resting = resting->next) {
             f32 change = resting->rate;
-            if (!(change > -ACTIVE_SET_EPSILON)) {
-                f32 step = -resting->residual / change;
-                if (step < bestStep) {
-                    bestStep = step;
-                    best = resting;
-                    stop = ACTIVE_SET_STOP_LOW_RESIDUAL;
-                }
+            if (change > -ACTIVE_SET_EPSILON) {
+                continue;
+            }
+            f32 step = -resting->residual / change;
+            if (step < bestStep) {
+                bestStep = step;
+                best = resting;
+                stop = ACTIVE_SET_STOP_LOW_RESIDUAL;
             }
         }
         for (ActiveSetItem* resting = (ActiveSetItem*)self->atHigh.head; resting; resting = resting->next) {
             f32 change = resting->rate;
-            if (!(change < ACTIVE_SET_EPSILON)) {
-                f32 step = -resting->residual / change;
-                if (step < bestStep) {
-                    bestStep = step;
-                    best = resting;
-                    stop = ACTIVE_SET_STOP_HIGH_RESIDUAL;
-                }
+            if (change < ACTIVE_SET_EPSILON) {
+                continue;
+            }
+            f32 step = -resting->residual / change;
+            if (step < bestStep) {
+                bestStep = step;
+                best = resting;
+                stop = ACTIVE_SET_STOP_HIGH_RESIDUAL;
             }
         }
         // Take the step
@@ -305,13 +307,13 @@ void RunActiveSetSolver(ActiveSetSolver* self, s32 passFlags, s32 contactCount, 
 void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactCount, BodyContact** contacts,
                               s32* partCounts, Collider*** parts, f32 dt)
 {
-    Vec4 best;
+    Vec4 bestVelocity;
     for (;;) {
         RunActiveSetSolver(self, passFlags, contactCount, contacts, partCounts, parts);
         // Find the pushing contact whose relative velocity, after the solved impulses, slides
         // fastest along its surface
         s32 bestIndex = -1;
-        Vu0::Q(best) = Vu0::Zero();
+        Vu0::Q(bestVelocity) = Vu0::Zero();
         f32 bestSlideSq = FRICTION_MIN_SLIDE_SQ;
         BodyContact* bestContact = NULL;
         for (s32 i = 0; i < contactCount; i++) {
@@ -336,7 +338,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
                                         Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(velocity), Vu0::Q(contact->normal))));
             f32 slideSq = Vu0::ToFloat(Vu0::Dot(Vu0::Q(velocity), Vu0::Q(velocity)));
             if (bestSlideSq < slideSq) {
-                best = velocity;
+                bestVelocity = velocity;
                 bestSlideSq = slideSq;
                 bestIndex = i;
                 bestContact = contact;
@@ -354,7 +356,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
         f32 negSlideSpeed = -Fpu::Sqrt(bestSlideSq);
         frictionItem->contact = bestContact;
         frictionItem->residual = negSlideSpeed;
-        Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(best), Vu0::Scalar(1.0f / negSlideSpeed));
+        Vu0::Q(frictionItem->axis) = Vu0::MulX(Vu0::Q(bestVelocity), Vu0::Scalar(1.0f / negSlideSpeed));
         frictionItem->kind = ACTIVE_SET_KIND_FRICTION;
         frictionItem->bounded = 1;
         frictionItem->limit = frictionItem->twin->x * bestContact->friction;

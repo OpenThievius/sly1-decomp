@@ -30,6 +30,12 @@
 #include "object_finder.h"
 #include "game_progress.h"
 
+// How long the picture takes to fade, in seconds, in the slow style and in the others.
+#define SLOW_FADE_OUT_TIME 1.5f
+#define FADE_OUT_TIME 0.5f
+#define SLOW_FADE_IN_TIME 1.0f
+#define FADE_IN_TIME 0.25f
+
 ScreenFade g_screenFade = { 0 };
 
 // Switches the fade off, whatever it was doing.
@@ -54,7 +60,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
         break;
     case SCREEN_FADE_MODE_FADING_OUT:
         if (self->style != SCREEN_FADE_STYLE_MAP) {
-            f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? 1.5f : 0.5f;
+            f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? SLOW_FADE_OUT_TIME : FADE_OUT_TIME;
             // The music fades with the picture unless the same level is reloaded.
             if (duration < elapsed) {
                 mode = SCREEN_FADE_MODE_LOADING;
@@ -67,7 +73,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
         break;
     case SCREEN_FADE_MODE_FADING_IN:
         if (self->style != SCREEN_FADE_STYLE_MAP) {
-            f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? 1.0f : 0.25f;
+            f32 duration = self->style == SCREEN_FADE_STYLE_SLOW ? SLOW_FADE_IN_TIME : FADE_IN_TIME;
             if (duration < elapsed) {
                 if (self->style == SCREEN_FADE_STYLE_CUT) {     // fade in once more, quickly
                     self->style = SCREEN_FADE_STYLE_QUICK;
@@ -83,7 +89,7 @@ void UpdateScreenFade(ScreenFade* self, PadRecord* pad)
         break;
     case SCREEN_FADE_MODE_LOADING:
         // Wait for the world load the request was handed to.
-        if (self->active.kind != FADE_REQUEST_KIND_NONE || g_worldLoadRequest.state == 0) {
+        if (self->active.kind != FADE_REQUEST_KIND_NONE || !g_worldLoadRequest.queued) {
             mode = SCREEN_FADE_MODE_FADING_IN;
         }
         break;
@@ -163,6 +169,37 @@ s32 StartFadeSkip(ScreenFade* self, PadRecord* pad, s32 mode)
     return 0;
 }
 
+// Puts the warp cursor on the destination, which opens the map page or starts its warp; without a page or a known level
+// the fade falls back to the quick style.
+static inline void OpenMapForFade(ScreenFade* self)
+{
+    s32 levelId = GetLevelIdByKey(self->active.key);
+    s32 episode = LEVEL_EPISODE(levelId);
+    s32 level = LEVEL_INDEX(levelId);
+    if (g_warpMenu.current && levelId != LEVEL_NONE) {
+        s32 cursor = episode == EPISODE_PROLOGUE ? WARP_ENTRY_HIDEOUT : level;
+        SetWarpCursor(g_warpMenu.current, cursor, WARP_OPEN_FROM_FADE);
+        ShowLetterbox(g_currentWorld);
+    } else {
+        self->style = SCREEN_FADE_STYLE_QUICK;
+    }
+}
+
+// Closes the map page over the new level, or turns to the cut style without one. The hideout has no page of its own, so
+// there it is the page of the episode just left.
+static inline void CloseMapAfterFade(ScreenFade* self)
+{
+    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != EPISODE_NONE) {
+        g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
+    }
+    if (g_warpMenu.current) {
+        g_warpMenu.current->openKind = WARP_OPEN_FROM_FADE;
+        SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSING);
+    } else {
+        self->style = SCREEN_FADE_STYLE_CUT;
+    }
+}
+
 // Switches the fade to a mode and does the mode's set-up. Leaving LOADING closes the map page the
 // map style showed over the load.
 void SetScreenFadeMode(ScreenFade* self, s32 mode)
@@ -191,50 +228,27 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
         break;
 
-    // The map style puts the warp cursor on the destination, which opens the map page or starts its
-    // warp; without a page or a known level it falls back to the quick style.
-    case SCREEN_FADE_MODE_FADING_OUT:
+    case SCREEN_FADE_MODE_FADING_OUT: {
         switch (self->style) {
-        case SCREEN_FADE_STYLE_MAP: {
-            s32 levelId = GetLevelIdByKey(self->active.key);
-            s32 episode = LEVEL_EPISODE(levelId);
-            s32 level = LEVEL_INDEX(levelId);
-            if (g_warpMenu.current && levelId != LEVEL_NONE) {
-                s32 cursor = episode == EPISODE_PROLOGUE ? WARP_ENTRY_HIDEOUT : level;
-                SetWarpCursor(g_warpMenu.current, cursor, WARP_OPEN_FROM_FADE);
-                ShowLetterbox(g_currentWorld);
-            } else {
-                self->style = SCREEN_FADE_STYLE_QUICK;
-            }
+        case SCREEN_FADE_STYLE_MAP:
+            OpenMapForFade(self);
             break;
-        }
         case SCREEN_FADE_STYLE_CUT:
             mode = SCREEN_FADE_MODE_LOADING;
             goto loading;
         }
-        {
-            ElementStack* stack = &g_elementStack;
+        ElementStack* stack = &g_elementStack;
 #ifdef VERSION_EU
-            STORE_WORD(&stack->resumeState, ELEMENT_STACK_SCREEN_FADE);
+        STORE_WORD(&stack->resumeState, ELEMENT_STACK_SCREEN_FADE);
 #endif
-            SetElementStackState(stack, ELEMENT_STACK_SCREEN_FADE);
-        }
+        SetElementStackState(stack, ELEMENT_STACK_SCREEN_FADE);
         break;
+    }
 
-    // The map style closes the map page over the new level, or turns into the cut style without one.
-    // The hideout has no page of its own, so there it is the page of the episode just left.
     case SCREEN_FADE_MODE_FADING_IN:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
-            if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != EPISODE_NONE) {
-                g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
-            }
-            if (g_warpMenu.current) {
-                g_warpMenu.current->openKind = WARP_OPEN_FROM_FADE;
-                SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSING);
-            } else {
-                self->style = SCREEN_FADE_STYLE_CUT;
-            }
+            CloseMapAfterFade(self);
             break;
         case SCREEN_FADE_STYLE_CUT:
             FadeScreenToBlack(0.25f);

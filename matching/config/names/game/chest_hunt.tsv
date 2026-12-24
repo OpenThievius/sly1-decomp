@@ -16,7 +16,7 @@ func_001A5120	DropTreasureChest	run by UpdateChestHuntManager when the next ches
 func_001A54F8	ReleaseCrabFromTube	takes a Crab from one list and a tube (a spawn point, class 0x44) from the free tube list at random, links them, sets both to state 1 and sets the next time
 func_001A5760	UpdateChestHuntTuning	sets the chest and crab delays, the crabs' speed and turn rate and the limits of both from the blended tuning at a progress (0 at start, then the share of chests opened), each a lerp by a clamped quadratic; a limit that was reached and rises schedules the next chest or crab
 func_001A5B28	RemoveOpenedTreasureChest	called when a treasure chest leaves state 9: counts it opened, updates the tuning with the share opened, puts it back among the spare chests, sends its crab after another and schedules the next chest
-func_001A5C38	ReleaseCrabTube	moves the crab's tube (a spawn point) from usedTubes to freeTubes, sets the tube's state to SPAWN_POINT_IDLE with SetSpawnPointState and clears Crab::tube
+func_001A5C38	ReleaseCrabTube	moves the crab's tube (a spawn point) from usedTubes to freeTubes, sets the tube's state to SPAWN_POINT_STATE_IDLE with SetSpawnPointState and clears Crab::tube
 func_001A5C90	GrabChestWithCrab	makes the crab the parent of its chest (reparent), stops the chest's velocity and spin, locks its anchors and plays SOUND_EFFECT_CRAB_GRAB; SetCrabState calls it entering CRAB_GRABBING
 func_001A5D50	DropChestFromCrab	takes the chest a hit crab carries from it (reparent with no parent), stops it and lets it move only along z; RemoveHitCrab calls it
 func_001A5DD8	ActivateCrabTube	sets the crab's tube (spawn point) to state 1 with SetSpawnPointState (SetCrabState calls it on the 5 to 6 transition)
@@ -51,7 +51,7 @@ func_001A7480	SetTreasureChestState	stores a TreasureChest's new state and time,
 func_001A7520	InitSpawnPoint	SpawnPoint's init method, the spawn point the chest hunt's crabs and Piranha Lake's piranhas come into play from: after the collider set-up sets state -1
 func_001A7550	LoadSpawnPoint	SpawnPoint's load method: LoadCollider and resolves its object links from g_spawnPointLinks
 func_001A7588	CopySpawnPoint	SpawnPoint's copyFrom method: saves the 8-byte link, runs CopyCollider and restores it
-func_001A75D0	StartSpawnPoint	SpawnPoint's start method: StartPlacedObject, starts a state walker on its stateGraph, finds its first PointObject child (placed in front of each tube) as exitPoint and enters SPAWN_POINT_IDLE
+func_001A75D0	StartSpawnPoint	SpawnPoint's start method: StartPlacedObject, starts a state walker on its stateGraph, finds its first PointObject child (placed in front of each tube) as exitPoint and enters SPAWN_POINT_STATE_IDLE
 func_001A7648	UpdateSpawnPoint	SpawnPoint's update method: UpdateCollider, then loops SetSpawnPointState until the state equals what GetSpawnPointState returns
 func_001A7698	GetSpawnPointState	returns the object's state field
 func_001A76A0	SetSpawnPointState	stores a SpawnPoint's new state and time and moves its state walker to the key in g_spawnPointStateKeys[state] (TeleportStateWalker the first time, else SetStateWalkerTarget); the chest hunt manager and the swamp skiff call it

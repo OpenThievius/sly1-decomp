@@ -18,7 +18,7 @@ struct FaceTreeNode;    // collider.h
 struct FaceTreePlane;   // collider.h
 
 // CameraZone::state, and forcedState, which is CAMERA_ZONE_NOT_FORCED for a zone that follows its watched
-// collider.
+// controllable.
 enum CameraZoneState {
     CAMERA_ZONE_NOT_FORCED = -1,
     CAMERA_ZONE_STATE_OFF = 0,
@@ -52,10 +52,8 @@ struct __attribute__((aligned(16))) FollowCameraSettings {
     f32 turnRate;           // how fast the camera swings round with the target's motion
     f32 followSpeed;        // how fast it drifts to its place on the rail
     u8 reservedAfterFollowSpeed[4];
-    f32 lookScaleX;         // the look point's own place in the rail's frame is scaled by these: 0 keeps it on the
-    f32 lookScaleY;         // rail, 1 on the target
-    f32 lookScaleZ;
-    u8 reservedAfterLookScale[4];
+    Vec4 lookScale;         // the look point's own place in the rail's frame is scaled by these: 0 keeps it on the
+                            // rail, 1 on the target; w is unused
     f32 springStiffness;    // scale the springs of the camera's distance and height
     f32 springDamping;
     u8 reservedTail[8];

@@ -43,6 +43,7 @@ void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
 #include <disc_file_key.h>
+#include <pause_menu_page.h>
 
 extern s32 g_pausedPageChoices[];
 extern s32 g_yesNoPageItems[];
@@ -66,16 +67,16 @@ extern f32 g_screenAdjustRateY;
 extern s32 g_pausedPageItems[8];
 extern s32 g_optionsPageItems[9];
 extern char g_unusedMenuText[512];
-extern char g_saveSlotLabel0[64];
-extern char g_saveSlotLabel1[64];
-extern char g_saveSlotLabel2[64];
-extern char g_quitChoiceLabel[64];
-extern char g_vibrationChoiceLabel[64];
-extern char g_musicChoiceLabel[64];
-extern char g_speakerChoiceLabel[64];
-extern char g_lookControlChoiceLabel[64];
-extern char g_turretControlChoiceLabel[64];
-extern char g_jetPackControlChoiceLabel[64];
+extern char g_saveSlotLabel0[MENU_LABEL_CAPACITY];
+extern char g_saveSlotLabel1[MENU_LABEL_CAPACITY];
+extern char g_saveSlotLabel2[MENU_LABEL_CAPACITY];
+extern char g_quitChoiceLabel[MENU_LABEL_CAPACITY];
+extern char g_vibrationChoiceLabel[MENU_LABEL_CAPACITY];
+extern char g_musicChoiceLabel[MENU_LABEL_CAPACITY];
+extern char g_speakerChoiceLabel[MENU_LABEL_CAPACITY];
+extern char g_lookControlChoiceLabel[MENU_LABEL_CAPACITY];
+extern char g_turretControlChoiceLabel[MENU_LABEL_CAPACITY];
+extern char g_jetPackControlChoiceLabel[MENU_LABEL_CAPACITY];
 extern f32 g_screenAdjustX;
 extern f32 g_screenAdjustY;
 extern f32 g_screenAdjustSavedX;

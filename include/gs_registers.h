@@ -143,8 +143,14 @@ enum GsTextureFilter { GS_FILTER_NEAREST = 0, GS_FILTER_LINEAR = 1 };
 enum GsPixelFormat { GS_PSMCT32 = 0, GS_PSMT8 = 0x13, GS_PSMT4 = 0x14, GS_PSMZ32 = 0x30 };
 // FRAME_n: the frame buffer's base page (2048 words) and width in 64 pixels.
 #define GS_FRAME(fbp, fbw) ((u64)(fbp) | (u64)(fbw) << 16)
+#define GS_FRAME_FBP(frame) ((frame) & 0x1FF)
+#define GS_FRAME_FBW(frame) ((frame) >> 16 & 0x3F)
+#define GS_FRAME_PSM(frame) ((frame) >> 24 & 0x3F)
 // ZBUF_n: the z buffer's base page, format and whether z writes are masked off.
 #define GS_ZBUF(zbp, psm, zmsk) ((u64)(zbp) | (u64)(psm) << 24 | (u64)(zmsk) << 32)
+#define GS_ZBUF_ZBP(zbuf) ((zbuf) & 0x1FF)
+#define GS_ZBUF_PSM(zbuf) ((zbuf) >> 24 & 0xF)
+#define GS_BLOCKS_PER_PAGE 32   // TEX0's base counts blocks, FRAME's and ZBUF's pages
 enum GsTextureFunction { GS_TFX_MODULATE = 0, GS_TFX_DECAL = 1 };
 #define GS_TFX_FIELD_MASK 3     // TEX0's TFX field, all bits (as GS_TEX0's tfx)
 #define GS_TEX0(tbp, tbw, psm, tw, th, tcc, tfx) \
@@ -159,6 +165,8 @@ enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 
 // The GS's privileged registers, written by the EE directly (the display, not drawing).
 #define GS_DRAW_CENTER 0x800        // primitive coordinates 2048, 2048 are the drawing area's center
+// The primitive coordinate (12.4 fixed point) of a pixel counted from the drawing area's center.
+#define GS_DRAW_COORD(pixel) ((GS_DRAW_CENTER + (pixel)) << 4)
 #define GS_VIDEO_MODE_NTSC 2        // ResetGs's video modes
 #define GS_VIDEO_MODE_PAL 3
 #define GS_RESET_FULL 0             // ResetGs's mode that resets the GS

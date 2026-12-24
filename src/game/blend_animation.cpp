@@ -4,7 +4,7 @@
 #include "common.h"
 #include "object_finder.h"
 #include "list_iter.h"
-#include "aim_blend_grid.h"
+#include "animation.h"
 #include "anim_curve.h"
 #include "pose_source.h"
 #include "collider.h"
@@ -15,22 +15,87 @@
 #include "functions/animation.h"
 #include "functions/math_helpers.h"
 
-// Returns the item at an index of a blend's items, which are stride bytes apart.
-static inline BlendEntry* GetBlendEntry(void* items, s32 stride, s32 index)
-{
-    return (BlendEntry*)((u8*)items + index * stride);
-}
-
-// Returns an item's own ranges for a sequence.
-static inline BlendKeyRange* GetEntryRanges(BlendEntry* entry, s32 rangeOffset)
-{
-    return (BlendKeyRange*)((u8*)entry + rangeOffset);
-}
-
 // Walks two lists of events side by side, as far as the shorter one goes, and does nothing with them.
 void WalkAnimationEventPairs(s32 countA, const AnimEvent* eventsA, s32 countB, const AnimEvent* eventsB)
 {
     for (s32 i = 0; i < (countA < countB ? countA : countB); i++) {
+    }
+}
+
+// Sets up a new blend curve: its blend, the blend's first sequence, and a target for each item, all null.
+template <class Target, class Curve>
+static inline void InitBlendCurve(Curve* curve, BlendAnimation* blend, s32 count)
+{
+    curve->blend = blend;
+    curve->sequence = blend->sequences;
+    curve->targets = (Target**)AllocateZeroedFrontMemory(count * sizeof(Target*));
+}
+
+// The four functions below add a clip's curve (or its morph curves) to the combined track of its object, as target
+// number item of a blend curve. The first clip to have such a curve creates the blend curve. A combined position or
+// rotation curve is closed only when all its targets are.
+static inline void MergePositionCurve(BlendAnimation* blend, AnimationTrack* combined, AnimationTrack* source, s32 item,
+                                      s32 count)
+{
+    if (!combined->pos) {
+        BlendedPositionCurve* curve = (BlendedPositionCurve*)CreatePositionCurve(POSITION_CURVE_KIND_BLEND);
+        InitBlendCurve<PositionCurve>(curve, blend, count);
+        curve->closed = 1;
+        combined->pos = curve;
+    }
+    if (!source->pos->closed) {
+        combined->pos->closed = 0;
+    }
+    ((BlendedPositionCurve*)combined->pos)->targets[item] = source->pos;
+}
+
+static inline void MergeRotationCurve(BlendAnimation* blend, AnimationTrack* combined, AnimationTrack* source, s32 item,
+                                      s32 count)
+{
+    if (!combined->rot) {
+        BlendedRotationCurve* curve = (BlendedRotationCurve*)CreateRotationCurve(ROTATION_CURVE_KIND_BLEND);
+        InitBlendCurve<RotationCurve>(curve, blend, count);
+        curve->closed = 1;
+        combined->rot = curve;
+    }
+    if (!source->rot->closed) {
+        combined->rot->closed = 0;
+    }
+    ((BlendedRotationCurve*)combined->rot)->targets[item] = source->rot;
+}
+
+static inline void MergeChainTwistCurve(BlendAnimation* blend, AnimationTrack* combined, AnimationTrack* source, s32 item,
+                                        s32 count)
+{
+    if (!combined->chainTwist) {
+        AngleBlendScalarCurve* curve = (AngleBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_ANGLE_BLEND);
+        InitBlendCurve<ScalarCurve>(curve, blend, count);
+        combined->chainTwist = curve;
+    }
+    ((AngleBlendScalarCurve*)combined->chainTwist)->targets[item] = source->chainTwist;
+}
+
+static inline void MergeMorphCurves(BlendAnimation* blend, AnimationTrack* combined, AnimationTrack* source, s32 item,
+                                    s32 count)
+{
+    if (!combined->morphs) {
+        combined->morphCount = source->morphCount;
+        combined->morphs = (ScalarCurve**)AllocateZeroedFrontMemory(source->morphCount * sizeof(ScalarCurve*));
+    }
+    for (s32 channel = 0; channel < source->morphCount; channel++) {
+        ScalarCurve* sourceCurve = source->morphs[channel];
+        if (!sourceCurve) {
+            continue;
+        }
+        ScalarCurve* combinedCurve = combined->morphs[channel];
+        if (!combinedCurve) {
+            WeightBlendScalarCurve* curve = (WeightBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_WEIGHT_BLEND);
+            InitBlendCurve<ScalarCurve>(curve, blend, count);
+            curve->channel = channel;
+            combined->morphs[channel] = curve;
+            combinedCurve = curve;
+        }
+        ((WeightBlendScalarCurve*)combinedCurve)->targets[item] = sourceCurve;
     }
 }
 
@@ -104,65 +169,16 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
             combined->targetId = source->targetId;
         haveCombined:
             if (source->pos) {
-                if (!combined->pos) {
-                    BlendedPositionCurve* curve = (BlendedPositionCurve*)CreatePositionCurve(POSITION_CURVE_KIND_BLEND);
-                    curve->blend = blend;
-                    curve->sequence = blend->sequences;
-                    curve->targets = (PositionCurve**)AllocateZeroedFrontMemory(count * sizeof(PositionCurve*));
-                    curve->closed = 1;
-                    combined->pos = curve;
-                }
-                if (!source->pos->closed) {
-                    combined->pos->closed = 0;
-                }
-                ((BlendedPositionCurve*)combined->pos)->targets[i] = source->pos;
+                MergePositionCurve(blend, combined, source, i, count);
             }
             if (source->rot) {
-                if (!combined->rot) {
-                    BlendedRotationCurve* curve = (BlendedRotationCurve*)CreateRotationCurve(ROTATION_CURVE_KIND_BLEND);
-                    curve->blend = blend;
-                    curve->sequence = blend->sequences;
-                    curve->targets = (RotationCurve**)AllocateZeroedFrontMemory(count * sizeof(RotationCurve*));
-                    curve->closed = 1;
-                    combined->rot = curve;
-                }
-                if (!source->rot->closed) {
-                    combined->rot->closed = 0;
-                }
-                ((BlendedRotationCurve*)combined->rot)->targets[i] = source->rot;
+                MergeRotationCurve(blend, combined, source, i, count);
             }
             if (source->chainTwist) {
-                if (!combined->chainTwist) {
-                    AngleBlendScalarCurve* curve = (AngleBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_ANGLE_BLEND);
-                    curve->blend = blend;
-                    curve->sequence = blend->sequences;
-                    curve->targets = (ScalarCurve**)AllocateZeroedFrontMemory(count * sizeof(ScalarCurve*));
-                    combined->chainTwist = curve;
-                }
-                ((AngleBlendScalarCurve*)combined->chainTwist)->targets[i] = source->chainTwist;
+                MergeChainTwistCurve(blend, combined, source, i, count);
             }
             if (source->morphs) {
-                if (!combined->morphs) {
-                    combined->morphCount = source->morphCount;
-                    combined->morphs = (ScalarCurve**)AllocateZeroedFrontMemory(source->morphCount * sizeof(ScalarCurve*));
-                }
-                for (s32 channel = 0; channel < source->morphCount; channel++) {
-                    ScalarCurve* sourceCurve = source->morphs[channel];
-                    if (sourceCurve) {
-                        ScalarCurve* combinedCurve = combined->morphs[channel];
-                        if (!combinedCurve) {
-                            WeightBlendScalarCurve* curve =
-                                (WeightBlendScalarCurve*)CreateScalarCurve(SCALAR_CURVE_KIND_WEIGHT_BLEND);
-                            curve->blend = blend;
-                            curve->sequence = blend->sequences;
-                            curve->targets = (ScalarCurve**)AllocateZeroedFrontMemory(count * sizeof(ScalarCurve*));
-                            curve->channel = channel;
-                            combined->morphs[channel] = curve;
-                            combinedCurve = curve;
-                        }
-                        ((WeightBlendScalarCurve*)combinedCurve)->targets[i] = sourceCurve;
-                    }
-                }
+                MergeMorphCurves(blend, combined, source, i, count);
             }
         }
     }
@@ -224,17 +240,17 @@ void ComputeBlendedDuration(s32 stride, s32 count, void* items, s32 rangeOffset,
     s32 rangeIndex;
     BlendEntry* entry;
 
+    // Without a sequence only the length is wanted.
     if (rangeCount == 0) {
-        if (!outDuration) {
-            return;
-        }
-        for (itemIndex = 0; itemIndex < count; itemIndex++) {
-            entry = GetBlendEntry(items, stride, itemIndex);
-            if (entry->weight != 0.0f) {
-                total += entry->clip->length * entry->weight;
+        if (outDuration) {
+            for (itemIndex = 0; itemIndex < count; itemIndex++) {
+                entry = GetBlendEntry(items, stride, itemIndex);
+                if (entry->weight != 0.0f) {
+                    total += entry->clip->length * entry->weight;
+                }
             }
+            *outDuration = total;
         }
-        *outDuration = total;
         return;
     }
     for (rangeIndex = 0; rangeIndex < rangeCount; rangeIndex++) {

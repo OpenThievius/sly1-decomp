@@ -26,7 +26,7 @@ s32 CompareWideStrings(const u16* a, const u16* b);
 u16* CopyStringToWide(u16* dst, const char* src);
 u16* AppendStringToWide(u16* dst, const char* src);
 s32 IsWideCharSpace(s32 wide);
-u32 IsWideCharDigit(s32 wide);
+s32 IsWideCharDigit(s32 wide);
 void UppercaseByteString(char* text);
 #endif
 #endif

@@ -8,6 +8,7 @@
 #include "sprint_caption.h"
 #include "list_iter.h"
 #include "signal_repeater.h"
+#include "animation.h"
 #include "transform_object.h"
 #include "world.h"
 #include "object_event.h"
@@ -45,7 +46,7 @@
 #include "level_data_ids.h"
 
 // FlagTable::point where there is none.
-#define FLAG_TABLE_NO_POINT F32_MAX
+#define FLAG_TABLE_NO_POINT Vu0::FromFloats(F32_MAX, F32_MAX, F32_MAX)
 // How far Sly must be from the trigger shape he last saved in before an active repeater saves again.
 #define SIGNAL_REPEATER_REACTIVATE_DISTANCE 1000.0f
 // How long the pad shakes at a hit on it.
@@ -62,23 +63,21 @@ void ResetFlagTable(FlagTable* table)
     table->live.count = 0;
     FillMemory(table->live.bits, 0, sizeof(table->live.bits));
     table->changed = 0;
-    Vu0::Q(table->point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
-    // The snapshot and the two arrival ids after it.
-    FillMemory(&table->saved, 0, sizeof(table->saved) + sizeof(table->checkpointArrivalPointId)
-               + sizeof(table->checkpointArrivalScopeId));
-    table->hasCheckpointArrival = 0;
-    table->checkpointArrivalPointId = OBJECT_ID_NONE;
-    table->checkpointArrivalScopeId = OBJECT_ID_NONE;
+    Vu0::Q(table->point) = FLAG_TABLE_NO_POINT;
+    FillMemory(&table->checkpoint, 0, sizeof(table->checkpoint));
+    table->hasCheckpoint = 0;
+    table->checkpoint.arrivalPointId = OBJECT_ID_NONE;
+    table->checkpoint.arrivalScopeId = OBJECT_ID_NONE;
 }
 
 // Saves the flags, and where Sly arrives, for the next time the level is reloaded.
 void SaveFlagTableSnapshot(FlagTable* table, s32 arrivalId, s32 arrivalScopeId)
 {
     table->changed = 0;
-    table->saved = table->live;
-    table->checkpointArrivalPointId = arrivalId;
-    table->checkpointArrivalScopeId = arrivalScopeId;
-    table->hasCheckpointArrival = 1;
+    table->checkpoint.flags = table->live;
+    table->checkpoint.arrivalPointId = arrivalId;
+    table->checkpoint.arrivalScopeId = arrivalScopeId;
+    table->hasCheckpoint = 1;
 }
 
 // Reloads the level after a lost life, from the last checkpoint or, without one, from the start.
@@ -87,9 +86,9 @@ void ReloadLevelFromCheckpoint(FlagTable* table)
     FadeRequest request;
     request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
     request.key = &g_worldLoadRequest.current;
-    if (table->hasCheckpointArrival != 0) {
-        request.arrivalPointId = table->checkpointArrivalPointId;
-        request.arrivalScopeId = table->checkpointArrivalScopeId;
+    if (table->hasCheckpoint != 0) {
+        request.arrivalPointId = table->checkpoint.arrivalPointId;
+        request.arrivalScopeId = table->checkpoint.arrivalScopeId;
         request.flags = WORLD_LOAD_FLAG_RESTORE_CHECKPOINT | WORLD_LOAD_FLAG_SHOW_LIVES;
     } else {
         request.arrivalPointId = OBJECT_ID_NONE;
@@ -103,7 +102,7 @@ void ReloadLevelFromCheckpoint(FlagTable* table)
 void RestoreFlagTableSnapshot(FlagTable* table)
 {
     table->nextIndex = 0;
-    table->live = table->saved;
+    table->live = table->checkpoint.flags;
     table->changed = 0;
 }
 
@@ -189,16 +188,18 @@ void LoadSignalRepeater(SignalRepeater* self, BufferedStream* stream)
     LoadCollider(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_signalRepeaterLinks), g_signalRepeaterLinks);
 
-    ListWalk frame(&self->children);
-    for (BaseObject* node = NextInList<BaseObject>(&frame); node; node = NextInList<BaseObject>(&frame)) {
-        if (IsObjectOfKind(node, CLASS_ZONE_SHAPE)) {
-            self->triggers[self->triggerCount++] = node;
-        } else if (IsObjectOfKind(node, CLASS_ANIMATION)) {
-            self->animations[self->animationCount++] = node;
+    // Bug: neither array's room is checked, here or where PostLoadSignalRepeater adds to them, so a fifth trigger shape
+    // or animation is written past the end.
+    ListWalk walk(&self->children);
+    while (BaseObject* child = NextInList<BaseObject>(&walk)) {
+        if (IsObjectOfKind(child, CLASS_ZONE_SHAPE)) {
+            self->triggers[self->triggerCount++] = (ZoneShape*)child;
+        } else if (IsObjectOfKind(child, CLASS_ANIMATION)) {
+            self->animations[self->animationCount++] = (Animation*)child;
         } else {
             continue;
         }
-        StartAndDetachObject(node);
+        StartAndDetachObject(child);
     }
 }
 
@@ -208,13 +209,13 @@ void PostLoadSignalRepeater(SignalRepeater* self)
     PostLoadPlacedObject(self);
     s32 i;
     for (i = 0; i < self->animationIdCount; i++) {
-        BaseObject* animation = FindNearestObjectById(self->world, self->animationIds[i], self);
+        Animation* animation = (Animation*)FindNearestObjectById(self->world, self->animationIds[i], self);
         if (animation) {
             self->animations[self->animationCount++] = animation;
         }
     }
     for (i = 0; i < self->triggerIdCount; i++) {
-        BaseObject* trigger = FindNearestObjectById(self->world, self->triggerIds[i], self);
+        ZoneShape* trigger = (ZoneShape*)FindNearestObjectById(self->world, self->triggerIds[i], self);
         if (trigger) {
             self->triggers[self->triggerCount++] = trigger;
         }
@@ -262,10 +263,10 @@ void CopySignalRepeater(SignalRepeater* self, SignalRepeater* src)
     self->flagIndex = ownFlagIndex;
     self->ordinal = ownOrdinal;
     for (s32 i = 0; i < self->animationCount; i++) {
-        self->animations[i] = CreateObjectCopy(self->animations[i], self->world, self);
+        self->animations[i] = (Animation*)CreateObjectCopy(self->animations[i], self->world, self);
     }
     for (s32 i = 0; i < self->triggerCount; i++) {
-        self->triggers[i] = CreateObjectCopy(self->triggers[i], self->world, self);
+        self->triggers[i] = (ZoneShape*)CreateObjectCopy(self->triggers[i], self->world, self);
     }
 }
 
@@ -291,11 +292,11 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
         if (Vu0::ToFloat(Vu0::LengthXY(offset)) < SIGNAL_REPEATER_REACTIVATE_DISTANCE) {
             return;
         }
-        Vu0::Q(g_flagTable.point) = Vu0::FromFloats(FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT, FLAG_TABLE_NO_POINT);
+        Vu0::Q(g_flagTable.point) = FLAG_TABLE_NO_POINT;
     }
     for (s32 i = 0; i < self->triggerCount; i++) {
-        BaseObject* shape = self->triggers[i];
-        if (IsPointInsideZoneShape((ZoneShape*)shape, &player->worldPos)) {
+        ZoneShape* shape = self->triggers[i];
+        if (IsPointInsideZoneShape(shape, &player->worldPos)) {
             GetObjectWorldPosition(shape, &g_flagTable.point);
             ActivateSignalRepeater(self);
             break;
@@ -343,13 +344,14 @@ void ActivateSignalRepeater(SignalRepeater* self)
     }
     SaveFlagTableSnapshot(&g_flagTable, self->arrivalId, arrivalScopeId);
     for (s32 i = 0; i < self->animationCount; i++) {
-        CreateAnimationPlayerForObject((Animation*)self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
+        CreateAnimationPlayerForObject(self->animations[i], NULL, 0.0f, 1.0f, 0, NULL);
     }
     if (self->walker) {
         SetStateWalkerTarget(self->walker, stateKey);
     }
 }
 
+// Bug: neither this nor AddSignalRepeaterAnimationId checks the room for ids, so a fifth is written past the end.
 void AddSignalRepeaterTriggerId(SignalRepeater* self, s32 id)
 {
     self->triggerIds[self->triggerIdCount++] = id;

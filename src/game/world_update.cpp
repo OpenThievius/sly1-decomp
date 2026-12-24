@@ -68,16 +68,43 @@ void StepMemoryChecksum(void)
         u32 word = *cursor;
         bytesLeft -= sizeof(*cursor);
         cursor++;
-        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)word);
-        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 8));
-        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 16));
-        crc = Crc32AddByte((const u8*)g_crc32Table, crc, (u8)(word >> 24));
+        crc = Crc32AddByte(g_crc32Table, crc, (u8)word);
+        crc = Crc32AddByte(g_crc32Table, crc, (u8)(word >> 8));
+        crc = Crc32AddByte(g_crc32Table, crc, (u8)(word >> 16));
+        crc = Crc32AddByte(g_crc32Table, crc, (u8)(word >> 24));
     }
     g_memoryChecksumCursor = cursor;
     g_memoryChecksumValue = crc;
     g_memoryChecksumRemaining = bytesLeft;
     if (bytesLeft == 0 && crc != 0) {
         g_memoryChecksumFailed = 1;
+    }
+}
+
+// Updates a list of root objects with everything under them.
+static inline void UpdateObjectTreeList(ObjectList* list, f32 dt)
+{
+    ListWalk walk(list);
+    while (PlacedObject* root = NextInList<PlacedObject>(&walk)) {
+        UpdateObjectTree(root, dt);
+    }
+}
+
+// Updates a list of animation players.
+static inline void UpdateAnimationPlayerList(ObjectList* list, f32 dt)
+{
+    ListWalk walk(list);
+    while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
+        UpdateAnimationPlayer(player, dt);
+    }
+}
+
+// Moves a list of object fades on.
+static inline void StepObjectFadeList(ObjectList* list, f32 dt)
+{
+    ListWalk walk(list);
+    while (ObjectFade* fade = NextInList<ObjectFade>(&walk)) {
+        StepObjectFade(fade, dt);
     }
 }
 
@@ -97,22 +124,9 @@ void UpdateWorldGameTime(World* self, f32 dt)
         }
     }
     UpdateWorldObjectLists(self);
-    ListFrame walk;
-    BeginListWalk(&walk, &self->activeRoots);
-    while (PlacedObject* tree = NextInList<PlacedObject>(&walk)) {
-        UpdateObjectTree(tree, dt);
-    }
-    EndListWalk(&walk);
-    BeginListWalk(&walk, &self->animationPlayers);
-    while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
-        UpdateAnimationPlayer(player, dt);
-    }
-    EndListWalk(&walk);
-    BeginListWalk(&walk, &self->gameClockFades);
-    while (ObjectFade* node = NextInList<ObjectFade>(&walk)) {
-        StepObjectFade(node, dt);
-    }
-    EndListWalk(&walk);
+    UpdateObjectTreeList(&self->activeRoots, dt);
+    UpdateAnimationPlayerList(&self->animationPlayers, dt);
+    StepObjectFadeList(&self->gameClockFades, dt);
     DispatchDelayedEffectBursts(self);
     UpdateSoundSystem();
     RunQueuedCalls(self);
@@ -133,6 +147,15 @@ void SavePreviousPartPositions(World* self)
     }
 }
 
+// Moves a list of root objects.
+static inline void MoveRootList(ObjectList* list, f32 dt)
+{
+    ListWalk walk(list);
+    while (PlacedObject* root = NextInList<PlacedObject>(&walk)) {
+        root->descriptor()->move(root, dt, 0);
+    }
+}
+
 // The part of the world's update that runs on the step clock and so goes on while the game is
 // paused: the object trees, animation players and fades listed for it, then the moves of its root
 // objects, then the queued calls.
@@ -141,27 +164,10 @@ void UpdateWorldStepClock(World* self, f32 dt)
     if (dt == 0.0f) {
         return;
     }
-    ListFrame walk;
-    BeginListWalk(&walk, &self->stepClockRoots);
-    while (PlacedObject* tree = NextInList<PlacedObject>(&walk)) {
-        UpdateObjectTree(tree, dt);
-    }
-    EndListWalk(&walk);
-    BeginListWalk(&walk, &self->stepClockAnimationPlayers);
-    while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
-        UpdateAnimationPlayer(player, dt);
-    }
-    EndListWalk(&walk);
-    BeginListWalk(&walk, &self->stepClockFades);
-    while (ObjectFade* node = NextInList<ObjectFade>(&walk)) {
-        StepObjectFade(node, dt);
-    }
-    EndListWalk(&walk);
-    BeginListWalk(&walk, &self->stepClockRoots);
-    while (PlacedObject* object = NextInList<PlacedObject>(&walk)) {
-        object->descriptor()->move(object, dt, 0);
-    }
-    EndListWalk(&walk);
+    UpdateObjectTreeList(&self->stepClockRoots, dt);
+    UpdateAnimationPlayerList(&self->stepClockAnimationPlayers, dt);
+    StepObjectFadeList(&self->stepClockFades, dt);
+    MoveRootList(&self->stepClockRoots, dt);
     RunQueuedCalls(self);
 }
 
@@ -177,12 +183,60 @@ void UpdateWorldBrightness(World* self, f32 dt)
     }
 }
 
-// The world's update, once a frame. It takes its times from the game clock, not from dt: the step
-// clock's part always runs, the rest only while game time passes.
+// Moves the awake bodies.
+static inline void MoveWorldBodies(World* self)
+{
+    ListWalk walk(&self->updatedObjects);
+    while (Collider* body = NextInList<Collider>(&walk)) {
+        if (body->descriptor()->updateBody) {
+            body->descriptor()->updateBody(body, g_gameClock.dt);
+        }
+    }
+}
+
+// Counts how long the awake roots have been at rest. One that has rested long enough falls asleep
+// (SolveColliderGroups skips it).
+static inline void CountRestFrames(World* self)
+{
+    ListWalk walk(&self->activeRoots);
+    while (PlacedObject* root = NextInList<PlacedObject>(&walk)) {
+        if (root->restFrames < REST_FRAMES_SETTLED) {
+            if (IsObjectTreeAtRest(root)) {
+                root->restFrames++;
+            } else {
+                ResetRootRestFrames(root);
+            }
+        }
+    }
+}
+
+// Tells the objects' scripts what they touch.
+static inline void NotifyWorldContacts(World* self)
+{
+    ListWalk walk(&self->updatedObjects);
+    while (Collider* body = NextInList<Collider>(&walk)) {
+        body->descriptor()->notifyContactHandlers(body);
+        if (body->tracksTouching) {
+            UpdateTouchingParts(body);
+        }
+    }
+}
+
+// Releases the animation players that ended this frame.
+static inline void ReleaseEndedAnimationPlayers(World* self)
+{
+    ListWalk walk(&self->endedAnimationPlayers);
+    while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
+        FreeEndedAnimationPlayer(player);
+    }
+}
+
+// The world's update, once a frame. It takes its times from the game clock, not from dt. The step clock's part, the
+// screen elements, the release of ended animation players, the camera and the brightness run every frame; the rest
+// only while game time passes.
 void UpdateWorld(World* self, f32 dt)
 {
     UpdateWorldStepClock(self, g_gameClock.step);
-    ListFrame walk;
     if (g_gameClock.dt != 0.0f) {
         UpdateWorldGameTime(self, g_gameClock.dt);
 
@@ -190,52 +244,20 @@ void UpdateWorld(World* self, f32 dt)
         SavePreviousPartPositions(self);
         UpdateWorldContacts(self, 0);
         SolveColliderGroups(self, SOLVE_HALF_STEP, g_gameClock.dt);
-        BeginListWalk(&walk, &self->updatedObjects);
-        while (Collider* body = NextInList<Collider>(&walk)) {
-            if (body->descriptor()->updateBody) {
-                body->descriptor()->updateBody(body, g_gameClock.dt);
-            }
-        }
-        EndListWalk(&walk);
+        MoveWorldBodies(self);
 
         // The contacts that caused, and the solve that takes the bodies apart again.
         UpdateWorldContacts(self, 1);
         SolveColliderGroups(self, SOLVE_VELOCITY | SOLVE_DEPTH, g_gameClock.dt);
 
-        // An awake root that has rested long enough falls asleep (SolveColliderGroups skips it).
-        BeginListWalk(&walk, &self->activeRoots);
-        while (PlacedObject* root = NextInList<PlacedObject>(&walk)) {
-            if (root->restFrames < REST_FRAMES_SETTLED) {
-                if (IsObjectTreeAtRest(root)) {
-                    root->restFrames++;
-                } else {
-                    ResetRootRestFrames(root);
-                }
-            }
-        }
-        EndListWalk(&walk);
-
-        // Tell the objects' scripts what they touch.
-        BeginListWalk(&walk, &self->updatedObjects);
-        while (Collider* body = NextInList<Collider>(&walk)) {
-            body->descriptor()->notifyContactHandlers(body);
-            if (body->tracksTouching) {
-                UpdateTouchingParts(body);
-            }
-        }
-        EndListWalk(&walk);
+        CountRestFrames(self);
+        NotifyWorldContacts(self);
         RunDueDelayedScriptCalls(self, g_gameClock.dt);
         RunQueuedCalls(self);
         StepAnimators(g_gameClock.dt);
     }
     UpdateWorldHud(self);
-
-    // Release the animation players that ended this frame.
-    BeginListWalk(&walk, &self->endedAnimationPlayers);
-    while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
-        FreeEndedAnimationPlayer(player);
-    }
-    EndListWalk(&walk);
+    ReleaseEndedAnimationPlayers(self);
     UpdateCamera(g_camera, 1, g_gameClock.dt);
     UpdateWorldBrightness(self, g_gameClock.step);
 }

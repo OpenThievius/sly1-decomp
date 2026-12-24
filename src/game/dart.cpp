@@ -50,6 +50,7 @@
 #include "state_walker.h"
 
 #define DART_MAX_LEAD_TIME 0.25f        // how far ahead in time a dart aims at most
+#define DART_STUCK_PAD_SECONDS 0.25f    // how long the pad rumbles as a dart sticks in Sly's barrel
 #define DART_RAT_AIM_HEIGHT 15.0f       // how far above a rat it aims
 
 void InitDart(Dart* self)
@@ -162,11 +163,50 @@ void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
     }
 }
 
+// Sticks the dart in a barrel.
+static inline void StickDartInBarrel(Dart* self, Barrel* barrel)
+{
+    PlaySoundEffect(SOUND_EFFECT_DART_STICK);
+    if (g_player && g_player->barrel == barrel) {
+        StartPadRecordPattern(&g_padRecord, PAD_PATTERN_INDEX_DART_STUCK, DART_STUCK_PAD_SECONDS);
+    }
+    // A full barrel loses its oldest dart.
+    if (CountDartsInBarrel(barrel) >= barrel->maxDarts) {
+        Dart* oldest = FindEarliestDartInBarrel(barrel);
+        if (oldest) {
+            SetDartState(oldest, DART_STATE_FADING);
+        }
+    }
+    self->desc->reparent(self, barrel);
+    StopObject(self);
+    SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
+    SetDartState(self, DART_STATE_LANDED);
+    if (self->landingClip) {
+        CreateAnimationPlayerForObject(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
+        if (self->landingPlayer) {
+            SetDartState(self, DART_STATE_SETTLING);
+        }
+    }
+}
+
+// Takes the dart out of the world where it struck something, with its effects.
+static inline void RemoveStruckDart(Dart* self)
+{
+    PlaySoundEffect(SOUND_EFFECT_DART_LAND);
+    TriggeredEffect* effect = self->landEffect;
+    if (effect) {
+        TriggerEffectAtPoint(effect, &self->worldPos);
+    } else {
+        SpawnSmokePuff(&self->worldPos, self->landEffectPercent);
+    }
+    self->desc->reparent(self, NULL);
+    self->desc->removeFromParent(self);
+}
+
 // Flies the dart at its target, or deals with what it touched. It hits Sly unless he is in a barrel,
 // sticks in a barrel, knocks out a dart already stuck there and flies on, and hits anything else.
 void UpdateFlyingDart(Dart* self, f32 dt)
 {
-    typedef Vu0::Vec Vec;
     Collider* touched = FindContactingPart(self);
     if (touched) {
         s32 lands = 1;
@@ -177,27 +217,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
             request.onHit = (HitReactionFn)KnockBackFromDart;
             g_player->descriptor()->applyHit(g_player, &request);
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
-            PlaySoundEffect(SOUND_EFFECT_DART_STICK);
-            if (g_player && g_player->barrel == touched) {
-                StartPadRecordPattern(&g_padRecord, PAD_PATTERN_INDEX_DART_STUCK, 0.25f);
-            }
-            // A full barrel loses its oldest dart.
-            if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->maxDarts) {
-                Dart* oldest = FindEarliestDartInBarrel(touched);
-                if (oldest) {
-                    SetDartState(oldest, DART_STATE_FADING);
-                }
-            }
-            self->desc->reparent(self, touched);
-            StopObject(self);
-            SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-            SetDartState(self, DART_STATE_LANDED);
-            if (self->landingClip) {
-                CreateAnimationPlayerForObject(self->landingClip, self, 0.0f, 1.0f, 0, &self->landingPlayer);
-                if (self->landingPlayer) {
-                    SetDartState(self, DART_STATE_SETTLING);
-                }
-            }
+            StickDartInBarrel(self, (Barrel*)touched);
             lands = 0;
         } else if (IsObjectOfKind(touched, CLASS_DART)) {
             switch (((Dart*)touched)->state) {
@@ -223,15 +243,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
             DeliverObjectEvent(&event, 0, NULL);
         }
         if (lands) {
-            PlaySoundEffect(SOUND_EFFECT_DART_LAND);
-            TriggeredEffect* effect = self->landEffect;
-            if (effect) {
-                TriggerEffectAtPoint(effect, &self->worldPos);
-            } else {
-                SpawnSmokePuff(&self->worldPos, self->landEffectPercent);
-            }
-            self->desc->reparent(self, NULL);
-            self->desc->removeFromParent(self);
+            RemoveStruckDart(self);
         }
         return;
     }
@@ -247,8 +259,8 @@ void UpdateFlyingDart(Dart* self, f32 dt)
     ComputeObjectFrameAhead(self->flightTarget, NULL, leadTime, &aimPoint, NULL, NULL, NULL);
     aimPoint.z += self->aimHeight;
     u128 speed = Vu0::LoadScalar(self->flightSpeed);
-    Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vec::Of(aimPoint), Vec::Of(self->worldPos)),
-                                                  Vec::Of(g_zeroVector)).q, speed));
+    Vu0::Set(velocity, Vu0::MulX(Vu0::NormalizeOr(Vu0::Sub(Vu0::Vec::Of(aimPoint), Vu0::Vec::Of(self->worldPos)),
+                                                  Vu0::Vec::Of(g_zeroVector)).q, speed));
     self->descriptor()->setVelocity(self, &velocity);
     BuildBasisFromX(&velocity, &facing);
     self->descriptor()->setRotation(self, &facing);
@@ -335,54 +347,54 @@ void UpdateDartShooter(DartShooter* self, f32 dt)
     s32 current;
     s32 next;
     UpdateBreakable(self, dt);
-    if (self->broken == 0 && self->playerRig && self->walker) {
-        GetStateWalkerCurrentKey(self->walker, &current);
-        GetStateWalkerTargetKey(self->walker, &next);
-        if (next == STATE_WALKER_KEY_NONE) {
-            next = current;
+    if (self->broken != 0 || !self->playerRig || !self->walker) {
+        return;
+    }
+    GetStateWalkerCurrentKey(self->walker, &current);
+    GetStateWalkerTargetKey(self->walker, &next);
+    if (next == STATE_WALKER_KEY_NONE) {
+        next = current;
+    }
+    if (current != next) {
+        return;
+    }
+    switch (current) {
+    case DART_SHOOTER_KEY_IDLE:
+        if (self->playerInRange != 0) {
+            next = DART_SHOOTER_KEY_AIM_AT_SLY;
+        } else if (self->ratsInRangeCount > 0) {
+            next = DART_SHOOTER_KEY_AIM_AT_RAT;
         }
-        if (current == next) {
-            switch (current) {
-            case DART_SHOOTER_KEY_IDLE:
-                if (self->playerInRange != 0) {
-                    next = DART_SHOOTER_KEY_AIM_AT_SLY;
-                } else if (self->ratsInRangeCount > 0) {
-                    next = DART_SHOOTER_KEY_AIM_AT_RAT;
-                }
-                break;
-            case DART_SHOOTER_KEY_AIM_AT_SLY:
-                if (self->playerInRange == 0) {
-                    if (self->ratsInRangeCount > 0) {
-                        next = DART_SHOOTER_KEY_AIM_AT_RAT;
-                    } else {
-                        next = DART_SHOOTER_KEY_IDLE;
-                    }
-                } else {
-                    UpdateDartShooterAim(self, &next);
-                }
-                break;
-            case DART_SHOOTER_KEY_AIM_AT_RAT:
-                if (self->playerInRange != 0) {
-                    next = DART_SHOOTER_KEY_AIM_AT_SLY;
-                } else if (self->ratsInRangeCount <= 0) {
-                    next = DART_SHOOTER_KEY_IDLE;
-                } else {
-                    UpdateDartShooterAim(self, &next);
-                }
-                break;
-            case DART_SHOOTER_KEY_FIRE_AT_SLY:
-                FireHeldDart(self);
-                next = DART_SHOOTER_KEY_AIM_AT_SLY;
-                break;
-            case DART_SHOOTER_KEY_FIRE_AT_RAT:
-                FireHeldDart(self);
-                next = DART_SHOOTER_KEY_AIM_AT_RAT;
-                break;
-            }
-            if (next != current) {
-                SetDartShooterKey(self, next);
-            }
+        break;
+    case DART_SHOOTER_KEY_AIM_AT_SLY:
+        if (self->playerInRange != 0) {
+            UpdateDartShooterAim(self, &next);
+        } else if (self->ratsInRangeCount > 0) {
+            next = DART_SHOOTER_KEY_AIM_AT_RAT;
+        } else {
+            next = DART_SHOOTER_KEY_IDLE;
         }
+        break;
+    case DART_SHOOTER_KEY_AIM_AT_RAT:
+        if (self->playerInRange != 0) {
+            next = DART_SHOOTER_KEY_AIM_AT_SLY;
+        } else if (self->ratsInRangeCount <= 0) {
+            next = DART_SHOOTER_KEY_IDLE;
+        } else {
+            UpdateDartShooterAim(self, &next);
+        }
+        break;
+    case DART_SHOOTER_KEY_FIRE_AT_SLY:
+        FireHeldDart(self);
+        next = DART_SHOOTER_KEY_AIM_AT_SLY;
+        break;
+    case DART_SHOOTER_KEY_FIRE_AT_RAT:
+        FireHeldDart(self);
+        next = DART_SHOOTER_KEY_AIM_AT_RAT;
+        break;
+    }
+    if (next != current) {
+        SetDartShooterKey(self, next);
     }
 }
 
@@ -543,7 +555,7 @@ void FireHeldDart(DartShooter* self)
     Vu0::Q(velocity) = Vu0::MulX(Vu0::Q(toAim), Vu0::LoadScalar(dart->flightSpeed));
     dart->descriptor()->setVelocity(dart, &velocity);
     SetDartState(dart, DART_STATE_FLYING);
-    dart->flightTarget = (Collider*)target;
+    dart->flightTarget = target;
     dart->aimHeight = height;
     SpawnSmokePuff(&dart->worldPos, dart->fireEffectPercent);
     void* args[1] = { &dart };
@@ -599,6 +611,19 @@ void ClearDartShooterRange(DartShooter* self)
     self->playerInRange = 0;
 }
 
+// Whether an object is one of the rats the shooter watches.
+static inline s32 IsWatchedRat(DartShooter* self, BaseObject* object)
+{
+    s32 found = 0;
+    for (s32 i = 0; i < self->ratCount; i++) {
+        if (self->rats[i] == object) {
+            found = 1;
+            break;
+        }
+    }
+    return found;
+}
+
 // Notes Sly or one of the watched rats as in range.
 void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object)
 {
@@ -609,14 +634,7 @@ void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object)
     if (!IsObjectOfKind(object, CLASS_RAT)) {
         return;
     }
-    s32 found = 0;
-    for (s32 i = 0; i < self->ratCount; i++) {
-        if (self->rats[i] == object) {
-            found = 1;
-            break;
-        }
-    }
-    if (found && self->ratsInRangeCount < ARRAY_COUNT(self->ratsInRange)) {
+    if (IsWatchedRat(self, object) && self->ratsInRangeCount < ARRAY_COUNT(self->ratsInRange)) {
         self->ratsInRange[self->ratsInRangeCount++] = (Rat*)object;
     }
 }

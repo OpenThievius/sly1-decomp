@@ -35,7 +35,7 @@ void DrawScreenFill(DeferredRequest* request)
     BuildScreenClearPacket(packet.buf, &packet.color, 0);
     VifWriter* writer = &g_vifPacketWriter;
     BeginDmaTag(writer);
-    WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, &packet, 0);
+    WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, packet.buf, 0);
     CloseDmaTag(writer);
 }
 
@@ -43,14 +43,8 @@ void DrawScreenFill(DeferredRequest* request)
 // ends. It is not drawn outside play or while the Binocucom is up, though its time runs on with the game's.
 void UpdateScreenFlash(ScreenFlash* self)
 {
-    if (g_elementStack.state != ELEMENT_STACK_PLAY) {
-        return;
-    }
-    s32 binocucomState = g_binocucomScreen.state;
-    if (binocucomState == BINOCUCOM_STATE_LOOK) {
-        return;
-    }
-    if (binocucomState == BINOCUCOM_STATE_CONVERSATION) {
+    if (g_elementStack.state != ELEMENT_STACK_PLAY || g_binocucomScreen.state == BINOCUCOM_STATE_LOOK
+        || g_binocucomScreen.state == BINOCUCOM_STATE_CONVERSATION) {
         return;
     }
     AlignedRgba blended;
@@ -70,14 +64,15 @@ void UpdateScreenFlash(ScreenFlash* self)
             span = self->holdTime;
         } else {
             elapsed -= self->holdTime;
-            if (!(elapsed < self->fadeOutTime)) {
+            if (elapsed < self->fadeOutTime) {
+                from = self->holdColor;
+                to = self->endColor;
+                span = self->fadeOutTime;
+            } else {
                 self->running = 0;
                 RemoveFromList(&g_currentWorld->runningScreenFlashes, self);
                 return;
             }
-            from = self->holdColor;
-            to = self->endColor;
-            span = self->fadeOutTime;
         }
     }
     f32 blend = elapsed / span;

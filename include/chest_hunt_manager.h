@@ -25,6 +25,7 @@ enum ChestHuntVariant {
 
 // ChestHuntManager::state.
 enum ChestHuntState {
+    CHEST_HUNT_STATE_NONE = -1,         // before the first state
     CHEST_HUNT_STATE_WAIT_SUBMARINE = 0, // the submarine comes in
     CHEST_HUNT_STATE_INTRO = 1,         // Bentley's briefing plays
     CHEST_HUNT_STATE_PLAYING = 2,
@@ -89,7 +90,7 @@ struct ChestHuntManager : PlacedObject {
     f32 crabSpeed;
     f32 crabTurn;
     s32 variant;            // the ChestHuntVariant it runs: the level places one manager per variant
-    s32 state;              // a ChestHuntState, -1 at set-up
+    s32 state;              // a ChestHuntState
     f32 stateStartTime;     // when the state was entered
     StepSequence* sequence; // the scene the state plays, if any
 };

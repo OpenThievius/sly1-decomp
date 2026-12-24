@@ -52,8 +52,7 @@
 void InitBreakable(Breakable* self)
 {
     InitCollider(self);
-    self->outwardScaleMin = 0.8f;
-    self->outwardScaleMax = 1.2f;
+    self->outwardScale.Set(0.8f, 1.2f);
     self->hitsToBreak = 1;
     self->knockScale = 1.0f;
     self->eventFlagsByAttack[ATTACK_EVENT_SLOT_DIVE_LANDING] = OBJECT_EVENT_FLAG_STRIKE;
@@ -224,6 +223,24 @@ static inline bool IsReleasedAtRest(s32 kind)
     return kind == BREAKABLE_CONTENT_HIDDEN_AT_REST || kind == BREAKABLE_CONTENT_AT_REST;
 }
 
+// Flings an object out of a breakable: a random push, plus one away from the center, a random spin, and anchors that
+// leave it free to move.
+static inline void FlingObject(Breakable* self, PlacedObject* object)
+{
+    Vec4 velocity;
+    Vec4 spinVelocity;
+    Vu0::Set(velocity, GetRandomVectorInCube(self->flingSpeed));
+    Vu0::Vec push = Vu0::Vec::Of(velocity);
+    f32 scale = RandomFloatInRange(self->outwardScale.lo, self->outwardScale.hi);
+    Vu0::Set(velocity, Vu0::MulAddX(push.q, Vu0::Q(object->pos), Vu0::Scalar(scale)));
+    object->descriptor()->setVelocity(object, &velocity);
+    Vu0::Set(spinVelocity, GetRandomVectorInCube(self->flingSpin));
+    object->descriptor()->setSpin(object, &spinVelocity);
+    if (object->desc->flags & CLASS_FLAG_COLLIDER) {
+        SetColliderAnchors((Collider*)object, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
+    }
+}
+
 // Breaks a breakable open, once: lets go of its contents by their kind, plays its effect, drops its
 // coins and plays its sound, leaves the world unless it stays when broken, and tells its listeners
 // and its script. One restored as broken after a reload skips the effect, the coins and the sound.
@@ -236,28 +253,16 @@ void BreakOpen(Breakable* self)
     if (self->staysIntact == 0) {
         for (s32 i = 0; i < self->contentCount; i++) {
             BreakableContent* content = &self->contents[i];
-            ObjectNotice msg;
             if (content->kind == BREAKABLE_CONTENT_IGNORED) {
                 continue;
             }
+            ObjectNotice msg;
             PlacedObject* object = content->object;
             if (!object || IsWorldBodyLimitReached(self->world, object, MatchesObjectId(object, self->alwaysReleasedId))) {
                 continue;
             }
-            // Fling it outward from the center, with a random push and spin.
             if ((object->desc->flags & CLASS_FLAG_PLACED_OBJECT) && !IsReleasedAtRest(content->kind)) {
-                Vec4 velocity;
-                Vec4 spinVelocity;
-                u128 push = GetRandomVectorInCube(self->flingSpeed);
-                Vu0::Set(velocity, push);
-                f32 scale = RandomFloatInRange(self->outwardScaleMin, self->outwardScaleMax);
-                Vu0::Set(velocity, Vu0::MulAddX(push, Vu0::Q(object->pos), Vu0::Scalar(scale)));
-                object->descriptor()->setVelocity(object, &velocity);
-                Vu0::Set(spinVelocity, GetRandomVectorInCube(self->flingSpin));
-                object->descriptor()->setSpin(object, &spinVelocity);
-                if (object->desc->flags & CLASS_FLAG_COLLIDER) {
-                    SetColliderAnchors((Collider*)object, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
-                }
+                FlingObject(self, object);
             }
             // Back into the world: a flung collider free in the level, anything else under the
             // breakable's parent.
@@ -292,8 +297,6 @@ void BreakOpen(Breakable* self)
             object->desc->sendNotification(object, OBJECT_NOTIFY_RELEASED, &msg);
         }
         if (!wasBroken) {
-            Vec4 point;
-            ObjectMessage message;
             f32 radius;
             switch (self->breakRadiusKind) {
             case BREAK_RADIUS_INNER:
@@ -304,6 +307,7 @@ void BreakOpen(Breakable* self)
                 break;
             }
             if (self->breakEffect) {
+                ObjectMessage message;
                 message.flags = SPAWN_MESSAGE_TARGET | SPAWN_MESSAGE_SCALE;
                 message.owner = self;
                 message.scale = self->breakEffectScale;
@@ -312,6 +316,7 @@ void BreakOpen(Breakable* self)
             } else {
                 SpawnSmokePuff(&self->worldPos, radius);
             }
+            Vec4 point;
             TransformPointBetweenFrames(self, NULL, &self->coinDropPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropSkipsAssist);
             PlaySoundParamsAt(self->breakSound, SOUND_EFFECT_BREAK, &self->worldPos);
@@ -341,33 +346,37 @@ void SetBreakableBroken(Breakable* self, s32 broken)
     }
 }
 
-// Adds an entry for the children with an id to a breakable's contents, while there is room.
-#define ADD_BREAKABLE_CONTENT(self, contentId, contentKind)                \
-    if ((self)->contentCount < ARRAY_COUNT((self)->contents)) {            \
-        (self)->contents[(self)->contentCount].id = (contentId);           \
-        (self)->contents[(self)->contentCount].kind = (contentKind);       \
-        (self)->contentCount++;                                            \
+// Adds an entry of a kind (BreakableContentKind) for the children with an id to a breakable's contents, while there is
+// room.
+template <s32 kind>
+static inline void AddBreakableContent(Breakable* self, s32 id)
+{
+    if (self->contentCount < ARRAY_COUNT(self->contents)) {
+        self->contents[self->contentCount].id = id;
+        self->contents[self->contentCount].kind = kind;
+        self->contentCount++;
     }
+}
 
 // The property setters that say what becomes of the children with an id.
 void AddIgnoredBreakableContent(Breakable* self, s32 id)
 {
-    ADD_BREAKABLE_CONTENT(self, id, BREAKABLE_CONTENT_IGNORED);
+    AddBreakableContent<BREAKABLE_CONTENT_IGNORED>(self, id);
 }
 
 void AddFlungBreakableContent(Breakable* self, s32 id)
 {
-    ADD_BREAKABLE_CONTENT(self, id, BREAKABLE_CONTENT_FLUNG);
+    AddBreakableContent<BREAKABLE_CONTENT_FLUNG>(self, id);
 }
 
 void AddHiddenAtRestBreakableContent(Breakable* self, s32 id)
 {
-    ADD_BREAKABLE_CONTENT(self, id, BREAKABLE_CONTENT_HIDDEN_AT_REST);
+    AddBreakableContent<BREAKABLE_CONTENT_HIDDEN_AT_REST>(self, id);
 }
 
 void AddAtRestBreakableContent(Breakable* self, s32 id)
 {
-    ADD_BREAKABLE_CONTENT(self, id, BREAKABLE_CONTENT_AT_REST);
+    AddBreakableContent<BREAKABLE_CONTENT_AT_REST>(self, id);
 }
 
 // Turns a BreakerFlag on or off. No flag left would let anything break it, so BREAKER_NOTHING
@@ -446,17 +455,17 @@ s32 CanObjectBreak(Breakable* self, BaseObject* object)
     if (self->breakers == 0) {
         return 1;
     }
-    if (self->breakers & BREAKER_PLAYER && object == GetActiveControllable()) {
+    if ((self->breakers & BREAKER_PLAYER) && object == GetActiveControllable()) {
         return 1;
     }
-    if (self->breakers & BREAKER_EXPLOSIVE && object->desc->flags & CLASS_FLAG_EXPLOSIVE) {
+    if ((self->breakers & BREAKER_EXPLOSIVE) && (object->desc->flags & CLASS_FLAG_EXPLOSIVE)) {
         return 1;
     }
     if ((self->breakers & BREAKER_LISTED) == 0) {
         return 0;
     }
     for (s32 i = 0; i < self->breakerIdCount; i++) {
-        if (MatchesObjectId(object, self->breakerIds[i]) != 0) {
+        if (MatchesObjectId(object, self->breakerIds[i])) {
             return 1;
         }
     }
@@ -540,8 +549,8 @@ void InitContactBreakable(ContactBreakable* self)
     InitBreakable(self);
     self->breakers = BREAKER_PLAYER;
     self->touchedMassScale = 1.0f;
-    self->linearAnchorPreset = -1;
-    self->angularAnchorPreset = -1;
+    self->linearAnchorPreset = ANCHOR_PRESET_NONE;
+    self->angularAnchorPreset = ANCHOR_PRESET_NONE;
 }
 
 // The contact handler (end is its own end of the contact): a body that can break it changes its anchors
@@ -552,13 +561,9 @@ void HandleContactBreakableContact(ContactBreakable* self, BodyContact* contact,
         return;
     }
     Collider* other = contact->end[1 - end].body;
-    if (self->breakPending != 0) {
-        return;
+    if (!self->breakPending && CanObjectBreak(self, other)) {
+        TouchContactBreakable(self, other);
     }
-    if (!CanObjectBreak(self, other)) {
-        return;
-    }
-    TouchContactBreakable(self, other);
 }
 
 // The land mine's contact handler: the contact breakable's, which also marks the controllable
@@ -580,13 +585,11 @@ void UpdateLandMine(LandMine* self, f32 dt)
 {
     UpdateBreakable(self, dt);
     if (self->victim) {
-        if (self->victim != GetActiveControllable()) {
-            self->victim = NULL;
-            return;
+        if (self->victim == GetActiveControllable()) {
+            HitRequest request;
+            InitHitRequest(&request, self->hitKind, self);
+            self->victim->descriptor()->applyHit(self->victim, &request);
         }
-        HitRequest request;
-        InitHitRequest(&request, self->hitKind, self);
-        self->victim->descriptor()->applyHit(self->victim, &request);
         self->victim = NULL;
     }
 }

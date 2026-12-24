@@ -17,7 +17,7 @@ struct Player;
 void DropPlayerExplosiveHat(Player* self);
 s32 TestExplosiveHatIgnoresContact(ExplosiveHat* self, Collider* other);
 void StepExplosiveHat(ExplosiveHat* self, f32 dt);
-void StopExplosiveHat(ExplosiveHat* self, BodyContact* contact, s32 end);
+void HandleExplosiveHatContact(ExplosiveHat* self, BodyContact* contact, s32 end);
 void HandleExplosiveHatNotification(ExplosiveHat* self, s32 kind, ObjectNotice* notice);
 void InitHitRequest(HitRequest* self, s32 kind, PlacedObject* source);
 

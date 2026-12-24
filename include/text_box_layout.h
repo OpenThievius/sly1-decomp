@@ -42,4 +42,11 @@ struct TextBoxLayout {
     void SetVerticalAlign(s32 value);
 };
 
+// Sets where the text sits in the rectangle on both axes (TextAlign).
+static inline void AlignText(TextBoxLayout* layout, s32 horizontal, s32 vertical)
+{
+    layout->horizontalAlign = horizontal;
+    layout->verticalAlign = vertical;
+}
+
 #endif

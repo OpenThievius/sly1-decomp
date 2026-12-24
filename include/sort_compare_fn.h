@@ -6,7 +6,7 @@
 
 #include "common.h"
 
-// HeapSortRecords, whose records are pointers.
+// HeapSortRecords.
 typedef s32 (*SortCompareFn)(void* a, void* b);
 // SortElements, the C library's qsort.
 typedef s32 (*ElementCompareFn)(const void* first, const void* second);

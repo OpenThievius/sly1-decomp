@@ -11,9 +11,9 @@ struct AnimationPlayer; // pose_source.h
 struct StateGraph;      // state_graph.h
 struct StateWalker;     // state_walker.h
 
-// The avatar Bentley drives in Bentley Comes Through: the left stick drives, the right stick
-// aims and fires, and 13 security codes are to be collected. A touch of a loose item takes one of its health
-// bars, but not while the clip of the last one plays; with none left it is hit, and fails unless a lucky charm saves it.
+// The avatar Bentley drives in Bentley Comes Through: the left stick drives, the right stick aims and fires, and 13
+// security codes are to be collected. A touch of a loose item takes one of its health bars, but not while the clip of
+// the last one plays; with none left it is hit, and fails unless a lucky charm saves it.
 #define HACKING_AVATAR_STATE_ANIM_COUNT 4
 #define HACKING_AVATAR_PLACE_POINT_CAPACITY 32
 #define HACKING_AVATAR_ITEM_CAPACITY 16

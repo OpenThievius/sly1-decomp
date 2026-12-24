@@ -32,7 +32,11 @@
 #include "sound_level.h"
 
 #define FLASHLIGHT_SIGHT_POINT_COUNT 4
-#define FLASHLIGHT_SEE_THROUGH_ID_LIMIT 4   // the most a level may add, one less than the guard holds
+#define FLASHLIGHT_SEE_THROUGH_ID_LIMIT (FLASHLIGHT_SEE_THROUGH_CAPACITY - 1) // the most a level may add
+#define TARGET_CENTER_HEIGHT 70.0f          // of a character's center over its feet
+#define BEAM_SCALE_LOOKOUT 1.3f             // the beam's scale while the squad searches or is alerted
+#define BEAM_SCALE_NO_SQUAD 0.1f
+#define SEARCH_MIN_SECONDS 5.0f             // how long one guard searches before it calls the search off for all
 
 // The points on its target that a guard looks for: below its center, above it and to either side. One in clear
 // view is enough. The points of an alerted guard lie further out.
@@ -60,7 +64,7 @@ void InitFlashlightGuard(FlashlightGuard* self)
     self->sneakMusicHeight = 300.0f;
     self->sneakMusicZoneId = OBJECT_ID_NONE;
     self->sneakMusicZone = NULL;
-    for (s32 i = AGENT_STATE_COUNT - 1; i >= 0; i--) {
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
         self->stateLookTargets[i].id = OBJECT_ID_NONE;
     }
     self->beamId = OBJECT_ID_NONE;
@@ -132,7 +136,8 @@ void StartFlashlightGuard(FlashlightGuard* self)
     }
 }
 
-// Whether the collider blocks the guard's sight. What the player can control, the decoy and the see-through objects do not.
+// Whether the collider blocks the guard's sight. The controllables (Sly, the machines and every agent), the decoy, the
+// see-through objects and the parts that nothing can touch do not.
 s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider)
 {
     if (collider->partUntouchable) {
@@ -152,6 +157,61 @@ s32 IsFlashlightSightBlocker(FlashlightGuard* self, Collider* collider)
     return 1;
 }
 
+// Finds the feet of a target: the point on the ground or, in the air, TARGET_CENTER_HEIGHT below the center. A target
+// that is no character has only its center.
+static inline void FindTargetFeet(PlacedObject* target, Vec4* feet)
+{
+    if (IsObjectOfKind(target, CLASS_CHARACTER)) {
+        Character* character = (Character*)target;
+        if (character->groundContact) {
+            *feet = character->groundContactPoint;
+        } else {
+            *feet = target->worldPos;
+            feet->z -= TARGET_CENTER_HEIGHT;
+        }
+    } else {
+        *feet = target->worldPos;
+    }
+}
+
+// Plays the sneaking music while the target is near: in the music's zone or, without one, within its radius and height.
+// delta is the way from the guard to the target's feet, horizontalDistance its length along the ground.
+static inline void UpdateSneakMusic(FlashlightGuard* self, Vec4* feet, f32 horizontalDistance, const Vec4& delta)
+{
+    s32 near;
+    if (self->sneakMusicZone) {
+        near = IsPointInsideZoneShape(self->sneakMusicZone, feet);
+    } else {
+        near = horizontalDistance < self->sneakMusicRadius && fabsf(delta.z) < self->sneakMusicHeight;
+    }
+    if (near != 0) {
+        if (!self->sneakSoundLevel) {
+            self->sneakSoundLevel = PushSoundLevel(SOUND_LEVEL_MIN);
+        }
+    } else {
+        ReleaseSoundLevelGradually(self->sneakSoundLevel);
+        self->sneakSoundLevel = NULL;
+    }
+}
+
+// Returns the points of the target to look for in the squad's state, and how many there are.
+static inline Vec4* GetSightPoints(s32 squadState, s32* count)
+{
+    Vec4* points;
+    switch (squadState) {
+    case GUARD_SQUAD_STATE_ALERTED:
+        points = g_flashlightSightPointsAlerted;
+        *count = ARRAY_COUNT(g_flashlightSightPointsAlerted);
+        break;
+    case GUARD_SQUAD_STATE_CALM:
+    case GUARD_SQUAD_STATE_SEARCHING:
+        points = g_flashlightSightPointsCalm;
+        *count = ARRAY_COUNT(g_flashlightSightPointsCalm);
+        break;
+    }
+    return points;
+}
+
 // Whether the guard sees its target: the target's feet have to be in the beam or close to the guard, and one
 // of its sight points in clear view. Also plays the sneaking music while the target is near.
 s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
@@ -167,36 +227,12 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         if (!self->beam || self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) {
             return 0;
         }
-        // The feet: the point on the ground, or 70 below the center in the air. Another target's center.
         Vec4 feet;
-        if (IsObjectOfKind(target, CLASS_CHARACTER)) {
-            Character* character = (Character*)target;
-            if (character->groundContact) {
-                feet = character->groundContactPoint;
-            } else {
-                feet = target->worldPos;
-                feet.z -= 70.0f;
-            }
-        } else {
-            feet = target->worldPos;
-        }
+        FindTargetFeet(target, &feet);
         Vec4 delta;
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(feet), Vu0::Q(self->worldPos));
         f32 horizontalDistance = Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(delta)));
-        s32 near;
-        if (self->sneakMusicZone) {
-            near = IsPointInsideZoneShape(self->sneakMusicZone, &feet);
-        } else {
-            near = horizontalDistance < self->sneakMusicRadius && fabsf(delta.z) < self->sneakMusicHeight;
-        }
-        if (near != 0) {
-            if (!self->sneakSoundLevel) {
-                self->sneakSoundLevel = PushSoundLevel(SOUND_LEVEL_MIN);
-            }
-        } else {
-            ReleaseSoundLevelGradually(self->sneakSoundLevel);
-            self->sneakSoundLevel = NULL;
-        }
+        UpdateSneakMusic(self, &feet, horizontalDistance, delta);
         if (!IsPointInFlashlightBeam(self->beam, &feet)
             && (self->reachRadius < horizontalDistance || self->reachHeight < fabsf(delta.z))) {
             return 0;
@@ -209,19 +245,8 @@ s32 CanFlashlightGuardSeeTarget(FlashlightGuard* self)
         if (self->sightFlags & FLASHLIGHT_SIGHT_FLAG_NO_LINE_OF_SIGHT) {
             return 1;
         }
-        Vec4* localPoints;
         s32 pointCount;
-        switch (squadState) {
-        case GUARD_SQUAD_STATE_ALERTED:
-            localPoints = g_flashlightSightPointsAlerted;
-            pointCount = FLASHLIGHT_SIGHT_POINT_COUNT;
-            break;
-        case GUARD_SQUAD_STATE_CALM:
-        case GUARD_SQUAD_STATE_SEARCHING:
-            localPoints = g_flashlightSightPointsCalm;
-            pointCount = FLASHLIGHT_SIGHT_POINT_COUNT;
-            break;
-        }
+        Vec4* localPoints = GetSightPoints(squadState, &pointCount);
         Vec4* eye = self->sightOrigin ? &self->sightOrigin->worldPos : &self->worldPos;
         PushBackMemoryMark();
         Vec4 boxMin = *eye;
@@ -256,9 +281,30 @@ void UpdateFlashlightGuard(FlashlightGuard* self, f32 dt)
     AimFlashlightBeam(self);
 }
 
+// Stops the sneaking music at once.
+static inline void StopSneakMusic(FlashlightGuard* self)
+{
+    ReleaseSoundLevel(self->sneakSoundLevel);
+    self->sneakSoundLevel = NULL;
+}
+
+// Points the beam at the center of an object.
+static inline void PointBeamAtCenter(TargetAimPoseSource* aim, BaseObject* target)
+{
+    aim->target = target;
+    aim->point = g_zeroVector;
+}
+
+// Points the beam straight ahead of the guard.
+static inline void PointBeamAhead(FlashlightGuard* self, TargetAimPoseSource* aim)
+{
+    aim->target = self;
+    aim->point = g_defaultLookPoint[0];
+}
+
 // Points the beam at what the guard looks at in its state or, without such an object, at the target of an
-// alerted guard that is free to turn, and straight ahead otherwise. The beam is larger while the squad is
-// on the lookout.
+// alerted guard that is free to turn, and straight ahead otherwise. The beam is larger while the squad
+// searches or is alerted.
 void AimFlashlightBeam(FlashlightGuard* self)
 {
     if (!self->beam) {
@@ -271,37 +317,30 @@ void AimFlashlightBeam(FlashlightGuard* self)
     case GUARD_SQUAD_STATE_CALM:
     case GUARD_SQUAD_STATE_SEARCHING:
         if (self->lookTarget) {
-            aim->target = self->lookTarget;
-            aim->point = g_zeroVector;
+            PointBeamAtCenter(aim, self->lookTarget);
         } else {
-            aim->target = self;
-            aim->point = g_defaultLookPoint[0];
+            PointBeamAhead(self, aim);
         }
-        beamScale = squadState == GUARD_SQUAD_STATE_CALM ? 1.0f : 1.3f;
+        beamScale = squadState == GUARD_SQUAD_STATE_CALM ? 1.0f : BEAM_SCALE_LOOKOUT;
         break;
     case GUARD_SQUAD_STATE_ALERTED:
         if (self->lookTarget) {
-            aim->target = self->lookTarget;
-            aim->point = g_zeroVector;
+            PointBeamAtCenter(aim, self->lookTarget);
         } else if (IsAgentFacingBlocked(self)) {
-            aim->target = self;
-            aim->point = g_defaultLookPoint[0];
+            PointBeamAhead(self, aim);
         } else {
             PlacedObject* target = self->descriptor()->selectTarget(self);
             if (target) {
-                aim->target = target;
-                aim->point = g_zeroVector;
+                PointBeamAtCenter(aim, target);
             } else {
-                aim->target = self;
-                aim->point = g_defaultLookPoint[0];
+                PointBeamAhead(self, aim);
             }
         }
-        beamScale = 1.3f;
+        beamScale = BEAM_SCALE_LOOKOUT;
         break;
     case GUARD_SQUAD_STATE_EMPTY:
-        aim->target = self;
-        aim->point = g_defaultLookPoint[0];
-        beamScale = 0.1f;
+        PointBeamAhead(self, aim);
+        beamScale = BEAM_SCALE_NO_SQUAD;
         break;
     }
     self->beam->targetScale = beamScale;
@@ -314,14 +353,12 @@ void EnterFlashlightGuardState(FlashlightGuard* self, s32 previousState, Animati
     case AGENT_STATE_SEARCH:
         self->searchLoopCount = 0;
         break;
-    case AGENT_STATE_DEFEATED: {
+    case AGENT_STATE_DEFEATED:
         if (self->beam) {
             self->beam->desc->removeFromParent(self->beam);
         }
-        ReleaseSoundLevel(self->sneakSoundLevel);
-        self->sneakSoundLevel = NULL;
+        StopSneakMusic(self);
         break;
-    }
     }
     self->lookTarget = self->stateLookTargets[self->state].obj;
 }
@@ -336,14 +373,14 @@ s32 CanFlashlightGuardAttackTarget(FlashlightGuard* self)
 }
 
 // Tells the squad how the guard's search is going: done once its search clip has looped, and over for the
-// whole squad once it has also searched for 5 seconds.
+// whole squad once it has also searched for SEARCH_MIN_SECONDS.
 s32 AnswerFlashlightGuardSearchPoll(FlashlightGuard* self)
 {
     if (self->state == AGENT_STATE_DEFEATED) {
         return AGENT_SEARCH_DONE;
     }
     if (self->state == AGENT_STATE_SEARCH && self->searchLoopCount > 0) {
-        if (g_gameClock.time - self->stateTime > 5.0f) {
+        if (g_gameClock.time - self->stateTime > SEARCH_MIN_SECONDS) {
             return AGENT_SEARCH_OVER_NOW;
         }
         return AGENT_SEARCH_DONE;
@@ -363,7 +400,6 @@ void SetFlashlightGuardFrozen(FlashlightGuard* self, s32 frozen)
 {
     SetColliderFrozen(self, frozen);
     if (frozen != 0) {
-        ReleaseSoundLevel(self->sneakSoundLevel);
-        self->sneakSoundLevel = NULL;
+        StopSneakMusic(self);
     }
 }

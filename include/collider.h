@@ -142,7 +142,7 @@ struct ContactEnd {
 enum SpanKind {
     SPAN_KIND_TREE = 0,         // the solid side of a face tree (CollectFaceTreeSpans)
     SPAN_KIND_SPHERE = 1,       // a bounding sphere (CollectSphereSpans, FindSegmentSphereSpan)
-    SPAN_KIND_CAPSULE = 2,      // the capsule around a swept segment (IntersectSegmentWithCapsule)
+    SPAN_KIND_CYLINDER = 2,     // the cylinder around a swept segment (IntersectSegmentWithCylinder)
     SPAN_KIND_GRAPH_AREA = 3,   // a point graph's area (CollectSegmentSpansInPlaneTree)
     SPAN_KIND_MERGED = 4,       // overlapping spans joined into one (MergeOverlappingSpans)
 };
@@ -159,7 +159,7 @@ struct ColliderSpan {
             MeshFace* entryFace; // the faces crossed, null where the segment starts or ends inside
             MeshFace* exitFace;
         };
-        f32 param[2];           // SPAN_KIND_CAPSULE: each point as a fraction of the capsule's segment
+        f32 param[2];           // SPAN_KIND_CYLINDER: each point as a fraction of the cylinder's segment
     };
     MeshEdge* edge;             // the mesh edge the segment is (AddMeshMeshContacts)
     s32 insideEnd;              // which end of that edge lies inside the other mesh

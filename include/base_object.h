@@ -48,7 +48,7 @@ struct ObjectCallback {
 // the finders treat the group as one instance: they find its members by the group's id, and a search
 // from outside does not reach into it.
 struct ObjectGroupRecord {
-    BaseObject* member;     // the member the record was made for; another object when this one is a copy
+    PlacedObject* member;   // the member the record was made for; another object when this one is a copy
     s32 groupId;
 };
 

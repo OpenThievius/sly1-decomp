@@ -46,14 +46,8 @@ struct SplashEmitter {
     f32 time;
 };
 
-// One place the player has stood (RecordPlayerSafePlace). It begins as a TargetHit does, so that he can be
-// tossed back to it (ChooseBestTargetCandidate).
-struct SafePlace {
-    BaseObject* obj;        // what he swung on, climbed, slid or balanced on or sneaked along; none on the ground
-    f32 curveDistance;      // how far along its curve, or round a sneak point
-    f32 time;               // the clock when he stood there; unused
-    Vec4 point;             // the place on the ground
-};
+// What follows a hurt sub-state (Player::hurtCallback).
+typedef void (*PlayerHurtFn)(Player* self);
 
 // One clip of the climbing blend (CreatePlayerClimbBlend).
 struct ClimbClip {
@@ -82,9 +76,23 @@ struct StrafeClip {
                             //  him, the planted foot's
 };
 
-// The two clips of each cane swing (Player::forehandClips ...), mixed by the height of the target
-// (AimPlayerCaneAttackAhead).
-enum CaneSwingClip { CANE_SWING_LOW, CANE_SWING_HIGH, CANE_SWING_CLIP_COUNT };
+// The two clips of a cane swing, mixed by the height of the target (AimPlayerCaneAttackAhead).
+enum CaneSwingClip { CANE_SWING_CLIP_LOW, CANE_SWING_CLIP_HIGH, CANE_SWING_CLIP_COUNT };
+
+// Player::caneSwings: the swings of a combo go back and forth; he has others for when he stands still.
+enum CaneSwingKind {
+    CANE_SWING_FOREHAND = 0,
+    CANE_SWING_BACKHAND = 1,
+    CANE_SWING_FOREHAND_STANDING = 2,
+    CANE_SWING_BACKHAND_STANDING = 3,
+    CANE_SWING_KIND_COUNT
+};
+
+// A swing of the cane.
+struct CaneSwing {
+    BlendItemSlot clips[CANE_SWING_CLIP_COUNT];     // by CaneSwingClip
+    BlendAnimation* blend;  // of the clips
+};
 
 // Player::attackVolumes: the collider each attack reaches with (ApplyPlayerAttackHits).
 enum AttackVolume {
@@ -96,8 +104,8 @@ enum AttackVolume {
     ATTACK_VOLUME_COUNT
 };
 
-// What moves Sly along a climbable or a rail (Player::climbDrive): the stick, or a script that
-// has him go one way.
+// What moves Sly along a climbable (Player::climbDrive): the stick, or a script that has him go one
+// way.
 enum ClimbDrive {
     CLIMB_DRIVE_STICK = -1,
     CLIMB_DRIVE_FORWARD = 0,        // a script, the way the curve runs
@@ -285,8 +293,8 @@ struct Player : Character {
     f32 jumpPressTime;      // when Cross was pressed without a jump; the press still jumps within 0.1 s
     Vec4 airSteerVelocity;  // the velocity along the ground he steers for in the air
     f32 swingPushTime;      // when the stick last pushed his swing
-    s32 swingSpentPush;     // the push he has held too long to go on with, until the stick is let go or pushes the other
-                            //  way; -1 for none
+    s32 swingSpentPush;     // the push he has held too long to go on with, until the stick is let go or pushes the
+                            //  other way; -1 for none
     s32 swingReversed;      // he faces against the hook's direction
     ColliderAttachment* hookAttachment; // ties him to what the hook hangs from, when springs hold that and his
                             //  weight pulls on it
@@ -322,8 +330,8 @@ struct Player : Character {
     Vec4 climbPoseOffset;   // how far he was from the climbable as he grabbed it, eased to zero
     f32 climbPos;           // how far along the climbable he is
     f32 climbSpeed;         // how fast he climbs along it
-    f32 climbSpeedEased;    // eased, as a share of the fast clip's: he turns round once it is far enough against the way
-                            //  he faces
+    f32 climbSpeedEased;    // eased, as a share of the fast clip's: he turns round once it is far enough against the
+                            //  way he faces
     s32 pathStickSide;      // a PathStickSide
     f32 caneReachRadius;    // how far from the lines through caneReachPoints the cane catches things
     f32 caneModeEndTime;    // when the cane's reach or strike ends (a pulled pickup arrives by then)
@@ -356,16 +364,9 @@ struct Player : Character {
     StoredPoseSource* bodyPoseSource; // bodyRoot's pose for a cane attack on a rail
     StoredPoseSource* hookHandPose; // holds his right hand on the hook
     StoredPoseSource* hookCanePose; // holds the cane on the hook
-    Vec4 poseOffset;        // from where the camera's focus belongs to where it was, after a clip that held it and as a climb
-                            //  begins or ends; eased to zero
-    BlendItemSlot forehandClips[CANE_SWING_CLIP_COUNT];
-    BlendAnimation* forehandBlend;
-    BlendItemSlot backhandClips[CANE_SWING_CLIP_COUNT];
-    BlendAnimation* backhandBlend;
-    BlendItemSlot standingForehandClips[CANE_SWING_CLIP_COUNT];
-    BlendAnimation* standingForehandBlend;
-    BlendItemSlot standingBackhandClips[CANE_SWING_CLIP_COUNT];
-    BlendAnimation* standingBackhandBlend;
+    Vec4 poseOffset;        // from where the camera's focus belongs to where it was, after a clip that held it and as
+                            //  a climb begins or ends; eased to zero
+    CaneSwing caneSwings[CANE_SWING_KIND_COUNT]; // by CaneSwingKind
     Animation* forehandRecoilAnim;
     Animation* backhandRecoilAnim;
     Animation* diveAnim;
@@ -393,7 +394,7 @@ struct Player : Character {
     SoundLevelEntry* soundLevelEntry; // the lowered sound level of a sneak, a barrel, the vault or invisibility
     s32 ringAnchorCount;
     RingAnchor* ringAnchors; // the parts the shock and burn rings go around (ResolvePlayerRingAnchors)
-    void (*hurtCallback)(Player* self); // what follows the hurt sub-state, called once (RunPlayerHurtCallback)
+    PlayerHurtFn hurtCallback; // what follows the hurt sub-state, called once (RunPlayerHurtCallback)
     HitRequest lastHit;     // the last hit taken; its callback is called once
     s32 pulseActive;        // a Lucky Charm took a hit: he is immune to all but water and pits, which cost
                             //  nothing, and his outline pulses red
@@ -425,7 +426,8 @@ struct Player : Character {
     Animation* mineDropAnim;
     Animation* mineDetonateAnim;
     s32 safePlaceCount;
-    SafePlace safePlaces[PLAYER_SAFE_PLACE_CAPACITY]; // the places he has stood (RecordPlayerSafePlace)
+    TargetHit safePlaces[PLAYER_SAFE_PLACE_CAPACITY]; // the places he has stood: what he swung on, climbed, slid or
+                            // balanced on or sneaked along, or a point on the ground (RecordPlayerSafePlace)
     TargetHit tossTarget;   // where he is tossed to in PLAYER_SUBSTATE_TOSSED_TO_SAFETY (TossPlayerAtTarget)
     u8 reserved3[32];
     Vec4 savedVelocity;     // his motion before a shock or a burn held him still

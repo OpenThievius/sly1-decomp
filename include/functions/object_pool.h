@@ -7,6 +7,7 @@
 #include "common.h"
 
 struct BaseObject;
+struct Collider;
 struct Mat3;
 struct ObjectPool;
 struct ObjectPoolEntry;
@@ -30,7 +31,7 @@ void EnableObjectPoolEntry(ObjectPool* self, s32 id);
 void DisableObjectPoolEntry(ObjectPool* self, s32 id);
 void SetObjectPoolEntryCount(ObjectPool* self, s32 id, s32 count);
 s32 IsObjectInPool(ObjectPool* self, BaseObject* object);
-s32 IsPoolObjectFree(ObjectPool* self, PlacedObject* object);
+s32 IsPoolObjectFree(ObjectPool* self, Collider* object);
 void AdvanceObjectPoolEntry(ObjectPool* self);
 void ChoosePoolObject(ObjectPool* self);
 s32 EnsureObjectPoolChoice(ObjectPool* self);

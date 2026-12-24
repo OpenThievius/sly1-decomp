@@ -34,6 +34,21 @@ struct __attribute__((aligned(16))) Matrix3x4 {
 // The fourth row of a transform without a position.
 extern const Vec4 g_unitWVector = { 0.0f, 0.0f, 0.0f, 1.0f };
 
+// Fills a matrix with zeros.
+static inline void ClearMatrix(Mat4A* m)
+{
+    FillMemory(m, 0, sizeof(*m));
+}
+
+// Sets the last column of a transform: 0, 0, 0, 1.
+static inline void SetTransformLastColumn(Mat4A* transform)
+{
+    transform->m[0][3] = 0.0f;
+    transform->m[1][3] = 0.0f;
+    transform->m[2][3] = 0.0f;
+    transform->m[3][3] = 1.0f;
+}
+
 // Clears the position of a transform, and sets its last column to that of any transform.
 void ClearMatrixTranslation(Mat4A* self)
 {
@@ -44,7 +59,7 @@ void ClearMatrixTranslation(Mat4A* self)
 }
 
 // Copies the rotation of a transform, without its position. Returns destination.
-void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source)
+Mat4A* CopyRotationMatrix(Mat4A* destination, const Mat4A* source)
 {
     Vu0::Q(destination->m[0]) = Vu0::Q(source->m[0]);
     Vu0::Q(destination->m[1]) = Vu0::Q(source->m[1]);
@@ -64,7 +79,7 @@ Mat3 ComputeRotationInFrame(const Mat3& frame, const Mat3& rotation) return out
 // Makes a matrix the identity.
 void InitIdentityMatrix(Mat4A* self)
 {
-    FillMemory(self, 0, sizeof(*self));
+    ClearMatrix(self);
     self->m[0][0] = self->m[1][1] = self->m[2][2] = self->m[3][3] = 1.0f;
 }
 
@@ -84,15 +99,18 @@ Mat4A MultiplyMatrices(const Mat4A& second, const Mat4A& first) return out
     u128 m1 = Vu0::Q(second.m[1]);
     u128 m2 = Vu0::Q(second.m[2]);
     u128 m3 = Vu0::Q(second.m[3]);
-    Mat4A r;
-    Vu0::Q(r.m[0]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[0]));
-    Vu0::Q(out.m[0]) = Vu0::Q(r.m[0]);
-    Vu0::Q(r.m[1]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[1]));
-    Vu0::Q(out.m[1]) = Vu0::Q(r.m[1]);
-    Vu0::Q(r.m[2]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[2]));
-    Vu0::Q(out.m[2]) = Vu0::Q(r.m[2]);
-    Vu0::Q(r.m[3]) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[3]));
-    Vu0::Q(out.m[3]) = Vu0::Q(r.m[3]);
+    Vec4 x;
+    Vec4 y;
+    Vec4 z;
+    Vec4 w;
+    Vu0::Q(x) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[0]));
+    Vu0::Q(out.m[0]) = Vu0::Q(x);
+    Vu0::Q(y) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[1]));
+    Vu0::Q(out.m[1]) = Vu0::Q(y);
+    Vu0::Q(z) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[2]));
+    Vu0::Q(out.m[2]) = Vu0::Q(z);
+    Vu0::Q(w) = Vu0::Transform4(m0, m1, m2, m3, Vu0::Q(first.m[3]));
+    Vu0::Q(out.m[3]) = Vu0::Q(w);
 }
 
 // Takes v through a transform, as a point with w 1 or a direction with w 0.
@@ -139,7 +157,7 @@ void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out)
 void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)
 {
     const f32* axis = &unitAxis->x;
-    f32 (*m)[4] = (f32 (*)[4])out;
+    Matrix3x4& m = *(Matrix3x4*)out;
     f32 s;
     f32 c;
     s32 i;
@@ -151,21 +169,21 @@ void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)
     f32 t = 1.0f - c;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            m[i][j] = t * axis[i] * axis[j];
+            m.f[i][j] = t * axis[i] * axis[j];
         }
     }
     for (i = 0; i < 3; i++) {
-        m[i][i] += c;
+        m.f[i][i] += c;
     }
     t = s * axis[2];
-    m[0][1] += t;
-    m[1][0] -= t;
+    m.f[0][1] += t;
+    m.f[1][0] -= t;
     t = s * axis[1];
-    m[0][2] -= t;
-    m[2][0] += t;
+    m.f[0][2] -= t;
+    m.f[2][0] += t;
     t = s * axis[0];
-    m[1][2] += t;
-    m[2][1] -= t;
+    m.f[1][2] += t;
+    m.f[2][1] -= t;
 }
 
 // Builds the rotation about a vector's direction by its length.
@@ -211,10 +229,7 @@ void BuildMatrixFromRotationAndTranslation(const Vec4* pos, const Mat3* rot, Mat
     Vu0::Q(out->m[1]) = Vu0::Q(rot->r[1]);
     Vu0::Q(out->m[2]) = Vu0::Q(rot->r[2]);
     Vu0::Q(out->m[3]) = Vu0::Q(*pos);
-    out->m[0][3] = 0.0f;
-    out->m[1][3] = 0.0f;
-    out->m[2][3] = 0.0f;
-    out->m[3][3] = 1.0f;
+    SetTransformLastColumn(out);
 }
 
 // Builds the inverse of the transform of a position and a rotation.
@@ -223,20 +238,17 @@ void InvertRigidTransform(const Vec4* position, const Mat3* rotation, Mat4A* out
     *(Vu0::Rows*)out = Vu0::Transpose(*(const Vu0::Rows*)rotation);
     Vu0::Q(out->m[3]) = Vu0::RotateTransposed(*rotation, Vu0::Q(*position));
     Vu0::Q(out->m[3]) = Vu0::Negate(Vu0::Q(out->m[3]));
-    out->m[0][3] = 0.0f;
-    out->m[1][3] = 0.0f;
-    out->m[2][3] = 0.0f;
-    out->m[3][3] = 1.0f;
+    SetTransformLastColumn(out);
 }
 
 // Builds a transform that scales along the object's own axes, then turns, then moves.
 void BuildScaledTransformMatrix(const Vec4* pos, const Mat3* rot, const Vec4* scale, Mat4A* out)
 {
+    const Matrix3x4* rotation = (const Matrix3x4*)rot;
     s32 i;
-    s32 j;
     for (i = 0; i < 3; i++) {
-        for (j = 0; j < 3; j++) {
-            out->m[i][j] = (&rot->r[i].x)[j] * (&scale->x)[i];
+        for (s32 j = 0; j < 3; j++) {
+            out->m[i][j] = rotation->f[i][j] * (&scale->x)[i];
         }
     }
     for (i = 0; i < 3; i++) {
@@ -248,18 +260,35 @@ void BuildScaledTransformMatrix(const Vec4* pos, const Mat3* rot, const Vec4* sc
     out->m[3][3] = 1.0f;
 }
 
-// The cosine of a rotation's angle, from the matrix's trace.
+// The cosine of a rotation's angle, from the matrix's trace, which rounding can take past 1.
+static inline f32 ComputeCosineFromTrace(const Mat3* m)
+{
+    return (m->r[0].x + m->r[1].y + m->r[2].z - 1.0f) * 0.5f;
+}
+
+// The cosine of a rotation's angle, kept in -1 to 1.
 f32 GetMatrixRotationCosine(const Mat3* m)
 {
-    return ClampToMagnitude((m->r[0].x + m->r[1].y + m->r[2].z - 1.0f) * 0.5f, 1.0f);
+    return ClampToMagnitude(ComputeCosineFromTrace(m), 1.0f);
+}
+
+// Gives the components j and k of a vector the signs they have in row i of a matrix.
+static inline void TakeSignsFromRow(f32* v, const Matrix3x4& m, s32 i, s32 j, s32 k)
+{
+    if (m.f[i][j] < 0.0f) {
+        v[j] = -v[j];
+    }
+    if (m.f[i][k] < 0.0f) {
+        v[k] = -v[k];
+    }
 }
 
 // The angle, 0 to pi, and the unit axis of a rotation (BuildAxisAngleMatrix goes back); no turn is about x.
 void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 {
-    f32 (*e)[4] = (f32 (*)[4])m;
+    const Matrix3x4& e = *(const Matrix3x4*)m;
     f32* v = &axis->x;
-    f32 c = (e[0][0] + e[1][1] + e[2][2] - 1.0f) * 0.5f;
+    f32 c = ComputeCosineFromTrace(m);
     if (c > 0.999999f) {
         *angle = 0.0f;
         Vu0::Q(*axis) = Vu0::FromFloats(1.0f, 0.0f, 0.0f);
@@ -269,7 +298,7 @@ void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
     f32 remaining = 1.0f;
     f32 oneMinusCos = 1.0f - c;
     for (s32 i = 0; i < 2; i++) {
-        f32 squared = fabsf((e[i][i] - c) / oneMinusCos);
+        f32 squared = fabsf((e.f[i][i] - c) / oneMinusCos);
         if (remaining < squared) {
             squared = remaining;
         } else if (squared < 0.0f) {
@@ -284,44 +313,24 @@ void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
         *angle = PI;
         if (v[0] > v[1]) {
             if (v[0] > v[2]) {
-                if (e[0][1] < 0.0f) {
-                    v[1] = -v[1];
-                }
-                if (e[0][2] < 0.0f) {
-                    v[2] = -v[2];
-                }
+                TakeSignsFromRow(v, e, 0, 1, 2);
             } else {
-                if (e[2][0] < 0.0f) {
-                    v[0] = -v[0];
-                }
-                if (e[2][1] < 0.0f) {
-                    v[1] = -v[1];
-                }
+                TakeSignsFromRow(v, e, 2, 0, 1);
             }
         } else if (v[1] > v[2]) {
-            if (e[1][0] < 0.0f) {
-                v[0] = -v[0];
-            }
-            if (e[1][2] < 0.0f) {
-                v[2] = -v[2];
-            }
+            TakeSignsFromRow(v, e, 1, 0, 2);
         } else {
-            if (e[2][0] < 0.0f) {
-                v[0] = -v[0];
-            }
-            if (e[2][1] < 0.0f) {
-                v[1] = -v[1];
-            }
+            TakeSignsFromRow(v, e, 2, 0, 1);
         }
     } else {
         *angle = Arccosine(c);
-        if (e[1][0] > e[0][1]) {
+        if (e.f[1][0] > e.f[0][1]) {
             v[2] = -v[2];
         }
-        if (e[2][0] < e[0][2]) {
+        if (e.f[2][0] < e.f[0][2]) {
             v[1] = -v[1];
         }
-        if (e[2][1] > e[1][2]) {
+        if (e.f[2][1] > e.f[1][2]) {
             v[0] = -v[0];
         }
     }
@@ -332,7 +341,7 @@ void ConvertMatrixToAxisAngle(Mat3* m, f32* angle, Vec4* axis)
 // Bug: when x points straight up (y at minus a quarter turn), z is half a turn off.
 void ConvertMatrixToEulerAngles(const Mat3* self, Vec4* out)
 {
-    f32 nearQuarterTurn = 1.5706964f; // 1e-4 less than pi/2
+    f32 nearQuarterTurn = HALF_PI - 0.0001f;
     f32 pitch = Arcsine(-self->r[0].z);
     out->y = pitch;
     if (pitch < nearQuarterTurn) {
@@ -432,10 +441,9 @@ s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse)
     // right of the diagonal
     for (i = 0; i < n; i++) {
         s32 pivot = i;
-        s32 row = i * n;
-        f32 pivotSize = fabsf(m[row + i]);
+        f32 pivotSize = fabsf(m[i * n + i]);
         for (k = i + 1; k < n; k++) {
-            value = fabsf(m[row + k]);
+            value = fabsf(m[i * n + k]);
             if (pivotSize < value) {
                 pivot = k;
                 pivotSize = value;
@@ -609,7 +617,7 @@ void BuildShortestArcRotation(const Vec4* from, const Vec4* to, Mat3* out)
 // goes from 1 at nearValue to -1 at farValue.
 void BuildProjectionMatrix(Mat4A* self, f32 scaleX, f32 scaleY, f32 offsetX, f32 offsetY, f32 nearValue, f32 farValue)
 {
-    FillMemory(self, 0, sizeof(*self));
+    ClearMatrix(self);
     f32 depthScale = (nearValue + farValue) / (nearValue - farValue);
     self->m[0][0] = scaleX;
     self->m[2][0] = offsetX;
@@ -626,12 +634,6 @@ void BuildUniformScaleAboutPoint(const Vec4* point, Mat4A* out, f32 factor)
     Vec4 scale;
     Vu0::Q(scale) = Vu0::Splat(factor);
     BuildScaleAboutFrame(point, NULL, &scale, out);
-}
-
-// A matrix of zeros.
-static inline void ClearMatrix(Mat4A* m)
-{
-    FillMemory(m, 0, sizeof(*m));
 }
 
 // Builds the transform that scales along the axes of the frame of rot at pos, each null for the world's.
@@ -659,8 +661,8 @@ void BuildScaleAboutFrame(const Vec4* pos, const Mat3* rot, const Vec4* scale, M
     *out = MultiplyMatrices(frame, step);
 }
 
-// BuildShortestArcRotation without its trigonometry; a half turn is always about x, whichever way the vectors point,
-// and there is no turn when either has no length.
+// BuildShortestArcRotation without its trigonometry; there is no turn when either vector has no length.
+// Bug: a half turn is always about x, which takes one vector to the other only when they are perpendicular to x.
 void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
 {
     Vec4 axis;
@@ -676,25 +678,25 @@ void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
     f32 lengths = lengthFrom * lengthTo;
     f32 sine = crossLength / lengths;
     f32 cosine = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*from), Vu0::Q(*to))) / lengths;
-    f32 (*rot)[4] = (f32 (*)[4])out;
+    Matrix3x4& rot = *(Matrix3x4*)out;
     f32 t = 1.0f - cosine;
     s32 i;
     s32 j;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            rot[i][j] = t * (&axis.x)[i] * (&axis.x)[j];
+            rot.f[i][j] = t * (&axis.x)[i] * (&axis.x)[j];
         }
     }
     for (i = 0; i < 3; i++) {
-        rot[i][i] += cosine;
+        rot.f[i][i] += cosine;
     }
     t = sine * axis.z;
-    rot[0][1] += t;
-    rot[1][0] -= t;
+    rot.f[0][1] += t;
+    rot.f[1][0] -= t;
     t = sine * axis.y;
-    rot[0][2] -= t;
-    rot[2][0] += t;
+    rot.f[0][2] -= t;
+    rot.f[2][0] += t;
     t = sine * axis.x;
-    rot[1][2] += t;
-    rot[2][1] -= t;
+    rot.f[1][2] += t;
+    rot.f[2][1] -= t;
 }

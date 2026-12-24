@@ -746,6 +746,12 @@ struct Vu0 {
         return ToFpuFloat(Dot(d, d));
     }
 
+    // Whether two points are nearer to each other than a distance.
+    template <class T> static bool IsWithinDistance(const T& a, const T& b, f32 distance)
+    {
+        return DistanceSquared(a, b) < distance * distance;
+    }
+
     // The square of the distance between two points in the xy plane.
     template <class T> static f32 DistanceXYSquared(const T& a, const T& b)
     {

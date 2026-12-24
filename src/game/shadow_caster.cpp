@@ -26,11 +26,9 @@
 #include "functions/shadow_caster.h"
 #include "vu_programs.h"
 
-// The projection constants also convert to integers: a coordinate times PROJECTION_BIAS_UNIT plus
-// PROJECTION_BIAS (2^33, where neighboring floats are 1024 apart) is a float that holds the coordinate as an
-// integer in its low bits.
-#define PROJECTION_BIAS 8589934592.0f
-#define PROJECTION_BIAS_UNIT 1024.0f
+// The room for each of a shadow's two packets as it is built, in quadwords.
+#define SHADOW_BEGIN_PACKET_ROOM 0x40
+#define SHADOW_SOFTEN_PACKET_ROOM 0x80
 
 // Carries the unit square to the clip space, so that a texture's 0 to 1 fills the target.
 Mat4A g_unitSquareToClipMatrix = { {
@@ -62,25 +60,25 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     Quad4 gifTag;
     PushBackMemoryMark();
     // Clear the texture to black; its outermost pixels stay so.
-    AllocateBackPacketBuffer(&gifWriter, 0x40);
-    AllocateBackPacketBuffer(&vifWriter, 0x40);
+    AllocateBackPacketBuffer(&gifWriter, SHADOW_BEGIN_PACKET_ROOM);
+    AllocateBackPacketBuffer(&vifWriter, SHADOW_BEGIN_PACKET_ROOM);
     WriteVifFlushE(&vifWriter);
     SetupTextureRenderTarget(image, &gifWriter);
     BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_BLEND | GS_PRIM_CONTEXT2, 3,
                 GIF_REGS3(GIF_REG_RGBAQ, GIF_REG_XYZ2, GIF_REG_XYZ2));
     AddGifRgbaEntry(&gifWriter, 0);
     AddGifXyzEntry(&gifWriter, 0, 0, 0);
-    AddGifXyzEntry(&gifWriter, image->width << 4, image->height << 4, 0);
+    AddGifXyzEntry(&gifWriter, image->width * TEXEL_GS_UNITS, image->height * TEXEL_GS_UNITS, 0);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_SCISSOR_2, GS_SCISSOR(1, image->width - 2, 1, image->height - 2));
     EndGifPacket(&gifWriter);
     WriteVifDirectFromWriter(&vifWriter, &gifWriter);
     // The projection constants of the VU1 programs, for the texture instead of the screen.
-    projectionScale.x = (image->width - 1) * 8 * PROJECTION_BIAS_UNIT;
-    projectionScale.y = (image->height - 1) * 8 * PROJECTION_BIAS_UNIT;
+    projectionScale.x = (image->width - 1) * HALF_TEXEL_GS_UNITS * PROJECTION_BIAS_UNIT;
+    projectionScale.y = (image->height - 1) * HALF_TEXEL_GS_UNITS * PROJECTION_BIAS_UNIT;
     projectionScale.z = 0;
-    projectionOffset.x = image->width * 8 * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
-    projectionOffset.y = image->height * 8 * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
+    projectionOffset.x = image->width * HALF_TEXEL_GS_UNITS * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
+    projectionOffset.y = image->height * HALF_TEXEL_GS_UNITS * PROJECTION_BIAS_UNIT + PROJECTION_BIAS;
     projectionOffset.z = 0;
     WriteVifBaseOffset(&vifWriter, 0, 0);
     WriteVifUnpack(&vifWriter, VIF_UNPACK_V3_32, 1, &projectionScale, VU1_PROJECTION_SCALE);
@@ -96,8 +94,8 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     PushBackMemoryMark();
     ClearPacketBuffer(&gifWriter);
     ClearPacketBuffer(&vifWriter);
-    AllocateBackPacketBuffer(&gifWriter, 0x80);
-    AllocateBackPacketBuffer(&vifWriter, 0x80);
+    AllocateBackPacketBuffer(&gifWriter, SHADOW_SOFTEN_PACKET_ROOM);
+    AllocateBackPacketBuffer(&vifWriter, SHADOW_SOFTEN_PACKET_ROOM);
     u64 tex0 = (image->texWord & ~GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_FIELD_MASK)) | GS_TEX0(0, 0, 0, 0, 0, 0, GS_TFX_DECAL);
     BeginGifTag(&gifWriter, GS_PRIM_CONTEXT2, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
@@ -106,8 +104,8 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     AddGifRegisterWrite(&gifWriter, GS_TEST_2, GS_TEST_COLOR_ONLY);
     BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV | GS_PRIM_CONTEXT2, 5,
                 GIF_REGS5(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_AD));
-    s32 right = image->width << 4;
-    s32 bottom = image->height << 4;
+    s32 right = image->width * TEXEL_GS_UNITS;
+    s32 bottom = image->height * TEXEL_GS_UNITS;
     s32 rightHalf = right + HALF_TEXEL_GS_UNITS;
     s32 bottomHalf = bottom + HALF_TEXEL_GS_UNITS;
     for (s32 i = 0; i < 2; i++) {
@@ -156,22 +154,22 @@ void DrawShadowCasterParts(DeferredRequest* self)
 {
     ModelPartRequest request;
     Mat4A matrix;
-    ShadowCaster* object = self->shadowCaster;
-    AddDmaRefTag(&g_vifPacketWriter, object->beginPacketQwc, object->beginPacket);
+    ShadowCaster* caster = self->shadowCaster;
+    AddDmaRefTag(&g_vifPacketWriter, caster->beginPacketQwc, caster->beginPacket);
     FillMemory(&request, 0, sizeof(request));
     request.group = DRAW_GROUP_PARTS;
     request.callback = DrawModelPart;
     request.transform = self->transform;
-    request.obj = object;
-    request.model = &object->model;
-    matrix = MultiplyMatrices(g_unitSquareToClipMatrix, object->targetProjector->viewProjection);
+    request.obj = caster;
+    request.model = &caster->model;
+    matrix = MultiplyMatrices(g_unitSquareToClipMatrix, caster->targetProjector->viewProjection);
     BeginDmaTag(&g_vifPacketWriter);
     WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
     WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 4, &matrix, VU1_VIEW_PROJECTION);
     CloseDmaTag(&g_vifPacketWriter);
-    for (s32 partIndex = 0; partIndex < object->model.partCount; partIndex++) {
-        request.part = &object->model.parts[partIndex];
+    for (s32 partIndex = 0; partIndex < caster->model.partCount; partIndex++) {
+        request.part = &caster->model.parts[partIndex];
         DrawModelPart(&request);
     }
-    AddDmaRefTag(&g_vifPacketWriter, object->softenPacketQwc, object->softenPacket);
+    AddDmaRefTag(&g_vifPacketWriter, caster->softenPacketQwc, caster->softenPacket);
 }

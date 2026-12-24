@@ -13065,7 +13065,7 @@
      "address": "2192",
      "metadata": {
       "virtual_address": "1319544",
-      "demangled_name": "IntersectSegmentWithCapsule"
+      "demangled_name": "IntersectSegmentWithCylinder"
      }
     },
     {
@@ -14412,7 +14412,7 @@
      "address": "9680",
      "metadata": {
       "virtual_address": "1345808",
-      "demangled_name": "CompareFloatsDescending"
+      "demangled_name": "ComparePickupCandidates"
      }
     },
     {
@@ -23178,7 +23178,7 @@
      "address": "5136",
      "metadata": {
       "virtual_address": "1559976",
-      "demangled_name": "IsPlayerCommandQueueRunning"
+      "demangled_name": "RunPlayerCommandQueue"
      }
     },
     {
@@ -40927,7 +40927,7 @@
      "address": "872",
      "metadata": {
       "virtual_address": "1929240",
-      "demangled_name": "StopExplosiveHat"
+      "demangled_name": "HandleExplosiveHatContact"
      }
     },
     {

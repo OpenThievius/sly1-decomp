@@ -10,6 +10,7 @@ struct Camera;
 struct FadedTransform;
 struct GsColor;
 struct PadRecord;
+struct Vec4;
 struct WarpMenu;
 struct WarpPage;
 
@@ -28,7 +29,7 @@ void SetWarpPageMode(WarpPage* self, s32 next);
 void SetWarpCursor(WarpPage* self, s32 cursor, s32 openKind);
 void BeginWarpPageClose(WarpPage* self);
 void MoveWarpCursor(WarpPage* self, s32 direction);
-void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, f32* out);
+void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, Vec4* out);
 void MoveWarpMarkerToEntry(WarpPage* self, s32 entry);
 void InitWarpMenu(WarpMenu* self);
 void HandleWarpMenuInput(WarpMenu* self, PadRecord* pad);

@@ -14,8 +14,8 @@
 #define CRC32_TABLE_COUNT 256           // the entries of a table, one for each byte value
 #define CODE_START_ADDRESS 0x00100000   // where the executable is loaded: the checksummed code's base
 
-// Fills in a table: at each byte value, its CRC after eight shifts. A table's words are passed as bytes, here and below.
-static inline void BuildCrc32Table(u8* table)
+// Fills in a table: at each byte value, its CRC after eight shifts.
+static inline void BuildCrc32Table(u32* table)
 {
     for (s32 byte = 0; byte < CRC32_TABLE_COUNT; byte++) {
         u32 crc = byte;
@@ -26,18 +26,20 @@ static inline void BuildCrc32Table(u8* table)
                 crc >>= 1;
             }
         }
-        *(u32*)(table + (byte << 2)) = crc;
+        u32* entry = &table[byte];
+        *entry = crc;
     }
 }
 
 // Adds a byte (the low 8 bits of byte) to a CRC through its table (BuildCrc32Table).
-static inline u32 Crc32AddByte(const u8* table, u32 crc, u32 byte)
+static inline u32 Crc32AddByte(const u32* table, u32 crc, u32 byte)
 {
-    return *(u32*)(table + (((crc ^ byte) & 0xFF) << 2)) ^ (crc >> 8);
+    const u32* entry = &table[(crc ^ byte) & 0xFF];
+    return *entry ^ (crc >> 8);
 }
 
 // Adds a word to crc, its low byte first.
-static inline void Crc32AddWord(const u8* table, u32& crc, u32 word)
+static inline void Crc32AddWord(const u32* table, u32& crc, u32 word)
 {
     crc = Crc32AddByte(table, crc, word);
     crc = Crc32AddByte(table, crc, word >> 8);

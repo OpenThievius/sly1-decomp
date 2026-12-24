@@ -157,8 +157,9 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
                                          NULL, LEVEL_PLACE_CAPACITY, exits);
     exitCount = MinInt(exitCount, LEVEL_PLACE_CAPACITY);
     while (--exitCount >= 0) {
-        if (exits[exitCount]->state != LEVEL_EXIT_STATE_FINISHED) {
-            SetLevelExitState(exits[exitCount], LEVEL_EXIT_STATE_STARTED_INSIDE);
+        LevelExit* exit = exits[exitCount];
+        if (exit->state != LEVEL_EXIT_STATE_FINISHED) {
+            SetLevelExitState(exit, LEVEL_EXIT_STATE_STARTED_INSIDE);
         }
     }
     if (player->isActiveControllable) {
@@ -173,10 +174,10 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
 }
 
 // Adds or changes a state the arrival sends a state walker to (SetWalkerTarget).
-s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 key, s32 state)
+s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
     return SetWalkerTarget(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id,
-                           key, state);
+                           graphId, state);
 }
 
 void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset)

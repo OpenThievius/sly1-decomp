@@ -8,7 +8,7 @@
 #include "disc_file_key.h"
 
 struct WorldLoadRequest {
-    s32 state;              // 1 while a load is queued
+    s32 queued;             // 1 while a load is queued
     const DiscFileKey* key; // the level to load, or 0 to stay in this one
     s32 arrivalPointId;     // the object Sly arrives at, or OBJECT_ID_NONE for the level's start
     s32 arrivalScopeId;     // the object it is searched for in, or OBJECT_ID_NONE for the whole level

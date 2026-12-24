@@ -24,7 +24,7 @@ struct MeshEdge {
 #define MESH_FACE_FACE_TESTED 0x40       // sphere hits: tested for a face hit
 #define MESH_FACE_FACE_HIT 0x80          // sphere hits: the sphere touches its inside
 #define MESH_FACE_SWEEP_REACHED 0x100    // swept segment: among the faces the query reached
-#define MESH_FACE_SWEEP_EDGES_TESTED 0x200 // swept segment: its edges' capsules are tested
+#define MESH_FACE_SWEEP_EDGES_TESTED 0x200 // swept segment: its edges are tested
 
 // A face: a convex polygon and its plane.
 struct MeshFace {

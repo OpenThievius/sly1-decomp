@@ -53,7 +53,7 @@ f32 ClampToMagnitude(f32 value, f32 limit)
 // distance to go endSpeed s + (maxSpeed - endSpeed) s^2 / (2 rampTime).
 f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)
 {
-    f32 roots[4];
+    f32 roots[2];
     s32 below = 0;
     f32 distance = value - target;
     f32 velocity;       // toward the target, so negative
@@ -287,6 +287,7 @@ void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine)
     }
     f32 angleSquared = angle * angle;
     f32 sine = angle;
+    // From here on, angle holds the angle's odd powers in turn: its cube, its fifth power and so on.
     angle *= angleSquared;
     sine += angle * -0.16666657f;
     angle *= angleSquared;
@@ -305,6 +306,12 @@ void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine)
 
 #define DOUBLE_MANTISSA_MASK (((u64)1 << DOUBLE_MANTISSA_BITS) - 1)
 
+// Sets the mantissa of a double given by its bits.
+static inline void SetDoubleMantissa(u64& bits, u64 mantissa)
+{
+    bits = (bits & ~DOUBLE_MANTISSA_MASK) | (mantissa & DOUBLE_MANTISSA_MASK);
+}
+
 // TruncateFloat for a double.
 double TruncateDouble(double x)
 {
@@ -319,15 +326,21 @@ double TruncateDouble(double x)
         u64 fraction = ((u64)1 << (DOUBLE_MANTISSA_BITS - exponent)) - 1;
         u64 mantissa = bits.u & DOUBLE_MANTISSA_MASK;
         if ((mantissa & fraction) == fraction) {
-            bits.u = (bits.u & ~DOUBLE_MANTISSA_MASK) | (mantissa & ~fraction & DOUBLE_MANTISSA_MASK);
+            SetDoubleMantissa(bits.u, mantissa & ~fraction);
             x = bits.d;
             x += 1.0;
         } else {
-            bits.u = (bits.u & ~DOUBLE_MANTISSA_MASK) | (mantissa & ~fraction & DOUBLE_MANTISSA_MASK);
+            SetDoubleMantissa(bits.u, mantissa & ~fraction);
             x = bits.d;
         }
     }
     return x;
+}
+
+// Sets the mantissa of a float given by its bits, in the low word. mantissa must fit its field.
+static inline void SetFloatMantissa(u64& bits, u64 mantissa)
+{
+    bits = (bits & ~FLOAT_MANTISSA_MASK) | mantissa;
 }
 
 // Rounds a float toward zero, except that one a rounding error below a whole number (every bit of its
@@ -335,29 +348,26 @@ double TruncateDouble(double x)
 // Bug: adds 1 to such a negative number too: -1.9999999 becomes 0.
 f32 TruncateFloat(f32 x)
 {
-    f32 buf[2];
-    u64* bitsPtr = (u64*)buf;
-    buf[0] = x;
-    u64 bits = *bitsPtr;
-    u32 biasedExponent = (u32)((s64)(bits << 9) >> 32) & FLOAT_EXPONENT_FIELD_MAX;
-    s32 exponent = (s32)biasedExponent - FLOAT_EXPONENT_BIAS;
+    // The float, in the low word of a doubleword.
+    f32 value[2];
+    u64& bits = *(u64*)value;
+    value[0] = x;
+    s32 exponent = ((s32)(bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX) - FLOAT_EXPONENT_BIAS;
     if (exponent < 0) {
         return 0.0f;
     }
     if (exponent < FLOAT_MANTISSA_BITS) {
         // Bits of the 23-bit fraction below the binary point.
-        s32 mask = (s32)(((u64)1 << (FLOAT_MANTISSA_BITS - exponent)) - 1);
-        s32 fraction = *(s32*)buf & FLOAT_MANTISSA_MASK;
-        if ((fraction & mask) == mask) {
-            u64 kept = (u64)(s64)(fraction & ~mask);
-            *bitsPtr = (bits & (s32)~FLOAT_MANTISSA_MASK) | kept;
-            buf[0] += 1.0f;
+        s32 fraction = ((u64)1 << (FLOAT_MANTISSA_BITS - exponent)) - 1;
+        s32 mantissa = (s32)bits & FLOAT_MANTISSA_MASK;
+        if ((mantissa & fraction) == fraction) {
+            SetFloatMantissa(bits, mantissa & ~fraction);
+            value[0] += 1.0f;
         } else {
-            u64 kept = (u64)(s64)(fraction & ~mask);
-            *bitsPtr = (bits & (s32)~FLOAT_MANTISSA_MASK) | kept;
+            SetFloatMantissa(bits, mantissa & ~fraction);
         }
     }
-    return buf[0];
+    return value[0];
 }
 
 // x modulo y, in 0..y for a negative x too.
@@ -435,6 +445,15 @@ struct MinimumSample {
     f32 y;
 };
 
+// The bracket around the minimum: its ends, its middle, and the points halfway between.
+struct MinimumBracket {
+    MinimumSample low;
+    MinimumSample lowMid;
+    MinimumSample middle;
+    MinimumSample highMid;
+    MinimumSample high;
+};
+
 // How often FindLocalMinimum halves its bracket.
 #define MINIMUM_SEARCH_STEPS 10
 
@@ -442,56 +461,54 @@ struct MinimumSample {
 // both sides, then halves that bracket. Writes the minimum's place and value, each optional.
 void FindLocalMinimum(MinimumFn fn, void* ctx, f32 x, f32 step, f32 lo, f32 hi, f32* outX, f32* outY)
 {
-    // The bracket's low end, the midpoint below the middle, the middle, the midpoint above it
-    // and the high end.
-    MinimumSample samples[5];
+    MinimumBracket bracket;
     x = ClampBetween(x, lo, hi);
-    samples[0].x = MaxF(lo, x - step);
-    samples[0].y = fn(ctx, samples[0].x);
-    samples[2].x = x;
-    samples[2].y = fn(ctx, samples[2].x);
-    samples[4].x = MinF(hi, x + step);
-    samples[4].y = fn(ctx, samples[4].x);
+    bracket.low.x = MaxF(lo, x - step);
+    bracket.low.y = fn(ctx, bracket.low.x);
+    bracket.middle.x = x;
+    bracket.middle.y = fn(ctx, bracket.middle.x);
+    bracket.high.x = MinF(hi, x + step);
+    bracket.high.y = fn(ctx, bracket.high.x);
     for (;;) {
-        if (samples[0].y < samples[2].y) {
-            samples[4] = samples[2];
-            samples[2] = samples[0];
-            samples[0].x = MaxF(lo, 2.0f * samples[2].x - samples[4].x);
-            samples[0].y = fn(ctx, samples[0].x);
-        } else if (samples[4].y < samples[2].y) {
-            samples[0] = samples[2];
-            samples[2] = samples[4];
-            samples[4].x = MinF(hi, 2.0f * samples[2].x - samples[0].x);
-            samples[4].y = fn(ctx, samples[4].x);
+        if (bracket.low.y < bracket.middle.y) {
+            bracket.high = bracket.middle;
+            bracket.middle = bracket.low;
+            bracket.low.x = MaxF(lo, 2.0f * bracket.middle.x - bracket.high.x);
+            bracket.low.y = fn(ctx, bracket.low.x);
+        } else if (bracket.high.y < bracket.middle.y) {
+            bracket.low = bracket.middle;
+            bracket.middle = bracket.high;
+            bracket.high.x = MinF(hi, 2.0f * bracket.middle.x - bracket.low.x);
+            bracket.high.y = fn(ctx, bracket.high.x);
         } else {
             break;
         }
     }
     for (s32 i = 0; i < MINIMUM_SEARCH_STEPS; i++) {
-        samples[1].x = (samples[0].x + samples[2].x) * 0.5f;
-        samples[1].y = fn(ctx, samples[1].x);
-        samples[3].x = (samples[2].x + samples[4].x) * 0.5f;
-        samples[3].y = fn(ctx, samples[3].x);
-        if (samples[1].y < samples[2].y) {
-            if (samples[1].y < samples[3].y) {
-                samples[4] = samples[2];
-                samples[2] = samples[1];
+        bracket.lowMid.x = (bracket.low.x + bracket.middle.x) * 0.5f;
+        bracket.lowMid.y = fn(ctx, bracket.lowMid.x);
+        bracket.highMid.x = (bracket.middle.x + bracket.high.x) * 0.5f;
+        bracket.highMid.y = fn(ctx, bracket.highMid.x);
+        if (bracket.lowMid.y < bracket.middle.y) {
+            if (bracket.lowMid.y < bracket.highMid.y) {
+                bracket.high = bracket.middle;
+                bracket.middle = bracket.lowMid;
             } else {
-                samples[0] = samples[2];
-                samples[2] = samples[3];
+                bracket.low = bracket.middle;
+                bracket.middle = bracket.highMid;
             }
-        } else if (samples[2].y <= samples[3].y) {
-            samples[0] = samples[1];
-            samples[4] = samples[3];
+        } else if (bracket.middle.y <= bracket.highMid.y) {
+            bracket.low = bracket.lowMid;
+            bracket.high = bracket.highMid;
         } else {
-            samples[0] = samples[2];
-            samples[2] = samples[3];
+            bracket.low = bracket.middle;
+            bracket.middle = bracket.highMid;
         }
     }
     if (outX) {
-        *outX = samples[2].x;
+        *outX = bracket.middle.x;
     }
     if (outY) {
-        *outY = samples[2].y;
+        *outY = bracket.middle.y;
     }
 }

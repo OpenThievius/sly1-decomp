@@ -43,21 +43,17 @@ void StartTeleportVolume(TeleportVolume* self)
         self->mode = TELEPORT_TO_POINT_OBJECT;
         return;
     }
-    ListFrame walk;
-    BeginListWalk(&walk, &self->children);
+    ListWalk walk(&self->children);
     PointObject* child = NextInList<PointObject>(&walk);
     if (!child || !IsObjectOfKind(child, CLASS_POINT_OBJECT)) {
-        EndListWalk(&walk);
         return;
     }
     if (NextInList<BaseObject>(&walk)) {
-        EndListWalk(&walk); // more than one child
-        return;
+        return; // more than one child
     }
     TransformPointBetweenFrames(self, NULL, &child->pos, &self->destinationPos);
     self->mode = TELEPORT_TO_POSITION;
     child->desc->removeFromParent(child);
-    EndListWalk(&walk);
 }
 
 // Puts the object that touched the volume at its place, at rest.
@@ -126,6 +122,22 @@ s32 TestTeleportVolumeIgnoresContact(TeleportVolume* self, Collider* other)
     return !listed;
 }
 
+// Whether the last object moved is still within twice its radius of the place.
+static inline s32 IsPlacedTargetNearby(TeleportVolume* self)
+{
+    Vec4 place;
+    switch (self->mode) {
+    case TELEPORT_TO_POSITION:
+        place = self->destinationPos;
+        break;
+    case TELEPORT_TO_POINT_OBJECT:
+        TransformPointBetweenFrames(self->destinationPoint->parent, NULL, &self->destinationPoint->pos, &place);
+        break;
+    }
+    f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(place))));
+    return distance <= self->placedTarget->outerRadius * 2.0f;
+}
+
 // Something touches the volume, which is end `end` of the contact: the script is told, and the object is
 // due to be moved, unless the last one moved has not cleared the place yet.
 void HandleTeleportVolumeContact(TeleportVolume* self, BodyContact* contact, s32 end)
@@ -133,23 +145,9 @@ void HandleTeleportVolumeContact(TeleportVolume* self, BodyContact* contact, s32
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     Collider** otherPart = &contact->end[1 - end].part;
     TriggerScriptEvent(self, SCRIPT_EVENT_PAIR_CONTACT, 1, &otherPart);
-    // Not while the last one moved is still within twice its radius of the place
     if (self->mode != TELEPORT_INACTIVE && !self->pendingTarget) {
-        if (self->placedTarget) {
-            Vec4 place;
-            switch (self->mode) {
-            case TELEPORT_TO_POSITION:
-                place = self->destinationPos;
-                break;
-            case TELEPORT_TO_POINT_OBJECT:
-                TransformPointBetweenFrames(self->destinationPoint->parent, NULL, &self->destinationPoint->pos, &place);
-                break;
-            }
-            f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->placedTarget->worldPos), Vu0::Q(place))));
-            s32 close = distance <= self->placedTarget->outerRadius * 2.0f;
-            if (close) {
-                return;
-            }
+        if (self->placedTarget && IsPlacedTargetNearby(self)) {
+            return;
         }
         self->pendingTarget = contact->end[1 - end].body;
     }

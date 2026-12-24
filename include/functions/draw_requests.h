@@ -35,7 +35,7 @@ void InitDrawGroupMarkers(void);
 extern s32 g_projectionConstantsUploaded;
 extern s32 g_colorCleared;
 extern s32 g_depthCleared;
-extern u32 g_cameraUploadedThisFrame;
+extern s32 g_cameraUploadedThisFrame;
 extern SharedBuffers g_sharedBuffers;
 extern f32 g_projectionScale[];
 extern f32 g_projectionOffset[];

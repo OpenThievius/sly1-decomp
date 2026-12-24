@@ -105,28 +105,49 @@ OutlinePulse g_outlinePulsePresets[OUTLINE_PULSE_PRESET_COUNT] = {
     { 5, { 300.0f, 255.0f, 255.0f, 0.0f }, { 300.0f, 0.0f, 0.0f, 0.0f }, 2.0f },
 };
 
-// Whether a velocity is too small to move an object: under 2 units a second.
+// Motion below these does not count, in units and radians a second, and a second squared.
+#define NEGLIGIBLE_SPEED 2.0f
+#define NEGLIGIBLE_SPIN 0.02f
+#define NEGLIGIBLE_ACCEL 5.0f
+#define NEGLIGIBLE_SPIN_ACCEL 0.05f
+
+// The most frames between an object and the one its motion is worked out relative to; nothing checks it.
+#define FRAME_CHAIN_CAPACITY 16
+
+// The size of the world's shadow cone: its radius and its height.
+#define SHADOW_CONE_SIZE 100.0f
+
+// The length of a beam's model.
+#define BEAM_MODEL_LENGTH 100.0f
+
+// ComputeFollowSteering: an object has arrived this close to a target slower than the speed, and moves again once
+// the target is farther than the last or faster.
+#define FOLLOW_ARRIVE_DISTANCE 25.0f
+#define FOLLOW_ARRIVE_SPEED 10.0f
+#define FOLLOW_LEAVE_DISTANCE 50.0f
+
+// Whether a velocity is too small to move an object.
 s32 IsVelocityNegligible(const Vec4* velocity)
 {
-    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*velocity), Vu0::Q(*velocity))) < 2.0f * 2.0f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*velocity), Vu0::Q(*velocity))) < NEGLIGIBLE_SPEED * NEGLIGIBLE_SPEED;
 }
 
-// Whether a spin is too small to turn an object: under 0.02 radians a second.
+// Whether a spin is too small to turn an object.
 s32 IsSpinNegligible(const Vec4* spin)
 {
-    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*spin), Vu0::Q(*spin))) < 0.02f * 0.02f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*spin), Vu0::Q(*spin))) < NEGLIGIBLE_SPIN * NEGLIGIBLE_SPIN;
 }
 
-// Whether an acceleration is too small to matter: under 5 units a second squared.
+// Whether an acceleration is too small to matter.
 s32 IsAccelerationNegligible(const Vec4* acceleration)
 {
-    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 5.0f * 5.0f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < NEGLIGIBLE_ACCEL * NEGLIGIBLE_ACCEL;
 }
 
-// Whether an angular acceleration is too small to matter: under 0.05 radians a second squared.
+// Whether an angular acceleration is too small to matter.
 s32 IsSpinAccelerationNegligible(const Vec4* acceleration)
 {
-    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < 0.05f * 0.05f;
+    return Vu0::ToFloat(Vu0::Dot(Vu0::Q(*acceleration), Vu0::Q(*acceleration))) < NEGLIGIBLE_SPIN_ACCEL * NEGLIGIBLE_SPIN_ACCEL;
 }
 
 // Sets a placed object up: its lists, the culling modes of a root or a child, no fade, every
@@ -386,6 +407,7 @@ void ReframePlacedObject(PlacedObject* self, PlacedObject* frame)
     Vu0::Set(newSpin, Vu0::Add(Vu0::Q(frameSpin), Vu0::Q(spin)));
     self->descriptor()->setVelocity(self, &newVel);
     self->descriptor()->setSpin(self, &newSpin);
+    // The initial angles stay
     self->initialPos = self->pos;
     self->initialRot = self->rot;
 }
@@ -447,13 +469,11 @@ void StartPlacedObject(PlacedObject* self)
         PrepareTextureProjector(self->projector);
     }
     // Its sound, unless it has none
+    if (self->soundParams && self->soundParams->soundId == SOUND_EFFECT_NONE) {
+        self->soundParams = NULL;
+    }
     if (self->soundParams) {
-        if (self->soundParams->soundId == SOUND_EFFECT_NONE) {
-            self->soundParams = NULL;
-        }
-        if (self->soundParams) {
-            StartOwnSound(self);
-        }
+        StartOwnSound(self);
     }
     if (self->model.morphWeightCount) {
         self->morphSources = (PoseSource**)AllocateZeroedFrontMemory(self->model.morphWeightCount * sizeof(PoseSource*));
@@ -733,7 +753,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
         Mat3 turnRotation;
         oldSpin = self->spin;
         Vu0::Q(self->spin) = Vu0::MulAddX(Vu0::Q(self->spin), Vu0::Q(self->spinAcceleration),
-                                                     Vu0::LoadScalar(g_gameClock.dt));
+                                          Vu0::LoadScalar(g_gameClock.dt));
         moved = 1;
         Vu0::Q(turn) = Vu0::MulXSum(Vu0::Q(oldSpin), Vu0::Scalar(g_gameClock.dt * 0.5f), Vu0::Q(self->spin),
                                     Vu0::Scalar(g_gameClock.dt * 0.5f));
@@ -761,7 +781,7 @@ void MovePlacedObject(PlacedObject* self, f32 dt, s32 parentMoved)
 // to top in lead seconds, from what each object between them expects for itself. Any output may be null.
 void ComputeObjectFrameAhead(PlacedObject* self, PlacedObject* top, f32 lead, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
 {
-    PlacedObject* chain[16];
+    PlacedObject* chain[FRAME_CHAIN_CAPACITY];
     Vec4 sumPos;
     Vec4 sumVel;
     Vec4 sumSpin;
@@ -863,8 +883,8 @@ void BuildPlacedObjectTransform(PlacedObject* self, FadedTransform* src, FadedTr
     }
 }
 
-// Queues the object's drop shadow: the world's shadow cone (a disk of radius 100 with its tip 100
-// below), placed at the object, upright, and scaled to the shadow's radius and depth.
+// Queues the object's drop shadow: the world's shadow cone (a disk of SHADOW_CONE_SIZE radius
+// with its tip that far below), placed at the object, upright, and scaled to the shadow's radius and depth.
 void QueueObjectShadow(PlacedObject* self, Camera* camera, FadedTransform* transform)
 {
     Vec4 scale;
@@ -876,6 +896,15 @@ void QueueObjectShadow(PlacedObject* self, Camera* camera, FadedTransform* trans
     if (cone) {
         cone->descriptor()->queueModelParts(cone, camera, &shadow);
     }
+}
+
+// Gets the inverse of the scale a pose source gives.
+static inline void GetInverseScale(PoseSource* source, Mat3* inverse)
+{
+    source->vt->getScaleMatrix(source, inverse);
+    inverse->r[0].x = 1.0f / inverse->r[0].x;
+    inverse->r[1].y = 1.0f / inverse->r[1].y;
+    inverse->r[2].z = 1.0f / inverse->r[2].z;
 }
 
 // Takes a scale out of a rotation: their product, inverseScale holding the inverse of the scale.
@@ -910,13 +939,12 @@ void DrawPlacedObjectTree(PlacedObject* self, Camera* camera, FadedTransform* tr
         return;
     }
     if (self->fadeCullMode == PLACED_FADE_CULL_WHOLE) {
-        Vec4 radius;
         f32 fade;
         Vec4* position = transform ? (Vec4*)transform->matrix.m[3] : &self->worldPos;
         u128 toObject = Vu0::Sub(Vu0::Q(*position), Vu0::Q(camera->position));
-        Vu0::Q(radius) = Vu0::FromFloat(self->boundRadius);
-        u128 toDrawn = toObject;
-        if (!IsSphereInFrustum(camera, toDrawn, Vu0::Q(radius))) {
+        u128 radius = Vu0::Scalar(self->boundRadius);
+        u128 toDrawn = toObject;    // set again below, but not read there
+        if (!IsSphereInFrustum(camera, toDrawn, radius)) {
             return;
         }
         if (!ComputeCameraDistanceFade(camera, toDrawn, &fade, self->boundRadius, self->outerFadeDistance)) {
@@ -955,10 +983,7 @@ void DrawPlacedObjectTree(PlacedObject* self, Camera* camera, FadedTransform* tr
                 if (source && parent->linkRecord && (parent->linkRecord->flags & LINK_OWN_DRAW_MATRIX)) {
                     Mat3 unscale;
                     Mat3 rot;
-                    source->vt->getScaleMatrix(source, &unscale);
-                    unscale.r[0].x = 1.0f / unscale.r[0].x;
-                    unscale.r[1].y = 1.0f / unscale.r[1].y;
-                    unscale.r[2].z = 1.0f / unscale.r[2].z;
+                    GetInverseScale(source, &unscale);
                     BuildPlacedObjectTransform(self, transform, &faded);
                     RemoveScaleFromRotation(&rot, unscale, *(Mat3*)&faded.matrix);
                     BuildMatrixFromRotationAndTranslation((const Vec4*)faded.matrix.m[3], &rot, &faded.matrix);
@@ -978,15 +1003,14 @@ void DrawPlacedObjectTree(PlacedObject* self, Camera* camera, FadedTransform* tr
         transform = &faded;
     }
     self->descriptor()->draw(self, camera, transform);
-    PlacedObject* child = (PlacedObject*)self->children.head;
     if (!transform) {
-        for (; child; child = (PlacedObject*)child->next) {
+        for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 child->descriptor()->drawTree(child, camera, NULL);
             }
         }
     } else {
-        for (; child; child = (PlacedObject*)child->next) {
+        for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
             if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 FadedTransform childTransform;
                 Mat4A childMatrix;
@@ -1024,6 +1048,47 @@ void DrawPlacedObject(PlacedObject* self, Camera* camera, FadedTransform* transf
         }
     }
     self->descriptor()->queueModelParts(self, camera, transform);
+}
+
+// Moves a part's fade toward half while the part obstructs the camera's view (until fadeUntil), or back to whole.
+static inline void StepPartFade(ModelPartState* state)
+{
+    f32 goal = g_gameClock.elapsed < state->fadeUntil ? 0.5f : 1.0f;
+    if (goal != state->fade) {
+        state->fade = ApproachValueWithRamp(state->fade, goal, g_gameClock.dt, &g_fadeRampProfile.ramp, NULL);
+    }
+}
+
+// Sets the weight of each of the model's morph channels, from the pose source that gives it or as the level data does.
+static inline void UpdateMorphWeights(PlacedObject* self)
+{
+    if (self->morphSources) {
+        for (s32 index = 0; index < self->model.morphWeightCount; index++) {
+            if (self->morphSources[index]) {
+                ApplyPoseSourceMorphWeight(self->morphSources[index], index);
+            } else {
+                self->model.morphWeights[index] = self->model.defaultMorphWeights[index];
+            }
+        }
+    }
+}
+
+// Queues a part's request, its transform turned for it alone by the part's extra matrix and to face the camera.
+static inline void QueueModelPart(PlacedObject* self, Camera* camera, const ModelPart* part, ModelPartRequest* request)
+{
+    if (part->matrix || part->cameraFacing) {
+        Mat4A saved = request->transform.matrix;
+        if (part->matrix) {
+            request->transform.matrix = MultiplyMatrices(request->transform.matrix, *part->matrix);
+        }
+        if (part->cameraFacing) {
+            BuildCameraFacingMatrix(self, camera, part->cameraFacing, &request->pos, &request->transform.matrix);
+        }
+        QueueDeferredRequest((DeferredRequest*)request);
+        request->transform.matrix = saved;
+    } else {
+        QueueDeferredRequest((DeferredRequest*)request);
+    }
 }
 
 // Queues a draw request for each visible part of the object's model. A part is skipped when its
@@ -1071,6 +1136,8 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
                 continue;
             }
             request.transform.outerFade = baseOuterFade * fade;
+            // Bug: a part whose outlines have no shorter range than the part keeps the outline fade of the part before
+            // it.
             if (part->outlineCount && part->innerFadeDistance < part->outerFadeDistance) {
                 if (!ComputeCameraDistanceFade(camera, toPart, &fade, part->radius, part->innerFadeDistance)) {
                     request.transform.innerFade = 0.0f;
@@ -1079,12 +1146,8 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
                 }
             }
         } else {
-            if (!src) {
-                Vec4 radiusVec;
-                Vu0::Q(radiusVec) = Vu0::LoadX(part->radius);
-                if (!IsSphereInFrustum(camera, toPart, Vu0::Q(radiusVec))) {
-                    continue;
-                }
+            if (!src && !IsSphereInFrustum(camera, toPart, Vu0::LoadScalar(part->radius))) {
+                continue;
             }
             request.transform.outerFade = baseOuterFade;
             request.transform.innerFade = baseInnerFade;
@@ -1093,24 +1156,13 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
         if (part->angleFade) {
             Vec4 axis;
             FadedTransform* transform = &request.transform;
-            u128 noAxis = Vu0::Q(g_zeroVector);
-            u128 facingAxis = Vu0::Rotate(*transform, Vu0::Q(part->angleFade->axis));
-            u128 len = Vu0::Length(facingAxis);
-            if (Vu0::ToFloat(len) < 0.0001f) {
-                facingAxis = noAxis;
-            } else {
-                facingAxis = Vu0::DivX(facingAxis, len);
-            }
-            Vu0::Set(axis, facingAxis);
+            Vu0::Set(axis, Vu0::NormalizeOr(Vu0::RotateXyz(transform->matrix, Vu0::Vec::Of(part->angleFade->axis)),
+                                            Vu0::Vec::Of(g_zeroVector)));
             f32 facing = fabsf(Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(axis), Vu0::Q(g_camera->forward))));
             request.transform.outerFade *= ClampToRange(&g_unitRange, part->angleFade->cubic.Eval(facing));
         }
-        // The part's state dims it to half until fadeUntil, ramping between the two
         if (state) {
-            f32 goal = g_gameClock.elapsed < state->fadeUntil ? 0.5f : 1.0f;
-            if (goal != state->fade) {
-                state->fade = ApproachValueWithRamp(state->fade, goal, g_gameClock.dt, &g_fadeRampProfile.ramp, NULL);
-            }
+            StepPartFade(state);
             request.transform.outerFade *= state->fade;
         }
         if (request.transform.outerFade <= 0.0f) {
@@ -1136,32 +1188,11 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
             }
         }
         CallFollowObject(part->animator, self, &request);
-        // An extra matrix or a camera-facing turn applies to this request only
-        if (part->matrix || part->cameraFacing) {
-            Mat4A saved = request.transform.matrix;
-            if (part->matrix) {
-                request.transform.matrix = MultiplyMatrices(request.transform.matrix, *part->matrix);
-            }
-            if (part->cameraFacing) {
-                BuildCameraFacingMatrix(self, camera, part->cameraFacing, &request.pos, &request.transform.matrix);
-            }
-            QueueDeferredRequest((DeferredRequest*)&request);
-            request.transform.matrix = saved;
-        } else {
-            QueueDeferredRequest((DeferredRequest*)&request);
-        }
+        QueueModelPart(self, camera, part, &request);
     }
     if (drawn) {
         self->descriptor()->updateBoneMatrices(self, src);
-        if (self->morphSources) {
-            for (s32 index = 0; index < self->model.morphWeightCount; index++) {
-                if (self->morphSources[index]) {
-                    ApplyPoseSourceMorphWeight(self->morphSources[index], index);
-                } else {
-                    self->model.morphWeights[index] = self->model.defaultMorphWeights[index];
-                }
-            }
-        }
+        UpdateMorphWeights(self);
     }
 }
 
@@ -1176,24 +1207,30 @@ void DrawBeamBetweenPoints(PlacedObject* self, Camera* camera, Vec4* from, Vec4*
     Vu0::Q(toStart) = Vu0::Sub(Vu0::Q(*from), Vu0::Q(camera->position));
     Vu0::Q(basis.r[1]) = Vu0::Cross(Vu0::Q(toStart), Vu0::Q(basis.r[2]));
     f32 len = NormalizeVector(basis.r[1], g_zeroVector);
-    // The beam's model is 100 units long; the third axis completes the basis
+    // The third axis completes the basis
     if (len > 0.01f) {
         Vu0::Q(basis.r[0]) = Vu0::Cross(Vu0::Q(basis.r[1]), Vu0::Q(basis.r[2]));
         Vu0::Q(basis.r[0]) = Vu0::Normalize(Vu0::Q(basis.r[0]));
         Vu0::Q(basis.r[1]) = Vu0::MulX(Vu0::Q(basis.r[1]), Vu0::Scalar(width));
-        Vu0::Q(basis.r[2]) = Vu0::MulX(Vu0::Q(basis.r[2]), Vu0::Scalar(0.01f));
+        Vu0::Q(basis.r[2]) = Vu0::MulX(Vu0::Q(basis.r[2]), Vu0::Scalar(1.0f / BEAM_MODEL_LENGTH));
         BuildMatrixFromRotationAndTranslation(from, &basis, &out.matrix);
         out.outerFade = out.innerFade = fade;
         self->descriptor()->queueModelParts(self, camera, &out);
     }
 }
 
+// Gives the object an outline color of its own (RGBA).
+static inline void GiveOutlineColor(PlacedObject* self, u32 rgba)
+{
+    self->model.outlineColorWord = rgba;
+    self->model.outlineFlags |= MODEL_OUTLINE_OWN_COLOR;
+}
+
 // Gives the object and the placed objects below it an outline color of their own (RGBA).
 void SetObjectTreeOutlineColor(PlacedObject* self, u32 rgba)
 {
     ListFrame frame;
-    self->model.outlineColorWord = rgba;
-    self->model.outlineFlags |= MODEL_OUTLINE_OWN_COLOR;
+    GiveOutlineColor(self, rgba);
     for (PlacedObject* child = (PlacedObject*)self->children.head; child; child = (PlacedObject*)child->next) {
         if (child->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
             SetObjectTreeOutlineColor(child, rgba);
@@ -1201,11 +1238,10 @@ void SetObjectTreeOutlineColor(PlacedObject* self, u32 rgba)
     }
 }
 
-// Gives the object an outline color of its own (RGBA).
+// Gives the object alone an outline color of its own (RGBA).
 void SetObjectOutlineColor(PlacedObject* self, u32 rgba)
 {
-    self->model.outlineColorWord = rgba;
-    self->model.outlineFlags |= MODEL_OUTLINE_OWN_COLOR;
+    GiveOutlineColor(self, rgba);
 }
 
 // Pulses the outline color of the object and the objects below it between the pulse's two colors,
@@ -1326,16 +1362,26 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* src)
     EndListWalk(&it);
 }
 
+// Gives a copied object its own copy of a spring, unless it is the shared default.
+static inline void CopyOwnSpring(SpringGains*& spring, SpringGains* defaultSpring)
+{
+    if (spring != defaultSpring) {
+        spring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), spring);
+    }
+}
+
 // Copies a placed object without its children. The copy keeps its own place in the tree and in the
 // world's lists, and gets its own link record, rest and aim pose sources, projector, sound, outline pulse and
 // springs. Ramps other than the defaults stay shared with src.
+// Bug: until the copy is started it shares morphSources too, and choosing its pose sources here clears them for src.
+// morphPresetSource and objectFade stay shared, so a morph preset or a fade of the one works on the other's.
 void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
 {
     // What belongs to the copy itself: its place in the lists, its cluster, root and pose sources
     PlacedObject* savedClusterOwner = self->clusterOwner;
     PlacedObject* savedRoot = self->root;
     ListLink savedRootListLink = self->rootListLink;
-    u64 savedInActiveLists = (self->flags >> PLACED_FLAG_IN_ACTIVE_LISTS_BIT) & 1;
+    bool savedInActiveLists = self->inActiveLists;
     ListLink savedActiveRootLink = self->activeRootLink;
     ListLink savedClusterLink = self->clusterLink;
     ObjectList savedCluster = self->cluster;
@@ -1353,7 +1399,7 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
     self->cluster = savedCluster;
     self->clusterOwner = savedClusterOwner;
     self->root = savedRoot;
-    self->flags = (self->flags & ~PLACED_FLAG_IN_ACTIVE_LISTS) | (savedInActiveLists << PLACED_FLAG_IN_ACTIVE_LISTS_BIT);
+    self->inActiveLists = savedInActiveLists;
     self->poseSources = savedPoseSources;
     self->descriptor()->chooseActivePoseSources(self);
     // Its own copies of the pose sources and records of src
@@ -1386,18 +1432,10 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         AddCameraTrackedObject(g_camera, self);
     }
     // Springs other than the defaults are its own too
-    if (self->positionSpring != &g_defaultPositionSpring) {
-        self->positionSpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->positionSpring);
-    }
-    if (self->velocitySpring != &g_defaultVelocitySpring) {
-        self->velocitySpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->velocitySpring);
-    }
-    if (self->rotationSpring != &g_defaultRotationSpring) {
-        self->rotationSpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->rotationSpring);
-    }
-    if (self->spinSpring != &g_defaultSpinSpring) {
-        self->spinSpring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), self->spinSpring);
-    }
+    CopyOwnSpring(self->positionSpring, &g_defaultPositionSpring);
+    CopyOwnSpring(self->velocitySpring, &g_defaultVelocitySpring);
+    CopyOwnSpring(self->rotationSpring, &g_defaultRotationSpring);
+    CopyOwnSpring(self->spinSpring, &g_defaultSpinSpring);
 }
 
 // Starts the object's sound when it is attached during play; at load StartPlacedObject does.
@@ -1538,7 +1576,7 @@ void CopyPlacedObjectFrame(PlacedObject* self, PlacedObject* other)
 void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* point, Vec4* vel, Vec4* spin, Vec4* accel,
                                 Vec4* spinAccel)
 {
-    PlacedObject* chain[16];
+    PlacedObject* chain[FRAME_CHAIN_CAPACITY];
     Vec4 sumSpin;
     Vec4 sumSpinAccel;
     if (vel) {
@@ -1612,7 +1650,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* poi
 // and those past the chain top itself.
 void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount, Vec4* pos, Mat3* rot, Vec4* vel, Vec4* spin)
 {
-    PlacedObject* chain[16];
+    PlacedObject* chain[FRAME_CHAIN_CAPACITY];
     Vec4 sumPos;
     Vec4 sumVel;
     Vec4 sumSpin;
@@ -1681,7 +1719,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
                 spin[depth] = sumSpin;
             }
         }
-        IgnoreVector(&sumPos);
+        IgnoreVector(&sumPos);  // does nothing
     }
 }
 
@@ -1809,6 +1847,30 @@ void ReleaseSelfDrivenPoseSources(PlacedObject* self)
     }
 }
 
+// Converts a direction from one object's frame to another's. Does nothing when in is null.
+static inline void TransformIfGiven(PlacedObject* from, PlacedObject* to, const Vec4* in, Vec4* out)
+{
+    if (in) {
+        TransformDirectionBetweenFrames(from, to, in, out);
+    }
+}
+
+// Adds a term to a sum, unless wanted is null.
+static inline void AddIfWanted(const Vec4* wanted, Vec4& sum, const Vec4& term)
+{
+    if (wanted) {
+        Vu0::Q(sum) = Vu0::Add(Vu0::Q(sum), Vu0::Q(term));
+    }
+}
+
+// Takes a term from a sum, unless wanted is null.
+static inline void SubtractIfWanted(const Vec4* wanted, Vec4& sum, const Vec4& term)
+{
+    if (wanted) {
+        Vu0::Q(sum) = Vu0::Sub(Vu0::Q(sum), Vu0::Q(term));
+    }
+}
+
 // Converts the motion of a world point (velocity, spin, acceleration and angular acceleration) from
 // one object's frame to another's (null: the world), through their common ancestor: from's own
 // motion at the point is added and to's is taken away. An output may be null, and then its input too.
@@ -1826,50 +1888,26 @@ void ConvertMotionBetweenObjectFrames(PlacedObject* from, PlacedObject* to, Vec4
     Vec4 frameSpinAccel;
     PlacedObject* root = FindCommonAncestor(from, to);
     // Each vector into the common ancestor's frame
-    if (inVel) {
-        TransformDirectionBetweenFrames(from, root, inVel, &vel);
-    }
-    if (inSpin) {
-        TransformDirectionBetweenFrames(from, root, inSpin, &spin);
-    }
-    if (inAccel) {
-        TransformDirectionBetweenFrames(from, root, inAccel, &accel);
-    }
-    if (inSpinAccel) {
-        TransformDirectionBetweenFrames(from, root, inSpinAccel, &spinAccel);
-    }
+    TransformIfGiven(from, root, inVel, &vel);
+    TransformIfGiven(from, root, inSpin, &spin);
+    TransformIfGiven(from, root, inAccel, &accel);
+    TransformIfGiven(from, root, inSpinAccel, &spinAccel);
     // Plus from's motion at the point, less to's
     if (from) {
         ComputeObjectMotionInFrame(from, root, point, inVel ? &frameVel : NULL, inSpin ? &frameSpin : NULL,
                                    inAccel ? &frameAccel : NULL, inSpinAccel ? &frameSpinAccel : NULL);
-        if (inVel) {
-            Vu0::Q(vel) = Vu0::Add(Vu0::Q(vel), Vu0::Q(frameVel));
-        }
-        if (inSpin) {
-            Vu0::Q(spin) = Vu0::Add(Vu0::Q(spin), Vu0::Q(frameSpin));
-        }
-        if (inAccel) {
-            Vu0::Q(accel) = Vu0::Add(Vu0::Q(accel), Vu0::Q(frameAccel));
-        }
-        if (inSpinAccel) {
-            Vu0::Q(spinAccel) = Vu0::Add(Vu0::Q(spinAccel), Vu0::Q(frameSpinAccel));
-        }
+        AddIfWanted(inVel, vel, frameVel);
+        AddIfWanted(inSpin, spin, frameSpin);
+        AddIfWanted(inAccel, accel, frameAccel);
+        AddIfWanted(inSpinAccel, spinAccel, frameSpinAccel);
     }
     if (to) {
         ComputeObjectMotionInFrame(to, root, point, outVel ? &frameVel : NULL, outSpin ? &frameSpin : NULL,
                                    outAccel ? &frameAccel : NULL, outSpinAccel ? &frameSpinAccel : NULL);
-        if (outVel) {
-            Vu0::Q(vel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(frameVel));
-        }
-        if (outSpin) {
-            Vu0::Q(spin) = Vu0::Sub(Vu0::Q(spin), Vu0::Q(frameSpin));
-        }
-        if (outAccel) {
-            Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(frameAccel));
-        }
-        if (outSpinAccel) {
-            Vu0::Q(spinAccel) = Vu0::Sub(Vu0::Q(spinAccel), Vu0::Q(frameSpinAccel));
-        }
+        SubtractIfWanted(outVel, vel, frameVel);
+        SubtractIfWanted(outSpin, spin, frameSpin);
+        SubtractIfWanted(outAccel, accel, frameAccel);
+        SubtractIfWanted(outSpinAccel, spinAccel, frameSpinAccel);
     }
     // Then into to's frame
     if (outVel) {
@@ -1919,6 +1957,7 @@ void ComputeFollowSteering(f32 dt, f32 currentHeading, PlacedObject* self, Padde
     if (rotationSource) {
         rotationSource->vt->getRotation(rotationSource, 0.0f, &targetRot, &targetSpin);
     } else {
+        // Not used below
         targetRot = self->rot;
         targetSpin = g_zeroVector;
     }
@@ -1928,15 +1967,14 @@ void ComputeFollowSteering(f32 dt, f32 currentHeading, PlacedObject* self, Padde
     }
     f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(offset)));
     f32 targetSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(targetVel)));
-    // Arrived once within 25 and slower than 10; moving again beyond 50 or above 10
     switch (self->followState) {
     case FOLLOW_MOVING:
-        if (distance < 25.0f && targetSpeed < 10.0f) {
+        if (distance < FOLLOW_ARRIVE_DISTANCE && targetSpeed < FOLLOW_ARRIVE_SPEED) {
             self->followState = FOLLOW_ARRIVED;
         }
         break;
     case FOLLOW_ARRIVED:
-        if (distance > 50.0f || targetSpeed > 10.0f) {
+        if (distance > FOLLOW_LEAVE_DISTANCE || targetSpeed > FOLLOW_ARRIVE_SPEED) {
             self->followState = FOLLOW_MOVING;
         }
         break;
@@ -2008,8 +2046,7 @@ void LoadPlacedObject(PlacedObject* self, BufferedStream* stream)
         self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
     }
     if (self->innerFadeDistance == FADE_DISTANCE_UNSET) {
-        f32 outer = self->outerFadeDistance;
-        self->innerFadeDistance = MinF(DEFAULT_INNER_FADE_DISTANCE, outer);
+        self->innerFadeDistance = Lesser(self->outerFadeDistance, DEFAULT_INNER_FADE_DISTANCE);
     }
     ReadPropertyRecords(self, stream);
     ReadPlacedObjectModel(&self->model, stream, self);
@@ -2038,14 +2075,13 @@ void LoadLinkRecord(PlacedObject* self, BufferedStream* stream)
         self->linkRecord = record;
         record->flags = flags;
 
-        Mat3* outerRotation = &record->outerRotation;
-        record->innerRotation = g_identityMatrix;
-        *outerRotation = g_identityMatrix;
+        CopyMat3(&record->innerRotation, &g_identityMatrix);
+        CopyMat3(&record->outerRotation, &g_identityMatrix);
         if (flags & LINK_INNER_ROTATION) {
             ReadStreamRotation(stream, &record->innerRotation);
         }
         if (flags & LINK_OUTER_ROTATION) {
-            ReadStreamRotation(stream, outerRotation);
+            ReadStreamRotation(stream, &record->outerRotation);
         }
         if (flags & LINK_FOLLOWS_FRAME) {
             s32 id = ReadStreamS16(stream);
@@ -2097,9 +2133,9 @@ void ResolveLinkRecordObjects(PlacedObject* self)
 }
 
 // Applies the link record's two fixed rotations to a pose source's pose: the inner one turns the
-// rotation in the object's own frame, the outer one the rotation and the vector (a spin) in the
-// parent's. Either output may be null.
-void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* offset)
+// rotation in the object's own frame, the outer one the rotation and the spin in the parent's. Either
+// output may be null.
+void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* spin)
 {
     LinkRecord* link = self->linkRecord;
     if (link) {
@@ -2114,10 +2150,10 @@ void ApplyObjectFrameOffsetToPose(PlacedObject* self, Mat3* rotation, Vec4* offs
                 result = MulRotation(link->outerRotation, *rotation);
                 *rotation = result;
             }
-            if (offset) {
+            if (spin) {
                 Vec4 turned;
-                Vu0::Q(turned) = Vu0::Rotate(link->outerRotation, Vu0::Q(*offset));
-                *offset = turned;
+                Vu0::Q(turned) = Vu0::Rotate(link->outerRotation, Vu0::Q(*spin));
+                *spin = turned;
             }
         }
     }
@@ -2172,25 +2208,25 @@ AnimationStart* EnsureAnimationStart(PlacedObject* self)
 // Sets the radius of the object's drop shadow; it has none at 0.
 void SetObjectShadowRadius(PlacedObject* self, f32 radius)
 {
-    self->shadowRadiusScale = radius * 0.01f;
+    self->shadowRadiusScale = radius * (1.0f / SHADOW_CONE_SIZE);
 }
 
 // The radius of the object's drop shadow.
 void GetObjectShadowRadius(PlacedObject* self, f32* out)
 {
-    *out = self->shadowRadiusScale * 100.0f;
+    *out = self->shadowRadiusScale * SHADOW_CONE_SIZE;
 }
 
 // Sets how far below the object its drop shadow reaches.
 void SetObjectShadowDepth(PlacedObject* self, f32 depth)
 {
-    self->shadowDepthScale = depth * 0.01f;
+    self->shadowDepthScale = depth * (1.0f / SHADOW_CONE_SIZE);
 }
 
 // How far below the object its drop shadow reaches.
 void GetObjectShadowDepth(PlacedObject* self, f32* out)
 {
-    *out = self->shadowDepthScale * 100.0f;
+    *out = self->shadowDepthScale * SHADOW_CONE_SIZE;
 }
 
 // The object's projector, made if it has none.
@@ -2280,13 +2316,13 @@ void GetProjectorPresent(PlacedObject* self, s32* out)
     *out = self->projector != NULL;
 }
 
-// The key of the image the projector casts, or -1.
+// The key of the image the projector casts, or OBJECT_ID_NONE.
 void GetProjectorImage(PlacedObject* self, s32* out)
 {
     if (self->projector && self->projector->image) {
         *out = self->projector->image->key;
     } else {
-        *out = -1;
+        *out = OBJECT_ID_NONE;
     }
 }
 
@@ -2342,12 +2378,12 @@ void GetRotationDegrees(PlacedObject* self, f32* out)
 // Sets the object's rotation from Euler angles in degrees, adding its link record's fixed offsets.
 void SetRotationDegrees(PlacedObject* self, f32* degrees)
 {
-    f32 radians[4];
+    Vec4 radians;
     Mat3 rotation;
     for (s32 i = 0; i < 3; i++) {
-        radians[i] = degrees[i] * RADIANS_PER_DEGREE;
+        (&radians.x)[i] = degrees[i] * RADIANS_PER_DEGREE;
     }
-    BuildEulerRotationMatrix((Vec4*)radians, &rotation);
+    BuildEulerRotationMatrix(&radians, &rotation);
     self->descriptor()->applyFrameOffsetToPose(self, &rotation, NULL);
     self->descriptor()->setRotation(self, &rotation);
 }
@@ -2447,16 +2483,21 @@ void ChooseActivePoseSources(PlacedObject* self)
     }
 }
 
-// Inserts the pose source into the object's list, which is ordered by key (highest first), ahead of
-// those of an equal key, then lets the class choose its active pose sources again.
-void InsertPoseSource(PlacedObject* self, PoseSource* source)
+// Puts a pose source in the object's list, which is ordered by key (highest first), ahead of those of an equal key.
+static inline void InsertPoseSourceByKey(PlacedObject* self, PoseSource* source)
 {
-    ListFrame frame;
     PoseSource* before = (PoseSource*)self->poseSources.head;
     while (before && before->key > source->key) {
         before = before->link.next;
     }
     InsertBeforeInList(&self->poseSources, before, source);
+}
+
+// Inserts the pose source into the object's list by its key, then lets the class choose its active pose sources again.
+void InsertPoseSource(PlacedObject* self, PoseSource* source)
+{
+    ListFrame frame;
+    InsertPoseSourceByKey(self, source);
     self->descriptor()->chooseActivePoseSources(self);
 }
 
@@ -2478,18 +2519,14 @@ void SortPoseSources(PlacedObject* self)
     }
     // ...and put them back, last first, each before the first one of a key not above its own
     while (--n >= 0) {
-        PoseSource* before = (PoseSource*)self->poseSources.head;
         source = taken[n];
-        while (before && before->key > source->key) {
-            before = before->link.next;
-        }
-        InsertBeforeInList(&self->poseSources, before, source);
+        InsertPoseSourceByKey(self, source);
     }
     self->descriptor()->chooseActivePoseSources(self);
     EndListWalk(&walk);
 }
 
-// The animation player started for the object: of the animation animationId, or any for
+// The animation player on the game's clock started for the object: of the animation animationId, or any for
 // OBJECT_ID_NONE. Null when there is none.
 AnimationPlayer* FindObjectAnimationPlayer(PlacedObject* self, s32 animationId)
 {
@@ -2564,6 +2601,34 @@ void ResetRootRestFrames(PlacedObject* self)
     }
 }
 
+// Stores gains in one of an object's springs. The object gets its own copy the first time; until then it shares the
+// default.
+static inline void StoreOwnSpring(SpringGains*& spring, SpringGains* defaultSpring, const SpringGains* gains)
+{
+    if (spring == defaultSpring) {
+        spring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
+    }
+    *spring = *gains;
+}
+
+// The same for one of its ramps.
+static inline void StoreOwnRamp(RampProfile*& ramp, RampProfile* defaultRamp, const RampProfile* profile)
+{
+    if (ramp == defaultRamp) {
+        ramp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
+    }
+    *ramp = *profile;
+}
+
+// Makes out a ramp with its speeds and acceleration times scale.
+static inline void ScaleRampSpeeds(RampProfile* out, const RampProfile& profile, f32 scale)
+{
+    out->ramp.maxSpeed = profile.ramp.maxSpeed * scale;
+    out->ramp.endSpeed = profile.ramp.endSpeed * scale;
+    out->ramp.rampTime = profile.ramp.rampTime;
+    out->maxAccel = profile.maxAccel * scale;
+}
+
 // Sets the position spring to the default one times scale.
 void SetScaledPositionSpring(PlacedObject* self, f32 scale)
 {
@@ -2572,14 +2637,10 @@ void SetScaledPositionSpring(PlacedObject* self, f32 scale)
     SetPositionSpring(self, &gains);
 }
 
-// Sets the position spring. The object gets its own copy the first time; until then it shares the
-// default.
+// Sets the position spring.
 void SetPositionSpring(PlacedObject* self, SpringGains* gains)
 {
-    if (self->positionSpring == &g_defaultPositionSpring) {
-        self->positionSpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
-    }
-    *self->positionSpring = *gains;
+    StoreOwnSpring(self->positionSpring, &g_defaultPositionSpring, gains);
 }
 
 // Sets the velocity spring to the default one times scale.
@@ -2590,13 +2651,10 @@ void SetScaledVelocitySpring(PlacedObject* self, f32 scale)
     SetVelocitySpring(self, &gains);
 }
 
-// Sets the velocity spring, as SetPositionSpring.
+// Sets the velocity spring.
 void SetVelocitySpring(PlacedObject* self, SpringGains* gains)
 {
-    if (self->velocitySpring == &g_defaultVelocitySpring) {
-        self->velocitySpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
-    }
-    *self->velocitySpring = *gains;
+    StoreOwnSpring(self->velocitySpring, &g_defaultVelocitySpring, gains);
 }
 
 // Sets the rotation spring to the default one times scale.
@@ -2607,13 +2665,10 @@ void SetScaledRotationSpring(PlacedObject* self, f32 scale)
     SetRotationSpring(self, &gains);
 }
 
-// Sets the rotation spring, as SetPositionSpring.
+// Sets the rotation spring.
 void SetRotationSpring(PlacedObject* self, SpringGains* gains)
 {
-    if (self->rotationSpring == &g_defaultRotationSpring) {
-        self->rotationSpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
-    }
-    *self->rotationSpring = *gains;
+    StoreOwnSpring(self->rotationSpring, &g_defaultRotationSpring, gains);
 }
 
 // Sets the spin spring to the default one times scale.
@@ -2624,23 +2679,17 @@ void SetScaledSpinSpring(PlacedObject* self, f32 scale)
     SetSpinSpring(self, &gains);
 }
 
-// Sets the spin spring, as SetPositionSpring.
+// Sets the spin spring.
 void SetSpinSpring(PlacedObject* self, SpringGains* gains)
 {
-    if (self->spinSpring == &g_defaultSpinSpring) {
-        self->spinSpring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
-    }
-    *self->spinSpring = *gains;
+    StoreOwnSpring(self->spinSpring, &g_defaultSpinSpring, gains);
 }
 
 // Sets the position ramp to the default one with its speeds and acceleration times scale.
 void SetScaledPositionRamp(PlacedObject* self, f32 scale)
 {
     RampProfile profile;
-    profile.ramp.maxSpeed = g_defaultPositionRamp.ramp.maxSpeed * scale;
-    profile.ramp.endSpeed = g_defaultPositionRamp.ramp.endSpeed * scale;
-    profile.ramp.rampTime = g_defaultPositionRamp.ramp.rampTime;
-    profile.maxAccel = g_defaultPositionRamp.maxAccel * scale;
+    ScaleRampSpeeds(&profile, g_defaultPositionRamp, scale);
     SetPositionRamp(self, &profile);
 }
 
@@ -2653,23 +2702,17 @@ void SetPositionRampAccelScale(PlacedObject* self, f32 scale)
     SetPositionRamp(self, &profile);
 }
 
-// Sets the position ramp, as SetPositionSpring.
+// Sets the position ramp.
 void SetPositionRamp(PlacedObject* self, RampProfile* profile)
 {
-    if (self->positionRamp == &g_defaultPositionRamp) {
-        self->positionRamp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
-    }
-    *self->positionRamp = *profile;
+    StoreOwnRamp(self->positionRamp, &g_defaultPositionRamp, profile);
 }
 
 // Sets the rotation ramp to the default one with its speeds and acceleration times scale.
 void SetScaledRotationRamp(PlacedObject* self, f32 scale)
 {
     RampProfile profile;
-    profile.ramp.maxSpeed = g_defaultRotationRamp.ramp.maxSpeed * scale;
-    profile.ramp.endSpeed = g_defaultRotationRamp.ramp.endSpeed * scale;
-    profile.ramp.rampTime = g_defaultRotationRamp.ramp.rampTime;
-    profile.maxAccel = g_defaultRotationRamp.maxAccel * scale;
+    ScaleRampSpeeds(&profile, g_defaultRotationRamp, scale);
     SetRotationRamp(self, &profile);
 }
 
@@ -2681,13 +2724,10 @@ void SetRotationRampAccelScale(PlacedObject* self, f32 scale)
     SetRotationRamp(self, &profile);
 }
 
-// Sets the rotation ramp, as SetPositionSpring.
+// Sets the rotation ramp.
 void SetRotationRamp(PlacedObject* self, RampProfile* profile)
 {
-    if (self->rotationRamp == &g_defaultRotationRamp) {
-        self->rotationRamp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
-    }
-    *self->rotationRamp = *profile;
+    StoreOwnRamp(self->rotationRamp, &g_defaultRotationRamp, profile);
 }
 
 // Sets the mode a new position source of the object's is given.
@@ -2718,13 +2758,13 @@ void SetGroupAlwaysActive(PlacedObject* self, s32 enabled)
 // Sets how the object's activation group decides it is active (a PlacedGroupMode).
 void SetGroupActivityMode(PlacedObject* self, u32 mode)
 {
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | ((u64)(mode & 3) << PLACED_FLAG_GROUP_MODE_SHIFT);
+    self->groupMode = mode;
 }
 
-// The script property's getter: GetGroupMode.
+// Reads how the object's activation group decides it is active (a PlacedGroupMode).
 void GetGroupActivityMode(PlacedObject* self, u32* out)
 {
-    *out = GetGroupMode(self);
+    *out = self->groupMode;
 }
 
 // Sets the rest pose source's position mode (creating it if needed) and lets the class choose its
@@ -2871,10 +2911,10 @@ void SetAimTargetId(PlacedObject* self, s32 id)
     self->targetAimSource->targetId = id;
 }
 
-// The id of the aim pose source's target, -1 when the object has none.
+// The id of the aim pose source's target, OBJECT_ID_NONE when the object has none.
 void GetAimTargetId(PlacedObject* self, s32* out)
 {
-    *out = self->targetAimSource ? self->targetAimSource->targetId : -1;
+    *out = self->targetAimSource ? self->targetAimSource->targetId : OBJECT_ID_NONE;
 }
 
 // Aims the object at the center of the target, or with none at what the player controls.
@@ -3134,25 +3174,24 @@ void EnsureOutlinePulse(PlacedObject* self)
     if (!self->outlinePulse) {
         self->outlinePulse = (OutlinePulse*)AllocateFrontMemory(sizeof(OutlinePulse));
         *self->outlinePulse = g_outlinePulsePresets[OUTLINE_PULSE_PRESET_DEFAULT];
-        self->outlinePulse->preset = -1;
+        self->outlinePulse->preset = OUTLINE_PULSE_PRESET_NONE;
     }
 }
 
-// Sets the object's outline pulse to a preset (-1 keeps its own values).
+// Sets the object's outline pulse to a preset (OUTLINE_PULSE_PRESET_NONE keeps its own values).
 void SetOutlinePulsePreset(PlacedObject* self, s32 preset)
 {
     EnsureOutlinePulse(self);
     self->outlinePulse->preset = preset;
-    OutlinePulse* pulse = self->outlinePulse;
-    if (pulse->preset != -1) {
-        *pulse = g_outlinePulsePresets[pulse->preset];
+    if (self->outlinePulse->preset != OUTLINE_PULSE_PRESET_NONE) {
+        *self->outlinePulse = g_outlinePulsePresets[self->outlinePulse->preset];
     }
 }
 
-// The preset of the object's outline pulse, or -1.
+// The preset of the object's outline pulse, or OUTLINE_PULSE_PRESET_NONE.
 void GetOutlinePulsePreset(PlacedObject* self, s32* out)
 {
-    *out = self->outlinePulse ? self->outlinePulse->preset : -1;
+    *out = self->outlinePulse ? self->outlinePulse->preset : OUTLINE_PULSE_PRESET_NONE;
 }
 
 // Sets the color at the top of the outline's pulse.
@@ -3272,12 +3311,12 @@ static inline s32 SetMorphMode(PoseSource* source, s32 mode)
     return previous != mode;
 }
 
-// Moves the model's morph weights to the preset of a key, or lets go of them for -1. The pose source that
-// gives the presets is made on first use.
+// Moves the model's morph weights to the preset of a key, or lets go of them for
+// MORPH_PRESET_NONE. The pose source that gives the presets is made on first use.
 void SelectMorphPreset(PlacedObject* self, s32 key)
 {
     s32 changed = 0;
-    if (key == -1) {
+    if (key == MORPH_PRESET_NONE) {
         if (self->morphPresetSource) {
             changed = SetMorphMode(self->morphPresetSource, POSE_SOURCE_MODE_UNSET);
         }
@@ -3334,20 +3373,20 @@ void SetPlacedObjectFrameStepClock(PlacedObject* self, s32 on)
     }
 }
 
-// Hides the object from its parent's draw pass, or shows it again.
+// Hides the object and what is below it, or shows it again.
 void SetPlacedObjectHidden(PlacedObject* self, s32 hidden)
 {
     if (hidden) {
-        self->flags |= PLACED_FLAG_HIDDEN;
+        self->hidden = 1;
     } else {
-        self->flags &= ~PLACED_FLAG_HIDDEN;
+        self->hidden = 0;
     }
 }
 
 // The object's hidden property.
 void GetPlacedObjectHidden(PlacedObject* self, s32* out)
 {
-    if (self->flags & PLACED_FLAG_HIDDEN) {
+    if (self->hidden) {
         *out = 1;
     } else {
         *out = 0;

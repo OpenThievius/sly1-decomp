@@ -25,7 +25,8 @@
 #include "object_finder.h"
 #include "level_data_ids.h"
 
-// The markers that bound the clips' key ranges, and the layout of the ranges in a slot.
+// The markers that bound the clips' key ranges, then the number of the ranges and their offset in a slot, by key
+// sequence. The blend has one sequence: only the first count and the first offset are used.
 s32 g_aimBlendGridMarkers[] = { AIM_GRID_MARKER_FIRST_PART, AIM_GRID_MARKER_SECOND_PART };
 s32 g_aimBlendGridRangeCounts[] = { ARRAY_COUNT(g_aimBlendGridMarkers), 0 };
 s32 g_aimBlendGridRangeOffsets[] = { offsetof(AimGridSlot, keyRanges), 0, 0, 0 };
@@ -95,6 +96,15 @@ void LoadAimBlendGrid(AimBlendGrid* self, BufferedStream* stream)
     ReadPropertyRecords(self, stream);
 }
 
+// Blends the poses by the weights in the slots and finds where that puts the aimed object as the clips'
+// second part starts.
+static inline void SampleAimedPoint(AimBlendGrid* self, Vec4* out)
+{
+    SetBlendItemWeights(self->blendAnimation, sizeof(AimGridSlot), AIM_GRID_SLOT_COUNT, self->slots);
+    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[AIM_GRID_RANGE_SECOND_PART].start,
+                              0.0f, self->aimedObject, self->rootObject, 1, out, NULL, NULL, NULL);
+}
+
 // Starts the grid: combines the poses into one blend, then finds where that puts the aimed object
 // at the rest coordinate and at the origin coordinate (the same point when it has none).
 void StartAimBlendGrid(AimBlendGrid* self)
@@ -134,18 +144,14 @@ void StartAimBlendGrid(AimBlendGrid* self)
     for (i = 0; i < AIM_GRID_SLOT_COUNT; i++) {
         self->slots[i].weight = weights[i];
     }
-    SetBlendItemWeights(self->blendAnimation, sizeof(AimGridSlot), AIM_GRID_SLOT_COUNT, self->slots);
-    SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f,
-                              self->aimedObject, self->rootObject, 1, &self->restPoint, NULL, NULL, NULL);
-    self->unusedSampleTime = self->blendAnimation->sequences->ranges[1].start;
-    if (self->hasOriginCoord != 0) {
+    SampleAimedPoint(self, &self->restPoint);
+    self->unusedSampleTime = self->blendAnimation->sequences->ranges[AIM_GRID_RANGE_SECOND_PART].start;
+    if (self->hasOriginCoord) {
         ComputeAimGridWeights(self, weights, self->originCoordX, self->originCoordY, self->originCoordZ);
         for (i = 0; i < AIM_GRID_SLOT_COUNT; i++) {
             self->slots[i].weight = weights[i];
         }
-        SetBlendItemWeights(self->blendAnimation, sizeof(AimGridSlot), AIM_GRID_SLOT_COUNT, self->slots);
-        SampleAnimationFrameChain(self->blendAnimation, self->blendAnimation->sequences->ranges[1].start, 0.0f,
-                                  self->aimedObject, self->rootObject, 1, &self->originPoint, NULL, NULL, NULL);
+        SampleAimedPoint(self, &self->originPoint);
     } else {
         self->originPoint = self->restPoint;
     }
@@ -345,9 +351,12 @@ AimGridCell* FindAimGridCellAtPoint(AimBlendGrid* self, AimPlaneNode* node, Vec4
     }
 }
 
+#define AIM_GRID_BISECTIONS 10
+
 // Limits an aim point to the grid. A point outside is drawn back toward the grid's origin point, to
-// the farthest point still inside (ten bisections), or replaced by the rest point when none is. Returns
-// the point, its cell and its distance from target through its outputs, each optional.
+// the farthest point still inside (AIM_GRID_BISECTIONS halvings), or replaced by the rest point when none is.
+// Returns the point, its cell and its distance from target, each optional. The cell is null when the rest point is
+// outside too.
 void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCell** cellOut, f32* distOut)
 {
     Vec4 point;
@@ -368,7 +377,7 @@ void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCel
     AimGridCell* found = NULL;
     f32 inside = 0.0f;
     f32 outside = 1.0f;
-    for (s32 i = 0; i < 10; i++) {
+    for (s32 i = 0; i < AIM_GRID_BISECTIONS; i++) {
         f32 t = (inside + outside) * 0.5f;
         Vu0::Q(point) = Vu0::PointBetween(self->originPoint, *target, t);
         AimGridCell* cell = FindAimGridCellAtPoint(self, NULL, &point);
@@ -381,7 +390,7 @@ void LimitPointToAimGrid(AimBlendGrid* self, Vec4* target, Vec4* out, AimGridCel
         }
     }
     if (!found) {
-        Vu0::Q(best) = Vu0::Q(self->restPoint);
+        best = self->restPoint;
         found = FindAimGridCellAtPoint(self, NULL, &best);
     }
     if (out) {

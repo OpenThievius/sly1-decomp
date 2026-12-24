@@ -1,5 +1,5 @@
 symbol	name	evidence
-func_0013CCF8	InitBreakable	Breakable's init method: runs InitCollider, sets knockScale to 1.0, outwardScaleMin to 0.8, outwardScaleMax to 1.2, hitsToBreak to 1 and five entries of eventFlagsByAttack to OBJECT_EVENT_FLAG_STRIKE, takes a flag table index into flagIndex and sets breakEffectId to OBJECT_ID_NONE
+func_0013CCF8	InitBreakable	Breakable's init method: runs InitCollider, sets knockScale to 1.0, outwardScale to 0.8..1.2, hitsToBreak to 1 and five entries of eventFlagsByAttack to OBJECT_EVENT_FLAG_STRIKE, takes a flag table index into flagIndex and sets breakEffectId to OBJECT_ID_NONE
 func_0013CD80	LoadBreakable	Breakable's load method: runs LoadCollider, then resolves breakEffectId (FindFirstObjectById, or FindOrGroupTriggeredEffects when it is OBJECT_ID_NONE) into breakEffect
 func_0013CDE8	CopyBreakable	Breakable's copyFrom method: keeps flagIndex across the base copy and duplicates the 0x24-byte breakSound with CopyToFrontMemory
 func_0013CE40	StartBreakable	Breakable's start method: runs StartPlacedObject and queues TakeBreakableContents on the world with AppendQueuedCall

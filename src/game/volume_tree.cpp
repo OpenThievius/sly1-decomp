@@ -9,13 +9,13 @@
 #include "functions/volume_tree.h"
 #include "functions/buffered_stream.h"
 
-// Links one of a node's two children by its index in the table, -1 for none.
-static inline void SetChild(FaceTreeNode* node, s32 side, FaceTreeNode* nodes, s32 index)
+// Links one of a node's two children, 0 for the back and 1 for the front, by its index in the table, -1 for none.
+static inline void SetChild(FaceTreeNode* node, s32 child, FaceTreeNode* nodes, s32 index)
 {
     if (index == -1) {
-        node->children[side] = NULL;
+        node->children[child] = NULL;
     } else {
-        node->children[side] = &nodes[index];
+        node->children[child] = &nodes[index];
     }
 }
 
@@ -43,7 +43,8 @@ void ReadVolumeTree(BufferedStream* stream, s32* planeCountOut, FaceTreePlane** 
     *nodesOut = nodes;
 }
 
-// Whether a point is inside a volume: whether its walk down the tree ends behind a plane.
+// Whether a point is inside a volume: whether its walk down the tree ends behind a plane. Nothing is
+// inside an empty tree.
 s32 IsPointInsideFaceTree(FaceTreeNode* self, Vec4* point)
 {
     while (self) {

@@ -77,33 +77,26 @@ static inline void PadOutputBuffer(OutputBuffer* sink, u8 ch, s32 count)
     }
 }
 
-s32 ParseFormatSpec(GlyphChar* at, FormatSpec* spec, u8** va);
-s32 ParseSignedDecimal(GlyphChar* text, s32* out);
-s32 GetConversionRadix(GlyphChar conversion);
-
 u8 g_hexDigits[] = "0123456789abcdef";
 
-// Takes an argument from a list, where each has a slot of 8 bytes.
+// Takes an argument from a list and returns its slot.
 static inline u8* TakeArgSlot(u8** va)
 {
     u8* slot = *va;
-    *va = slot + 8;
+    *va = slot + VA_SLOT_SIZE;
     return slot;
 }
 
 // Reads a decimal number with an optional minus sign and returns the number of characters read.
 s32 ParseSignedDecimal(GlyphChar* text, s32* out)
 {
-    s32 sign = 1;
+    s32 sign = *text == '-' ? -1 : 1;
     s32 value = 0;
     s32 count = 0;
 
-    if (*text == '-') {
-        sign = -1;
-    }
     if (sign == -1) {
         text++;
-        count = 1;
+        count++;
     }
     while ('0' <= *text && *text <= '9') {
         value = value * 10 + (*text - '0');
@@ -250,7 +243,7 @@ void FormatStringArg(FormatSpec* spec, OutputBuffer* sink, const char* str)
         str = "(null)";
     }
     s32 length = GetStringLength(str);
-    u8 padChar;
+    u8 padChar; // set only when there is padding
     s32 leading = 0;
     s32 trailing = 0;
     if (spec->precision && spec->precision < length) {
@@ -351,12 +344,12 @@ s32 WriteIntegerDigits(u8* buf, s32 capacity, u64 value, u32 radix)
     return count;
 }
 
-// Writes an integer: padding, the sign or the alternate form's prefix, zeros up to the precision, the
-// digits.
+// Writes an integer: padding, the sign or the alternate form's prefix, zeros up to the precision, the digits. A sign
+// counts toward the precision: -5 as %.3d is -05.
 void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
 {
-    char digits[80];
-    char prefix[16];
+    char digits[INTEGER_DIGIT_CAPACITY + 1];
+    char prefix[sizeof("0x")];
 
     // A precision takes the place of zero padding; with one of 0, zero has no digits
     if (spec->zeroPrecision || spec->precision) {
@@ -468,9 +461,16 @@ GlyphChar GetDecimalDigit(double value, s32 valueExponent, s32 place)
 #define DOUBLE_EXPONENT_MASK 0x7FF0000000000000UL
 #define DOUBLE_MANTISSA_MASK 0x000FFFFFFFFFFFFFUL
 
+// The digits of the exponent in the e form.
+#define FLOAT_EXPONENT_DIGITS 3
+// The digits' buffer: the 309 digits a double can have before the point, the point, 126 digits after it and the 0 at
+// the end. A higher precision can run past it.
+#define FLOAT_DIGIT_CAPACITY 437
+
 // Writes the digits of a number, not negative, to buf in the form the conversion asks for (e, f or g), rounded
-// to the precision, and returns their count. The g form uses an exponent below 1e-4 or past the
-// precision, and drops trailing zeros. The capacity is not checked.
+// to the precision, and returns their count. The g form uses an exponent below 1e-4 or past the precision, and drops
+// trailing zeros; without an exponent its precision counts the digits after the point, as f's does; with one, the
+// digit before it too. The capacity is not checked.
 s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
 {
     DoubleBits bits;
@@ -526,7 +526,7 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
             }
         }
     }
-    // The exponent, in three digits
+    // The exponent, with leading zeros
     if (exponentForm) {
         *out++ = 'e';
         if (exponent < 0) {
@@ -535,8 +535,8 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
         } else {
             *out++ = '+';
         }
-        s32 divisor = (s32)Power(10.0f, 2.0f);
-        for (s32 i = 0; i < 3; i++) {
+        s32 divisor = (s32)Power(10.0f, FLOAT_EXPONENT_DIGITS - 1);
+        for (s32 i = 0; i < FLOAT_EXPONENT_DIGITS; i++) {
             *out++ = g_hexDigits[exponent / divisor];
             exponent = (exponent % divisor) * 10;
         }
@@ -547,8 +547,8 @@ s32 FormatFloatDigits(char* buf, s32 capacity, FormatSpec* spec, double value)
 // Writes a number: padding, its sign, zeros up to the width, its digits.
 void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
 {
-    char digits[448];
-    char sign[16];
+    char digits[FLOAT_DIGIT_CAPACITY];
+    char sign[sizeof("-")];
     s32 zeros = 0;
     if (spec->precision == 0 && !spec->zeroPrecision) {
         spec->precision = 6;
@@ -568,7 +568,7 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
         strcpy(sign, " ");
     }
     s32 signLength = GetStringLength(sign);
-    s32 digitCount = FormatFloatDigits(digits, 437, spec, value);
+    s32 digitCount = FormatFloatDigits(digits, FLOAT_DIGIT_CAPACITY, spec, value);
     digits[digitCount] = 0;
     if (spec->upper) {
         UppercaseText(digits);
@@ -593,8 +593,43 @@ void FormatFloatArg(FormatSpec* spec, OutputBuffer* sink, double value)
     PadOutputBuffer(sink, ' ', trailing);
 }
 
+// Writes a string.
+static inline void AppendText(OutputBuffer* sink, const char* text)
+{
+    AppendToOutputBuffer(sink, text, GetStringLength(text));
+}
+
+// Writes a vector or a matrix as rows in braces: { x, y, z }.
+static inline void FormatVectorArg(FormatSpec* spec, OutputBuffer* sink, f32* element)
+{
+    const char* newline = "\n";
+    const char* rowSeparator = ",\n";
+    const char* rowOpen = "{ ";
+    const char* separator = ", ";
+    const char* rowClose = " }";
+    if (spec->matrixRows >= 2) {
+        AppendText(sink, newline);
+    }
+    for (s32 row = 0; row < spec->matrixRows; row++) {
+        if (row != 0) {
+            AppendText(sink, rowSeparator);
+        }
+        AppendText(sink, rowOpen);
+        for (s32 column = 0; column < spec->vectorCount; column++) {
+            if (column != 0) {
+                AppendText(sink, separator);
+            }
+            FormatFloatArg(spec, sink, *element++);
+        }
+        AppendText(sink, rowClose);
+    }
+    if (spec->matrixRows >= 2) {
+        AppendText(sink, newline);
+    }
+}
+
 // Writes a conversion, taking its argument from the list; one the formatter does not know is copied as it
-// was written. A vector or a matrix is a pointer to floats, written as rows in braces.
+// was written. The argument of a vector or a matrix is a pointer to its floats.
 void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const char* conversion,
                          s32 conversionLength)
 {
@@ -630,31 +665,7 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
         return;
     case 'e': case 'f': case 'g':
         if (spec->vectorCount) {
-            const char* newline = "\n";
-            const char* rowSeparator = ",\n";
-            const char* rowOpen = "{ ";
-            const char* separator = ", ";
-            const char* rowClose = " }";
-            f32* element = *(f32**)TakeArgSlot(va);
-            if (spec->matrixRows >= 2) {
-                AppendToOutputBuffer(sink, newline, GetStringLength(newline));
-            }
-            for (s32 row = 0; row < spec->matrixRows; row++) {
-                if (row != 0) {
-                    AppendToOutputBuffer(sink, rowSeparator, GetStringLength(rowSeparator));
-                }
-                AppendToOutputBuffer(sink, rowOpen, GetStringLength(rowOpen));
-                for (s32 column = 0; column < spec->vectorCount; column++) {
-                    if (column != 0) {
-                        AppendToOutputBuffer(sink, separator, GetStringLength(separator));
-                    }
-                    FormatFloatArg(spec, sink, *element++);
-                }
-                AppendToOutputBuffer(sink, rowClose, GetStringLength(rowClose));
-            }
-            if (spec->matrixRows >= 2) {
-                AppendToOutputBuffer(sink, newline, GetStringLength(newline));
-            }
+            FormatVectorArg(spec, sink, *(f32**)TakeArgSlot(va));
         } else {
             FormatFloatArg(spec, sink, *(double*)TakeArgSlot(va));
         }
@@ -682,33 +693,39 @@ void FormatConversionArg(FormatSpec* spec, OutputBuffer* sink, u8** va, const ch
     }
 }
 
+// Writes a format string and its arguments to the sink; stops early when the sink takes only part of a piece of plain
+// text.
+static inline void WriteFormattedText(OutputBuffer* sink, const char* text, void* args)
+{
+    FormatSpec spec;
+    const char* cursor = text;
+    while (*(const GlyphChar*)cursor != 0) {
+        const char* percent = FindCharInString(cursor, '%');
+        s32 textLength;
+        if (percent) {
+            textLength = percent - cursor;
+        } else {
+            textLength = GetStringLength(cursor);
+            percent = cursor + textLength;
+        }
+        if (textLength != 0) {
+            if (AppendToOutputBuffer(sink, cursor, textLength) < textLength) {
+                return;
+            }
+            cursor = percent;
+        }
+        if (*(const GlyphChar*)cursor == '%') {
+            s32 specLength = ParseFormatSpec((GlyphChar*)cursor, &spec, (u8**)&args);
+            FormatConversionArg(&spec, sink, (u8**)&args, cursor, specLength);
+            cursor += specLength;
+        }
+    }
+}
+
 // Writes a format string and its arguments to the sink, and returns the number of characters written.
 s32 FormatToOutputBuffer(OutputBuffer* sink, const char* fmt, void* args)
 {
-    FormatSpec spec;
-    const char* cursor = fmt;
-
-    if (*(const GlyphChar*)cursor != 0) {
-        do {
-            const char* percent = FindCharInString(cursor, '%');
-            s32 textLength = percent - cursor;
-            if (!percent) {
-                textLength = GetStringLength(cursor);
-                percent = cursor + textLength;
-            }
-            if (textLength != 0) {
-                if (AppendToOutputBuffer(sink, cursor, textLength) < textLength) {
-                    break;
-                }
-                cursor = percent;
-            }
-            if (*(const GlyphChar*)cursor == '%') {
-                s32 specLength = ParseFormatSpec((GlyphChar*)cursor, &spec, (u8**)&args);
-                FormatConversionArg(&spec, sink, (u8**)&args, cursor, specLength);
-                cursor += specLength;
-            }
-        } while (*(const GlyphChar*)cursor != 0);
-    }
+    WriteFormattedText(sink, fmt, args);
     FlushOutputBuffer(sink);
     return sink->count;
 }

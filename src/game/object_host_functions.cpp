@@ -2,7 +2,7 @@
 // The properties of the game's classes (g_objectPropertyDescriptors) and the script functions that
 // serve as their methods. A script function gets the object and its arguments as script values:
 // it reads the arguments into locals by their kinds (StoreScriptArgumentsVa), makes the call and
-// returns its result, or SCRIPT_TAG_NOTHING. It is named after what it calls, with FromScript at the end.
+// returns its result, or SCRIPT_TAG_NOTHING. It is named after what it calls or does, with FromScript at the end.
 #include "common.h"
 #include "object_property.h"
 #include "property_descriptor.h"
@@ -155,82 +155,6 @@
 #include "functions/vehicle_update.h"
 #include "functions/world_builtins.h"
 #include "functions/script_value.h"
-
-// The enumeration an ARG_ENUM property takes its values from, in the low bits of its type.
-enum ScriptEnumKind {
-    ENUM_ANCHOR_PRESET = 0x00,              // the linear and angular anchor presets of a collider
-    ENUM_ANIMATION_END_MODE = 0x02,         // Animation::endMode
-    ENUM_SWITCH_KIND = 0x09,                // SwitchKind
-    ENUM_SCREEN_FADE_STYLE = 0x0A,          // ScreenFadeStyle
-    ENUM_FOLLOW_CAMERA_MODE = 0x0C,         // FollowCameraMode bits
-    ENUM_CAMERA_ZONE_STATE = 0x0D,          // CameraZoneState
-    ENUM_POSE_SOURCE_MODE = 0x0E,           // the position, orientation and aim source modes
-    ENUM_SURFACE_KIND = 0x0F,               // SurfaceKind
-    ENUM_SWING_FACING = 0x11,               // SwingFacing
-    ENUM_EFFECT_KIND = 0x13,                // EffectKind
-    ENUM_EFFECT_SYSTEM = 0x14,              // SpawnEffectParams::exclusiveSystem
-    ENUM_SPAWN_EFFECT_MODE = 0x15,          // SpawnOutput::effectMode
-    ENUM_SPAWN_SHAPE_KIND = 0x16,           // SpawnShapeKind
-    ENUM_SPAWN_DIRECTION_MODE = 0x17,       // SpawnDirectionMode
-    ENUM_SWIRL_MODE = 0x18,                 // SpawnMotion::swirlMode
-    ENUM_ANCHOR_MOTION_MODE = 0x19,         // AnchorMotionMode
-    ENUM_LIGHT_KIND = 0x1A,                 // LightKind
-    ENUM_HIT_KIND = 0x1C,                   // HitKind
-    ENUM_ATTACK_KIND = 0x1F,                // AttackKind bits
-    ENUM_COLLIDER_PART_MODE = 0x21,         // Collider::partMode
-    ENUM_SNEAK_MODE = 0x23,                 // PLAYER_CONTEXT_MODE_SNEAK or _SNEAK_REVERSED
-    ENUM_CAMERA_CLASS = 0x24,               // a collider's camera class
-    ENUM_AGENT_STATE = 0x25,                // AgentState
-    ENUM_EXPLOSIVE_CONTACT_MODE = 0x27,     // ExplosiveContactMode
-    ENUM_EXPLOSIVE_POSE_MODE = 0x28,        // ExplosivePoseMode
-    ENUM_ALARM_STATE = 0x29,                // AlarmState
-    ENUM_SECURITY_ALARM_MODE = 0x2B,        // SecurityDevice::alarmMode
-    ENUM_SECURITY_DEVICE_STATE = 0x2C,      // SecurityDeviceState
-    ENUM_LASER_SENSING = 0x2D,              // Laser::testsPlayerAlone
-    ENUM_SEARCHLIGHT_ZAP_STEP = 0x2E,       // SearchlightZapStep
-    ENUM_FRAME_RANGE_MODE = 0x2F,           // FrameRange::mode
-    ENUM_AIM_BLEND_GRID_UNUSED = 0x30,      // AimBlendGrid::unusedWordProperty
-    ENUM_DART_STATE = 0x31,                 // DartState
-    ENUM_DEBRIS_STATE = 0x32,               // DebrisState
-    ENUM_CHEST_HUNT_VARIANT = 0x33,         // ChestHuntManager::variant
-    ENUM_SPAWNER_MODE = 0x34,               // SpawnerMode
-    ENUM_PARTICLE_MOTION_MODE = 0x35,       // SpawnParticleParams::motionMode
-    ENUM_PARTICLE_SPRITE_KIND = 0x36,       // SpawnParticleParams::spriteKind
-    ENUM_TURN_DIRECTION = 0x37,             // SpawnParticleParams::fixedTurnDirection
-    ENUM_POOL_HEADING_FLAGS = 0x39,         // ObjectPoolHeadingFlag bits
-    ENUM_RAT_STATE = 0x3A,                  // RatState
-    ENUM_BEE_MODE = 0x3B,                   // BeeMode
-    ENUM_BEE_STATE = 0x3C,                  // BeeState
-    ENUM_POOL_ENTRY_HOLD = 0x3E,            // ObjectPool::holdsEntry
-    ENUM_EXIT_KEY_SOURCE = 0x3F,            // LevelExit::keySource
-    ENUM_OUTLINE_PULSE_PRESET = 0x40,       // the index of a color preset
-    ENUM_BREAK_RADIUS_KIND = 0x42,          // BreakRadiusKind
-    ENUM_EVENT_FLAGS = 0x43,                // the event flags of the attacks an object answers to
-    ENUM_CURVE_OPEN_ENDS = 0x44,            // SneakCurve::openEnds
-    ENUM_CAMERA_ZONE_TURN_AXIS = 0x45,      // CameraZone::turnAxisOverride
-    ENUM_POOL_AIM_MODE = 0x46,              // ObjectPoolAimMode
-    ENUM_STEP_SEQUENCE_STATE = 0x47,        // StepSequence::state
-    ENUM_PICKUP_STATE = 0x49,               // PickupState
-    ENUM_ATTACK_PATTERN_PICK_MODE = 0x4A,   // AttackPatternPickMode
-    ENUM_CARMELITA_SHOT_KIND = 0x4B,        // CarmelitaAttackPattern::shotKind
-    ENUM_ANIMATION_START_MODE = 0x4C,       // AnimationStart::mode
-    ENUM_PATROL_RETURN_MODE = 0x4E,         // AgentPatrolReturnMode
-    ENUM_HOVER_BLASTER_STATE = 0x4F,        // HoverBlasterState
-    ENUM_TURRET_VAN_MODE = 0x50,            // TurretVan::turretMode
-    ENUM_CAMERA_VIEW_MODE = 0x51,           // TargetCameraMode
-    ENUM_PATH_DIRECTION = 0x52,             // ClimbFlip and ClimbDrive, the way along a path
-    ENUM_VEHICLE_MODE = 0x57,               // Vehicle::mode
-    ENUM_VEHICLE_KIND = 0x58,               // Vehicle::kind
-    ENUM_TRIGGER_MODE = 0x5B,               // TriggerMode
-    ENUM_SCREEN_FLASH_MODE = 0x5C,          // ScreenFlash::mode
-    ENUM_CLOCKWERK_BOSS_MODE = 0x5E,        // ClockwerkBossMode
-    ENUM_CLOCKWERK_HEAD_STATE = 0x5F,       // ClockwerkHeadState
-    ENUM_GROUP_ACTIVITY_MODE = 0x64,        // an object's group activity mode
-    ENUM_FLASHLIGHT_SIGHT_FLAGS = 0x65,     // FlashlightSightFlag bits
-    ENUM_HIT_PHASE = 0x66,                  // HitPhase
-    ENUM_HACKING_AVATAR_STATE = 0x67,       // HackingAvatar::state
-    ENUM_LEVEL_EXIT_STATE = 0x68            // LevelExitState
-};
 
 // Filled at startup by RegisterObjectProperties.
 PropertyDescriptor g_objectPropertyDescriptors[OBJECT_PROPERTY_COUNT];
@@ -491,7 +415,7 @@ ScriptValue StopObjectSoundFromScript(PlacedObject* obj, s32 count, ScriptValue*
     return result;
 }
 
-ScriptValue FadeInPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* args)
+ScriptValue FadeInPlacedObjectFromScript(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     f32 time;
@@ -503,7 +427,7 @@ ScriptValue FadeInPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* 
 }
 
 // A time of 0 takes a second (FadeOutPlacedObject).
-ScriptValue FadeOutPlacedObjectFromScript(Collider* obj, s32 count, ScriptValue* args)
+ScriptValue FadeOutPlacedObjectFromScript(PlacedObject* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     f32 time;
@@ -1878,7 +1802,7 @@ ScriptValue AddStepSequencePlayedSlotFromScript(StepSequence* obj, s32 count, Sc
     ScriptValue result;
     s32 kinds[] = { ARG_LEVEL, ARG_ID };
     s32 levelId;
-    u32 slotId;
+    s32 slotId;
     result = StoreScriptArgumentsVa(2, args, kinds, &levelId, &slotId);
     AddStepSequencePlayedSlot(obj, levelId, slotId);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
@@ -2036,14 +1960,14 @@ ScriptValue IsPointInFlashlightBeamFromScript(FlashlightBeam* obj, s32 count, Sc
     return result;
 }
 
-// Returns whether the agent was added to Murray's threats.
+// Returns whether the object was added to Murray's threats.
 ScriptValue AddMurrayThreatFromScript(Murray* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
-    Agent* agent;
+    PlacedObject* threat;
     s32 kinds[] = { ARG_OBJECT };
-    result = StoreScriptArgumentsVa(1, args, kinds, &agent);
-    SetScriptValueBool(&result, AddMurrayThreat(obj, agent));
+    result = StoreScriptArgumentsVa(1, args, kinds, &threat);
+    SetScriptValueBool(&result, AddMurrayThreat(obj, threat));
     return result;
 }
 
@@ -2512,12 +2436,28 @@ ScriptValue TakeDecoyHitFromScript(Decoy* obj, s32 count, ScriptValue* args)
     PROPERTY_4(valueType, GET_FIELD(Class, field), SET_FIELD(Class, field), LOAD_FIELD(Class, field), \
         IN_TARGET(targetFunction))
 
+// A field that scripts read and write but no level file loads.
+#define SCRIPT_FIELD_PROPERTY(valueType, Class, field) \
+    PROPERTY_2(valueType, GET_FIELD(Class, field), SET_FIELD(Class, field))
+// A field that a level file loads and scripts only read, of the object or of the one that targetFunction returns.
+#define LOADED_FIELD_PROPERTY(valueType, Class, field) \
+    PROPERTY_2(valueType, GET_FIELD(Class, field), LOAD_FIELD(Class, field))
+#define TARGET_LOADED_FIELD_PROPERTY(valueType, targetFunction, Class, field) \
+    PROPERTY_3(valueType, GET_FIELD(Class, field), LOAD_FIELD(Class, field), IN_TARGET(targetFunction))
+
+// A value that scripts read through one function, and that scripts and a level file set through another.
+#define ACCESSOR_PROPERTY(valueType, getFunction, setFunction) \
+    PROPERTY_3(valueType, GET_FUNCTION(getFunction), SET_FUNCTION(setFunction), LOAD_FUNCTION(setFunction))
+// The same for a value that scripts cannot read.
+#define SETTER_PROPERTY(valueType, setFunction) \
+    PROPERTY_2(valueType, SET_FUNCTION(setFunction), LOAD_FUNCTION(setFunction))
+
 // A method of the object: a script function of `count` arguments that scripts call.
 #define CALLABLE_PROPERTY(resultType, function, count) \
     p->type = resultType; p->flags = PROP_CALLABLE; p->getter = 0; p->method = (sptr)function; \
     p->argCount = count; p++
-// A script function that a level file's record calls as the object loads: the record's loadCall, which shares its
-// word with getter.
+// A script function that a level file's record calls as the object loads: the descriptor's loadCall, which shares
+// its word with getter.
 #define LOAD_CALL_PROPERTY(function, count) \
     p->type = ARG_FUNCTION; p->flags = PROP_LOAD_CALL; p->getter = (sptr)function; p->method = 0; \
     p->argCount = count; p++
@@ -2575,76 +2515,61 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, InvalidateObjectLightingFromScript, 0);
     PROPERTY_1(ARG_BOOL, GET_FUNCTION(GetPlacedObjectFrozen));
     PROPERTY_2(ARG_VECTOR, GET_FIELD(PlacedObject, pos), SET_METHOD(PlacedObjectDescriptor, setPosition));
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(PlacedObject, initialPos), SET_FIELD(PlacedObject, initialPos));
+    SCRIPT_FIELD_PROPERTY(ARG_VECTOR, PlacedObject, initialPos);
     PROPERTY_1(ARG_VECTOR, GET_FIELD(PlacedObject, worldPos));
     PROPERTY_2(ARG_MATRIX, GET_FIELD(PlacedObject, rot), SET_METHOD(PlacedObjectDescriptor, setRotation));
-    PROPERTY_2(ARG_MATRIX, GET_FIELD(PlacedObject, initialRot), SET_FIELD(PlacedObject, initialRot));
+    SCRIPT_FIELD_PROPERTY(ARG_MATRIX, PlacedObject, initialRot);
     PROPERTY_1(ARG_MATRIX, GET_FIELD(PlacedObject, worldRot));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetRotationDegrees), SET_FUNCTION(SetRotationDegrees),
-        LOAD_FUNCTION(SetRotationDegrees));
+    ACCESSOR_PROPERTY(ARG_VECTOR, GetRotationDegrees, SetRotationDegrees);
     PROPERTY_2(ARG_VECTOR, GET_FUNCTION(GetPlacedObjectLocalVelocity), SET_FUNCTION(SetPlacedObjectLocalVelocity));
     PROPERTY_2(ARG_VECTOR, GET_FIELD(PlacedObject, spin), SET_METHOD(PlacedObjectDescriptor, setSpin));
     PROPERTY_1(ARG_VECTOR, GET_FIELD(PlacedObject, acceleration));
     PROPERTY_1(ARG_VECTOR, GET_FIELD(PlacedObject, spinAcceleration));
     PROPERTY_1(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(PlacedObject, root));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectShadowRadius), SET_FUNCTION(SetObjectShadowRadius),
-        LOAD_FUNCTION(SetObjectShadowRadius));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetObjectShadowDepth), SET_FUNCTION(SetObjectShadowDepth),
-        LOAD_FUNCTION(SetObjectShadowDepth));
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetProjectorPresent), SET_FUNCTION(SetProjectorPresent),
-        LOAD_FUNCTION(SetProjectorPresent));
-    PROPERTY_3(ARG_ID, GET_FUNCTION(GetProjectorImage), SET_FUNCTION(SetProjectorImage),
-        LOAD_FUNCTION(SetProjectorImage));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorNearHalfWidth), SET_FUNCTION(SetProjectorNearHalfWidth),
-        LOAD_FUNCTION(SetProjectorNearHalfWidth));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorFarHalfWidth), SET_FUNCTION(SetProjectorFarHalfWidth),
-        LOAD_FUNCTION(SetProjectorFarHalfWidth));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorNearDistance), SET_FUNCTION(SetProjectorNearDistance),
-        LOAD_FUNCTION(SetProjectorNearDistance));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorFarDistance), SET_FUNCTION(SetProjectorFarDistance),
-        LOAD_FUNCTION(SetProjectorFarDistance));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetProjectorAngle), SET_FUNCTION(SetProjectorAngle),
-        LOAD_FUNCTION(SetProjectorAngle));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetProjectorUp), SET_FUNCTION(SetProjectorUp),
-        LOAD_FUNCTION(SetProjectorUp));
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetObjectShadowRadius, SetObjectShadowRadius);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetObjectShadowDepth, SetObjectShadowDepth);
+    ACCESSOR_PROPERTY(ARG_BOOL, GetProjectorPresent, SetProjectorPresent);
+    ACCESSOR_PROPERTY(ARG_ID, GetProjectorImage, SetProjectorImage);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetProjectorNearHalfWidth, SetProjectorNearHalfWidth);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetProjectorFarHalfWidth, SetProjectorFarHalfWidth);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetProjectorNearDistance, SetProjectorNearDistance);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetProjectorFarDistance, SetProjectorFarDistance);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetProjectorAngle, SetProjectorAngle);
+    ACCESSOR_PROPERTY(ARG_VECTOR, GetProjectorUp, SetProjectorUp);
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetProjectorShadowCasterId));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetGroupAlwaysActive), LOAD_FUNCTION(SetGroupAlwaysActive));
-    PROPERTY_3(ARG_ENUM | ENUM_GROUP_ACTIVITY_MODE, GET_FUNCTION(GetGroupActivityMode),
-        SET_FUNCTION(SetGroupActivityMode), LOAD_FUNCTION(SetGroupActivityMode));
+    SETTER_PROPERTY(ARG_BOOL, SetGroupAlwaysActive);
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_GROUP_ACTIVITY_MODE, GetGroupActivityMode, SetGroupActivityMode);
     PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetRestPositionEnabled));
     PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetRestPositionMode));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledPositionSpring), LOAD_FUNCTION(SetScaledPositionSpring));
-    PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetPositionSpring), LOAD_FUNCTION(SetPositionSpring));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledVelocitySpring), LOAD_FUNCTION(SetScaledVelocitySpring));
-    PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetVelocitySpring), LOAD_FUNCTION(SetVelocitySpring));
+    SETTER_PROPERTY(ARG_FLOAT, SetScaledPositionSpring);
+    SETTER_PROPERTY(ARG_QUADRATIC, SetPositionSpring);
+    SETTER_PROPERTY(ARG_FLOAT, SetScaledVelocitySpring);
+    SETTER_PROPERTY(ARG_QUADRATIC, SetVelocitySpring);
     PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetRestRotationEnabled));
     PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetRestRotationMode));
-    PROPERTY_2(ARG_INT, SET_FUNCTION(SetRestPoseSourceKey), LOAD_FUNCTION(SetRestPoseSourceKey));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledRotationSpring), LOAD_FUNCTION(SetScaledRotationSpring));
-    PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetRotationSpring), LOAD_FUNCTION(SetRotationSpring));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledSpinSpring), LOAD_FUNCTION(SetScaledSpinSpring));
-    PROPERTY_2(ARG_QUADRATIC, SET_FUNCTION(SetSpinSpring), LOAD_FUNCTION(SetSpinSpring));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledPositionRamp), LOAD_FUNCTION(SetScaledPositionRamp));
-    PROPERTY_2(ARG_RAMP_PROFILE, SET_FUNCTION(SetPositionRamp), LOAD_FUNCTION(SetPositionRamp));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetScaledRotationRamp), LOAD_FUNCTION(SetScaledRotationRamp));
-    PROPERTY_2(ARG_RAMP_PROFILE, SET_FUNCTION(SetRotationRamp), LOAD_FUNCTION(SetRotationRamp));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetPositionRampAccelScale), LOAD_FUNCTION(SetPositionRampAccelScale));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetRotationRampAccelScale), LOAD_FUNCTION(SetRotationRampAccelScale));
+    SETTER_PROPERTY(ARG_INT, SetRestPoseSourceKey);
+    SETTER_PROPERTY(ARG_FLOAT, SetScaledRotationSpring);
+    SETTER_PROPERTY(ARG_QUADRATIC, SetRotationSpring);
+    SETTER_PROPERTY(ARG_FLOAT, SetScaledSpinSpring);
+    SETTER_PROPERTY(ARG_QUADRATIC, SetSpinSpring);
+    SETTER_PROPERTY(ARG_FLOAT, SetScaledPositionRamp);
+    // Bug: a ramp profile that a script sets is dropped, so only a level file sets this one and the rotation's.
+    SETTER_PROPERTY(ARG_RAMP_PROFILE, SetPositionRamp);
+    SETTER_PROPERTY(ARG_FLOAT, SetScaledRotationRamp);
+    SETTER_PROPERTY(ARG_RAMP_PROFILE, SetRotationRamp);
+    SETTER_PROPERTY(ARG_FLOAT, SetPositionRampAccelScale);
+    SETTER_PROPERTY(ARG_FLOAT, SetRotationRampAccelScale);
     PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetDefaultPositionMode));
     PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetDefaultRotationMode));
     UNUSED_PROPERTY(ARG_VECTOR4);
     PROPERTY_1(ARG_ENUM | ENUM_POSE_SOURCE_MODE, LOAD_FUNCTION(SetAimRotationMode));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetAimRange), SET_FUNCTION(SetAimRange), LOAD_FUNCTION(SetAimRange));
-    PROPERTY_3(ARG_QUADRATIC, GET_FUNCTION(GetAimYawCurve), SET_FUNCTION(SetAimYawCurve),
-        LOAD_FUNCTION(SetAimYawCurve));
-    PROPERTY_3(ARG_PAIR, GET_FUNCTION(GetAimYawLimits), SET_FUNCTION(SetAimYawLimits),
-        LOAD_FUNCTION(SetAimYawLimits));
-    PROPERTY_3(ARG_QUADRATIC, GET_FUNCTION(GetAimPitchCurve), SET_FUNCTION(SetAimPitchCurve),
-        LOAD_FUNCTION(SetAimPitchCurve));
-    PROPERTY_3(ARG_PAIR, GET_FUNCTION(GetAimPitchLimits), SET_FUNCTION(SetAimPitchLimits),
-        LOAD_FUNCTION(SetAimPitchLimits));
-    PROPERTY_3(ARG_INT, GET_FUNCTION(GetAimNearKey), SET_FUNCTION(SetAimNearKey), LOAD_FUNCTION(SetAimNearKey));
-    PROPERTY_3(ARG_INT, GET_FUNCTION(GetAimFarKey), SET_FUNCTION(SetAimFarKey), LOAD_FUNCTION(SetAimFarKey));
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetAimRange, SetAimRange);
+    ACCESSOR_PROPERTY(ARG_QUADRATIC, GetAimYawCurve, SetAimYawCurve);
+    ACCESSOR_PROPERTY(ARG_PAIR, GetAimYawLimits, SetAimYawLimits);
+    ACCESSOR_PROPERTY(ARG_QUADRATIC, GetAimPitchCurve, SetAimPitchCurve);
+    ACCESSOR_PROPERTY(ARG_PAIR, GetAimPitchLimits, SetAimPitchLimits);
+    ACCESSOR_PROPERTY(ARG_INT, GetAimNearKey, SetAimNearKey);
+    ACCESSOR_PROPERTY(ARG_INT, GetAimFarKey, SetAimFarKey);
     PROPERTY_2(ARG_ID, GET_FUNCTION(GetAimTargetId), LOAD_FUNCTION(SetAimTargetId));
     PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FUNCTION(GetAimTarget), SET_FUNCTION(SetAimTarget));
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearAimHoldFromScript, 0);
@@ -2652,21 +2577,16 @@ void RegisterObjectProperties()
     CALL_PROPERTY(SetVelocityAimFromScript, 3);
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_OBJECT, GET_FUNCTION(ListObjectChildren));
     CALLABLE_PROPERTY(ARG_FUNCTION, SetObjectScrollScaleFromScript, 2);
-    PROPERTY_2(ARG_ENUM | ENUM_ATTACK_KIND, SET_FUNCTION(SetAimSpotAttackMask),
-        LOAD_FUNCTION(SetAimSpotAttackMask));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetAimSpotRadius), LOAD_FUNCTION(SetAimSpotRadius));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetAimSpotEnabled), LOAD_FUNCTION(SetAimSpotEnabled));
+    SETTER_PROPERTY(ARG_ENUM | ENUM_ATTACK_KIND, SetAimSpotAttackMask);
+    SETTER_PROPERTY(ARG_FLOAT, SetAimSpotRadius);
+    SETTER_PROPERTY(ARG_BOOL, SetAimSpotEnabled);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetObjectTreeCrossfadeRatioFromScript, 1);
-    PROPERTY_2(ARG_INT, SET_FUNCTION(SetObjectOutlineColor), LOAD_FUNCTION(SetObjectOutlineColor));
+    SETTER_PROPERTY(ARG_INT, SetObjectOutlineColor);
     PROPERTY_1(ARG_INT, SET_FUNCTION(SetObjectTreeOutlineColor));
-    PROPERTY_3(ARG_ENUM | ENUM_OUTLINE_PULSE_PRESET, GET_FUNCTION(GetOutlinePulsePreset), SET_FUNCTION(SetOutlinePulsePreset),
-        LOAD_FUNCTION(SetOutlinePulsePreset));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetOutlinePulseHighColor), SET_FUNCTION(SetOutlinePulseHighColor),
-        LOAD_FUNCTION(SetOutlinePulseHighColor));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetOutlinePulseLowColor), SET_FUNCTION(SetOutlinePulseLowColor),
-        LOAD_FUNCTION(SetOutlinePulseLowColor));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetOutlinePulsePeriod), SET_FUNCTION(SetOutlinePulsePeriod),
-        LOAD_FUNCTION(SetOutlinePulsePeriod));
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_OUTLINE_PULSE_PRESET, GetOutlinePulsePreset, SetOutlinePulsePreset);
+    ACCESSOR_PROPERTY(ARG_VECTOR, GetOutlinePulseHighColor, SetOutlinePulseHighColor);
+    ACCESSOR_PROPERTY(ARG_VECTOR, GetOutlinePulseLowColor, SetOutlinePulseLowColor);
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetOutlinePulsePeriod, SetOutlinePulsePeriod);
     PROPERTY_3(ARG_SOUND_ID, GET_FUNCTION(GetObjectSoundId), SET_FUNCTION(ChangeObjectSound),
         LOAD_FUNCTION(SetObjectSoundId));
     PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetObjectSoundFarRange), LOAD_FUNCTION(SetObjectSoundFarRange));
@@ -2679,18 +2599,12 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, PlayObjectSoundFromScript, 5);
     CALLABLE_PROPERTY(ARG_FUNCTION, StopObjectSoundFromScript, 0);
     PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetObjectSoundDopplerScale), LOAD_FUNCTION(SetObjectSoundDopplerScale));
-    PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetMeleeEventFlags), SET_FUNCTION(SetMeleeEventFlags),
-        LOAD_FUNCTION(SetMeleeEventFlags));
-    PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetCaneEventFlags), SET_FUNCTION(SetCaneEventFlags),
-        LOAD_FUNCTION(SetCaneEventFlags));
-    PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetDiveEventFlags), SET_FUNCTION(SetDiveEventFlags),
-        LOAD_FUNCTION(SetDiveEventFlags));
-    PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetJumpAttackEventFlags),
-        SET_FUNCTION(SetJumpAttackEventFlags), LOAD_FUNCTION(SetJumpAttackEventFlags));
-    PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetProjectileEventFlags),
-        SET_FUNCTION(SetProjectileEventFlags), LOAD_FUNCTION(SetProjectileEventFlags));
-    PROPERTY_3(ARG_ENUM | ENUM_EVENT_FLAGS, GET_FUNCTION(GetDiveLandingEventFlags),
-        SET_FUNCTION(SetDiveLandingEventFlags), LOAD_FUNCTION(SetDiveLandingEventFlags));
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_EVENT_FLAGS, GetMeleeEventFlags, SetMeleeEventFlags);
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_EVENT_FLAGS, GetCaneEventFlags, SetCaneEventFlags);
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_EVENT_FLAGS, GetDiveEventFlags, SetDiveEventFlags);
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_EVENT_FLAGS, GetJumpAttackEventFlags, SetJumpAttackEventFlags);
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_EVENT_FLAGS, GetProjectileEventFlags, SetProjectileEventFlags);
+    ACCESSOR_PROPERTY(ARG_ENUM | ENUM_EVENT_FLAGS, GetDiveLandingEventFlags, SetDiveLandingEventFlags);
     PROPERTY_1(ARG_ID, SET_FUNCTION(SelectMorphPreset));
     CALLABLE_PROPERTY(ARG_FUNCTION, FadeInPlacedObjectFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, FadeOutPlacedObjectFromScript, 1);
@@ -2698,53 +2612,48 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, FindObjectStateWalkerFromScript, 1);
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindObjectAnimationPlayerFromScript, 1);
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindDrivingAnimationPlayerFromScript, 0);
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetObjectCameraTracked), LOAD_FUNCTION(SetObjectCameraTracked));
+    SETTER_PROPERTY(ARG_BOOL, SetObjectCameraTracked);
     CALLABLE_PROPERTY(ARG_FUNCTION, CopyPlacedObjectFrameFromScript, 1);
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetPlacedObjectHidden), SET_FUNCTION(SetPlacedObjectHidden),
-        LOAD_FUNCTION(SetPlacedObjectHidden));
+    ACCESSOR_PROPERTY(ARG_BOOL, GetPlacedObjectHidden, SetPlacedObjectHidden);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetFollowObjectsFromScript, 2);
 
     // CLASS_COLLIDER
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Collider, mass), SET_FUNCTION(SetColliderMass));
-    PROPERTY_2(ARG_ENUM | ENUM_SURFACE_KIND, SET_FUNCTION(SetColliderSurfaceKind),
-        LOAD_FUNCTION(SetColliderSurfaceKind));
+    SETTER_PROPERTY(ARG_ENUM | ENUM_SURFACE_KIND, SetColliderSurfaceKind);
     FIELD_PROPERTY(ARG_VECTOR, Collider, gravity);
     PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(LockColliderAnchors));
-    PROPERTY_2(ARG_ENUM | ENUM_ANCHOR_PRESET, SET_FUNCTION(SetColliderLinearAnchorPreset),
-        LOAD_FUNCTION(SetColliderLinearAnchorPreset));
-    PROPERTY_2(ARG_ENUM | ENUM_ANCHOR_PRESET, SET_FUNCTION(SetColliderAngularAnchorPreset),
-        LOAD_FUNCTION(SetColliderAngularAnchorPreset));
+    SETTER_PROPERTY(ARG_ENUM | ENUM_ANCHOR_PRESET, SetColliderLinearAnchorPreset);
+    SETTER_PROPERTY(ARG_ENUM | ENUM_ANCHOR_PRESET, SetColliderAngularAnchorPreset);
     PROPERTY_1(ARG_FLOAT, LOAD_FUNCTION(SetColliderSphereRadius));
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Collider, buoyancyFactor, 0.5f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Collider, dragFactor, 1.0f);
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderIgnoresLocked), LOAD_FUNCTION(SetColliderIgnoresLocked));
+    SETTER_PROPERTY(ARG_BOOL, SetColliderIgnoresLocked);
     PROPERTY_1(ARG_BOOL, LOAD_FUNCTION(SetColliderUnusedFlag));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderGravityDisabled), LOAD_FUNCTION(SetColliderGravityDisabled));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderBodyUntouchable), LOAD_FUNCTION(SetColliderBodyUntouchable));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderPartUntouchable), LOAD_FUNCTION(SetColliderPartUntouchable));
-    PROPERTY_2(ARG_BOOL, SET_FUNCTION(SetColliderSweepDisabled), LOAD_FUNCTION(SetColliderSweepDisabled));
+    SETTER_PROPERTY(ARG_BOOL, SetColliderGravityDisabled);
+    SETTER_PROPERTY(ARG_BOOL, SetColliderBodyUntouchable);
+    SETTER_PROPERTY(ARG_BOOL, SetColliderPartUntouchable);
+    SETTER_PROPERTY(ARG_BOOL, SetColliderSweepDisabled);
     PROPERTY_1(ARG_LIST | ARG_OBJECT | CLASS_COLLIDER, GET_FUNCTION(CollectContactingPartsToScriptList));
     FIELD_PROPERTY(ARG_ENUM | ENUM_COLLIDER_PART_MODE, Collider, partMode);
     PROPERTY_1(ARG_FLOAT, GET_FIELD(Collider, outerRadius));
     PROPERTY_1(ARG_ENUM | ENUM_CAMERA_CLASS, LOAD_FUNCTION(SetColliderCameraClass));
     CALL_PROPERTY(SetColliderLedgeClassFromScript, 1);
     CALLABLE_PROPERTY(ARG_BOOL, IsPointInsideColliderFromScript, 1);
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetColliderUnsafePlace), SET_FUNCTION(SetColliderUnsafePlace),
-        LOAD_FUNCTION(SetColliderUnsafePlace));
+    ACCESSOR_PROPERTY(ARG_BOOL, GetColliderUnsafePlace, SetColliderUnsafePlace);
 
     // CLASS_TRANSFORM_OBJECT
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(TransformObject, pos), SET_FIELD(TransformObject, pos));
-    PROPERTY_2(ARG_MATRIX, GET_FIELD(TransformObject, rot), SET_FIELD(TransformObject, rot));
+    SCRIPT_FIELD_PROPERTY(ARG_VECTOR, TransformObject, pos);
+    SCRIPT_FIELD_PROPERTY(ARG_MATRIX, TransformObject, rot);
     PROPERTY_1(ARG_VECTOR, GET_FUNCTION(GetObjectWorldPosition));
     PROPERTY_1(ARG_MATRIX, GET_FUNCTION(GetObjectWorldRotation));
 
     // CLASS_ARRIVAL_POINT
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(ArrivalPoint, arrivalVelocity), SET_FIELD(ArrivalPoint, arrivalVelocity));
+    SCRIPT_FIELD_PROPERTY(ARG_VECTOR, ArrivalPoint, arrivalVelocity);
     FIELD_PROPERTY(ARG_FLOAT, ArrivalPoint, arrivalVelocity.x);
     FIELD_PROPERTY(ARG_FLOAT, ArrivalPoint, arrivalVelocity.y);
     FIELD_PROPERTY(ARG_FLOAT, ArrivalPoint, arrivalVelocity.z);
-    PROPERTY_2(ARG_BOOL, GET_FIELD(ArrivalPoint, isFallback), LOAD_FIELD(ArrivalPoint, isFallback));
-    PROPERTY_2(ARG_BOOL, GET_FIELD(ArrivalPoint, isMapArrival), LOAD_FIELD(ArrivalPoint, isMapArrival));
+    LOADED_FIELD_PROPERTY(ARG_BOOL, ArrivalPoint, isFallback);
+    LOADED_FIELD_PROPERTY(ARG_BOOL, ArrivalPoint, isMapArrival);
     FIELD_PROPERTY(ARG_ID, ArrivalPoint, arrivalId);
     PROPERTY_3(ARG_FLOAT, GET_FIELD(ArrivalPoint, headingOffset), SET_FUNCTION(SetArrivalPointHeadingOffset),
         LOAD_FUNCTION(SetArrivalPointHeadingOffset));
@@ -2768,7 +2677,7 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_ENUM | ENUM_LEVEL_EXIT_STATE, GET_FIELD(LevelExit, state), SET_FUNCTION(SetLevelExitState));
 
     // CLASS_POINT_OBJECT
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(PointObject, pos), SET_FIELD(PointObject, pos));
+    SCRIPT_FIELD_PROPERTY(ARG_VECTOR, PointObject, pos);
     PROPERTY_1(ARG_VECTOR, GET_FUNCTION(ConvertPositionToWorld));
 
     // CLASS_ANIMATION
@@ -2778,12 +2687,12 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_INT, LOAD_FIELD(Animation, sortKey));
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Animation, speedScale, 1.0f);
     PROPERTY_1(ARG_QUADRATIC, LOAD_FIELD(Animation, assistSpeedCurve));
-    PROPERTY_1(ARG_PAIR, LOAD_FIELD(Animation, assistSpeedMin));
+    PROPERTY_1(ARG_PAIR, LOAD_FIELD(Animation, assistSpeedLimits));
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, CreateAnimationPlayerFromScript, 4);
     CALLABLE_PROPERTY(ARG_OBJECT | CLASS_ANIMATION_PLAYER_METHODS, FindOrCreateSeekedAnimationPlayerFromScript, 5);
     CALLABLE_PROPERTY(ARG_FLOAT, GetAnimationMarkerTimeFromScript, 1);
     PROPERTY_1(ARG_FLOAT, GET_FIELD(Animation, length));
-    PROPERTY_2(ARG_BOOL, GET_FIELD(Animation, frameStepClock), LOAD_FIELD(Animation, frameStepClock));
+    LOADED_FIELD_PROPERTY(ARG_BOOL, Animation, frameStepClock);
 
     // CLASS_ANIMATION_PLAYER_METHODS
     PROPERTY_1(ARG_OBJECT | CLASS_ANIMATION, GET_FIELD(AnimationPlayer, anim));
@@ -2819,16 +2728,14 @@ void RegisterObjectProperties()
     FIELD_INT_DEFAULT_PROPERTY(ARG_BOOL, Breakable, staysWhenBroken, 0);
     FIELD_PROPERTY(ARG_FLOAT, Breakable, knockScale);
     PROPERTY_2(ARG_ID, LOAD_FIELD(Breakable, alwaysReleasedId), DEFAULT_INT(OBJECT_ID_NONE));
-    FIELD_PROPERTY(ARG_PAIR, Breakable, outwardScaleMin);
+    FIELD_PROPERTY(ARG_PAIR, Breakable, outwardScale);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Breakable, flingSpeed, 300.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Breakable, flingSpin, 3.0f);
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddBreakerId));
     PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddBreakerKind));
     PROPERTY_1(ARG_CLASS_KIND, LOAD_FUNCTION(AddBreakableAttackerKind));
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetBreakableByPlayer), SET_FUNCTION(SetBreakableByPlayer),
-        LOAD_FUNCTION(SetBreakableByPlayer));
-    PROPERTY_3(ARG_BOOL, GET_FUNCTION(GetBreakableByExplosives), SET_FUNCTION(SetBreakableByExplosives),
-        LOAD_FUNCTION(SetBreakableByExplosives));
+    ACCESSOR_PROPERTY(ARG_BOOL, GetBreakableByPlayer, SetBreakableByPlayer);
+    ACCESSOR_PROPERTY(ARG_BOOL, GetBreakableByExplosives, SetBreakableByExplosives);
     FIELD_PROPERTY(ARG_INT, Breakable, hitsToBreak);
     CALLABLE_PROPERTY(ARG_FUNCTION, BreakOpenBreakableFromScript, 0);
     PROPERTY_2(ARG_BOOL, GET_FIELD(Breakable, broken), SET_FUNCTION(SetBreakableBroken));
@@ -2850,7 +2757,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, ContactBreakable, touchedMassScale);
     FIELD_PROPERTY(ARG_ENUM | ENUM_ANCHOR_PRESET, ContactBreakable, linearAnchorPreset);
     FIELD_PROPERTY(ARG_ENUM | ENUM_ANCHOR_PRESET, ContactBreakable, angularAnchorPreset);
-    PROPERTY_2(ARG_OBJECT | CLASS_COLLIDER, GET_FIELD(ContactBreakable, toucher), SET_FIELD(ContactBreakable, toucher));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_COLLIDER, ContactBreakable, toucher);
 
     // CLASS_LAND_MINE
     FIELD_PROPERTY(ARG_ENUM | ENUM_HIT_KIND, LandMine, hitKind);
@@ -2939,7 +2846,7 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_OBJECT | CLASS_ALARM, GET_FIELD(SecurityDevice, alarm));
     PROPERTY_1(ARG_ENUM | ENUM_SECURITY_DEVICE_STATE, GET_FIELD(SecurityDevice, state));
     PROPERTY_1(ARG_ENUM | ENUM_SECURITY_ALARM_MODE, GET_FIELD(SecurityDevice, alarmMode));
-    PROPERTY_2(ARG_BOOL, GET_FIELD(SecurityDevice, keptOff), SET_FIELD(SecurityDevice, keptOff));
+    SCRIPT_FIELD_PROPERTY(ARG_BOOL, SecurityDevice, keptOff);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetSecurityDeviceAlarmModeFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, ShutDownSecurityDeviceFromScript, 0);
 
@@ -2974,7 +2881,7 @@ void RegisterObjectProperties()
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, FloorSensor, restartDelay, 2.0f);
 
     // CLASS_HOOK_SPOT
-    PROPERTY_2(ARG_ENUM | ENUM_SWING_FACING, GET_FIELD(HookSpot, swingFacing), LOAD_FIELD(HookSpot, swingFacing));
+    LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_SWING_FACING, HookSpot, swingFacing);
     FIELD_PROPERTY(ARG_FLOAT, HookSpot, unusedProperty);
     FIELD_PROPERTY(ARG_SOUND_ID, HookSpot, grabSound);
     FIELD_PROPERTY(ARG_SOUND_ID, HookSpot, releaseSound);
@@ -2999,25 +2906,22 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_FLOAT, MarkEffectSpawnerChanged, EffectSpawner, chance);
     TARGET_FIELD_PROPERTY(ARG_PAIR, MarkEffectSpawnerChanged, EffectSpawner, holdTime);
     PROPERTY_2(ARG_BOOL, GET_FUNCTION(GetEffectSpawnerEnabled), SET_FUNCTION(SetEffectSpawnerEnabled));
-    PROPERTY_2(ARG_BOOL, GET_FIELD(EffectSpawner, scaleByVolume), LOAD_FIELD(EffectSpawner, scaleByVolume));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, targetId), LOAD_FIELD(EffectSpawner, targetId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, shownObjectId), LOAD_FIELD(EffectSpawner, shownObjectId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, colliderId), LOAD_FIELD(EffectSpawner, colliderId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, hitMarkId), LOAD_FIELD(EffectSpawner, hitMarkId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, sharedId), LOAD_FIELD(EffectSpawner, sharedId));
+    LOADED_FIELD_PROPERTY(ARG_BOOL, EffectSpawner, scaleByVolume);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSpawner, targetId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSpawner, shownObjectId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSpawner, colliderId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSpawner, hitMarkId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSpawner, sharedId);
     CALLABLE_PROPERTY(ARG_FUNCTION, HoldEffectSpawnerForFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, StopEffectSpawnerFromScript, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, ResumeEffectSpawnerFromScript, 0);
     PROPERTY_1(ARG_BOOL, GET_FUNCTION(GetEffectSpawnerHeld));
-    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GET_FIELD(SpawnSettings, shape.kind),
-        LOAD_FIELD(SpawnSettings, shape.kind), IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_VECTOR, GET_FIELD(SpawnSettings, shape.point), LOAD_FIELD(SpawnSettings, shape.point),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_VECTOR, GET_FIELD(SpawnSettings, shape.box[0]),
-        LOAD_FIELD(SpawnSettings, shape.box[0]), IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_VECTOR, GET_FIELD(SpawnSettings, shape.box[1]),
-        LOAD_FIELD(SpawnSettings, shape.box[1]), IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSpawner, pathCurveId), LOAD_FIELD(EffectSpawner, pathCurveId));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GetEffectSpawnerSettings, SpawnSettings,
+        shape.kind);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.point);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.box[0]);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.box[1]);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSpawner, pathCurveId);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_DIRECTION_MODE,
         GetEffectSpawnerSettings, SpawnSettings, shape.directionMode);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSpawnerSettings, SpawnSettings, shape.direction);
@@ -3040,18 +2944,17 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, motion.travelTime);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, motion.age);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, motion.opacityCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GET_FIELD(SpawnSettings, output.effectMode),
-        LOAD_FIELD(SpawnSettings, output.effectMode), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GetEffectSpawnerSettings, SpawnSettings,
+        output.effectMode);
     PROPERTY_1(ARG_ENUM | ENUM_EFFECT_KIND, LOAD_FUNCTION(SetEffectSpawnerEffectKind));
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_KIND, GET_FIELD(SpawnSettings, output.effects.trailKind),
-        LOAD_FIELD(SpawnSettings, output.effects.trailKind), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_EFFECT_KIND, GetEffectSpawnerSettings, SpawnSettings,
+        output.effects.trailKind);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, output.effects.scaleRange);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.effects.sizeCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(SpawnSettings, output.effects.exclusiveSystem),
-        LOAD_FIELD(SpawnSettings, output.effects.exclusiveSystem), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_EFFECT_SYSTEM, GetEffectSpawnerSettings, SpawnSettings,
+        output.effects.exclusiveSystem);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, output.effects.boundsMargin);
-    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.materialKey),
-        LOAD_FIELD(SpawnSettings, output.particles.materialKey), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSpawnerSettings, SpawnSettings, output.particles.materialKey);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.particles.sizeCurve);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.particles.frameCurve);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSpawnerSettings, SpawnSettings, output.particles.colorWeightCurve);
@@ -3060,8 +2963,7 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, output.particles.randomFirstFrame);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_MOTION_MODE,
         GetEffectSpawnerSettings, SpawnSettings, output.particles.motionMode);
-    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.endSourceId),
-        LOAD_FIELD(SpawnSettings, output.particles.endSourceId), IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSpawnerSettings, SpawnSettings, output.particles.endSourceId);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_SPRITE_KIND,
         GetEffectSpawnerSettings, SpawnSettings, output.particles.spriteKind);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, output.particles.stretchScale);
@@ -3070,30 +2972,22 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, output.particles.turnRateRange);
     TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, output.particles.randomAngle);
     LOAD_CALL_PROPERTY(AddEffectSpawnerSegmentFromScript, 6);
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, strikes), LOAD_FIELD(SpawnSettings, strikes),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, bounces), LOAD_FIELD(SpawnSettings, bounces),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, trailEffectId), LOAD_FIELD(SpawnSettings, trailEffectId),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, trailRate), LOAD_FIELD(SpawnSettings, trailRate),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, radius), LOAD_FIELD(SpawnSettings, radius),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, bounce), LOAD_FIELD(SpawnSettings, bounce),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, friction), LOAD_FIELD(SpawnSettings, friction),
-        IN_TARGET(GetEffectSpawnerSettings));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, facesCamera), LOAD_FIELD(SpawnSettings, facesCamera),
-        IN_TARGET(GetEffectSpawnerSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, strikes);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, bounces);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSpawnerSettings, SpawnSettings, trailEffectId);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, trailRate);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, radius);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, bounce);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, friction);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, facesCamera);
 
     // CLASS_EFFECT_SOURCE
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GetEffectSourceSettings, SpawnSettings, shape.kind);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.point);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.box[0]);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.box[1]);
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSource, targetId), LOAD_FIELD(EffectSource, targetId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectSource, pathCurveId), LOAD_FIELD(EffectSource, pathCurveId));
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSource, targetId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectSource, pathCurveId);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_DIRECTION_MODE,
         GetEffectSourceSettings, SpawnSettings, shape.directionMode);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, shape.direction);
@@ -3111,10 +3005,10 @@ void RegisterObjectProperties()
     LOAD_CALL_PROPERTY(AddEffectSourceSegmentFromScript, 6);
 
     // CLASS_EFFECT_BURST
-    FIELD_PROPERTY(ARG_PAIR, EffectBurst, countMin);
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectBurst, shownObjectId), LOAD_FIELD(EffectBurst, shownObjectId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectBurst, colliderId), LOAD_FIELD(EffectBurst, colliderId));
-    PROPERTY_2(ARG_ID, GET_FIELD(EffectBurst, hitMarkId), LOAD_FIELD(EffectBurst, hitMarkId));
+    FIELD_PROPERTY(ARG_PAIR, EffectBurst, countRange);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectBurst, shownObjectId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectBurst, colliderId);
+    LOADED_FIELD_PROPERTY(ARG_ID, EffectBurst, hitMarkId);
     FIELD_PROPERTY(ARG_FLOAT, EffectBurst, delay);
     FIELD_PROPERTY(ARG_BOOL, EffectBurst, keepsSystems);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetEffectSourceSettings, SpawnSettings, motion.acceleration);
@@ -3125,18 +3019,17 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, motion.life);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, motion.age);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, motion.opacityCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GET_FIELD(SpawnSettings, output.effectMode),
-        LOAD_FIELD(SpawnSettings, output.effectMode), IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_EFFECT_MODE, GetEffectSourceSettings, SpawnSettings,
+        output.effectMode);
     PROPERTY_1(ARG_ENUM | ENUM_EFFECT_KIND, LOAD_FUNCTION(SetEffectSourceEffectKind));
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_KIND, GET_FIELD(SpawnSettings, output.effects.trailKind),
-        LOAD_FIELD(SpawnSettings, output.effects.trailKind), IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_EFFECT_KIND, GetEffectSourceSettings, SpawnSettings,
+        output.effects.trailKind);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, output.effects.scaleRange);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.effects.sizeCurve);
-    PROPERTY_3(ARG_ENUM | ENUM_EFFECT_SYSTEM, GET_FIELD(SpawnSettings, output.effects.exclusiveSystem),
-        LOAD_FIELD(SpawnSettings, output.effects.exclusiveSystem), IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_EFFECT_SYSTEM, GetEffectSourceSettings, SpawnSettings,
+        output.effects.exclusiveSystem);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, output.effects.boundsMargin);
-    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.materialKey),
-        LOAD_FIELD(SpawnSettings, output.particles.materialKey), IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSourceSettings, SpawnSettings, output.particles.materialKey);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.particles.sizeCurve);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.particles.frameCurve);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetEffectSourceSettings, SpawnSettings, output.particles.colorWeightCurve);
@@ -3145,8 +3038,7 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, output.particles.randomFirstFrame);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_MOTION_MODE,
         GetEffectSourceSettings, SpawnSettings, output.particles.motionMode);
-    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, output.particles.endSourceId),
-        LOAD_FIELD(SpawnSettings, output.particles.endSourceId), IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSourceSettings, SpawnSettings, output.particles.endSourceId);
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_PARTICLE_SPRITE_KIND,
         GetEffectSourceSettings, SpawnSettings, output.particles.spriteKind);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, output.particles.stretchScale);
@@ -3154,28 +3046,20 @@ void RegisterObjectProperties()
         GetEffectSourceSettings, SpawnSettings, output.particles.fixedTurnDirection);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, output.particles.turnRateRange);
     TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, output.particles.randomAngle);
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, strikes), LOAD_FIELD(SpawnSettings, strikes),
-        IN_TARGET(GetEffectSourceSettings));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, bounces), LOAD_FIELD(SpawnSettings, bounces),
-        IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, strikes);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, bounces);
     TARGET_FIELD_PROPERTY(ARG_SOUND_ID, EnsureEffectBurstSound, SoundParams, soundId);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, farRange);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, nearRange);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, baseVolume);
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerEffectFromScript, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerEffectWithMessageFromScript, 6);
-    PROPERTY_3(ARG_ID, GET_FIELD(SpawnSettings, trailEffectId), LOAD_FIELD(SpawnSettings, trailEffectId),
-        IN_TARGET(GetEffectSourceSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, trailRate), LOAD_FIELD(SpawnSettings, trailRate),
-        IN_TARGET(GetEffectSourceSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, radius), LOAD_FIELD(SpawnSettings, radius),
-        IN_TARGET(GetEffectSourceSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, bounce), LOAD_FIELD(SpawnSettings, bounce),
-        IN_TARGET(GetEffectSourceSettings));
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(SpawnSettings, friction), LOAD_FIELD(SpawnSettings, friction),
-        IN_TARGET(GetEffectSourceSettings));
-    PROPERTY_3(ARG_BOOL, GET_FIELD(SpawnSettings, facesCamera), LOAD_FIELD(SpawnSettings, facesCamera),
-        IN_TARGET(GetEffectSourceSettings));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSourceSettings, SpawnSettings, trailEffectId);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, trailRate);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, radius);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, bounce);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, friction);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, facesCamera);
 
     // CLASS_TRIGGERED_EFFECT_GROUP
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerEffectGroupFromScript, 0);
@@ -3206,10 +3090,8 @@ void RegisterObjectProperties()
     PROPERTY_3(ARG_FLOAT, GET_FIELD(Light, innerAngle), SET_FUNCTION(SetLightInnerAngle),
         LOAD_FIELD(Light, innerAngle));
     PROPERTY_3(ARG_VECTOR, GET_FIELD(Light, upVector), SET_FUNCTION(SetLightUpVector), LOAD_FIELD(Light, upVector));
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetLightMidLevel), SET_FUNCTION(SetLightMidAndDarkLevels),
-        LOAD_FUNCTION(SetLightMidAndDarkLevels));
-    PROPERTY_3(ARG_VECTOR, GET_FUNCTION(GetLightColorRgb), SET_FUNCTION(SetLightColorRgb),
-        LOAD_FUNCTION(SetLightColorRgb));
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetLightMidLevel, SetLightMidAndDarkLevels);
+    ACCESSOR_PROPERTY(ARG_VECTOR, GetLightColorRgb, SetLightColorRgb);
     UNUSED_PROPERTY(ARG_BOOL);
     UNUSED_PROPERTY(ARG_FLOAT);
     UNUSED_PROPERTY(ARG_FLOAT);
@@ -3259,9 +3141,9 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, ScatterRandomCoinsFromScript, 3);
     PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetAssistLevelBuiltin), SET_FUNCTION(SetAssistLevelBuiltin));
     PROPERTY_2(ARG_FLOAT, GET_FUNCTION(GetExtraLifeMeter), SET_FUNCTION(SetExtraLifeMeter));
-    PROPERTY_2(ARG_SOUND_ID, SET_FUNCTION(AddWorldSoundEntry), LOAD_FUNCTION(AddWorldSoundEntry));
-    PROPERTY_2(ARG_PAIR, SET_FUNCTION(SetLastWorldSoundEntryDistance), LOAD_FUNCTION(SetLastWorldSoundEntryDistance));
-    PROPERTY_2(ARG_PAIR, SET_FUNCTION(SetLastWorldSoundEntryInterval), LOAD_FUNCTION(SetLastWorldSoundEntryInterval));
+    SETTER_PROPERTY(ARG_SOUND_ID, AddWorldSoundEntry);
+    SETTER_PROPERTY(ARG_PAIR, SetLastWorldSoundEntryDistance);
+    SETTER_PROPERTY(ARG_PAIR, SetLastWorldSoundEntryInterval);
     LOAD_CALL_PROPERTY(SetIopChannel2SettingFromScript, 2);
     CALLABLE_PROPERTY(ARG_FUNCTION, PushIopChannel2SettingFromScript, 2);
     CALLABLE_PROPERTY(ARG_FUNCTION, PopIopChannel2SettingFromScript, 0);
@@ -3299,9 +3181,9 @@ void RegisterObjectProperties()
     PROPERTY_2(ARG_VECTOR, GET_FIELD(Camera, position), SET_FUNCTION(SetCameraPosition));
     PROPERTY_2(ARG_MATRIX, GET_FIELD(Camera, rotationMatrix), SET_FUNCTION(SetCameraOrientation));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fieldOfView), SET_FUNCTION(SnapCameraFieldOfView));
-    PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fieldOfViewGoal), SET_FIELD(Camera, fieldOfViewGoal));
+    SCRIPT_FIELD_PROPERTY(ARG_FLOAT, Camera, fieldOfViewGoal);
     // Bug: scripts can neither read nor write a ramp profile, so this property has no effect.
-    PROPERTY_2(ARG_RAMP_PROFILE, GET_FIELD(Camera, fieldOfViewRamp), SET_FIELD(Camera, fieldOfViewRamp));
+    SCRIPT_FIELD_PROPERTY(ARG_RAMP_PROFILE, Camera, fieldOfViewRamp);
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, nearDistance), SET_FUNCTION(SetCameraNearDistance));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, farDistance), SET_FUNCTION(SetCameraFarDistance));
     PROPERTY_2(ARG_FLOAT, GET_FIELD(Camera, fogNear), SET_FUNCTION(SetCameraFogNear));
@@ -3386,8 +3268,7 @@ void RegisterObjectProperties()
     UNUSED_PROPERTY(ARG_FUNCTION);
     FIELD_PROPERTY(ARG_BOOL, Climbable, isUnsafePlace);
     PROPERTY_1(ARG_ID, LOAD_FIELD(Climbable, steerGuideId));
-    PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(Climbable, steerGuide),
-        SET_FIELD(Climbable, steerGuide));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, Climbable, steerGuide);
     FIELD_PROPERTY(ARG_FLOAT, Climbable, maxHeightAbove);
 
     // CLASS_AGENT
@@ -3457,7 +3338,7 @@ void RegisterObjectProperties()
 
     // CLASS_CHARACTER
     PROPERTY_2(ARG_FLOAT, LOAD_FIELD(Character, probeDepth), DEFAULT_FLOAT(35.0f));
-    PROPERTY_2(ARG_FLOAT, SET_FUNCTION(SetCharacterTurnRampScale), LOAD_FUNCTION(SetCharacterTurnRampScale));
+    SETTER_PROPERTY(ARG_FLOAT, SetCharacterTurnRampScale);
     PROPERTY_3(ARG_FLOAT, GET_FIELD(Character, gravityScale), SET_FUNCTION(SetCharacterGravityScale),
         LOAD_FUNCTION(SetCharacterGravityScale));
 
@@ -3481,7 +3362,7 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundParams, nearRange);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetExplosiveBlastSound, SoundParams, baseVolume);
     FIELD_PROPERTY(ARG_FLOAT, Explosive, settleSpeed);
-    PROPERTY_2(ARG_BOOL, GET_FIELD(Explosive, tracksAimSpots), LOAD_FIELD(Explosive, tracksAimSpots));
+    LOADED_FIELD_PROPERTY(ARG_BOOL, Explosive, tracksAimSpots);
 
     // CLASS_PLAYER
     CALLABLE_PROPERTY(ARG_FUNCTION, LaunchPlayerOnArcFromScript, 3);
@@ -3517,7 +3398,8 @@ void RegisterObjectProperties()
     // Bug: sets the wandering step again, not fleeFrameDistance.
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, wanderFrameDistance, 15.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, neighborRadius, 3000.0f);
-    FIELD_PROPERTY(ARG_FLOAT, Rat, idleTimeMin);
+    // Bug: the idle time is a range, but only its lower end can be set.
+    FIELD_PROPERTY(ARG_FLOAT, Rat, idleTime.lo);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, Rat, hopSpeed, 300.0f);
     PROPERTY_1(ARG_ENUM | ENUM_RAT_STATE, GET_FIELD(Rat, state));
     FIELD_PROPERTY(ARG_INT, Rat, coinDropCount);
@@ -3540,12 +3422,10 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(SetChestHuntKeyHolderId));
     PROPERTY_1(ARG_ID, LOAD_FUNCTION(AddChestHuntTubeId));
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, chestLimit.from);
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(ChestHuntTuning, chestLimit.to), LOAD_FIELD(ChestHuntTuning, chestLimit.to),
-        IN_TARGET(GetChestHuntTuning));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, chestLimit.to);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, chestLimit.curve);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabLimit.from);
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(ChestHuntTuning, crabLimit.to), LOAD_FIELD(ChestHuntTuning, crabLimit.to),
-        IN_TARGET(GetChestHuntTuning));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetChestHuntTuning, ChestHuntTuning, crabLimit.to);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChestHuntTuning, ChestHuntTuning, crabLimit.curve);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntTuning, ChestHuntTuning, chestDelay.from);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetChestHuntTuning, ChestHuntTuning, chestDelay.to);
@@ -3565,9 +3445,8 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, roamRadius);
     FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, arenaStretchY);
     FIELD_PROPERTY(ARG_FLOAT, ChestHuntManager, chestDropHeight);
-    PROPERTY_2(ARG_INT, GET_FIELD(ChestHuntManager, chestTotal), LOAD_FIELD(ChestHuntManager, chestTotal));
-    PROPERTY_2(ARG_ENUM | ENUM_CHEST_HUNT_VARIANT, GET_FIELD(ChestHuntManager, variant),
-        LOAD_FIELD(ChestHuntManager, variant));
+    LOADED_FIELD_PROPERTY(ARG_INT, ChestHuntManager, chestTotal);
+    LOADED_FIELD_PROPERTY(ARG_ENUM | ENUM_CHEST_HUNT_VARIANT, ChestHuntManager, variant);
     FIELD_PROPERTY(ARG_INT, ChestHuntManager, editedTuning);
     FIELD_PROPERTY(ARG_QUADRATIC, ChestHuntManager, assistCurve);
 
@@ -3602,9 +3481,8 @@ void RegisterObjectProperties()
 
     // CLASS_EXPLOSIVE_SHOT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, ExplosiveShot, initialSpeed, 800.0f);
-    PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ExplosiveShot, anchorObject),
-        SET_FIELD(ExplosiveShot, anchorObject));
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(ExplosiveShot, anchorOffset), SET_FIELD(ExplosiveShot, anchorOffset));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PLACED_OBJECT, ExplosiveShot, anchorObject);
+    SCRIPT_FIELD_PROPERTY(ARG_VECTOR, ExplosiveShot, anchorOffset);
     FIELD_PROPERTY(ARG_BOOL, ExplosiveShot, facesVelocity);
     LOAD_CALL_PROPERTY(AddShotIgnoredIdFromScript, 1);
     LOAD_CALL_PROPERTY(AddShotIgnoredKindFromScript, 1);
@@ -3612,7 +3490,7 @@ void RegisterObjectProperties()
     // CLASS_STRAIGHT_SHOT
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, glideSpeed, 2000.0f);
     FIELD_FLOAT_DEFAULT_PROPERTY(ARG_FLOAT, SteeredShot, maxAcceleration, 5000.0f);
-    PROPERTY_2(ARG_VECTOR, GET_FIELD(SteeredShot, goalVelocity), SET_FIELD(SteeredShot, goalVelocity));
+    SCRIPT_FIELD_PROPERTY(ARG_VECTOR, SteeredShot, goalVelocity);
 
     // CLASS_HOMING_SHOT
     FIELD_PROPERTY(ARG_FLOAT, SteeredShot, flightTime);
@@ -3626,18 +3504,18 @@ void RegisterObjectProperties()
 
     // CLASS_PATROL_STOP
     FIELD_PROPERTY(ARG_FLOAT, PatrolStop, stateDuration);
-    PROPERTY_2(ARG_ID, GET_FIELD(PatrolStop, groupId), LOAD_FIELD(PatrolStop, groupId));
+    LOADED_FIELD_PROPERTY(ARG_ID, PatrolStop, groupId);
     LOAD_CALL_PROPERTY(AddPatrolStopWalkerTargetFromScript, 4);
 
     // CLASS_CONE_GUARD
     FIELD_PROPERTY(ARG_FLOAT, ConeGuard, leashDistance);
     FIELD_PROPERTY(ARG_FLOAT, ConeGuard, leashHeight);
     PROPERTY_1(ARG_ID, LOAD_FIELD(ConeGuard, leashZoneId));
-    PROPERTY_2(ARG_OBJECT | CLASS_ZONE_SHAPE, GET_FIELD(ConeGuard, leashZone), SET_FIELD(ConeGuard, leashZone));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_ZONE_SHAPE, ConeGuard, leashZone);
     FIELD_PROPERTY(ARG_PAIR, ConeGuard, nearRange);
     FIELD_PROPERTY(ARG_PAIR, ConeGuard, farAngle);
     PROPERTY_1(ARG_ID, LOAD_FIELD(ConeGuard, sightZoneId));
-    PROPERTY_2(ARG_OBJECT | CLASS_ZONE_SHAPE, GET_FIELD(ConeGuard, sightZone), SET_FIELD(ConeGuard, sightZone));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_ZONE_SHAPE, ConeGuard, sightZone);
     FIELD_PROPERTY(ARG_BOOL, ConeGuard, launched);
     FIELD_PROPERTY(ARG_BOOL, ConeGuard, disabled);
 
@@ -3655,9 +3533,9 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.lookAheadBlend);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.turnRate);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, cameraSettings.followSpeed);
-    PROPERTY_3(ARG_FLOAT, GET_FIELD(CameraZone, cameraSettings.lookScaleX), SET_FUNCTION(SetCameraZoneLookScale),
+    PROPERTY_3(ARG_FLOAT, GET_FIELD(CameraZone, cameraSettings.lookScale.x), SET_FUNCTION(SetCameraZoneLookScale),
         LOAD_FUNCTION(SetCameraZoneLookScale));
-    FIELD_PROPERTY(ARG_VECTOR, CameraZone, cameraSettings.lookScaleX);
+    FIELD_PROPERTY(ARG_VECTOR, CameraZone, cameraSettings.lookScale);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, usesCylindricalFrame);
     FIELD_PROPERTY(ARG_ENUM | ENUM_FOLLOW_CAMERA_MODE, CameraZone, allowedModes);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, enterDriftEnabled);
@@ -3672,8 +3550,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_BOOL, CameraZone, snapsCamera);
     FIELD_PROPERTY(ARG_FLOAT, CameraZone, fieldOfViewOverride);
     FIELD_PROPERTY(ARG_BOOL, CameraZone, skipsGeometryPush);
-    PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(CameraZone, lookAtObject),
-        SET_FIELD(CameraZone, lookAtObject));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PLACED_OBJECT, CameraZone, lookAtObject);
     FIELD_PROPERTY(ARG_QUADRATIC, CameraZone, leadCurve);
     FIELD_PROPERTY(ARG_PAIR, CameraZone, leadRange);
     PROPERTY_1(ARG_ENUM | ENUM_CAMERA_ZONE_STATE, GET_FIELD(CameraZone, state));
@@ -3693,11 +3570,9 @@ void RegisterObjectProperties()
 
     // CLASS_CARMELITA_PERCH_ZONE
     PROPERTY_1(ARG_ID, LOAD_FIELD(CarmelitaPerchZone, perchId));
-    PROPERTY_2(ARG_OBJECT | CLASS_POINT_OBJECT, GET_FIELD(CarmelitaPerchZone, perch),
-        SET_FIELD(CarmelitaPerchZone, perch));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_POINT_OBJECT, CarmelitaPerchZone, perch);
     PROPERTY_1(ARG_ID, LOAD_FIELD(CarmelitaPerchZone, attackPatternId));
-    PROPERTY_2(ARG_OBJECT | CLASS_CARMELITA_ATTACK_PATTERN, GET_FIELD(CarmelitaPerchZone, attackPattern),
-        SET_FIELD(CarmelitaPerchZone, attackPattern));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_CARMELITA_ATTACK_PATTERN, CarmelitaPerchZone, attackPattern);
 
     // CLASS_CARMELITA_ATTACK_PATTERN
     FIELD_PROPERTY(ARG_ENUM | ENUM_ATTACK_PATTERN_PICK_MODE, CarmelitaAttackPattern, pickMode);
@@ -3712,10 +3587,9 @@ void RegisterObjectProperties()
 
     // CLASS_OBJECT_POOL
     LOAD_CALL_PROPERTY(AddObjectPoolEntryFromScript, 4);
-    PROPERTY_3(ARG_BOOL, GET_FIELD(ObjectPoolShare, shared), LOAD_FIELD(ObjectPoolShare, shared),
-        IN_TARGET(GetObjectPoolShare));
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetObjectPoolShare, ObjectPoolShare, shared);
     FIELD_PROPERTY(ARG_ENUM | ENUM_POOL_ENTRY_HOLD, ObjectPool, holdsEntry);
-    PROPERTY_2(ARG_INT, GET_FIELD(ObjectPool, entryIndex), SET_FIELD(ObjectPool, entryIndex));
+    SCRIPT_FIELD_PROPERTY(ARG_INT, ObjectPool, entryIndex);
     CALLABLE_PROPERTY(ARG_FUNCTION, EnableObjectPoolEntryFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, DisableObjectPoolEntryFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetObjectPoolEntryCountFromScript, 2);
@@ -3724,12 +3598,9 @@ void RegisterObjectProperties()
     PROPERTY_1(ARG_OBJECT | CLASS_COLLIDER, GET_FIELD(ObjectPool, chosenObject));
     CALLABLE_PROPERTY(ARG_FUNCTION, ResetObjectPoolLaunchFromScript, 0);
     PROPERTY_1(ARG_ID, LOAD_FIELD(ObjectPool, launchSourceId));
-    PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ObjectPool, launch.placedObject),
-        SET_FIELD(ObjectPool, launch.placedObject));
-    PROPERTY_2(ARG_OBJECT | CLASS_POINT_OBJECT, GET_FIELD(ObjectPool, launch.pointObject),
-        SET_FIELD(ObjectPool, launch.pointObject));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(ObjectPool, launch.frameObject),
-        SET_FIELD(ObjectPool, launch.frameObject));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PLACED_OBJECT, ObjectPool, launch.placedObject);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_POINT_OBJECT, ObjectPool, launch.pointObject);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, ObjectPool, launch.frameObject);
     FIELD_PROPERTY(ARG_VECTOR, ObjectPool, launch.pos);
     FIELD_PROPERTY(ARG_MATRIX, ObjectPool, launch.rot);
     FIELD_PROPERTY(ARG_VECTOR, ObjectPool, launch.velocity);
@@ -3738,10 +3609,8 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, ObjectPool, launch.lifetime);
     CALLABLE_PROPERTY(ARG_FUNCTION, ResetObjectPoolTargetFromScript, 0);
     FIELD_PROPERTY(ARG_ID, ObjectPool, targetId);
-    PROPERTY_2(ARG_OBJECT | CLASS_PLACED_OBJECT, GET_FIELD(ObjectPool, target.frameObject),
-        SET_FIELD(ObjectPool, target.frameObject));
-    PROPERTY_2(ARG_OBJECT | CLASS_AIM_SPOT, GET_FIELD(ObjectPool, target.aimSpot),
-        SET_FIELD(ObjectPool, target.aimSpot));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PLACED_OBJECT, ObjectPool, target.frameObject);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_AIM_SPOT, ObjectPool, target.aimSpot);
     FIELD_PROPERTY(ARG_VECTOR, ObjectPool, target.point);
     FIELD_PROPERTY(ARG_ENUM | ENUM_POOL_AIM_MODE, ObjectPool, target.aimMode);
     FIELD_PROPERTY(ARG_QUADRATIC, ObjectPool, target.leadCurve);
@@ -3752,8 +3621,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, ClearObjectPoolHeadingFromScript, 0);
     FIELD_PROPERTY(ARG_ENUM | ENUM_POOL_HEADING_FLAGS, ObjectPool, heading.flags);
     PROPERTY_1(ARG_ID, LOAD_FIELD(ObjectPool, headingSourceId));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(ObjectPool, heading.frameObject),
-        SET_FIELD(ObjectPool, heading.frameObject));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, ObjectPool, heading.frameObject);
     FIELD_PROPERTY(ARG_FLOAT, ObjectPool, heading.pitch);
     FIELD_PROPERTY(ARG_FLOAT, ObjectPool, heading.yaw);
     FIELD_PROPERTY(ARG_FLOAT, ObjectPool, heading.speed);
@@ -3795,7 +3663,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, ResetStepSequenceFromScript, 0);
     FIELD_PROPERTY(ARG_ID, StepSequence, playedSlotIndex);
     PROPERTY_2(ARG_BOOL, GET_FUNCTION(GetStepSequencePlayed), SET_FUNCTION(SetStepSequencePlayed));
-    PROPERTY_2(ARG_BOOL, GET_FIELD(StepSequence, dimsVolume), LOAD_FIELD(StepSequence, dimsVolume));
+    LOADED_FIELD_PROPERTY(ARG_BOOL, StepSequence, dimsVolume);
 
     // CLASS_PICKUP
     FIELD_PROPERTY(ARG_ID, Pickup, idleKey);
@@ -3815,6 +3683,7 @@ void RegisterObjectProperties()
     UNUSED_PROPERTY(ARG_BOOL);
 
     // CLASS_CAPTION_SPEAKER
+    // Bug: scripts can neither read nor write a color, so only a level file sets it.
     FIELD_PROPERTY(ARG_COLOR, CaptionSpeaker, color);
     FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, portraitFieldOfView);
     FIELD_PROPERTY(ARG_FLOAT, CaptionSpeaker, portraitDistance);
@@ -3837,8 +3706,7 @@ void RegisterObjectProperties()
     LOAD_CALL_PROPERTY(AddOscillatorWaveFromScript, 0);
     LOAD_CALL_PROPERTY(AddOscillatorWobbleFromScript, 0);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWave, OscillatorEntry, waveAxis);
-    PROPERTY_3(ARG_FLOAT, GET_FUNCTION(GetOscillatorWavelength), SET_FUNCTION(SetOscillatorWavelength),
-        LOAD_FUNCTION(SetOscillatorWavelength));
+    ACCESSOR_PROPERTY(ARG_FLOAT, GetOscillatorWavelength, SetOscillatorWavelength);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWave, OscillatorEntry, frequency);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWave, OscillatorEntry, phaseOffset);
     TARGET_FIELD_PROPERTY(ARG_VECTOR, GetCurrentOscillatorWave, OscillatorEntry, positionCosine);
@@ -3854,7 +3722,7 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetCurrentOscillatorWobble, OscillatorEntry, tiltNoise.bias);
     LOAD_CALL_PROPERTY(AddWobbleTiltOctaveFromScript, 4);
     PROPERTY_1(ARG_INT, GET_FIELD(Oscillator, entryCount));
-    PROPERTY_2(ARG_INT, GET_FIELD(Oscillator, currentEntry), SET_FIELD(Oscillator, currentEntry));
+    SCRIPT_FIELD_PROPERTY(ARG_INT, Oscillator, currentEntry);
 
     // CLASS_MUGGSHOT_BOSS
     FIELD_PROPERTY(ARG_BOOL, MuggshotBoss, disabled);
@@ -3879,7 +3747,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_FLOAT, Rail, maxHeightAbove);
     FIELD_PROPERTY(ARG_BOOL, Rail, isUnsafePlace);
     PROPERTY_1(ARG_ID, LOAD_FIELD(Rail, steerGuideId));
-    PROPERTY_2(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, GET_FIELD(Rail, steerGuide), SET_FIELD(Rail, steerGuide));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PATH_CURVE_OBJECT, Rail, steerGuide);
 
     // CLASS_TURRET
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(Turret, stateWalker));
@@ -3915,11 +3783,12 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, maxChickens.to);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, maxChickens.curve);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterTrigger);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.from);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.to);
+    // Bug: the four delays are ranges, but only their lower ends can be set.
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.from.lo);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.to.lo);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, chickenDelay.curve);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayFrom);
-    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayTo);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayFrom.lo);
+    TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayTo.lo);
     TARGET_FIELD_PROPERTY(ARG_QUADRATIC, GetChickenHuntTuning, ChickenHuntTuning, roosterDelayCurve);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterSpeed.from);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, GetChickenHuntTuning, ChickenHuntTuning, roosterSpeed.to);
@@ -3946,19 +3815,15 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
     CALLABLE_PROPERTY(ARG_FUNCTION, AddVehicleLapMarkerFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, AddVehicleZoneMarkerFromScript, 5);
-    PROPERTY_2(ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT, GET_FIELD(Vehicle, pathGraph),
-        SET_FIELD(Vehicle, pathGraph));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_POINT_GRAPH_OBJECT, Vehicle, pathGraph);
     PROPERTY_3(ARG_ENUM | ENUM_VEHICLE_MODE, GET_FIELD(Vehicle, mode),
         SET_FUNCTION(SetVehicleMode), LOAD_FUNCTION(SetVehicleMode));
     CALLABLE_PROPERTY(ARG_FUNCTION, ResetVehicleFromScript, 0);
     FIELD_PROPERTY(ARG_ENUM | ENUM_VEHICLE_KIND, Vehicle, kind);
     FIELD_PROPERTY(ARG_INT, Vehicle, lapCount);
-    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, spinEmitter),
-        SET_FIELD(Vehicle, spinEmitter));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Vehicle, trailEmitter),
-        SET_FIELD(Vehicle, trailEmitter));
-    PROPERTY_2(ARG_OBJECT | CLASS_EFFECT_SPAWNER, GET_FIELD(Vehicle, nitroEffect),
-        SET_FIELD(Vehicle, nitroEffect));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, Vehicle, spinEmitter);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, Vehicle, trailEmitter);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_EFFECT_SPAWNER, Vehicle, nitroEffect);
     FIELD_PROPERTY(ARG_FLOAT, Vehicle, grip);
     FIELD_PROPERTY(ARG_INT, Vehicle, nitros);
     FIELD_PROPERTY(ARG_QUADRATIC, Vehicle, basePaces.hard.curve);
@@ -4012,6 +3877,7 @@ void RegisterObjectProperties()
 
     // CLASS_SCREEN_FLASH
     CALL_PROPERTY(StartScreenFlashFromScript, 0);
+    // Bug: scripts can neither read nor write the three colors, so only a level file sets them.
     FIELD_PROPERTY(ARG_COLOR, ScreenFlash, startColor);
     FIELD_PROPERTY(ARG_COLOR, ScreenFlash, holdColor);
     FIELD_PROPERTY(ARG_COLOR, ScreenFlash, endColor);
@@ -4021,7 +3887,7 @@ void RegisterObjectProperties()
     FIELD_PROPERTY(ARG_ENUM | ENUM_SCREEN_FLASH_MODE, ScreenFlash, mode);
 
     // CLASS_CLOCKWERK_BOSS
-    PROPERTY_2(ARG_OBJECT | CLASS_COLLIDER, GET_FIELD(ClockwerkBoss, weakPoint), SET_FIELD(ClockwerkBoss, weakPoint));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_COLLIDER, ClockwerkBoss, weakPoint);
     PROPERTY_2(ARG_ENUM | ENUM_CLOCKWERK_BOSS_MODE, GET_FIELD(ClockwerkBoss, mode),
         SET_FUNCTION(SetClockwerkBossMode));
     PROPERTY_1(ARG_BOOL, SET_FUNCTION(SetClockwerkBossLookEnabled));
@@ -4046,17 +3912,14 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, SetMzRubyBossPendingTimelineFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, EndMzRubyBossTimelineFromScript, 0);
     PROPERTY_1(ARG_OBJECT | CLASS_STATE_WALKER_METHODS, GET_FIELD(MzRubyBoss, walker));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(MzRubyBoss, standPoint),
-        SET_FIELD(MzRubyBoss, standPoint));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, MzRubyBoss, standPoint);
     CALLABLE_PROPERTY(ARG_FUNCTION, AddMzRubyBossSyncedPlayerFromScript, 2);
     CALLABLE_PROPERTY(ARG_FUNCTION, RemoveMzRubyBossSyncedPlayerFromScript, 1);
     CALLABLE_PROPERTY(ARG_FUNCTION, SkipMzRubyBossFirstRoundFromScript, 0);
 
     // CLASS_MZ_RUBY_DODGE_COLLIDER
-    PROPERTY_2(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, GET_FIELD(MzRubyDodgeCollider, frameAnchor),
-        SET_FIELD(MzRubyDodgeCollider, frameAnchor));
-    PROPERTY_2(ARG_OBJECT | CLASS_PLAYER_COMMAND_QUEUE, GET_FIELD(MzRubyDodgeCollider, commandQueue),
-        SET_FIELD(MzRubyDodgeCollider, commandQueue));
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRANSFORM_OBJECT, MzRubyDodgeCollider, frameAnchor);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_PLAYER_COMMAND_QUEUE, MzRubyDodgeCollider, commandQueue);
 
     // CLASS_MZ_RUBY_TIMELINE
     CALL_PROPERTY(AppendMzRubyTimelineNoteFromScript, 3);
@@ -4067,9 +3930,9 @@ void RegisterObjectProperties()
     CALL_PROPERTY(AppendMzRubyTimelineCallEndFromScript, 2);
 
     // CLASS_PANDA_KING_BOSS
-    PROPERTY_2(ARG_INT, GET_FIELD(PandaKingBoss, hitCount), SET_FIELD(PandaKingBoss, hitCount));
+    SCRIPT_FIELD_PROPERTY(ARG_INT, PandaKingBoss, hitCount);
     CALLABLE_PROPERTY(ARG_FUNCTION, SetPandaKingBossHitAnimationsFromScript, 3);
-    PROPERTY_2(ARG_BOOL, GET_FIELD(PandaKingBoss, seesTarget), SET_FIELD(PandaKingBoss, seesTarget));
+    SCRIPT_FIELD_PROPERTY(ARG_BOOL, PandaKingBoss, seesTarget);
 
     // CLASS_HACKING_AVATAR
     PROPERTY_2(ARG_ENUM | ENUM_HACKING_AVATAR_STATE, GET_FIELD(HackingAvatar, state),
@@ -4081,7 +3944,7 @@ void RegisterObjectProperties()
     CALLABLE_PROPERTY(ARG_FUNCTION, PlaceHackingAvatarItemFromScript, 1);
 
     // CLASS_DECOY
-    PROPERTY_2(ARG_INT, GET_FIELD(Decoy, hitsLeft), SET_FIELD(Decoy, hitsLeft));
-    PROPERTY_2(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, GET_FIELD(Decoy, spentEffect), SET_FIELD(Decoy, spentEffect));
+    SCRIPT_FIELD_PROPERTY(ARG_INT, Decoy, hitsLeft);
+    SCRIPT_FIELD_PROPERTY(ARG_OBJECT | CLASS_TRIGGERED_EFFECT, Decoy, spentEffect);
     CALLABLE_PROPERTY(ARG_FUNCTION, TakeDecoyHitFromScript, 2);
 }

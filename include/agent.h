@@ -152,8 +152,8 @@ struct Agent : Character {
     s32 repicksAssignedTarget; // it picks the nearest object of assignedTargetId every frame
     PlacedObject* assignedTarget;
     s32 assignedTargetId;   // for the guards of the levels with a turret: Murray, or Sly rather than the turret he mans
-    BaseObject* decoyTarget; // the player's decoy, its first choice of target
-    BaseObject* target;     // the target it listens to (selectTarget)
+    PlacedObject* decoyTarget; // the player's decoy, its first choice of target
+    PlacedObject* target;   // the target it listens to (selectTarget)
     s32 coinDropCount;      // the coins it drops when defeated, a CoinDropCount
     Vec4 coinDropOffset;    // where they drop from, in its own frame
     s32 coinDropSkipsAssist; // its drop does not advance the assist controller's countdowns

@@ -52,4 +52,9 @@ enum PadActuatorInfo {
     PAD_ACTUATOR_CURRENT = 4,
 };
 
+/* GetPadActuatorInfo's answers for a DualShock's two motors: the function of both, then the subfunction of each. */
+#define PAD_ACTUATOR_FUNCTION_VIBRATE 1
+#define PAD_ACTUATOR_LARGE_MOTOR 1      /* driven at the speed its byte gives */
+#define PAD_ACTUATOR_SMALL_MOTOR 2      /* only on or off */
+
 #endif

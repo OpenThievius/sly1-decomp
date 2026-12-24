@@ -59,6 +59,12 @@ enum CardInfoResult {
     CARD_INFO_RESULT_NO_CARD = -5
 };
 
+// The errors that mean the same for every call but GetCardInfo, where the call has them.
+enum CardCallError {
+    CARD_CALL_ERROR_UNFORMATTED = -2,
+    CARD_CALL_ERROR_NO_SPACE = -3
+};
+
 // The attributes of a directory entry (CardDirEntry), and the flags the game keeps for them
 // (CardFileInfo).
 enum CardAttribute {
@@ -106,7 +112,8 @@ enum CardFileFlag {
 // The bytes a disc file is copied to the card at a time, and the buffer it is read through.
 #define KEYED_COPY_CHUNK 0x1000
 #define KEYED_COPY_STREAM_BUFFER_SIZE 0x8040
-#define CARD_DIRECTORY_PATH_MAX 64
+#define CARD_PATH_SIZE 80           // of a buffer for a path
+#define CARD_DIRECTORY_PATH_MAX 64  // the longest path of a directory to list
 #define CARD_DIRECTORY_MAX_ENTRIES 18
 // The type of a PS2 card, where a PS1 card or a PocketStation has others (MemoryCard::cardType).
 #define CARD_TYPE_PS2 2
@@ -172,12 +179,12 @@ typedef char check_CardDirEntry[sizeof(CardDirEntry) == 0x40 ? 1 : -1];
 
 // The path of a file of the save.
 struct CardFileName {
-    char path[80];
+    char path[CARD_PATH_SIZE];
 };
 
 u8 g_backgroundJobStack[BACKGROUND_JOB_STACK_SIZE] __attribute__((aligned(16)));
 CardDirEntry g_cardDirectoryListing[CARD_DIRECTORY_MAX_ENTRIES] __attribute__((aligned(64)));
-char g_cardDirectoryPath[80] __attribute__((aligned(64)));
+char g_cardDirectoryPath[CARD_PATH_SIZE] __attribute__((aligned(64)));
 
 MemoryCard g_memoryCard = {};
 BackgroundJob g_backgroundJob = {0};
@@ -250,7 +257,7 @@ s32 IsBackgroundJobRunning(BackgroundJob* job)
 void ConvertMemoryCardDirEntry(CardDirEntry* entry, CardFileInfo* info)
 {
     FillMemory(info, 0, sizeof(CardFileInfo));
-    CopyString(info, entry->name);
+    CopyString(info->name, entry->name);
     info->size = entry->size;
     if (entry->attributes & CARD_ATTRIBUTE_READ) {
         info->flags |= CARD_FILE_READ;
@@ -318,6 +325,12 @@ inline s32 UnlistedCardError(s32 result, s32 code, s32 limit)
     return code;
 }
 
+// The same for most calls: their errors below -9 mean that there is no card.
+inline s32 MapCommonCardError(s32 result)
+{
+    return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+}
+
 // Returns the MemoryCardResult for the library's result of a card call, whose meaning differs from call to
 // call. The calls written as numbers are those the game does not make, and the results written as numbers
 // are those it does not tell apart.
@@ -332,94 +345,94 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         case CARD_INFO_RESULT_CHANGED_UNFORMATTED: return MEMORY_CARD_CHANGED_UNFORMATTED;
         case CARD_INFO_RESULT_NO_CARD: return MEMORY_CARD_NO_CARD;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_OPEN:
         switch (result) {
-        case -2: return MEMORY_CARD_UNFORMATTED;
-        case -3: return MEMORY_CARD_NO_SPACE;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_NO_SPACE: return MEMORY_CARD_NO_SPACE;
         case -4: return MEMORY_CARD_BAD_PATH;
         case -5: return 6;
         case -7: return 25;
         }
         if (result >= 0) return MEMORY_CARD_OK;
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_CLOSE:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 16;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 4:
         switch (result) {
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 16;
         }
         if (result >= 0) return MEMORY_CARD_OK;
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_READ:
         switch (result) {
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 16;
         case -5: return 17;
         }
         if (result >= 0) return MEMORY_CARD_OK;
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_WRITE:
         switch (result) {
-        case -2: return MEMORY_CARD_UNFORMATTED;
-        case -3: return MEMORY_CARD_NO_SPACE;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_NO_SPACE: return MEMORY_CARD_NO_SPACE;
         case -4: return 16;
         case -5: return 18;
         case -8: return 26;
         }
         if (result >= 0) return MEMORY_CARD_OK;
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 10:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 16;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_MAKE_DIRECTORY:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
-        case -3: return MEMORY_CARD_NO_SPACE;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_NO_SPACE: return MEMORY_CARD_NO_SPACE;
         case -4: return MEMORY_CARD_ALREADY_EXISTS;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 12:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 21;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_READ_DIRECTORY:
         switch (result) {
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 21;
         }
         if (result >= 0) return MEMORY_CARD_OK;
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 14:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 22;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 15:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return MEMORY_CARD_NOT_FOUND;
         case -5: return 19;
         case -6: return 23;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case MEMORY_CARD_CALL_FORMAT:
         code = MEMORY_CARD_OK;
         if (result != 0) return UnlistedCardError(result, MEMORY_CARD_FORMAT_FAILED, 0);
@@ -429,16 +442,16 @@ s32 MapMemoryCardErrorCode(s32 call, s32 result)
         if (result != 0) return UnlistedCardError(result, 5, 0);
         break;
     case MEMORY_CARD_CALL_SPACE_FOR_PATH:
-        if (result == -2) return MEMORY_CARD_UNFORMATTED;
+        if (result == CARD_CALL_ERROR_UNFORMATTED) return MEMORY_CARD_UNFORMATTED;
         if (result >= 0) return MEMORY_CARD_OK;
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 19:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
-        case -2: return MEMORY_CARD_UNFORMATTED;
+        case CARD_CALL_ERROR_UNFORMATTED: return MEMORY_CARD_UNFORMATTED;
         case -4: return 22;
         }
-        return UnlistedCardError(result, MEMORY_CARD_NO_CARD, -9);
+        return MapCommonCardError(result);
     case 20:
         switch (result) {
         case 0: return MEMORY_CARD_OK;
@@ -496,6 +509,42 @@ void InitMemoryCard(MemoryCard* self, s32 port, s32 slot)
     self->saveSlot = NULL;
 }
 
+// Opens a dialog of the pause menu about the card.
+static inline void OpenCardDialog(s32 page)
+{
+    SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, page);
+}
+
+// Opens the dialog that tells the player what is wrong with the card, if anything is.
+static inline void ReportCardState(MemoryCard* self)
+{
+    if (self->saveSlot) {
+        if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) {
+            OpenCardDialog(PAUSE_MENU_PAGE_CARD_REMOVED);
+        }
+    } else if (g_pauseMenuElement.open != 0
+               && g_pauseMenuElement.layerPages[PAUSE_MENU_LAYER_MENU] == PAUSE_MENU_PAGE_LOAD_GAME) {
+        if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) {
+            OpenCardDialog(PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
+        }
+    } else {
+        switch (self->state) {
+        case MEMORY_CARD_STATE_NO_CARD:
+            OpenCardDialog(PAUSE_MENU_PAGE_NO_MEMORY_CARD);
+            break;
+        case MEMORY_CARD_STATE_UNFORMATTED:
+            OpenCardDialog(PAUSE_MENU_PAGE_CARD_UNFORMATTED);
+            break;
+        case MEMORY_CARD_STATE_FORMATTED:
+            OpenCardDialog(PAUSE_MENU_PAGE_NO_SAVE_FILE);
+            break;
+        case MEMORY_CARD_STATE_FULL:
+            OpenCardDialog(PAUSE_MENU_PAGE_CARD_FULL);
+            break;
+        }
+    }
+}
+
 // Moves the card to the state its last job found, or polls it when it is time. While the pause menu asks
 // for reports, opens the dialog that tells the player what is wrong with the card.
 void UpdateMemoryCard(MemoryCard* self)
@@ -514,32 +563,7 @@ void UpdateMemoryCard(MemoryCard* self)
         return;
     }
     if (self->displayMode == MEMORY_CARD_DISPLAY_REPORT && g_gameClock.elapsed - self->stateTime >= MEMORY_CARD_PAGE_DELAY) {
-        if (self->saveSlot) {
-            if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_REMOVED);
-            }
-        } else if (g_pauseMenuElement.open != 0
-                   && g_pauseMenuElement.layerPages[PAUSE_MENU_LAYER_MENU] == PAUSE_MENU_PAGE_LOAD_GAME) {
-            if (self->state != MEMORY_CARD_STATE_SLOTS_LOADED) {
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG,
-                                      PAUSE_MENU_PAGE_INSERT_CARD_WITH_SAVE);
-            }
-        } else {
-            switch (self->state) {
-            case MEMORY_CARD_STATE_NO_CARD:
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NO_MEMORY_CARD);
-                break;
-            case MEMORY_CARD_STATE_UNFORMATTED:
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_UNFORMATTED);
-                break;
-            case MEMORY_CARD_STATE_FORMATTED:
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NO_SAVE_FILE);
-                break;
-            case MEMORY_CARD_STATE_FULL:
-                SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CARD_FULL);
-                break;
-            }
-        }
+        ReportCardState(self);
     }
 }
 
@@ -642,25 +666,31 @@ s32 GetDiscFileSize(const DiscFileKey* key)
 #define SAVE_TITLE "Sly Cooper"
 #endif
 extern const char g_cardRootPath[] = "/";
-extern const char g_saveDirectoryPath[24] = "/" SAVE_DIRECTORY_NAME;
-extern const char g_saveFilePath[48] = "/" SAVE_DIRECTORY_NAME "/" SAVE_DIRECTORY_NAME;
-extern const char g_saveTitle[16] = SAVE_TITLE;
+extern const char g_saveDirectoryPath[] = "/" SAVE_DIRECTORY_NAME;
+extern const char g_saveFilePath[] = "/" SAVE_DIRECTORY_NAME "/" SAVE_DIRECTORY_NAME;
+extern const char g_saveTitle[] = SAVE_TITLE;
 extern const char g_saveSlotPathFormat[] = "/%s/%s%d";
-extern const char g_saveDirectoryName[24] = SAVE_DIRECTORY_NAME;
+extern const char g_saveDirectoryName[] = SAVE_DIRECTORY_NAME;
 extern const char g_saveSlotBaseName[] = "save";
+
+// Writes the path of a slot's file, slots counted from 1.
+static inline void FormatSlotPath(CardFileName* name, s32 slotNumber)
+{
+    FormatToString(name->path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
+}
 
 // The job that makes the save directory on the card, with three empty slots.
 s32 CreateMemoryCardSaveFiles(MemoryCard* self)
 {
     CardFileName slotPath;
-    s32 freeEntries[4];
+    s32 freeEntries;
     s32 result = FinishMemoryCardCall(RequestCardSpaceForPath(self->port, self->slot, g_cardRootPath),
-                                      MEMORY_CARD_CALL_SPACE_FOR_PATH, freeEntries);
+                                      MEMORY_CARD_CALL_SPACE_FOR_PATH, &freeEntries);
     if (result != MEMORY_CARD_OK) {
         return result;
     }
     // One block for the directory's entry in the card's root, or two when the root has no free entry left.
-    s32 needBlocks = freeEntries[0] == 0 ? 2 : 1;
+    s32 needBlocks = freeEntries == 0 ? 2 : 1;
     s32 iconSize = GetDiscFileSize(&g_memoryCardIconKey);
     needBlocks += SAVE_FILE_BLOCKS;
     needBlocks += (iconSize + CARD_BLOCK_SIZE - 1) / CARD_BLOCK_SIZE;
@@ -677,7 +707,7 @@ s32 CreateMemoryCardSaveFiles(MemoryCard* self)
                 result = WriteMemoryCardIcon(self, g_saveDirectoryPath);
                 if (result == MEMORY_CARD_OK) {
                     for (s32 i = 0; i < MEMORY_CARD_SLOT_COUNT; i++) {
-                        FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, i + 1);
+                        FormatSlotPath(&slotPath, i + 1);
                         result = WriteEmptyMemoryCardSlot(self, slotPath.path, &self->slots[i].data, &self->slots[i].info);
                         if (result != MEMORY_CARD_OK) {
                             return result;
@@ -712,7 +742,7 @@ s32 LoadMemoryCardSaveSlots(MemoryCard* self)
         return MEMORY_CARD_NOT_FOUND;
     }
     for (s32 i = 0; result == MEMORY_CARD_OK && i < MEMORY_CARD_SLOT_COUNT; i++) {
-        FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, i + 1);
+        FormatSlotPath(&slotPath, i + 1);
         ReadMemoryCardSlotFile(self, slotPath.path, &self->slots[i].data, &self->slots[i].info);
     }
     if (result == MEMORY_CARD_OK && self->targetState < MEMORY_CARD_STATE_SLOTS_LOADED) {
@@ -746,7 +776,7 @@ s32 SaveGameToMemoryCardSlot(MemoryCard* self)
     ApplyVibrationSetting(g_saveData);
     self->saveSlot->data = *g_saveData;
     s32 slotNumber = self->saveSlot - self->slots + 1;
-    FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
+    FormatSlotPath(&slotPath, slotNumber);
     return WriteMemoryCardSlotFile(self, slotPath.path, &self->saveSlot->data);
 }
 
@@ -759,7 +789,7 @@ s32 EraseMemoryCardSlot(MemoryCard* self)
         return MEMORY_CARD_NO_SLOT;
     }
     s32 slotNumber = self->pickedSlot - self->slots + 1;
-    FormatToString(slotPath.path, g_saveSlotPathFormat, g_saveDirectoryName, g_saveSlotBaseName, slotNumber);
+    FormatSlotPath(&slotPath, slotNumber);
     return WriteEmptyMemoryCardSlot(self, slotPath.path, &self->pickedSlot->data, &self->pickedSlot->info);
 }
 
@@ -772,7 +802,7 @@ void StartMemoryCardSave(MemoryCard* self)
     }
     if ((g_saveData->flags & GAME_FLAG_AUTOSAVE_NOTICE_SEEN) == 0) {
         g_pauseMenuElement.savePage = PAUSE_MENU_PAGE_NONE;
-        SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
+        OpenCardDialog(PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
     } else {
         StartBackgroundJob(&g_backgroundJob, SaveGameToMemoryCardSlot, self);
         SavingIconElement* icon = &g_savingIconElement;
@@ -989,12 +1019,17 @@ s32 WriteEmptyMemoryCardSlot(MemoryCard* card, const char* path, GameProgress* p
     return FindMemoryCardFile(card, path, info);
 }
 
+// Asks the library what card is in the slot, how much is free on it and whether it is formatted.
+static inline s32 QueryCardInfo(MemoryCard* card)
+{
+    return FinishMemoryCardCall(GetCardInfo(card->port, card->slot, &card->cardType, &card->freeBlocks, &card->formatted),
+                                MEMORY_CARD_CALL_GET_INFO, NULL);
+}
+
 // The job that asks what card is in the slot. A formatted card just swapped in counts as none until the next poll.
 s32 PollMemoryCard(MemoryCard* self)
 {
-    s32 result = FinishMemoryCardCall(
-        GetCardInfo(self->port, self->slot, &self->cardType, &self->freeBlocks, &self->formatted),
-        MEMORY_CARD_CALL_GET_INFO, NULL);
+    s32 result = QueryCardInfo(self);
     switch (result) {
     case MEMORY_CARD_CHANGED_FORMATTED:
     case MEMORY_CARD_NO_CARD:
@@ -1029,9 +1064,7 @@ s32 PollMemoryCard(MemoryCard* self)
 // Gets the card's free space, or 0 on an error.
 s32 GetMemoryCardFreeBytes(MemoryCard* card, s32* bytesOut)
 {
-    s32 result = FinishMemoryCardCall(
-        GetCardInfo(card->port, card->slot, &card->cardType, &card->freeBlocks, &card->formatted),
-        MEMORY_CARD_CALL_GET_INFO, NULL);
+    s32 result = QueryCardInfo(card);
     switch (result) {
     case MEMORY_CARD_CHANGED_FORMATTED: result = MEMORY_CARD_OK; break;
     case MEMORY_CARD_CHANGED_UNFORMATTED: result = MEMORY_CARD_UNFORMATTED; break;
@@ -1072,12 +1105,13 @@ s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)
     return FinishMemoryCardCall(ReadCardFile(fd, buf, size), MEMORY_CARD_CALL_READ, got);
 }
 
-s32 WriteMemoryCardFile(MemoryCard* card, s32 fd, const void* data, s32 n, s32* got)
+s32 WriteMemoryCardFile(MemoryCard* card, s32 fd, const void* data, s32 n, s32* written)
 {
-    return FinishMemoryCardCall(WriteCardFile(fd, data, n), MEMORY_CARD_CALL_WRITE, got);
+    return FinishMemoryCardCall(WriteCardFile(fd, data, n), MEMORY_CARD_CALL_WRITE, written);
 }
 
-// Writes a new file on the card.
+// Writes a file on the card from its start, creating it when it is not there yet.
+// Bug: an error in closing the file is dropped, so a save that fails only there counts as done.
 s32 CreateMemoryCardFile(MemoryCard* self, const char* path, const void* data, s32 size)
 {
     s32 fd = -1;

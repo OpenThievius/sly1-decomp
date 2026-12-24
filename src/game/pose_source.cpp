@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: CC0-1.0
 // The pose sources (pose_source.h): how one is created and copied, how the pose is put on its owner, and most kinds:
 // the owner's rest pose, a stored one, a linked one, an offset to the next source, an aim along the velocity and an
-// animation's track. The sum of layers is in layer_sum_pose_source.cpp, the aim at a target in target_aim_pose_source.cpp.
+// animation's track. The sum of layers is in layer_sum_pose_source.cpp, the aim at a target in
+// target_aim_pose_source.cpp.
 #include "common.h"
 #include "vu0.h"
 #include "mul_rotation.h"
@@ -185,24 +186,18 @@ void ComputePositionSpringAcceleration(PlacedObject* self, f32 dt, Vec4* targetP
     Vec4 acceleration = g_zeroVector;
     Vec4 offset;
     if (self->positionSpring) {
-        f32* spring = self->positionSpring->gains;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetPos), Vu0::Q(self->pos));
         f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
         if (distance > POSE_EPSILON) {
-            f32 strength = spring[2] * distance + spring[1] + spring[0] / distance;
+            f32 strength = EvalSpringGains(self->positionSpring->gains, distance);
             Vu0::Q(acceleration) = Vu0::MulX(Vu0::Q(offset), Vu0::Scalar(strength));
         }
     }
     if (self->velocitySpring) {
-        f32* damping = self->velocitySpring->gains;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetVelocity), Vu0::Q(self->velocity));
         f32 difference = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
         if (difference > POSE_EPSILON) {
-            f32 strength = damping[2] * difference + damping[1] + damping[0] / difference;
-            f32 limit = 1.0f / dt;
-            if (limit < strength) {
-                strength = limit;
-            }
+            f32 strength = EvalDampingGains(self->velocitySpring->gains, difference, dt);
             Vu0::Q(acceleration) = Vu0::MulAddX(Vu0::Q(acceleration), Vu0::Q(offset), Vu0::Scalar(strength));
         }
     }
@@ -246,10 +241,10 @@ void ApplyPoseSourcePosition(PoseSource* self)
         Vec4 acceleration;
         ComputePositionSpringAcceleration(owner, dt, &sourcePos, &sourceVelocity, &acceleration);
         Vu0::Q(acceleration) = Vu0::Add(Vu0::Q(acceleration), Vu0::Q(owner->acceleration));
-        Vu0::Q(owner->pos) =
-            Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(owner->pos), Vu0::Vec::Scalar(dt), Vu0::Vec::Of(owner->velocity),
-                                     Vu0::Vec::Scalar(dt * (dt * 0.5f)), Vu0::Vec::Of(acceleration)).q;
-        Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(owner->velocity), Vu0::Vec::Of(acceleration), Vu0::Vec::Scalar(dt)).q;
+        Vu0::Set(owner->pos, Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(owner->pos),
+                                                      Vu0::Vec::Scalar(dt), Vu0::Vec::Of(owner->velocity),
+                                                      Vu0::Vec::Scalar(dt * (dt * 0.5f)), Vu0::Vec::Of(acceleration)));
+        Vu0::Set(owner->velocity, Vu0::MulAddX(Vu0::Vec::Of(owner->velocity), Vu0::Vec::Of(acceleration), Vu0::Vec::Scalar(dt)));
         break;
     }
     case POSE_SOURCE_MODE_RAMP:
@@ -271,6 +266,7 @@ void ApplyPoseSourcePosition(PoseSource* self)
         profile.ramp.rampTime = owner->positionRamp->ramp.rampTime;
         f32 reach = ApproachValueWithRamp(0.0f, dist, dt, &profile.ramp, &speed);
         if (self->positionMode == POSE_SOURCE_MODE_RAMP_BY_END) {
+            // How far a steady approach goes in this step to arrive by the end time.
             f32 end = self->endTime;
             f32 minReach = now < end ? dist * dt / (end - now + dt) : dist;
             if (reach < minReach) {
@@ -285,8 +281,8 @@ void ApplyPoseSourcePosition(PoseSource* self)
                 self->positionMode = POSE_SOURCE_MODE_SETTLED;
             }
         } else {
-            Vu0::Q(owner->pos) = Vu0::MulAddX(Vu0::Vec::Of(owner->pos), Vu0::Vec::Of(dir), Vu0::Vec::Scalar(reach)).q;
-            Vu0::Q(owner->velocity) = Vu0::MulAddX(Vu0::Vec::Of(sideVelocity), Vu0::Vec::Of(dir), Vu0::Vec::LoadScalar(speed)).q;
+            Vu0::Set(owner->pos, Vu0::MulAddX(Vu0::Vec::Of(owner->pos), Vu0::Vec::Of(dir), Vu0::Vec::Scalar(reach)));
+            Vu0::Set(owner->velocity, Vu0::MulAddX(Vu0::Vec::Of(sideVelocity), Vu0::Vec::Of(dir), Vu0::Vec::LoadScalar(speed)));
         }
         break;
     }
@@ -295,9 +291,7 @@ void ApplyPoseSourcePosition(PoseSource* self)
         f32 left = end - now;
         if (left < dt) {
             // Arrived: go on with the source for the rest of the frame.
-            Vec4 overshoot;
-            Vu0::Q(overshoot) = Vu0::FromFloat(now + dt - end);
-            Vu0::Q(owner->pos) = Vu0::MulAddX(Vu0::Q(sourcePos), Vu0::Q(sourceVelocity), Vu0::Q(overshoot));
+            Vu0::Q(owner->pos) = Vu0::MulAddX(Vu0::Q(sourcePos), Vu0::Q(sourceVelocity), Vu0::Scalar(now + dt - end));
             owner->velocity = sourceVelocity;
         } else {
             Vec4 nextPos;
@@ -334,16 +328,26 @@ void ComputeRotationSpringAcceleration(PlacedObject* self, f32 dt, Mat3* targetR
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*targetSpin), Vu0::Q(self->spin));
         f32 difference = Vu0::ToFloat(Vu0::Length(Vu0::Q(offset)));
         if (difference > POSE_EPSILON) {
-            f32* damping = self->spinSpring->gains;
-            f32 strength = damping[2] * difference + damping[1] + damping[0] / difference;
-            f32 limit = 1.0f / dt;
-            if (limit < strength) {
-                strength = limit;
-            }
+            f32 strength = EvalDampingGains(self->spinSpring->gains, difference, dt);
             Vu0::Q(acceleration) = Vu0::MulAddX(Vu0::Q(acceleration), Vu0::Q(offset), Vu0::Scalar(strength));
         }
     }
     *out = acceleration;
+}
+
+// Moves the twist of the owner's two-segment chain toward the source's by a step of dt.
+static inline void ApproachChainTwist(PlacedObject* owner, f32 sourceTwist, f32 dt)
+{
+    owner->linkRecord->chainTwist =
+        ApproachValueWithRamp(owner->linkRecord->chainTwist, sourceTwist, dt, &owner->rotationRamp->ramp,
+                              &owner->linkRecord->chainTwistRate);
+}
+
+// Turns the owner by a rotation in its parent's frame.
+static inline void TurnOwnerBy(PlacedObject* owner, const Mat3& turn)
+{
+    MulRotationInto(&owner->rot, turn, owner->rot);
+    OrthonormalizeMatrix(&owner->rot);
 }
 
 // Turns the owner toward the rotation the source gives, by a frame's step, as rotationMode says, and with it
@@ -382,17 +386,13 @@ void ApplyPoseSourceRotation(PoseSource* self)
         ComputeRotationSpringAcceleration(owner, dt, &sourceRot, &sourceSpin, &acceleration);
         Vu0::Q(acceleration) = Vu0::Add(Vu0::Q(acceleration), Vu0::Q(owner->spinAcceleration));
         Vu0::Vec dtScalar = Vu0::Vec::ScalarInGpr(dt);
-        Vu0::Q(step) = Vu0::MulXSum(Vu0::Vec::Of(owner->spin), dtScalar, Vu0::Vec::Of(acceleration),
-                                    Vu0::Vec::Scalar(dt * (dt * 0.5f))).q;
+        Vu0::Set(step, Vu0::MulXSum(Vu0::Vec::Of(owner->spin), dtScalar, Vu0::Vec::Of(acceleration),
+                                    Vu0::Vec::Scalar(dt * (dt * 0.5f))));
         BuildRotationFromVector(&step, &turn);
-        MulRotationInto(&owner->rot, turn, owner->rot);
-        OrthonormalizeMatrix(&owner->rot);
-        Vu0::Q(owner->spin) = Vu0::MulAddX(Vu0::Vec::Of(owner->spin), Vu0::Vec::Of(acceleration),
-                                                      Vu0::Vec::ScalarInGpr(dt)).q;
+        TurnOwnerBy(owner, turn);
+        Vu0::Set(owner->spin, Vu0::MulAddX(Vu0::Vec::Of(owner->spin), Vu0::Vec::Of(acceleration), Vu0::Vec::ScalarInGpr(dt)));
         if (hasTwist) {
-            owner->linkRecord->chainTwist =
-                ApproachValueWithRamp(owner->linkRecord->chainTwist, sourceTwist, dt, &owner->rotationRamp->ramp,
-                                      &owner->linkRecord->chainTwistRate);
+            ApproachChainTwist(owner, sourceTwist, dt);
         }
         break;
     }
@@ -415,6 +415,7 @@ void ApplyPoseSourceRotation(PoseSource* self)
         profile.ramp.rampTime = owner->rotationRamp->ramp.rampTime;
         f32 reach = ApproachValueWithRamp(0.0f, angle, dt, &profile.ramp, &rate);
         if (self->rotationMode == POSE_SOURCE_MODE_RAMP_BY_END) {
+            // How far a steady approach goes in this step to arrive by the end time.
             f32 end = self->endTime;
             f32 minReach = now < end ? angle * dt / (end - now + dt) : angle;
             if (reach < minReach) {
@@ -428,14 +429,11 @@ void ApplyPoseSourceRotation(PoseSource* self)
             settled = self->rotationMode != POSE_SOURCE_MODE_RAMP_HOLD;
         } else {
             BuildAxisAngleMatrix(&axis, reach, &turn);
-            MulRotationInto(&owner->rot, turn, owner->rot);
-            OrthonormalizeMatrix(&owner->rot);
+            TurnOwnerBy(owner, turn);
             Vu0::Q(owner->spin) = Vu0::MulAddX(Vu0::Q(sideSpin), Vu0::Q(axis), Vu0::LoadScalar(rate));
         }
         if (hasTwist) {
-            owner->linkRecord->chainTwist =
-                ApproachValueWithRamp(owner->linkRecord->chainTwist, sourceTwist, dt, &owner->rotationRamp->ramp,
-                                      &owner->linkRecord->chainTwistRate);
+            ApproachChainTwist(owner, sourceTwist, dt);
             if (owner->linkRecord->chainTwist != sourceTwist) {
                 settled = 0;
             }
@@ -646,10 +644,8 @@ f32 GetLinkedMorphWeight(LinkedPoseSource* self, s32 channel)
 void InitOffsetPoseSource(StoredPoseSource* self, PlacedObject* owner)
 {
     InitPoseSource(self, owner);
-    Mat3* rotation = &self->rot;
-    Mat3* scale = &self->scale;
-    *rotation = g_identityMatrix;
-    *scale = g_identityMatrix;
+    CopyMat3(&self->rot, &g_identityMatrix);
+    CopyMat3(&self->scale, &g_identityMatrix);
 }
 
 // The parts of a pose an offset source takes from the source after it.
@@ -797,12 +793,17 @@ void CopyTrackPoseSource(TrackPoseSource* self, PoseSource* src)
     self->player = savedPlayer;
 }
 
+// The track of the animation a track source reads.
+static inline AnimationTrack* GetTrack(TrackPoseSource* self)
+{
+    return &self->player->anim->tracks[self->trackIndex];
+}
+
 // The time a player will be at lead seconds ahead, with its end mode applied.
 static inline void GetPlayerTimeAhead(AnimationPlayer* player, f32 lead, f32* sampleTime)
 {
-    f32 sampleSpeed;
     if (lead != 0.0f) {
-        sampleSpeed = player->speed;
+        f32 sampleSpeed = player->speed;
         *sampleTime = player->time + lead * sampleSpeed;
         ApplyAnimationLoopMode(player, sampleTime, &sampleSpeed);
     } else {
@@ -810,19 +811,25 @@ static inline void GetPlayerTimeAhead(AnimationPlayer* player, f32 lead, f32* sa
     }
 }
 
+// Moves the time a track is sampled at on to when the source's timed blend ends: it arrives at the pose the track
+// will have by then.
+static inline void SkipToBlendEnd(PoseSource* self, AnimationPlayer* player, f32* sampleTime)
+{
+    f32 remaining = self->endTime - g_gameClock.time - player->delay;
+    if (remaining > 0.0f) {
+        *sampleTime += remaining * player->speed;
+    }
+}
+
 void GetTrackPosition(TrackPoseSource* self, f32 lead, Vec4* outPosition, Vec4* outVelocity)
 {
     AnimationPlayer* player = self->player;
-    AnimationTrack* track = &player->anim->tracks[self->trackIndex];
+    AnimationTrack* track = GetTrack(self);
     if (track->pos) {
         f32 sampleTime;
         GetPlayerTimeAhead(player, lead, &sampleTime);
-        // A timed blend arrives at the pose the track will have by then.
         if (self->positionMode == POSE_SOURCE_MODE_TIMED_BLEND) {
-            f32 remaining = self->endTime - g_gameClock.time - player->delay;
-            if (remaining > 0.0f) {
-                sampleTime += remaining * player->speed;
-            }
+            SkipToBlendEnd(self, player, &sampleTime);
         }
         track->pos->vt->evaluate(track->pos, self->owner, sampleTime, player->speed, 0, outPosition, outVelocity);
     } else {
@@ -834,15 +841,12 @@ void GetTrackRotation(TrackPoseSource* self, f32 lead, Mat3* outRotation, Vec4* 
 {
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
-    AnimationTrack* track = &player->anim->tracks[self->trackIndex];
+    AnimationTrack* track = GetTrack(self);
     if (track->rot) {
         f32 sampleTime;
         GetPlayerTimeAhead(player, lead, &sampleTime);
         if (self->rotationMode == POSE_SOURCE_MODE_TIMED_BLEND) {
-            f32 remaining = self->endTime - g_gameClock.time - player->delay;
-            if (remaining > 0.0f) {
-                sampleTime += remaining * player->speed;
-            }
+            SkipToBlendEnd(self, player, &sampleTime);
         }
         track->rot->vt->evaluate(track->rot, owner, sampleTime, player->speed, 0, outRotation, outSpin);
     } else {
@@ -854,7 +858,7 @@ void GetTrackChainTwist(TrackPoseSource* self, f32* outTwist, f32* outRate)
 {
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
-    AnimationTrack* track = &player->anim->tracks[self->trackIndex];
+    AnimationTrack* track = GetTrack(self);
     ScalarCurve* curve = track->chainTwist;
     if (curve) {
         curve->vt->evaluate(curve, owner, player->time, player->speed, 0, outTwist, outRate);
@@ -867,7 +871,7 @@ void GetTrackScaleMatrix(TrackPoseSource* self, Mat3* out)
 {
     PlacedObject* owner = self->owner;
     AnimationPlayer* player = self->player;
-    AnimationTrack* track = &player->anim->tracks[self->trackIndex];
+    AnimationTrack* track = GetTrack(self);
     ScaleCurve* curve = track->scale;
     if (curve) {
         curve->vt->evaluate(curve, owner, player->time, 0, out);
@@ -879,7 +883,7 @@ void GetTrackScaleMatrix(TrackPoseSource* self, Mat3* out)
 f32 GetTrackMorphWeight(TrackPoseSource* self, s32 channel)
 {
     AnimationPlayer* player = self->player;
-    AnimationTrack* track = &player->anim->tracks[self->trackIndex];
+    AnimationTrack* track = GetTrack(self);
     ScalarCurve* curve = track->morphs[channel];
     f32 weight;
     curve->vt->evaluate(curve, self->owner, player->time, player->speed, 0, &weight, NULL);

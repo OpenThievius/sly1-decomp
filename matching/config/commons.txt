@@ -41,7 +41,7 @@ g_depthCleared
 g_cameraUploadedThisFrame
 g_projectionConstantsUploaded
 g_soundBankHandles
-g_soundBankLoaded
+g_soundBankLoopsKnown
 g_soundEntryLoops
 g_musicParams
 g_sprChainTagsA

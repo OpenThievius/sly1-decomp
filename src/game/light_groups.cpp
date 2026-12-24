@@ -10,14 +10,17 @@
 #include "light.h"
 #include "word_copy.h"
 #include "list_iter.h"
+#include "scalar_math.h"
 #include "vu0.h"
 #include "functions/vif_writer.h"
 #include "functions/dma.h"
 #include "functions/light_groups.h"
 
+#define SORTED_LIGHT_CAPACITY 256
+#define LIGHT_GROUP_CAPACITY 16
 #define LIGHT_GROUP_MAX_LIGHTS 16
 #define LIGHT_POINT_SLOTS 1         // the VU0 quadwords of a point light
-#define LIGHT_SPOT_SLOTS 6          // the VU0 quadwords of a spot light's planes
+#define LIGHT_SPOT_SLOTS LIGHT_PLANE_COUNT // the VU0 quadwords of a spot light's planes
 #define LIGHT_PACKET_QUADWORDS 258
 
 // The VU0 light tests: the register that holds the sphere (its center, and the radius in w), the one
@@ -32,11 +35,6 @@ enum {
 // The mask of a group of directional lights, which reach every sphere.
 #define LIGHT_TEST_ALL_PASS 0xFFFF
 
-// A point light as VU0 takes it: its position negated, and its range in w.
-struct LightVector {
-    f32 x, y, z, w;
-};
-
 // A run of up to LIGHT_GROUP_MAX_LIGHTS lights in g_sortedLights that VU0 tests together.
 struct LightGroup {
     Light** lights;
@@ -50,9 +48,9 @@ struct LightGroup {
 // is lit again.
 s32 g_lightingChangeFrame = 0;
 s32 g_hasDynamicLights = 0;
-Light* g_sortedLights[256] = { NULL };
+Light* g_sortedLights[SORTED_LIGHT_CAPACITY] = { NULL };
 s32 g_lightGroupCount = 0;
-LightGroup g_lightGroups[16] = {};
+LightGroup g_lightGroups[LIGHT_GROUP_CAPACITY] = {};
 
 // Sort comparison of pointers to lights: lights that can share a group come out next to each other.
 s32 CompareLightsForGrouping(void* a, void* b)
@@ -76,8 +74,9 @@ s32 CompareLightsForGrouping(void* a, void* b)
 
 // Sorts the world's lights into groups of one kind and the same flags, and sends VU0 each light's
 // position or planes, for CollectLightsForSphere.
-// Bug: when the groups run out, the lights left over are still written, past the space reserved for the
-// grouped ones.
+// Bug: the packet has room for 255 quadwords of lights (a spot light takes 6, a point light 1), and more are written
+// past its end. When the groups run out, the lights left over are written too, past the space reserved for the grouped
+// ones.
 void UploadLightVolumes(World* world)
 {
     ListFrame frame;
@@ -85,6 +84,7 @@ void UploadLightVolumes(World* world)
     s32 slots = 0;
     LightGroup* group = NULL;
     Light* light;
+    // Collect the lights, and put those that can share a group next to each other.
     for (light = (Light*)world->lights.head; light && count < ARRAY_COUNT(g_sortedLights); light = light->nextLight) {
         g_sortedLights[count++] = light;
     }
@@ -92,6 +92,7 @@ void UploadLightVolumes(World* world)
     g_lightGroupCount = 0;
     g_hasDynamicLights = 0;
 
+    // Make the groups, and count the quadwords their volumes take in VU0 memory.
     s32 i;
     for (i = 0; i < count; i++) {
         light = g_sortedLights[i];
@@ -147,7 +148,8 @@ void UploadLightVolumes(World* world)
         light = g_sortedLights[i];
         switch (light->kind) {
         case LIGHT_KIND_POINT: {
-            LightVector position;
+            // A point light as VU0 takes it: its position negated, and its range in w.
+            Vec4 position;
             position.x = -light->worldPos.x;
             position.y = -light->worldPos.y;
             position.z = -light->worldPos.z;
@@ -181,12 +183,12 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
     s32 found = 0;
     s32 foundStatic = 0;
     LightGroup* previous = NULL;
-    s32 brightestTone = world->ambientMidLevel != 0.0f;
+    s32 brightestTone = (world->ambientMidLevel != 0.0f) ? LIGHT_TONE_MID : LIGHT_TONE_DARK;
     Vec4 sphere = *center;
     sphere.w = radius;
     Vu0::LoadVf<LIGHT_TEST_SPHERE_VF>(&sphere);
     for (s32 i = 0; i < g_lightGroupCount + 1; i++) {
-        LightGroup* group;
+        LightGroup* group;      // not set on the last pass, after which previous is not read
         u32 mask;
         if (i == g_lightGroupCount) {
             mask = Vu0::ReadViWait<LIGHT_TEST_MASK_VI>();
@@ -216,10 +218,10 @@ s32 CollectLightsForSphere(World* world, const Vec4* center, f32 radius, u32 all
                 if ((mask & bit) && found < maxLights) {
                     Light* light = previous->lights[index];
                     out[found++] = light;
-                    if (brightestTone < light->brightestTone) {
-                        brightestTone = light->brightestTone;
+                    brightestTone = MaxInt(brightestTone, light->brightestTone);
+                    if (previous->flags & LIGHT_GROUP_STATIC) {
+                        foundStatic++;
                     }
-                    foundStatic += previous->flags & LIGHT_GROUP_STATIC;
                 }
             }
         }

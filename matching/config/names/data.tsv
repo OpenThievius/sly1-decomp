@@ -561,8 +561,6 @@ D_0024B5B8	g_ringStreamSinkMethods	movie data sink table of the ring buffer in I
 D_0024C9C0	g_submarineGunTurnRamp	(30, 0, 0.2): the ramp ControlSubmarine turns the gun toward the right stick's heading with
 D_0024C9D0	g_defaultChestHuntTuning	the ChestHuntTuning (chest, crab and bonus counts, delays and speeds, each a range and a curve) InitChestHuntManager copies into both of its tunings
 D_0024D278	g_unusedKanjiTag	the string ".Kanji.", the whole .rodata of shift_jis.cpp, after the cursor ramp {1, 0.1, 0.1} of the eye animator; no code or data of US or PAL refers to it, and nothing in the string says what it would name (no reader)
-D_0024D2A8	g_sneakNoteSteps	table StepSneakNotePitch copies (steps of -5 or +1) and indexes by a random row and the current pitch; the pitch steps of the sneaking notes (PlaySneakNote)
-D_0024D350	g_sneakNoteStepRows	table StepSneakNotePitch copies and indexes with the current pitch plus 12 to pick the row; the pitch steps of the sneaking notes (PlaySneakNote)
 D_0024DCB0	g_levelCreditsAStealthyApproach	the credits text of the LevelBonus for level 0x0100 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
 D_0024DCC8	g_levelCreditsHighClassHeist	the credits text of the LevelBonus for level 0x0102 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus; level 0x0206 shares the same text)
 D_0024DCE8	g_levelCreditsIntoTheMachine	the credits text of the LevelBonus for level 0x0103 (g_levelBonuses record in global_tables.cpp; LevelBonus::credits, read by the commentary screen through FindLevelBonus)
@@ -809,7 +807,7 @@ D_00261BFC	g_targetCameraPitchMin	-1.0: the lower clamp of the target camera con
 D_00261C00	g_targetCameraPitchMax	1.0: the upper clamp of the target camera controller's pitch
 D_00261C10	g_targetCameraEyeOffset	the offset (-150,0,0) GetTargetCameraEyePoint rotates by the yaw and pitch and adds to the target point, except while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK; g_binocucomEyeOffset)
 D_00261C20	g_binocucomEyeOffset	Vec -25,0,0: the eye offset GetTargetCameraEyePoint takes instead of g_targetCameraEyeOffset while Sly looks through the Binocucom (PLAYER_SUBSTATE_BINOCUCOM_LOOK, sub-state 0x22), so the eye is 25 behind the target point instead of 150 [inference: Sly's head]; the look-at mode (3) also takes its length as its back-off distance
-D_00261C30	g_targetCameraZoomStickCurve	quadratic (2, 0, -1) of the zoom fraction times secondStickY*|secondStickY|: the zoom's speed in TARGET_CAMERA_MODE_FREE_LOOK
+D_00261C30	g_targetCameraZoomStickCurve	quadratic (2, 0, -1) of the zoom fraction times y*|y| of the right stick: the zoom's speed in TARGET_CAMERA_MODE_FREE_LOOK
 D_00261C40	g_targetCameraZoomRamp	RampProfile that eases the zoom to the framed object, scaled up to 4 times by how far it has to go
 D_00261C50	g_targetCameraZoomOutRamp	RampProfile that eases the zoom out when the framed object would leave the view
 D_00261C60	g_targetCameraZoomDecayRamp	RampProfile that ApproachValueWithRamp uses to bring zoomSpeed to 0 when the zoom is not approaching a target
@@ -944,7 +942,7 @@ D_00262C68	g_padRouting	the mask of which readers see g_padRecord rather than g_
 D_00262C6C	g_padSelectFlags	the flags SetPadSelectFlags sets and ClearPadSelectFlags clears, from which UpdatePadRouting sets g_padRouting
 D_00262C70	g_padRecord	the pad record InitPadSystem initializes with InitPadRecord and readers pick when the selection bit is set
 D_00262C84	g_padConnectionMode	a label inside g_padRecord at its connectionMode (PAD_MODE_READY once the controller is connected, SetPadConnectionState); InitTitlePromptElement and UpdateTitlePromptElement read it to choose between the start prompts and the no-controller text
-D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its secondStickMagnitude (0x68 bytes after g_padConnectionMode, the label at connectionMode); DrawPauseMenu fades the paused page's menu by it (1 - it)
+D_00262CEC	g_padSecondStickMagnitude	a label inside g_padRecord at its rightStick.magnitude (0x68 bytes after g_padConnectionMode, the label at connectionMode); DrawPauseMenu fades the paused page's menu by it (1 - it)
 D_00262D38	g_blankPadRecord	the second pad record, defined as zeros and never initialized; readers pick it when the selection bit is clear
 D_00262DFC	g_buttonCodes	the head of the button-code list: AddButtonCode pushes onto it, AdvanceButtonCodes and RunCompletedButtonCode walk it
 D_00262E00	g_buttonCodeTimer	the time the button codes are judged at: AdvanceButtonCodes sets it one second ahead on each change of the buttons to others, and RunCompletedButtonCode waits on it
@@ -1136,7 +1134,7 @@ D_002641A4	g_turretVanAimRateScale	1.5: aimRate.x and aimRate.y times dt times i
 D_002641A8	g_turretVanAimDistanceRamp	RampProfile with which SteerTurretVanReticle eases aim.z toward the depth of the chosen aim spot (2000 without one), at least 1000
 D_002641B8	g_aimReticleAlphaRamp	RampProfile that moves alphaScale toward its target
 D_002641C4	g_aimReticleSpinRate	3.0: g_gameClock.time times it is the angle of the matrix that turns the reticle's corners
-D_002641C8	g_aimReticleTexCoords	five ST pairs AddGifStEntry writes, one per vertex of the quad
+D_002641C8	g_aimReticleTexCoords	five ST pairs, of which DrawAimReticle writes the first four with AddGifStEntry, one per vertex of the quad
 D_002641F0	g_aimReticleCorners	four corners (+-24, +-24) rotated by the spin matrix to make the quad
 D_00264230	g_roboFalconLinks	the two ObjectLink entries StartRoboFalcon passes to ResolveObjectLinks
 D_00264248	g_roboFalconNearEndTime	UpdateRoboFalcon sends the walker to its near-end key once travelDuration - travelTime falls below it (2.5 seconds)
@@ -1479,7 +1477,7 @@ D_00274740	g_loadedSoundBank	index of the bank EnsureSoundBankLoaded has loaded,
 D_00274744	g_streamVoiceLocked	the lock StartLockedStreamVoice sets, StopLockedStreamVoice clears and IsStreamVoiceLocked returns; StopStreamVoice does nothing while it is set
 D_00274748	g_soundUpdateDisabled	word IsSoundUpdateDisabled returns; never written but its initial 0
 D_0027474C	g_nextPlayingSoundSerial	counter InitPlayingSound post-increments to give each playing sound a unique id; the record is a PlayingSound
-D_00274750	g_lastSilentSoundTime	time of the last silent ambient sound UpdateSoundSystem scheduled; another one waits until it is more than 1 s old
+D_00274750	g_lastAmbientPlayTime	time of the last silent ambient sound UpdateSoundSystem scheduled; another one waits until it is more than 1 s old
 D_00274754	g_soundLevelStepCountdown	the sound-level update counts it down and steps the level by one each time it goes below 0, adding 3
 D_00274758	g_defaultVolumeChannelFactors	the 0xB0-byte initial values ResetVolumeChannelFactors copies into g_volumeChannelFactors
 D_00274808	g_iopChannel2Values	the six values SetIopChannelValue(2, ...) is given, indexed by an IOP channel-2 setting
@@ -1514,7 +1512,7 @@ D_00274B20	g_characterBuoyancyFactor	InitCharacter stores it in buoyancyFactor
 D_00274B30	g_characterHeadingWeightCurve	InitCharacter copies it into headingWeightCurve
 D_00274B40	g_characterRestRamp	InitCharacter copies the three words into restRamp
 D_00274B50	g_characterSinkRamp	InitCharacter copies the three words into sinkRamp
-D_00274B5C	g_previousStickLevel	ReadCharacterStickHeading decays it by 0.25 (not below 0), compares it with the pad's stickMagnitude to decide camera-relative heading, then stores the level
+D_00274B5C	g_previousStickLevel	ReadCharacterStickHeading decays it by 0.25 (not below 0), compares it with the pad's leftStick.magnitude to decide camera-relative heading, then stores the level
 D_00274B60	g_footstepSoundMinInterval	PlayFootstepSound returns without a sound if less than g_footstepSoundMinInterval (0.1 s) passed since Player::stepSoundHoldTime
 D_00274B64	g_phaseTimeOffset	added (times speed) to the animation phase time before WrapModulo by the player and player_target state animation code
 D_00274B68	g_characterShapeRamp	ApproachValueWithRamp profile moving each hooked vertex toward its world position
@@ -1758,7 +1756,7 @@ D_002757D0	g_hoverBlasterPositionSpringScale	6: UpdateHoverBlaster passes it tim
 D_002757D4	g_hoverBlasterRotationSpringScale	3: UpdateHoverBlaster passes it times the recovery to SetScaledRotationSpring of the seated Sly's torso
 D_002757E0	g_hoverBlasterStickSpeedCurve	(0, 0, 800): ControlHoverBlaster evaluates it at the left stick's magnitude for the speed of headingVelocity
 D_002757F0	g_hoverBlasterStickSpeedRange	(0, 800): the limits of g_hoverBlasterStickSpeedCurve's result
-D_00275800	g_hoverBlasterLeanCurve	quadratic coefficients of pad->stickMagnitude whose result, limited to g_unitRange, is the lean amount in ControlHoverBlaster
+D_00275800	g_hoverBlasterLeanCurve	quadratic coefficients of pad->leftStick.magnitude whose result, limited to g_unitRange, is the lean amount in ControlHoverBlaster
 D_00275810	g_hoverBlasterLeanAngle	0.15 radians: ControlHoverBlaster tilts the heading matrix by it times the lean of g_hoverBlasterLeanCurve
 D_00275820	g_hoverBlasterRiderLeanCurve	(0, 1, 0): ControlHoverBlaster evaluates it at the left stick's magnitude and drops the result; the torso and head lean by g_hoverBlasterLeanCurve's
 D_00275830	g_hoverBlasterRiderLeanAngle	-0.2 radians: ControlHoverBlaster tilts the pose sources of the torso (link 0x60) and head (link 0x50) of the seated Sly by it times the lean
@@ -2028,7 +2026,7 @@ D_00604784	g_depthCleared	ClearFrameOnce sets it with either clear; while it is 
 D_00604788	g_cameraUploadedThisFrame	set by UploadCameraOncePerFrame when it runs WriteCameraMatricesPacket on the camera and cleared by PreparePortraitGroup, so the camera goes up once between clears
 D_0060478C	g_projectionConstantsUploaded	UploadProjectionConstants sends the projection packet only while it is 0 and sets it to 1 (draw_requests.cpp 210)
 D_00604790	g_soundBankHandles	bank handle per bank index, set by EnsureSoundBankLoaded; cleared by InitSoundSystem
-D_006047B0	g_soundBankLoaded	per-bank flag EnsureSoundBankLoaded sets after loading, tested by IsSoundEntryLooping
+D_006047B0	g_soundBankLoopsKnown	per-bank flag EnsureSoundBankLoaded sets once it has recorded which of the bank's sounds loop, tested by IsSoundEntryLooping
 D_006047D0	g_soundEntryLoops	per-entry loops flag (the sound goes on until stopped) EnsureSoundBankLoaded fills for every entry of a loaded bank; IsSoundEntryLooping returns it
 D_006053E0	g_musicParams	the parameters of the level music's voice as last set or read (ClearMusicParams resets the first eight; scripts may pass any index): SetMusicParam sends one (SetVoiceParam on g_levelMusicVoice) only when it differs, ReadBackMusicParam reads one back (GetVoiceParam) and GetMusicParam returns it; Mz. Ruby's fight writes the section it wants in parameter 0 and waits until parameter 1 reads the same
 D_00605440	g_sprChainTagsA	the 8 DMA tags of the first scratchpad transfer's chain (MakeSprTransfer(0)), read uncached

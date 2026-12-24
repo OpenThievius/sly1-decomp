@@ -52,9 +52,9 @@ struct Character : Controllable {
     f32 stickHeading;       // the heading the stick asks for
     f32 stickLevel;         // how far the stick is pushed
     f32 heading;            // the angle about z it turns toward
-    f32 headingWeight;      // how much of headingVelocity its ground contact takes, 0 to 1: less the further it has to turn
+    f32 headingWeight;      // how much of headingVelocity its ground contact takes, 0 to 1: less the more it must turn
     Vec4 headingVelocity;   // the walk, in the heading's frame and backward (the ground's motion under it)
-    f32 cameraGroundHeight; // the height of the ground, from which the camera's look point is measured (CapturePlayerPose)
+    f32 cameraGroundHeight; // the ground's height, from which the camera's look point is measured (CapturePlayerPose)
     Mat3 headingMatrix;     // the rotation it turns toward
 
     s32 groundContact;      // it stands on the ground
@@ -68,7 +68,7 @@ struct Character : Controllable {
     s32 probeIndex;         // the probe vertex's index: the mesh's last vertex
     Vec4* probeVertex;      // the probe vertex in the world (in meshCopy)
     Vec4* lowestVertex;     // the lowest of the others, in the world
-    Collider* targetShape;  // the shape its mesh moves toward; without one it neither stands nor takes contacts at the probe
+    Collider* targetShape;  // the shape its mesh moves toward; null: it neither stands nor takes contacts at the probe
     RampProfileHead turnRamp;
     PaddedQuadratic headingWeightCurve; // headingWeight as a quadratic of the angle left to turn
     f32 gravityScale;       // on the world's gravity (SetCharacterGravityScale). An agent starts with 1.5 stored

@@ -24,9 +24,6 @@
 #include "functions/script_memory.h"
 #include "functions/world.h"
 
-// The id of the first of the world's keyed objects.
-#define FIRST_KEYED_OBJECT_ID 12
-
 // Sets up the table of object properties when the game starts.
 void InitObjectProperties(void)
 {
@@ -56,6 +53,69 @@ BaseObject* CreateObject(s32 classIndex, World* world, PlacedObject* parent, s32
     return object;
 }
 
+// Reads three floats: a vector, a rotation's angles, or the values of a quadratic or a triple.
+static inline void ReadThreeFloats(BufferedStream* stream, f32* values)
+{
+    values[0] = ReadStreamFloat(stream);
+    values[1] = ReadStreamFloat(stream);
+    values[2] = ReadStreamFloat(stream);
+}
+
+// Reads a property's value into its field.
+static inline void LoadPropertyField(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
+{
+    u8* field;
+    if (desc->flags & PROP_IN_TARGET) {
+        field = (u8*)desc->target(obj, PROPERTY_TARGET_WRITE) + desc->loader;
+    } else {
+        field = (u8*)obj + desc->loader;
+    }
+    switch (desc->type) {
+    case ARG_BOOL:
+        // Only the field's low byte: a bool is 0 or 1.
+        *field = ReadStreamU8(stream);
+        break;
+    case ARG_INT:
+        *(s32*)field = ReadStreamS32(stream);
+        break;
+    case ARG_FLOAT:
+        *(f32*)field = ReadStreamFloat(stream);
+        break;
+    case ARG_PAIR:
+        ((f32*)field)[0] = ReadStreamFloat(stream);
+        ((f32*)field)[1] = ReadStreamFloat(stream);
+        break;
+    case ARG_VECTOR:
+    case ARG_QUADRATIC:
+    case ARG_TRIPLE:
+        ReadThreeFloats(stream, (f32*)field);
+        break;
+    case ARG_VECTOR4:
+    case ARG_RAMP_PROFILE:
+        ReadThreeFloats(stream, (f32*)field);
+        ((f32*)field)[3] = ReadStreamFloat(stream);
+        break;
+    case ARG_COLOR:
+        *(u32*)field = ReadStreamU32(stream);
+        break;
+    case ARG_MATRIX: {
+        Vec4 angles;
+        ReadThreeFloats(stream, &angles.x);
+        BuildRotationFromVector(&angles, (Mat3*)field);
+        break;
+    }
+    case ARG_ID:
+    case ARG_CLASS_KIND:
+    case ARG_SOUND_ID:
+    case ARG_LEVEL:
+    case ARG_FUNCTION:
+    case ARG_RESERVED_19:
+    default:
+        *(s32*)field = ReadStreamS16(stream);
+        break;
+    }
+}
+
 // Reads the value of a property of obj from the level data and sets the property the way its descriptor says:
 // as the arguments of a call, in a field, or through a setter.
 void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
@@ -65,7 +125,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         ScriptValue args[SCRIPT_CALL_MAX_ARGS];
         s32 argCount = desc->argCount;
         for (s32 index = 0; index < argCount; index++) {
-            // The level data gives each argument's type, the descriptor only their number.
+            // The level data gives each argument's kind, the descriptor only their number.
             u32 type = ReadStreamS16(stream);
             switch (type) {
             case ARG_BOOL: {
@@ -96,9 +156,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             }
             case ARG_QUADRATIC: {
                 PaddedQuadratic* value = AcquireQuadraticPayload();
-                value->c[0] = ReadStreamFloat(stream);
-                value->c[1] = ReadStreamFloat(stream);
-                value->c[2] = ReadStreamFloat(stream);
+                ReadThreeFloats(stream, value->c);
                 SetScriptValueQuadratic(&args[index], value);
                 break;
             }
@@ -111,14 +169,12 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             }
             case ARG_VECTOR: {
                 Vec4* value = AcquireVectorPayload();
-                value->x = ReadStreamFloat(stream);
-                value->y = ReadStreamFloat(stream);
-                value->z = ReadStreamFloat(stream);
+                ReadThreeFloats(stream, &value->x);
                 SetScriptValueVector(&args[index], value);
                 break;
             }
             default:
-                if (((type & ~ARG_LIST) >> 12) == (ARG_ENUM >> 12)) {
+                if (ARG_KIND_FAMILY(type) == ARG_KIND_FAMILY(ARG_ENUM)) {
                     s32 value = ReadStreamS16(stream);
                     SetScriptValueInt(&args[index], value);
                 }
@@ -127,61 +183,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         }
         desc->loadCall(obj, argCount, args);
     } else if (flags & PROP_LOAD_FIELD) {
-        u8* field;
-        if (flags & PROP_IN_TARGET) {
-            field = (u8*)desc->target(obj, PROPERTY_TARGET_WRITE) + desc->loader;
-        } else {
-            field = (u8*)obj + desc->loader;
-        }
-        switch (desc->type) {
-        case ARG_BOOL:
-            *field = ReadStreamU8(stream);
-            break;
-        case ARG_INT:
-            *(s32*)field = ReadStreamS32(stream);
-            break;
-        case ARG_FLOAT:
-            *(f32*)field = ReadStreamFloat(stream);
-            break;
-        case ARG_PAIR:
-            ((f32*)field)[0] = ReadStreamFloat(stream);
-            ((f32*)field)[1] = ReadStreamFloat(stream);
-            break;
-        case ARG_VECTOR:
-        case ARG_QUADRATIC:
-        case ARG_TRIPLE:
-            ((f32*)field)[0] = ReadStreamFloat(stream);
-            ((f32*)field)[1] = ReadStreamFloat(stream);
-            ((f32*)field)[2] = ReadStreamFloat(stream);
-            break;
-        case ARG_VECTOR4:
-        case ARG_RAMP_PROFILE:
-            ((f32*)field)[0] = ReadStreamFloat(stream);
-            ((f32*)field)[1] = ReadStreamFloat(stream);
-            ((f32*)field)[2] = ReadStreamFloat(stream);
-            ((f32*)field)[3] = ReadStreamFloat(stream);
-            break;
-        case ARG_COLOR:
-            *(s32*)field = ReadStreamU32(stream);
-            break;
-        case ARG_MATRIX: {
-            Vec4 angles;
-            angles.x = ReadStreamFloat(stream);
-            angles.y = ReadStreamFloat(stream);
-            angles.z = ReadStreamFloat(stream);
-            BuildRotationFromVector(&angles, (Mat3*)field);
-            break;
-        }
-        case ARG_ID:
-        case ARG_CLASS_KIND:
-        case ARG_SOUND_ID:
-        case ARG_LEVEL:
-        case ARG_FUNCTION:
-        case ARG_RESERVED_19:
-        default:
-            *(s32*)field = ReadStreamS16(stream);
-            break;
-        }
+        LoadPropertyField(obj, desc, stream);
     } else {
         // The setter is given itself, or by its offset among the methods of the object's class.
         void* target;
@@ -194,7 +196,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
                 target = obj;
             }
         } else {
-            setter = *(PropertySetterFn*)((u8*)((BaseObject*)obj)->desc + desc->loader);
+            setter = (PropertySetterFn)GetClassMethod(((BaseObject*)obj)->desc, desc->loader);
             target = obj;
         }
         switch (desc->type) {
@@ -208,30 +210,26 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             ((PropertyFloatSetterFn)setter)(target, ReadStreamFloat(stream));
             break;
         case ARG_PAIR: {
-            f32 vec[2];
-            vec[0] = ReadStreamFloat(stream);
-            vec[1] = ReadStreamFloat(stream);
-            ((PropertyPayloadSetterFn)setter)(target, vec);
+            ScriptFloatPair pair;
+            pair.v[0] = ReadStreamFloat(stream);
+            pair.v[1] = ReadStreamFloat(stream);
+            ((PropertyPayloadSetterFn)setter)(target, &pair);
             break;
         }
         case ARG_VECTOR:
         case ARG_QUADRATIC:
         case ARG_TRIPLE: {
-            f32 vec[3];
-            vec[0] = ReadStreamFloat(stream);
-            vec[1] = ReadStreamFloat(stream);
-            vec[2] = ReadStreamFloat(stream);
-            ((PropertyPayloadSetterFn)setter)(target, vec);
+            Vec4 values;
+            ReadThreeFloats(stream, &values.x);
+            ((PropertyPayloadSetterFn)setter)(target, &values);
             break;
         }
         case ARG_VECTOR4:
         case ARG_RAMP_PROFILE: {
-            f32 vec[4];
-            vec[0] = ReadStreamFloat(stream);
-            vec[1] = ReadStreamFloat(stream);
-            vec[2] = ReadStreamFloat(stream);
-            vec[3] = ReadStreamFloat(stream);
-            ((PropertyPayloadSetterFn)setter)(target, vec);
+            Vec4 values;
+            ReadThreeFloats(stream, &values.x);
+            values.w = ReadStreamFloat(stream);
+            ((PropertyPayloadSetterFn)setter)(target, &values);
             break;
         }
         case ARG_COLOR: {
@@ -243,9 +241,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_MATRIX: {
             Vec4 angles;
             Mat3 rotation;
-            angles.x = ReadStreamFloat(stream);
-            angles.y = ReadStreamFloat(stream);
-            angles.z = ReadStreamFloat(stream);
+            ReadThreeFloats(stream, &angles.x);
             BuildRotationFromVector(&angles, &rotation);
             ((PropertyPayloadSetterFn)setter)(target, &rotation);
             break;
@@ -258,7 +254,7 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
         case ARG_RESERVED_17:
             setter(target, ReadStreamS16(stream));
             break;
-        default:
+        default:    // the same as the kinds above
             setter(target, ReadStreamS16(stream));
             break;
         }
@@ -278,13 +274,13 @@ void ReadPropertyRecords(void* self, BufferedStream* stream)
 // The index in World::keyedObjects of the object with this id, -1 if the world does not keep it there.
 s32 GetKeyedObjectIndex(s32 id)
 {
-    s32 index = id - FIRST_KEYED_OBJECT_ID;
+    s32 index = id - KEYED_OBJECT_FIRST_ID;
     return (index < 0 || index >= KEYED_OBJECT_COUNT) ? -1 : index;
 }
 
 // Reads the objects under parent (null for the level's top ones) from the level data: a count, then for each
 // its class, id and script scope and the data its load method reads. The world's keyed objects are started
-// but taken out of the scene: they are used as patterns to draw and listeners, not seen themselves.
+// but taken out of the scene: the game draws them where it needs them or sends them messages.
 void LoadChildObjects(World* self, PlacedObject* parent, BufferedStream* stream)
 {
     s32 count = ReadStreamS16(stream);

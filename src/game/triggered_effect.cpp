@@ -88,6 +88,19 @@ void ReceiveTriggeredEffectMessage()
 {
 }
 
+// Takes a burst or a triggered effect group into the group; does nothing for any other object. One more than the
+// group holds is only taken out of the world.
+static inline void AddGroupMember(TriggeredEffectGroup* self, TriggeredEffect* member)
+{
+    if (IsObjectOfKind(member, CLASS_TRIGGERED_EFFECT_GROUP) || IsObjectOfKind(member, CLASS_EFFECT_BURST)) {
+        member->desc->removeFromParent(member);
+        if (self->count < ARRAY_COUNT(self->members)) {
+            self->members[self->count++] = member;
+            member->group = self;
+        }
+    }
+}
+
 // The group's load method: creates and loads its members. The members of an object group are taken in its
 // place. Only bursts and triggered effect groups are taken.
 void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream)
@@ -106,7 +119,7 @@ void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream
             createdCount = 0;
             for (ObjectGroupMember* link = (ObjectGroupMember*)((ObjectGroup*)obj)->members.head; link; link = link->next) {
                 if (createdCount < ARRAY_COUNT(created)) {
-                    created[createdCount++] = link->object;
+                    created[createdCount++] = link->member;
                 }
             }
         } else {
@@ -114,14 +127,7 @@ void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream
             createdCount = 1;
         }
         for (s32 j = 0; j < createdCount; j++) {
-            TriggeredEffect* member = (TriggeredEffect*)created[j];
-            if (IsObjectOfKind(member, CLASS_TRIGGERED_EFFECT_GROUP) || IsObjectOfKind(member, CLASS_EFFECT_BURST)) {
-                member->desc->removeFromParent(member);
-                if (self->count < ARRAY_COUNT(self->members)) {
-                    self->members[self->count++] = member;
-                    member->group = self;
-                }
-            }
+            AddGroupMember(self, (TriggeredEffect*)created[j]);
         }
     }
 }
@@ -172,19 +178,19 @@ void LoadEffectSource(EffectSource* self, BufferedStream* stream)
     self->settings = (SpawnSettings*)AllocateZeroedFrontMemory(sizeof(SpawnSettings));
     InitSpawnSettings(self->settings);
     ReadTransformObject(self, stream);
-    s32 curveIndex = ReadStreamS8(stream);
-    if (curveIndex != -1) {
-        SpawnSettings* owned = GetEffectSourceSettings(self, 1);
-        owned->shape.curve = CreatePathCurve(curveIndex);
-        READ_CURVE(owned->shape.curve, stream);
+    s32 curveKind = ReadStreamS8(stream);
+    if (curveKind != PATH_CURVE_KIND_NONE) {
+        SpawnSettings* own = GetEffectSourceSettings(self, 1);
+        own->shape.curve = CreatePathCurve(curveKind);
+        READ_CURVE(own->shape.curve, stream);
     }
     if (self->settings->shape.kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&self->settings->shape.mesh, stream);
     }
     s32 colorCount = ReadStreamU16(stream);
     if (colorCount != 0) {
-        SpawnSettings* owned = GetEffectSourceSettings(self, 1);
-        ReadParticleColors(&owned->output.particles, colorCount, self, stream);
+        SpawnSettings* own = GetEffectSourceSettings(self, 1);
+        ReadParticleColors(&own->output.particles, colorCount, self, stream);
     }
 }
 
@@ -192,7 +198,7 @@ void LoadEffectSource(EffectSource* self, BufferedStream* stream)
 void CopyEffectSource(EffectSource* self, EffectSource* src)
 {
     CopyObjectData(self, src);
-    self->settings->uses += 1;
+    self->settings->uses++;
 }
 
 // The effect source's post-load method: looks up the objects its ids name.
@@ -249,8 +255,8 @@ void ResolveEffectBurstLinks(EffectBurst* self)
     if (self->shownObjectId == OBJECT_ID_NONE && self->hitMarkId == OBJECT_ID_NONE && self->colliderId == OBJECT_ID_NONE) {
         return;
     }
-    SpawnSettings* owned = GetEffectSourceSettings(self, 1);
-    ResolveSpawnEffectLinks(self, owned);
+    SpawnSettings* own = GetEffectSourceSettings(self, 1);
+    ResolveSpawnEffectLinks(self, own);
 }
 
 // The burst's notification method.
@@ -259,12 +265,11 @@ void HandleEffectBurstNotification(EffectBurst* self, s32 kind, BaseObject* othe
     ForgetDetachedSystem(self, kind, other);
 }
 
-// The burst's message method: queues the message until the burst's delay is over, or spawns at once when it has no
-// delay or the queue is full.
-void ReceiveEffectBurstMessage(EffectBurst* self, ObjectMessage* message)
+// Queues a message for a burst with a delay, and returns whether it did: not without a delay, nor when the queue is
+// full.
+static inline s32 QueueDelayedBurst(EffectBurst* self, ObjectMessage* message)
 {
     s32 isQueued = 0;
-
     if (self->delay > 0.0f) {
         DelayedEffectBurst* queued = (DelayedEffectBurst*)PopFreeSlot(&self->world->delayedEffectBurstPool);
         if (queued) {
@@ -276,7 +281,14 @@ void ReceiveEffectBurstMessage(EffectBurst* self, ObjectMessage* message)
             isQueued = 1;
         }
     }
-    if (!isQueued) {
+    return isQueued;
+}
+
+// The burst's message method: queues the message until the burst's delay is over, or spawns at once when it has no
+// delay or the queue is full.
+void ReceiveEffectBurstMessage(EffectBurst* self, ObjectMessage* message)
+{
+    if (!QueueDelayedBurst(self, message)) {
         SpawnEffectBurst(self, message);
     }
 }
@@ -290,6 +302,38 @@ SoundParams* EnsureEffectBurstSound(EffectBurst* self)
     return self->soundParams;
 }
 
+// Returns how many a burst spawns: what the message says, or a random number in the burst's range.
+static inline s32 GetBurstCount(EffectBurst* self, ObjectMessage* message)
+{
+    if (message->flags & SPAWN_MESSAGE_COUNT) {
+        return message->count;
+    }
+    return (s32)self->countRange.Random();
+}
+
+// Finds where a shape's sound plays: its point, the middle of its box, the start of its curve or the center of its
+// mesh, and for segments the origin of the frame they are placed in.
+static inline void GetSpawnShapeSoundPoint(SpawnShape* shape, Vec4* out)
+{
+    switch (shape->kind) {
+    case SPAWN_SHAPE_POINT:
+        *out = shape->point;
+        break;
+    case SPAWN_SHAPE_BOX:
+        Vu0::Q(*out) = Vu0::PointBetween(shape->box[0], shape->box[1], 0.5f);
+        break;
+    case SPAWN_SHAPE_CURVE:
+        *out = shape->curve->points[0];
+        break;
+    case SPAWN_SHAPE_SEGMENTS:
+        *out = g_zeroVector;
+        break;
+    case SPAWN_SHAPE_MESH:
+        *out = shape->mesh.center;
+        break;
+    }
+}
+
 // Spawns a burst with the message's settings in place of the burst's own, and plays its sound where it
 // is.
 void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
@@ -298,12 +342,7 @@ void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
     SpawnFrame frame;
     SpawnSystems kept;
     Vec4 soundPos;
-    s32 count;
-    if (message->flags & SPAWN_MESSAGE_COUNT) {
-        count = message->count;
-    } else {
-        count = (s32)RandomFloatInRange(self->countMin, self->countMax);
-    }
+    s32 count = GetBurstCount(self, message);
     if (message->flags & SPAWN_MESSAGE_TARGET) {
         settings.shape.target = message->owner;
     }
@@ -326,7 +365,7 @@ void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
     }
     // Particles take the scale (given as such or as a percentage) in their size and speed. Fewer are spawned the
     // farther it is from 1 either way, but never under half the most.
-    if (message->flags & SPAWN_MESSAGE_SCALE && settings.output.effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
+    if ((message->flags & SPAWN_MESSAGE_SCALE) && settings.output.effectMode == SPAWN_EFFECT_MODE_PARTICLES) {
         f32 given = message->scale;
         f32 scale = given == 0.0f ? message->percent * 0.01f : given;
         if (scale < 1.0f) {
@@ -334,7 +373,7 @@ void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
         } else {
             count = (s32)((f32)count / scale);
         }
-        count = MaxInt((s32)self->countMax / 2, count);
+        count = MaxInt((s32)self->countRange.hi / 2, count);
         f32 ratio = ClampToRange(&g_burstSpeedScaleRange, scale);
         settings.motion.speed.lo *= ratio;
         settings.motion.speed.hi *= ratio;
@@ -360,27 +399,8 @@ void SpawnEffectBurst(EffectBurst* self, ObjectMessage* message)
         systems = NULL;
     }
     SpawnFromSettings(count, &settings, systems);
-    // The sound plays at the shape's point, the middle of its box, the start of its curve or the center of its
-    // mesh, and for segments at the origin of the frame they are placed in.
     if (self->soundParams) {
-        switch (settings.shape.kind) {
-        case SPAWN_SHAPE_POINT:
-            soundPos = settings.shape.point;
-            break;
-        case SPAWN_SHAPE_BOX:
-            Vu0::Q(soundPos) = Vu0::MulXSum(Vu0::Q(settings.shape.box[0]), Vu0::Scalar(0.5f), Vu0::Q(settings.shape.box[1]),
-                                            Vu0::Scalar(0.5f));
-            break;
-        case SPAWN_SHAPE_CURVE:
-            soundPos = settings.shape.curve->points[0];
-            break;
-        case SPAWN_SHAPE_SEGMENTS:
-            soundPos = g_zeroVector;
-            break;
-        case SPAWN_SHAPE_MESH:
-            soundPos = settings.shape.mesh.center;
-            break;
-        }
+        GetSpawnShapeSoundPoint(&settings.shape, &soundPos);
         if (settings.shape.frame) {
             Vu0::Q(soundPos) = Vu0::Add(Vu0::Rotate(settings.shape.frame->rot, Vu0::Q(soundPos)),
                                         Vu0::Q(settings.shape.frame->pos));
@@ -428,10 +448,11 @@ void DispatchDelayedEffectBursts(World* self)
 {
     ListWalk walk(&self->delayedEffectBursts);
     while (DelayedEffectBurst* node = NextInList<DelayedEffectBurst>(&walk)) {
-        if (!(g_gameClock.time < node->due)) {
-            SpawnEffectBurst(node->receiver, &node->body);
-            RemoveFromList(&self->delayedEffectBursts, node);
-            PushFreeSlot(&self->delayedEffectBurstPool, node);
+        if (g_gameClock.time < node->due) {
+            continue;
         }
+        SpawnEffectBurst(node->receiver, &node->body);
+        RemoveFromList(&self->delayedEffectBursts, node);
+        PushFreeSlot(&self->delayedEffectBurstPool, node);
     }
 }

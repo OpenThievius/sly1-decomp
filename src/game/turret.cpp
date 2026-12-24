@@ -46,6 +46,12 @@
 #include "level_data_ids.h"
 
 #define TURRET_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
+#define TURRET_MAX_MAGNIFICATION 100.0f
+// How near Murray a pickup must come to be collected.
+#define TURRET_PICKUP_REACH_RADIUS 300.0f
+// How far from the camera the ray through the reticle starts and ends.
+#define TURRET_RAY_START_DEPTH 10.0f
+#define TURRET_RAY_END_DEPTH 80000.0f
 
 void InitTurret(Turret* self)
 {
@@ -53,10 +59,8 @@ void InitTurret(Turret* self)
     self->cameraMode = TARGET_CAMERA_MODE_KEEP_IN_VIEW;
     self->highlightObjects = (BaseObject**)AllocateFrontMemory(TURRET_HIGHLIGHT_CAPACITY * sizeof(BaseObject*));
     self->highlightIds = (s32*)AllocateFrontMemory(TURRET_HIGHLIGHT_CAPACITY * sizeof(s32));
-    self->yawRange.lo = -1.5f;
-    self->yawRange.hi = 1.5f;
-    self->pitchRange.lo = -0.7f;
-    self->pitchRange.hi = 0.7f;
+    self->yawRange.Set(-1.5f, 1.5f);
+    self->pitchRange.Set(-0.7f, 0.7f);
 }
 
 void AddTurretHighlightId(Turret* self, s32 id)
@@ -86,7 +90,7 @@ void StartTurret(Turret* self)
                 (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS,
                                                    i + CHARM_DISPLAY0_ID, murray);
         }
-        self->collector.pickupReachRadius = 300.0f;
+        self->collector.pickupReachRadius = TURRET_PICKUP_REACH_RADIUS;
         murray->desc->addListener(murray, self);
     } else {
         self->covered = g_player;
@@ -149,7 +153,7 @@ void HandleTurretActivation(Turret* self, s32 active)
 {
     HandleControllableActivation(self, active);
     if (active) {
-        g_camera->targetController.maxMagnification = 100.0f;
+        g_camera->targetController.maxMagnification = TURRET_MAX_MAGNIFICATION;
         PushStackElement(&g_elementStack, &g_binocucomScreen);
         SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_TURRET_SIGHT);
         g_camera->targetController.anchorObject = self->cameraAnchor;
@@ -160,7 +164,7 @@ void HandleTurretActivation(Turret* self, s32 active)
         PushTargetCameraMode(&g_camera->targetController, self->cameraMode);
         SetStateWalkerTarget(self->stateWalker, TURRET_KEY_AIMING);
     } else {
-        g_camera->targetController.maxMagnification = 10.0f;
+        g_camera->targetController.maxMagnification = TARGET_CAMERA_MAX_MAGNIFICATION;
         PopStackElement(&g_elementStack);
         RemoveCameraControllers(g_camera, CAMERA_MATCH_ALL, CAMERA_PRIORITY_TARGET, &g_camera->targetController, self, NULL);
         PopTargetCameraMode(&g_camera->targetController);
@@ -181,11 +185,42 @@ s32 IsTurretSightTarget(Turret* self, Collider* collider)
         return 0;
     }
     Collider* body = collider->body();
-    Collider* shot = (Collider*)self->pool->chosenObject;
+    Collider* shot = self->pool->chosenObject;
     if (body->descriptor()->ignoresContact(body, shot) != 0 || shot->descriptor()->ignoresContact(shot, body) != 0) {
         return 0;
     }
     return 1;
+}
+
+// Returns which of the turret's objects to highlight this object is or belongs to, or null.
+static inline BaseObject* FindTurretHighlight(Turret* self, BaseObject* object)
+{
+    BaseObject* part;
+    for (part = object; part; part = part->parent) {
+        s32 i = 0;
+        while (i < self->highlightCount && self->highlightObjects[i] != part) {
+            i++;
+        }
+        if (i < self->highlightCount) {
+            break;
+        }
+    }
+    return part;
+}
+
+// Colors the reticle by the collider under it: red on Murray and the player, who must not be hit, yellow on a guard or
+// an object to highlight, blue on anything else.
+static inline void SetTurretReticlePalette(Turret* self, Collider* found)
+{
+    if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
+        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
+    } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
+        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
+    } else if (FindTurretHighlight(self, found)) {
+        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
+    } else {
+        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
+    }
 }
 
 // Aims at what is under the reticle, and colors the reticle by it.
@@ -210,10 +245,10 @@ void AimTurret(Turret* self)
     GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
     f32 rayX = ScreenToProjectionX(centerX);
     f32 rayY = ScreenToProjectionY(centerY);
-    Vu0::Set(nearScreen, Vu0::FromFloats(rayX, rayY, 10.0f));
-    Vu0::Set(farScreen, Vu0::FromFloats(rayX, rayY, 80000.0f));
-    UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);
-    UnprojectCameraPoint(g_camera, &farScreen.x, &rayEnd);
+    Vu0::Set(nearScreen, Vu0::FromFloats(rayX, rayY, TURRET_RAY_START_DEPTH));
+    Vu0::Set(farScreen, Vu0::FromFloats(rayX, rayY, TURRET_RAY_END_DEPTH));
+    UnprojectCameraPoint(g_camera, &nearScreen, &rayStart);
+    UnprojectCameraPoint(g_camera, &farScreen, &rayEnd);
     Vec4 aimPoint;
     ColliderSpan hit;
     PushBackMemoryMark();
@@ -224,33 +259,12 @@ void AimTurret(Turret* self)
         target->frameObject = found;
         TransformPointBetweenFrames(NULL, found, &hit.point[0], &target->point);
         aimPoint = hit.point[0];
-        if (IsObjectOfKind(found->root, CLASS_MURRAY) || IsObjectOfKind(found->root, CLASS_PLAYER)) {
-            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_RED;
-        } else if (IsObjectOfKind(found->root, CLASS_AGENT)) {
-            g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
-        } else {
-            // One of the objects to highlight, or a part of one
-            BaseObject* part;
-            for (part = found; part; part = part->parent) {
-                s32 i = 0;
-                while (i < self->highlightCount && self->highlightObjects[i] != part) {
-                    i++;
-                }
-                if (i < self->highlightCount) {
-                    break;
-                }
-            }
-            if (part) {
-                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_YELLOW;
-            } else {
-                g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
-            }
-        }
+        SetTurretReticlePalette(self, found);
     } else {
         target->frameObject = NULL;
         target->point = rayEnd;
-        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
         aimPoint = rayEnd;
+        g_binocucomScreen.reticlePalette = RETICLE_PALETTE_BLUE;
     }
     PopBackMemoryMark();
     Vec4 launchPos;

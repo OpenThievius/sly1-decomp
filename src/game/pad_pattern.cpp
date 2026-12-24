@@ -7,7 +7,11 @@
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/pad.h"
+#include "pad_library.h"
 #include "pad_pattern.h"
+
+// How long the motors are held off after a pattern, in frames.
+#define PAD_PATTERN_RELEASE_FRAMES 4.0f
 
 // Where the vibration setting comes from (g_vibrationSetting): the saved game's option until the
 // player changes it, then the player's choice, which holds whatever game is loaded.
@@ -36,10 +40,10 @@ PadPattern g_padPatterns[] = {
 
 s32 g_vibrationSetting = VIBRATION_SETTING_UNSET;
 
-// Sends a step of the pattern being played to the pad.
+// Sends a step of the pattern being played to the pad. The bytes after the first two drive no motor and are left unset.
 static inline void SendPadPatternStep(PadPatternPlayer* self, s32 step)
 {
-    u8 motors[2];
+    u8 motors[PAD_ACTUATOR_BYTES];
     motors[0] = self->pattern->steps[step].motors[0];
     motors[1] = self->pattern->steps[step].motors[1];
     SetPadActuatorBytes(self->port, self->slot, motors);
@@ -105,7 +109,7 @@ void StartPadPattern(PadPatternPlayer* self, PadPattern* pattern, f32 duration)
         self->pattern = pattern;
         self->step = 0;
         self->stepTime = pattern->steps[0].duration;
-        self->state = -1;
+        self->state = PAD_PATTERN_NONE;
         SetPadPatternState(self, PAD_PATTERN_PLAYING);
     }
 }
@@ -122,7 +126,7 @@ void SetPadPatternState(PadPatternPlayer* self, s32 state)
     case PAD_PATTERN_RELEASING:
     case PAD_PATTERN_STOPPING:
         StopPadPatternOutput(self);
-        self->stepTime = g_gameClock.step * 4.0f;
+        self->stepTime = g_gameClock.step * PAD_PATTERN_RELEASE_FRAMES;
         break;
     case PAD_PATTERN_UNCLAIMED:
     case PAD_PATTERN_IDLE:
@@ -131,9 +135,10 @@ void SetPadPatternState(PadPatternPlayer* self, s32 state)
     self->state = state;
 }
 
+// Turns both motors off, leaving the other bytes unset as SendPadPatternStep does.
 void StopPadPatternOutput(PadPatternPlayer* self)
 {
-    u8 motors[2];
+    u8 motors[PAD_ACTUATOR_BYTES];
     motors[0] = 0;
     motors[1] = 0;
     SetPadActuatorBytes(self->port, self->slot, motors);
@@ -146,14 +151,14 @@ void InitVibrationSetting(void)
     }
 }
 
-// Writes the player's choice, if there is one, into a loaded game's options.
+// Writes the player's choice, if there is one, into the options of a game that is started, loaded or saved.
 void ApplyVibrationSetting(GameProgress* progress)
 {
     switch (g_vibrationSetting) {
     case VIBRATION_SETTING_FOLLOW_OPTION:
         break;
     case VIBRATION_SETTING_ON:
-        progress->flags &= ~(u32)GAME_FLAG_VIBRATION_OFF;
+        progress->flags &= ~GAME_FLAG_VIBRATION_OFF;
         break;
     case VIBRATION_SETTING_OFF:
         progress->flags |= GAME_FLAG_VIBRATION_OFF;
@@ -186,7 +191,7 @@ void ToggleVibration(GameProgress* progress)
         progress->flags |= GAME_FLAG_VIBRATION_OFF;
         break;
     case VIBRATION_SETTING_OFF:
-        progress->flags &= ~(u32)GAME_FLAG_VIBRATION_OFF;
+        progress->flags &= ~GAME_FLAG_VIBRATION_OFF;
         break;
     }
     if (progress->flags & GAME_FLAG_VIBRATION_OFF) {

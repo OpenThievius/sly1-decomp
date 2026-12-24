@@ -55,7 +55,7 @@ s32 IsCameraObstacle(void* context, Collider* collider);
 void FadeCameraObstructingParts(Camera* self);
 void UpdateCamera(Camera* self, s32 endSnap, f32 dt);
 void BuildCameraFacingFrames(Camera* self);
-void UnprojectCameraPoint(Camera* camera, f32* screen, Vec4* out);
+void UnprojectCameraPoint(Camera* camera, const Vec4* screen, Vec4* out);
 void ProjectPointToCamera(Camera* camera, const Vec4* point, Vec4* out);
 void UpdateCameraLocation(Camera* self);
 void BuildViewProjectionMatrix(const Vec4* position, const Mat3* rotation, const Mat4A* projection, Mat4A* out);

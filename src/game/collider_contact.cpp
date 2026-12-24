@@ -354,13 +354,6 @@ template <class T> static inline void RemoveAt(T* items, s32 count, s32 index)
     MoveMemory(items + index, items + index + 1, tailSize - sizeof(T));
 }
 
-template <class T> static inline void Swap(T& a, T& b)
-{
-    T swap = a;
-    a = b;
-    b = swap;
-}
-
 // Turns a span around, so that the end inside comes first.
 static inline void ReverseSpan(ColliderSpan* span)
 {

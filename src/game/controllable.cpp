@@ -59,25 +59,31 @@
 // How far apart the points of a key's trail are.
 #define TRAIL_POINT_SPACING 5.0f
 
-// Sly's object id in every level.
-#define PLAYER_OBJECT_ID 5
-
 RampProfileHead g_cameraFocusHeightRamp = { 1000.0f, 10.0f, 1.0f };
 s32 g_activeControllableIndex = -1;
 // The Lucky Charm that a hit costs, drawn as an effect that grows. FinishControllableHit sets the
 // object it shows.
-SpawnEffectParams g_lostCharmEffectParams = { EFFECT_KIND_DEBRIS, -1, { 1.0f, 2.0f, 0.0f },
-                                             { 1.0f, 2.0f }, NULL, NULL, NULL, 1, 0.0f };
+SpawnEffectParams g_lostCharmEffectParams = {
+    EFFECT_KIND_DEBRIS, -1, // kind, no trail
+    { 1.0f, 2.0f, 0.0f },   // sizeCurve
+    { 1.0f, 2.0f },         // scaleRange
+    NULL, NULL, NULL,       // shownObject, hitMarkObject, collider
+    1, 0.0f                 // exclusiveSystem, boundsMargin
+};
 
 // The pickup collector while no controllable is active: pickups have nothing to fly to.
 static PickupCollector g_defaultPickupCollector = {
     0, NULL, { NULL, NULL, NULL }, 0.0f, NULL, { NULL, NULL, NULL, NULL },
     { NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL }, 0, *(Quad16*)&g_zeroVector, NULL
 };
-// How that charm moves: it is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
+// How the lost charm moves: it is thrown straight up at 1000 to 1200, falls, and fades out over its 2 seconds.
 SpawnMotion g_lostCharmSpawnData = {
-    { 1000.0f, 1200.0f }, 1.0f, { 0.0f, 0.0f, -1750.0f }, -0.5f, 0.0f, UnitZVector(), 0,
-    { 0.0f, 0.0f }, 1, 0.5f, 2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, -1.0f, 0.0f }
+    { 1000.0f, 1200.0f }, 1.0f,             // speed, flatten
+    { 0.0f, 0.0f, -1750.0f }, -0.5f,        // acceleration, drag
+    0.0f, UnitZVector(), 0,                 // swirlRate, swirlAxis, swirlMode
+    { 0.0f, 0.0f }, 1, 0.5f,                // ringSpan, ringSize, ringJitter
+    2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f },   // life, travelTime, age
+    { 1.0f, -1.0f, 0.0f }                   // opacityCurve
 };
 s32 g_controllableCount;
 Controllable* g_controllables[CONTROLLABLE_CAPACITY];
@@ -281,7 +287,7 @@ void AddToControllableList(Controllable* self)
     }
     if (g_controllableCount < ARRAY_COUNT(g_controllables)) {
         g_controllables[g_controllableCount++] = self;
-    } else if (self->id == PLAYER_OBJECT_ID && !g_player) {
+    } else if (self->id == OBJECT_ID_PLAYER && !g_player) {
         g_controllables[0] = self;
     }
 }
@@ -379,7 +385,7 @@ void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence)
 {
     BinocucomScreen* screen = &g_binocucomScreen;
     STORE_POINTER(&screen->sequence, sequence);
-    PushStackElement(&g_elementStack, &g_binocucomScreen);
+    PushStackElement(&g_elementStack, screen);
 }
 
 // L1 or R1 skips the rest of the step sequence that is running, if it has been played before, or replays
@@ -453,6 +459,20 @@ void FinishControllableHit(Controllable* self)
     }
 }
 
+// Returns the first object in the world that holds the key, or null.
+static inline PlacedObject* FindKeyHolder(Controllable* self)
+{
+    PlacedObject* holder = NULL;
+    PlacedObject** sources = self->collector.trailSources;
+    for (u32 k = 0; k < KEY_TRAIL_SOURCE_CAPACITY; k++) {
+        if (sources[k] && IsObjectAttached(sources[k])) {
+            holder = sources[k];
+            break;
+        }
+    }
+    return holder;
+}
+
 // Adds this frame's stretch to the trail of the key: behind the object that holds it, or behind each
 // key in flight. The world's trail sink is sent a point for every TRAIL_POINT_SPACING units.
 void EmitControllableKeyTrail(Controllable* self)
@@ -461,52 +481,46 @@ void EmitControllableKeyTrail(Controllable* self)
     Vec4 to[KEY_EFFECT_CAPACITY];
     ObjectMessage msg;
     BaseObject* sink = self->world->keyedObjects[WORLD_KEYED_TRAIL_SINK];
+    if (!sink) {
+        return;
+    }
     s32 count;
-    if (sink) {
-        PlacedObject* target = NULL;
-        PlacedObject** sources = self->collector.trailSources;
-        for (u32 k = 0; k < KEY_TRAIL_SOURCE_CAPACITY; k++) {
-            if (sources[k] && IsObjectAttached(sources[k])) {
-                target = sources[k];
-                break;
-            }
-        }
-        if (target) {
-            // One segment, from the last point sent; a new trail starts where the key is
-            count = 1;
-            if (IsVectorNegligible(Vu0::Q(self->collector.keyTrailPoint), 0.0001f)) {
-                from[0] = target->worldPos;
-            } else {
-                Vu0::Q(from[0]) = Vu0::Q(self->collector.keyTrailPoint);
-            }
-            to[0] = target->worldPos;
+    PlacedObject* holder = FindKeyHolder(self);
+    if (holder) {
+        // One segment, from the last point sent; a new trail starts where the key is
+        count = 1;
+        if (IsVectorNegligible(Vu0::Q(self->collector.keyTrailPoint), 0.0001f)) {
+            from[0] = holder->worldPos;
         } else {
-            count = 0;
-            for (s32 k = 0; k < self->collector.keyInFlightCount; k++) {
-                Effect* key = self->collector.keysInFlight[k];
-                if (key && g_gameClock.time >= key->start) {
-                    from[count] = key->prevPos;
-                    to[count] = key->pos;
-                    count++;
-                }
+            Vu0::Q(from[0]) = Vu0::Q(self->collector.keyTrailPoint);
+        }
+        to[0] = holder->worldPos;
+    } else {
+        count = 0;
+        for (s32 k = 0; k < self->collector.keyInFlightCount; k++) {
+            Effect* key = self->collector.keysInFlight[k];
+            if (key && g_gameClock.time >= key->start) {
+                from[count] = key->prevPos;
+                to[count] = key->pos;
+                count++;
             }
         }
-        // A point for every TRAIL_POINT_SPACING units along each segment, and one at its end
-        msg.flags = SPAWN_MESSAGE_POINT;
-        for (s32 i = 0; i < count; i++) {
-            Vec4 segmentStart = from[i];
-            Vec4 segmentEnd = to[i];
-            f32 length = Vu0::Distance(segmentStart, segmentEnd);
-            f32 step = length < 0.0001f ? 1.0f : TRAIL_POINT_SPACING / length;
-            for (f32 t = step; t < 1.0f; t += step) {
-                Vu0::Q(msg.point) = Vu0::MulXSum(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(1.0f - t),
-                                                 Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(t)).q;
-                sink->desc->receiveMessage(sink, &msg);
-            }
-            Vu0::V(msg.point) = Vu0::Vec::Of(segmentEnd);
+    }
+    // A point for every TRAIL_POINT_SPACING units along each segment, and one at its end
+    msg.flags = SPAWN_MESSAGE_POINT;
+    for (s32 i = 0; i < count; i++) {
+        Vec4 start = from[i];
+        Vec4 end = to[i];
+        f32 length = Vu0::Distance(start, end);
+        f32 step = length < 0.0001f ? 1.0f : TRAIL_POINT_SPACING / length;
+        for (f32 t = step; t < 1.0f; t += step) {
+            Vu0::Q(msg.point) = Vu0::MulXSum(Vu0::Vec::Of(start), Vu0::Vec::Scalar(1.0f - t),
+                                             Vu0::Vec::Of(end), Vu0::Vec::Scalar(t)).q;
             sink->desc->receiveMessage(sink, &msg);
-            Vu0::Q(self->collector.keyTrailPoint) = Vu0::Q(segmentEnd);
         }
+        Vu0::V(msg.point) = Vu0::Vec::Of(end);
+        sink->desc->receiveMessage(sink, &msg);
+        Vu0::Q(self->collector.keyTrailPoint) = Vu0::Q(end);
     }
 }
 

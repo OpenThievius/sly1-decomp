@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // Inline writing of a DMA chain for VIF1, for what is drawn many times a frame: DMA tags, VIF codes and data go
-// straight to a VIF writer's cursor. Its own DMA tag must be closed (CloseDmaTag): unlike AddDmaRefTag, AddDmaCallTag and
-// what is written with them, these neither close it nor open it again, and keep no other state of the writer.
+// straight to a VIF writer's cursor. Its own DMA tag must be closed (CloseDmaTag): unlike AddDmaRefTag, AddDmaCallTag
+// and what is written with them, these neither close it nor open it again, and keep no other state of the writer.
 #ifndef VIF_PACKET_WRITER_H
 #define VIF_PACKET_WRITER_H
 
@@ -65,6 +65,12 @@ namespace VifPacketWriter {
     static inline void Call(VifWriter* w, void* addr)
     {
         *(u64*)w->cur = DMA_TAG(DMA_TAG_CALL, 0, addr);
+        w->cur += 16;
+    }
+    // Ends a chain that is sent by a call tag.
+    static inline void Return(VifWriter* w)
+    {
+        *(u64*)w->cur = DMA_TAG_RET;
         w->cur += 16;
     }
     // A quadword of its own that starts a microprogram (mscal is VIF_CODE_MSCAL or _MSCALF),

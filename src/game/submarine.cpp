@@ -43,6 +43,7 @@
 
 // The submarine's gun (Submarine::aimState): it fires while the right stick is pushed.
 enum SubmarineAimState {
+    SUBMARINE_AIM_NONE = -1,        // before the first state
     SUBMARINE_AIM_RESTING = 0,
     SUBMARINE_AIM_AIMING = 1,
 };
@@ -50,6 +51,13 @@ enum SubmarineAimState {
 // How far the left stick must be pushed to turn the submarine, and the right one to fire.
 #define SUBMARINE_MOVE_STICK_THRESHOLD 0.3f
 #define SUBMARINE_AIM_STICK_THRESHOLD 0.8f
+
+// How far the engine and the gun's motor are heard, and up to where at full volume.
+#define SUBMARINE_LOOP_FAR_RANGE 10000.0f
+#define SUBMARINE_LOOP_NEAR_RANGE 6000.0f
+// The same for the gun's shots.
+#define SUBMARINE_FIRE_FAR_RANGE 12000.0f
+#define SUBMARINE_FIRE_NEAR_RANGE 8000.0f
 
 ObjectLink g_submarineLoadLinks[] = {
     { OBJECT_LINK_OPTIONAL, SUBMARINE_GRAPH_ID, offsetof(Submarine, stateGraph) },
@@ -70,9 +78,9 @@ RampProfile g_submarineTurnRamp = { { 20.0f, 0.0f, 0.3f }, 0.0f };
 void InitSubmarine(Submarine* self)
 {
     InitControllable(self);
-    self->state = -1;
+    self->state = SUBMARINE_STATE_NONE;
     self->topSpeed = 2000.0f;
-    self->aimState = -1;
+    self->aimState = SUBMARINE_AIM_NONE;
 }
 
 void LoadSubmarine(Submarine* self, BufferedStream* stream)
@@ -173,14 +181,14 @@ void UpdateSubmarine(Submarine* self, f32 dt)
 // Reads the two sticks. One pushed past its threshold also sets its heading, relative to the camera.
 void ReadSubmarineInput(Submarine* self, PadRecord* pad)
 {
-    if (pad->stickMagnitude > SUBMARINE_MOVE_STICK_THRESHOLD) {
+    if (pad->leftStick.magnitude > SUBMARINE_MOVE_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->heading);
     }
-    self->moveStickLength = pad->stickMagnitude;
-    if (pad->secondStickMagnitude > SUBMARINE_AIM_STICK_THRESHOLD) {
+    self->moveStickLength = pad->leftStick.magnitude;
+    if (pad->rightStick.magnitude > SUBMARINE_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->aimHeading);
     }
-    self->aimStickLength = pad->secondStickMagnitude;
+    self->aimStickLength = pad->rightStick.magnitude;
 }
 
 s32 ChooseSubmarineState(Submarine* self)
@@ -259,7 +267,8 @@ void SetSubmarineState(Submarine* self, s32 state)
         self->engineSound = NULL;
     }
     if (loopSound != SOUND_EFFECT_NONE) {
-        StartSoundEffect(loopSound, &self->engineSound, self, NULL, 10000.0f, 6000.0f, 0.5f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(loopSound, &self->engineSound, self, NULL, SUBMARINE_LOOP_FAR_RANGE, SUBMARINE_LOOP_NEAR_RANGE,
+                         0.5f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
@@ -313,15 +322,16 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         self->gunSound = NULL;
     }
     if (loopSound != SOUND_EFFECT_NONE) {
-        StartSoundEffect(loopSound, &self->gunSound, self, NULL, 10000.0f, 6000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        StartSoundEffect(loopSound, &self->gunSound, self, NULL, SUBMARINE_LOOP_FAR_RANGE, SUBMARINE_LOOP_NEAR_RANGE,
+                         1.0f, 0.0f, 0.0f, NULL, NULL);
     }
 }
 
 // Fires a barrel of the gun: its spawner launches a shot.
 static inline void FireSubmarineGun(Submarine* self, EffectSpawner** barrel)
 {
-    StartSoundEffect(SOUND_EFFECT_SUBMARINE_FIRE, NULL, NULL, &self->worldPos, 12000.0f, 8000.0f, 0.5f, 0.0f, 0.0f, NULL,
-                     NULL);
+    StartSoundEffect(SOUND_EFFECT_SUBMARINE_FIRE, NULL, NULL, &self->worldPos, SUBMARINE_FIRE_FAR_RANGE,
+                     SUBMARINE_FIRE_NEAR_RANGE, 0.5f, 0.0f, 0.0f, NULL, NULL);
     ResumeEffectSpawner(*barrel);
 }
 

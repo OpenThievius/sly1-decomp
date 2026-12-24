@@ -47,6 +47,14 @@ LzssFormat g_unusedLzssFormats[] = {
     { 3, 11, 5, 0x1F },
 };
 
+// How long the game takes to slow to a stop for a pause, and to speed back up after it, in seconds.
+#define PAUSE_SECONDS 0.2f
+#define UNPAUSE_SECONDS 0.5f
+// A level load keeps the pad from everyone until the new level has run this long, in seconds.
+#define LEVEL_LOAD_PAD_HOLD_TIME 0.1f
+// The volume of the music and the effects while the game stands still, as a share of the full one.
+#define STOPPED_VOLUME 0.6f
+
 // Initializes the game's element stack, which the pause menu and the map are pushed on.
 void InitGlobalElementStack(void)
 {
@@ -80,14 +88,15 @@ void ResumeElementStackState(ElementStack* self)
 }
 
 // Once a frame: reads the pad (a blank one while the menus may not have it), reacts to it by the
-// stack's state, then hands it to the top element and updates the screen elements.
+// stack's state, then hands it to the top element and updates the screen elements. Opening a page or the map and
+// loading a level may set the state themselves; it then stays as they left it.
 void UpdateElementStack(ElementStack* self)
 {
     f32 sinceStateSet = g_gameClock.elapsed - self->stateTime;
     s32 nextState = self->state;
     PadRecord* pad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
     s32 resumeWhenEmpty = 0;
-    if ((g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) && g_gameClock.time > 0.1f) {
+    if ((g_padSelectFlags & PAD_SELECT_LEVEL_LOAD) && g_gameClock.time > LEVEL_LOAD_PAD_HOLD_TIME) {
         ClearPadSelectFlags(PAD_SELECT_LEVEL_LOAD);
     }
     switch (self->state) {
@@ -148,18 +157,18 @@ void UpdateElementStack(ElementStack* self)
             ClearPadPressedBits(pad, PAD_BUTTON_SELECT);
         }
         break;
-    // The game slows to a stop over 0.2 seconds, then stays paused.
+    // The game slows to a stop, then stays paused.
     case ELEMENT_STACK_PAUSING:
-        if (sinceStateSet <= 0.2f) {
-            ApplyStackTimeScale(self, (0.2f - sinceStateSet) * 5.0f);
+        if (sinceStateSet <= PAUSE_SECONDS) {
+            ApplyStackTimeScale(self, (PAUSE_SECONDS - sinceStateSet) * (1.0f / PAUSE_SECONDS));
         } else {
             nextState = ELEMENT_STACK_PAUSED;
         }
         break;
-    // The game speeds back up over 0.5 seconds, then plays on.
+    // The game speeds back up, then plays on.
     case ELEMENT_STACK_UNPAUSING:
-        if (sinceStateSet <= 0.5f) {
-            ApplyStackTimeScale(self, 2.0f * sinceStateSet);
+        if (sinceStateSet <= UNPAUSE_SECONDS) {
+            ApplyStackTimeScale(self, sinceStateSet * (1.0f / UNPAUSE_SECONDS));
         } else {
             nextState = ELEMENT_STACK_PLAY;
         }
@@ -315,11 +324,11 @@ void SetElementStackState(ElementStack* self, s32 state)
     }
 }
 
-// Scales the game clock and dims the music and the effects with it, down to 60% at a full stop.
+// Scales the game clock and dims the music and the effects with it.
 void ApplyStackTimeScale(ElementStack* self, f32 scale)
 {
     if (g_gameClock.time > 0.0f) {
-        f32 volume = (1.0f - scale) * 0.6f + scale;
+        f32 volume = (1.0f - scale) * STOPPED_VOLUME + scale;
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_MUSIC, volume);
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_EFFECTS, volume);
     }

@@ -7,7 +7,9 @@
 
 #include "common.h"
 #include "disc_file_key.h"
+#include "object_finder.h"
 #include "functions/screen_fade.h"
+#include "functions/world_load.h"
 
 // The flags of a level load.
 enum WorldLoadFlag {
@@ -70,6 +72,16 @@ static inline void SetLevelLoadRequest(FadeRequest* request, const DiscFileKey* 
     request->key = key;
     request->arrivalPointId = arrivalPointId;
     request->arrivalScopeId = arrivalScopeId;
+}
+
+// Loads the current level again from its start, behind a fade in a style; with showLives the lives counter shows once
+// it is in.
+static inline void ReloadLevelWithFade(s32 showLives, s32 fadeStyle)
+{
+    FadeRequest request;
+    SetLevelLoadRequest(&request, &g_worldLoadRequest.current, OBJECT_ID_NONE, OBJECT_ID_NONE);
+    request.flags = showLives ? WORLD_LOAD_FLAG_SHOW_LIVES : 0;
+    StartScreenFade(&g_screenFade, &request, fadeStyle);
 }
 
 #endif

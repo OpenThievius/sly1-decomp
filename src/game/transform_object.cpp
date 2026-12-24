@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The transform objects (transform_object.h): places in the level, each a position and a rotation in its parent's frame.
+// The transform objects (transform_object.h): places in the level, each a position and a rotation in its parent's
+// frame.
 #include "common.h"
 #include "transform_object.h"
 #include "vu0.h"
@@ -13,8 +14,7 @@
 void InitTransformObject(TransformObject* self)
 {
     InitObject(self);
-    Mat3* rotation = &self->rot;
-    *rotation = g_identityMatrix;
+    CopyMat3(&self->rot, &g_identityMatrix);
 }
 
 void ReadTransformObject(TransformObject* self, BufferedStream* stream)

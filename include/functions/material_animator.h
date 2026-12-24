@@ -32,7 +32,7 @@ MaterialAnimator* ReadAnimator(BufferedStream* stream);
 void LoadMaterialAnimator(MaterialAnimator* self, const AnimatorParams* params);
 void BindAnimatorMaterial(MaterialAnimator* self);
 s32 ClaimAnimatorStep(MaterialAnimator* animator);
-f32 GetAnimatorZeroProgress(void);
+f32 GetAnimatorZeroProgress(MaterialAnimator* self);
 MaterialCursor* FindAnimatorCursor(MaterialAnimator* self, const Material* material);
 void LoadFrameRunAnimator(FrameRunAnimator* self, const AnimatorParams* params);
 void BindFrameRunAnimator(FrameRunAnimator* self);

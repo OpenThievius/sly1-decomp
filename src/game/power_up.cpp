@@ -62,14 +62,14 @@ s32 g_powerUpRewards[] = {
 };
 // The labels, by PowerUp; PAL's are the ids of texts.
 #ifdef VERSION_EU
-const char* g_powerUpLabels[7] = {
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_DIVE),
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_ROLL),
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_SLOW),
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_MINE),
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_FAST),
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_DECOY),
-    (const char*)(PAL_TEXT_POWER_UP_LABELS + POWER_UP_STUN)
+s32 g_powerUpLabels[] = {
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_DIVE,
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_ROLL,
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_SLOW,
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_MINE,
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_FAST,
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_DECOY,
+    PAL_TEXT_POWER_UP_LABELS + POWER_UP_STUN,
 };
 #else
 const char* g_powerUpLabels[] = { "&2T&.: Dive", "&2T&.: Roll", "&2T&.: Slow", "&2T&.: Mine", "&2T&.: Fast",
@@ -83,7 +83,15 @@ ObjectLink g_decoyLinks[] = {
     { OBJECT_LINK_SEARCH_UNATTACHED | OBJECT_LINK_OPTIONAL, DECOY_SPENT_EFFECT_ID, offsetof(Decoy, spentEffect) }
 };
 
+// How long a power-up's label stays on screen, in seconds, and how long while Sly is not in control and has to wait
+// for it.
+#define POWER_UP_LABEL_TIME 3.0f
+#define POWER_UP_LABEL_TIME_WAITING 8.0f
+
+// How many agents a stun reaches.
 #define STUN_AGENT_LIMIT 256
+// How long a stun lasts, in seconds.
+#define STUN_DURATION 3.0f
 
 // The decoy goes away when Sly is farther from it than this.
 #define DECOY_RELEASE_DISTANCE 2000.0f
@@ -110,15 +118,16 @@ void SelectPowerUp(s32 powerUp)
             TakeDecoyHit(g_player->decoy, g_player, 1);
         }
         SetStunActive(g_player, 0);
-        if (g_player && g_player == GetActiveControllable()) {
-            g_selectedPowerUp = powerUp;
-        }
+    }
+    if (g_player && g_player == GetActiveControllable()) {
+        g_selectedPowerUp = powerUp;
     }
     if (powerUp != g_saveData->lastPowerUp && (u32)powerUp < POWER_UP_COUNT) {
-        SetScreenElementHoldTime(&g_buttonHintElement, (g_player && g_player == GetActiveControllable()) ? 3.0f : 8.0f);
+        SetScreenElementHoldTime(&g_buttonHintElement, (g_player && g_player == GetActiveControllable())
+                                                           ? POWER_UP_LABEL_TIME : POWER_UP_LABEL_TIME_WAITING);
         SetScreenElementScale(&g_buttonHintElement, 0.6f);
 #ifdef VERSION_EU
-        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry((s32)g_powerUpLabels[powerUp]));
+        g_buttonHintElement.vt->setText(&g_buttonHintElement, GetTextTableEntry(g_powerUpLabels[powerUp]));
 #else
         g_buttonHintElement.vt->setText(&g_buttonHintElement, g_powerUpLabels[powerUp]);
 #endif
@@ -133,16 +142,11 @@ static inline s32 CanStartGroundPowerUp(Player* self)
     return self->state == PLAYER_STATE_STAND || self->state == PLAYER_STATE_RUN;
 }
 
-// Lets L2 and R2 change the selection while the selected power-up is idle, and Triangle use it. ControlPlayer
-// does the dive.
-void UpdatePowerUps(Player* self, PadRecord* pad)
+// Returns whether the selection may change: the selected power-up is not in use, Sly is not hurt and the Binocucom
+// is down.
+static inline s32 IsSelectedPowerUpIdle()
 {
     s32 idle;
-    // Some levels do not allow every reward
-    if (g_selectedPowerUp >= 0 && (g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
-        SelectPowerUp(POWER_UP_NONE);
-        g_saveData->lastPowerUp = POWER_UP_NONE;
-    }
     switch (g_selectedPowerUp) {
     case POWER_UP_NONE:
         idle = 1;
@@ -174,89 +178,133 @@ void UpdatePowerUps(Player* self, PadRecord* pad)
     if (g_binocucomScreen.mode != SCREEN_ELEMENT_MODE_HIDDEN) {
         idle = 0;
     }
+    return idle;
+}
+
+// The game runs fast while Triangle is held, and then slows down again.
+static inline void UpdateFastPowerUp(Player* self, PadRecord* pad)
+{
+    if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
+        self->speedUpAmount = 0.0f;
+    } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
+        self->speedUpAmount = 1.0f;
+    } else {
+        self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, &g_fastTimeRamp, NULL);
+    }
+    g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
+}
+
+// Pressed in the air, it lasts until Sly lands (SetPlayerState). The Perpetual Slow Motion page lets him use it on the
+// ground too, while Triangle is held.
+static inline void UpdateSlowPowerUp(Player* self, PadRecord* pad)
+{
+    if ((g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_SCENE))
+        || g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
+        self->slowMotionOn = 0;
+    } else if (self->state == PLAYER_STATE_AIR) {
+        if (pad->pressed & PAD_BUTTON_TRIANGLE) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            self->slowMotionOn = 1;
+        }
+    } else if ((pad->buttons & PAD_BUTTON_TRIANGLE) && (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW)) {
+        self->slowMotionOn = 1;
+    } else {
+        self->slowMotionOn = 0;
+    }
+    if (self->slowMotionOn != 0) {
+        g_stepScale = g_slowTimeScale[0];
+    } else {
+        g_stepScale = 1.0f;
+    }
+}
+
+static inline void UpdateRollPowerUp(Player* self, PadRecord* pad)
+{
+    switch (self->state) {
+    case PLAYER_STATE_STAND:
+    case PLAYER_STATE_RUN:
+    case PLAYER_STATE_AIR:
+        if (pad->pressed & PAD_BUTTON_TRIANGLE) {
+            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+            if (self->groundContact != 0) {
+                SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL);
+            } else {
+                SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_AIRBORNE);
+            }
+        }
+    }
+}
+
+static inline void UpdateDecoyPowerUp(Player* self, PadRecord* pad)
+{
+    if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy) {
+        ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+        SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
+    }
+}
+
+// Triangle stuns the guards, for STUN_DURATION.
+static inline void UpdateStunPowerUp(Player* self, PadRecord* pad)
+{
+    if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE)) {
+        ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+        SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
+    }
+    if (self->stunActive != 0 && g_gameClock.time - self->stunTime > STUN_DURATION) {
+        SetStunActive(self, 0);
+    }
+}
+
+// The first press puts the mine down, the second sets it off.
+static inline void UpdateMinePowerUp(Player* self, PadRecord* pad)
+{
+    if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine) {
+        ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
+        if (IsObjectAttached(self->mine)) {
+            Vec4 offset;
+            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
+            self->heading = ArctangentOfRatio(offset.y, offset.x);
+            TurnCharacterTowardHeading(self);
+            SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
+        } else {
+            SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DROP);
+        }
+    }
+}
+
+// Lets L2 and R2 change the selection while the selected power-up is idle, and Triangle use it. ControlPlayer
+// does the dive.
+void UpdatePowerUps(Player* self, PadRecord* pad)
+{
+    // Some levels do not allow every reward
+    if (g_selectedPowerUp >= 0 && (g_powerUpRewards[g_selectedPowerUp] & GetUsableVaultRewards()) == 0) {
+        SelectPowerUp(POWER_UP_NONE);
+        g_saveData->lastPowerUp = POWER_UP_NONE;
+    }
+    s32 idle = IsSelectedPowerUpIdle();
     if (idle && (pad->pressed & (PAD_BUTTON_L2 | PAD_BUTTON_R2))) {
         s32 next = FindNextUsablePowerUp(pad, g_selectedPowerUp, POWER_UP_COUNT, g_powerUpRewards);
         g_saveData->lastPowerUp = POWER_UP_NONE; // so that the label shows even if it is the same one
         SelectPowerUp(next);
     }
     switch (g_selectedPowerUp) {
-    // The game runs fast while Triangle is held, and then slows down again
     case POWER_UP_FAST:
-        if (g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
-            self->speedUpAmount = 0.0f;
-        } else if (pad->buttons & PAD_BUTTON_TRIANGLE) {
-            self->speedUpAmount = 1.0f;
-        } else {
-            self->speedUpAmount = ApproachValueWithRamp(self->speedUpAmount, 0.0f, g_gameClock.step, &g_fastTimeRamp, NULL);
-        }
-        g_stepScale = self->speedUpAmount * g_fastTimeScale + (1.0f - self->speedUpAmount);
+        UpdateFastPowerUp(self, pad);
         break;
-    // Pressed in the air, it lasts until Sly lands (SetPlayerState). The Perpetual Slow Motion page lets him
-    // use it on the ground too, while Triangle is held
     case POWER_UP_SLOW:
-        if ((g_padSelectFlags & (PAD_SELECT_MENU | PAD_SELECT_SCENE))
-            || g_binocucomScreen.state == BINOCUCOM_STATE_FRAMED_CAPTION) {
-            self->slowMotionOn = 0;
-        } else if (self->state == PLAYER_STATE_AIR) {
-            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
-                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                self->slowMotionOn = 1;
-            }
-        } else if ((pad->buttons & PAD_BUTTON_TRIANGLE) && (GetUsableVaultRewards() & VAULT_REWARD_PERPETUAL_SLOW)) {
-            self->slowMotionOn = 1;
-        } else {
-            self->slowMotionOn = 0;
-        }
-        if (self->slowMotionOn != 0) {
-            g_stepScale = g_slowTimeScale[0];
-        } else {
-            g_stepScale = 1.0f;
-        }
+        UpdateSlowPowerUp(self, pad);
         break;
     case POWER_UP_ROLL:
-        switch (self->state) {
-        case PLAYER_STATE_STAND:
-        case PLAYER_STATE_RUN:
-        case PLAYER_STATE_AIR:
-            if (pad->pressed & PAD_BUTTON_TRIANGLE) {
-                ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-                if (self->groundContact != 0) {
-                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL);
-                } else {
-                    SetPlayerState(self, PLAYER_STATE_ROLL, PLAYER_SUBSTATE_ROLL_AIRBORNE);
-                }
-            }
-        }
+        UpdateRollPowerUp(self, pad);
         break;
     case POWER_UP_DECOY:
-        if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->decoy) {
-            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            SetPlayerState(self, PLAYER_STATE_DECOY, PLAYER_SUBSTATE_NONE);
-        }
+        UpdateDecoyPowerUp(self, pad);
         break;
     case POWER_UP_STUN:
-        if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE)) {
-            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            SetPlayerState(self, PLAYER_STATE_STUN, PLAYER_SUBSTATE_NONE);
-        }
-        if (self->stunActive != 0 && g_gameClock.time - self->stunTime > 3.0f) {
-            SetStunActive(self, 0);
-        }
+        UpdateStunPowerUp(self, pad);
         break;
     case POWER_UP_MINE:
-        if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine) {
-            ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
-            // The first press puts the mine down, the second sets it off
-            if (IsObjectAttached(self->mine)) {
-                Vec4 offset;
-                Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
-                self->heading = ArctangentOfRatio(offset.y, offset.x);
-                TurnCharacterTowardHeading(self);
-                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
-            } else {
-                SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DROP);
-            }
-        }
+        UpdateMinePowerUp(self, pad);
         break;
     }
 }
@@ -330,8 +378,14 @@ void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
     self->desc->removeFromParent(self);
 }
 
-// Takes the decoy away when Sly leaves it behind. While it is set out, Sly standing on it, or its touching a liquid or a
-// part that strikes (ExtractContactsByPartMode), counts as a hit.
+static inline void FreeDecoyContacts(Decoy* self)
+{
+    FreePooledContactChain(self->world, self->contacts);
+    self->contacts = NULL;
+}
+
+// Takes the decoy away when Sly leaves it behind. While it is set out, Sly standing on it, or its touching a liquid
+// or a part that strikes (ExtractContactsByPartMode), counts as a hit.
 void UpdateDecoy(Decoy* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -344,8 +398,7 @@ void UpdateDecoy(Decoy* self, f32 dt)
             TakeDecoyHit(self, contact->end[other].part, 0);
         }
     }
-    FreePooledContactChain(self->world, self->contacts);
-    self->contacts = NULL;
+    FreeDecoyContacts(self);
 }
 
 // Turns a decoy that is set out upright again after a knock.
@@ -372,8 +425,7 @@ s32 HandleDecoyObjectEvent(Decoy* self, ObjectEvent* ev)
         PlacedObject* source = ev->source;
         PlacedObject* root = (source->desc->flags & CLASS_FLAG_PLACED_OBJECT) ? source->root : source->parent->root;
         TakeDecoyHit(self, ev->source, root == g_player);
-        FreePooledContactChain(self->world, self->contacts);
-        self->contacts = NULL;
+        FreeDecoyContacts(self);
     }
     return handled;
 }

@@ -58,7 +58,11 @@ s32 FeedMovieDecoder(MoviePlayer* self, s32 wait);
 #include <movie_player.h>
 
 extern u8 g_movieDisplayThreadStack[] __attribute__((aligned(16)));
+#ifdef VERSION_EU
+extern s32 g_movieTitles[MOVIE_COUNT];
+#else
 extern const char* g_movieTitles[MOVIE_COUNT];
+#endif
 extern MoviePlayer g_moviePlayer;
 extern s32 g_movieChecksumFailed;
 extern s32 g_logoMovieWatched;

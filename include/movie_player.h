@@ -52,6 +52,8 @@ public:
     s32 ReadsInPlace();
 };
 
+#define MOVIE_AUDIO_HEADER_SIZE 40
+
 // A movie's audio: a header, which only PAL reads, and then the data, which drains into the IOP's
 // ring.
 struct MovieAudioStream {
@@ -60,7 +62,7 @@ struct MovieAudioStream {
     s32 audioTrack;         // the track played, MOVIE_AUDIO_TRACK_UNKNOWN before the first packet
 #endif
     union {
-        u8 header[40];      // the header ring's memory
+        u8 header[MOVIE_AUDIO_HEADER_SIZE]; // the header ring's memory
 #ifdef VERSION_EU
         PalMovieAudioHeader audioHeader;
 #endif

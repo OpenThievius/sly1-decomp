@@ -39,7 +39,7 @@
 #define STRIP_POINT_FLAG_NO_TRIANGLE 0x8000
 
 // The corners of a strip's triangle in winding order, and for each of its edges the corner across
-// from it, for the even and the odd triangles of the strip.
+// from it, for the even and the odd triangles of the strip. The fourth number is unused.
 s32 g_stripCornersEven[] = { 0, 1, 2, 0 };
 s32 g_stripOppositeCornerEven[] = { 2, 0, 1, 0 };
 s32 g_stripCornersOdd[] = { 0, 2, 1, 0 };
@@ -51,7 +51,7 @@ void StepAnimators(f32 dt)
     for (s32 i = 0; i < g_materialAnimatorCount; i++) {
         MaterialAnimator* animator = g_materialAnimators[i];
         if (ClaimAnimatorStep(animator) != 0) {
-            void (*step)(MaterialAnimator*, f32) = animator->methods->step;
+            MaterialAnimatorStepFn step = animator->methods->step;
             if (step) {
                 step(animator, dt);
             }
@@ -144,7 +144,7 @@ s32 ClaimAnimatorStep(MaterialAnimator* animator)
 }
 
 // The getProgress method of an animator with no cycle.
-f32 GetAnimatorZeroProgress(void)
+f32 GetAnimatorZeroProgress(MaterialAnimator* self)
 {
     return 0.0f;
 }
@@ -158,17 +158,14 @@ MaterialCursor* FindAnimatorCursor(MaterialAnimator* self, const Material* mater
     return NULL;
 }
 
-// Draws the next run at random: how long it takes and the wait before it.
-static inline void ChooseFrameRun(FrameRunAnimator* animator)
+// Makes the animator's cursor one of texture coordinates.
+static inline void MakeCoordsCursor(MaterialAnimator* self)
 {
-    f32 duration = RandomFloatInRange(animator->runTimeMin, animator->runTimeMax);
-    animator->rate = (f32)animator->cursor.material->frameCount / duration;
-    f32 wait = RandomFloatInRange(animator->waitMin, animator->waitMax);
-    animator->drawnWait = wait;
-    animator->waitLeft = wait;
+    self->cursor.flags = (self->cursor.flags & ~MATERIAL_CURSOR_FRAMES) | MATERIAL_CURSOR_COORDS;
 }
 
-void LoadFrameRunAnimator(FrameRunAnimator* self, const AnimatorParams* params)
+// The load method's part of both animators that go over the frames.
+static inline void LoadFrameCycle(FrameCycleAnimator* self, const AnimatorParams* params)
 {
     LoadMaterialAnimator(self, params);
     self->runTimeMin = params->runTimeMin;
@@ -178,21 +175,33 @@ void LoadFrameRunAnimator(FrameRunAnimator* self, const AnimatorParams* params)
     self->framePosition = (f32)params->startFrame;
 }
 
+// Draws the next run at random: how long it takes to go over the frames so many times, and the wait before it.
+static inline void ChooseFrameCycleRun(FrameCycleAnimator* self, s32 passes)
+{
+    f32 duration = RandomFloatInRange(self->runTimeMin, self->runTimeMax);
+    self->rate = (f32)(self->cursor.material->frameCount * passes) / duration;
+    f32 wait = RandomFloatInRange(self->waitMin, self->waitMax);
+    self->drawnWait = wait;
+    self->waitLeft = wait;
+}
+
+void LoadFrameRunAnimator(FrameRunAnimator* self, const AnimatorParams* params)
+{
+    LoadFrameCycle(self, params);
+}
+
 void BindFrameRunAnimator(FrameRunAnimator* self)
 {
     BindAnimatorMaterial(self);
     if (self->cursor.material) {
-        ChooseFrameRun(self);
+        ChooseFrameCycleRun(self, 1);
     }
 }
 
 // Waits out the wait, then plays the frames through; at the end draws the next run.
 void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
 {
-    if (!self->cursor.material) {
-        return;
-    }
-    if (self->cursor.material->frameCount < 2) {
+    if (!self->cursor.material || self->cursor.material->frameCount < 2) {
         return;
     }
     if (self->waitLeft > 0.0f) {
@@ -201,7 +210,7 @@ void StepFrameRunAnimator(FrameRunAnimator* self, f32 dt)
     }
     self->framePosition += self->rate * dt;
     if ((f32)self->cursor.material->frameCount <= self->framePosition) {
-        ChooseFrameRun(self);
+        ChooseFrameCycleRun(self, 1);
     }
     self->framePosition = WrapModulo(self->framePosition, (f32)self->cursor.material->frameCount);
     SetCursorFrame(&self->cursor, (s32)self->framePosition);
@@ -213,44 +222,26 @@ f32 GetFrameRunProgress(FrameRunAnimator* self)
     return (self->framePosition / self->rate) / ((f32)self->cursor.material->frameCount / self->rate + self->drawnWait);
 }
 
-// Draws the next run, forward and back, at random: how long it takes and the wait before it.
-static inline void ChoosePingPongRun(FramePingPongAnimator* animator)
-{
-    f32 duration = RandomFloatInRange(animator->runTimeMin, animator->runTimeMax);
-    animator->rate = (f32)(animator->cursor.material->frameCount * 2) / duration;
-    f32 wait = RandomFloatInRange(animator->waitMin, animator->waitMax);
-    animator->drawnWait = wait;
-    animator->waitLeft = wait;
-}
-
 void LoadFramePingPongAnimator(FramePingPongAnimator* self, const AnimatorParams* params)
 {
-    LoadMaterialAnimator(self, params);
-    self->runTimeMin = params->runTimeMin;
-    self->runTimeMax = params->runTimeMax;
-    self->waitMin = params->waitMin;
-    self->waitMax = params->waitMax;
-    self->framePosition = (f32)params->startFrame;
+    LoadFrameCycle(self, params);
 }
 
 void BindFramePingPongAnimator(FramePingPongAnimator* self)
 {
     BindAnimatorMaterial(self);
     if (self->cursor.material) {
-        ChoosePingPongRun(self);
+        ChooseFrameCycleRun(self, 2);
     }
 }
 
 // Waits out the wait, then plays the frames forward and back; back at the first draws the next run.
 void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
 {
+    if (!self->cursor.material || self->cursor.material->frameCount < 2) {
+        return;
+    }
     Material* material = self->cursor.material;
-    if (!material) {
-        return;
-    }
-    if (material->frameCount < 2) {
-        return;
-    }
     if (self->waitLeft > 0.0f) {
         self->waitLeft -= dt;
         return;
@@ -264,7 +255,7 @@ void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
     }
     if (self->framePosition < 0.0f) {
         self->framePosition = 0.0f;
-        ChoosePingPongRun(self);
+        ChooseFrameCycleRun(self, 2);
     }
     SetCursorFrame(&self->cursor, (s32)self->framePosition);
 }
@@ -293,19 +284,14 @@ void LoadRandomJumpAnimator(RandomJumpAnimator* self, const AnimatorParams* para
 // Waits out the wait, then jumps to a random other frame and draws the next wait.
 void StepRandomJumpAnimator(RandomJumpAnimator* self, f32 dt)
 {
-    Material* material = self->cursor.material;
-    if (!material) {
-        return;
-    }
-    s32 count = material->frameCount;
-    if (count < 2) {
+    if (!self->cursor.material || self->cursor.material->frameCount < 2) {
         return;
     }
     if (self->waitLeft > 0.0f) {
         self->waitLeft -= dt;
         return;
     }
-    s32 jump = RandomIntInRange(1, count - 1);
+    s32 jump = RandomIntInRange(1, self->cursor.material->frameCount - 1);
     s32 frame = (self->cursor.frame + jump) % self->cursor.material->frameCount;
     SetCursorFrame(&self->cursor, frame);
     self->waitLeft = RandomFloatInRange(self->waitMin, self->waitMax);
@@ -315,7 +301,7 @@ void LoadAngleFrameAnimator(AngleFrameAnimator* self, const AnimatorParams* para
 {
     LoadMaterialAnimator(self, params);
     self->phase = params->phase;
-    f32 sector = TWO_PI / (f32)(u32)params->sectorCount;
+    f32 sector = TWO_PI / (f32)params->sectorCount;
     self->sectorAngle = sector;
     if (self->phase == ANGLE_PHASE_RANDOM) {
         self->phase = RandomFloatInRange(0.0f, sector);
@@ -337,10 +323,7 @@ void BindAngleFrameAnimator(AngleFrameAnimator* self)
 // that is turned to the camera, of the part's own.
 void FollowObjectAngle(AngleFrameAnimator* self, PlacedObject* object, ModelPartRequest* drawn)
 {
-    if (!self->cursor.material) {
-        return;
-    }
-    if (self->cursor.material->frameCount < 2) {
+    if (!self->cursor.material || self->cursor.material->frameCount < 2) {
         return;
     }
     if (drawn->callback != DrawModelPart) {
@@ -367,7 +350,7 @@ void LoadScrollAnimator(ScrollAnimator* self, const AnimatorParams* params)
     self->wrapV = params->wrapV;
     self->scaleV = 1.0f;
     self->scaleU = 1.0f;
-    self->cursor.flags = (self->cursor.flags & ~MATERIAL_CURSOR_FRAMES) | MATERIAL_CURSOR_COORDS;
+    MakeCoordsCursor(self);
 }
 
 void StepScrollAnimator(ScrollAnimator* self, f32 dt)
@@ -410,7 +393,7 @@ void LoadCircleAnimator(CircleAnimator* self, const AnimatorParams* params)
     self->radius = params->radius;
     self->centerU = params->centerU;
     self->centerV = params->centerV;
-    self->cursor.flags = (self->cursor.flags & ~MATERIAL_CURSOR_FRAMES) | MATERIAL_CURSOR_COORDS;
+    MakeCoordsCursor(self);
 }
 
 void StepCircleAnimator(CircleAnimator* self, f32 dt)
@@ -441,7 +424,7 @@ void LoadEyeAnimator(EyeAnimator* self, const AnimatorParams* params)
     self->uMax = params->uHigh - params->uOrigin;
     self->vMin = params->vLow - params->vOrigin;
     self->vMax = params->vHigh - params->vOrigin;
-    self->cursor.flags = (self->cursor.flags & ~MATERIAL_CURSOR_FRAMES) | MATERIAL_CURSOR_COORDS;
+    MakeCoordsCursor(self);
 }
 
 // The getOutputs method of an eye: the strip's points are kept in the animator.
@@ -474,6 +457,15 @@ static inline void DropFirst(T* window)
     MoveMemory(window, window + 1, 2 * sizeof(T));
 }
 
+// Returns the unit normal of a triangle, from its first edge and its last. The last runs back into the first corner,
+// so it is turned round.
+static inline Vu0::Vec ComputeTriangleNormal(const Vec4& edge0, const Vec4& edge2)
+{
+    Vec4 minusOne;
+    Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
+    return Vu0::Normalize(Vu0::Cross(Vu0::Vec::Of(edge0), Vu0::MulX(Vu0::Vec::Of(edge2), Vu0::Vec::Of(minusOne))));
+}
+
 // Turns an eye toward its object's gaze target: moves the cursor to the texture coordinates of the point where the
 // segment from the gaze target to the eye's center crosses the eye's strip, flipped, offset and clamped.
 // Bug: with no triangle crossed the coordinates are never set.
@@ -495,10 +487,10 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
     TransformObject* eyeCenter = (TransformObject*)obj->linkRecord->eyeCenter;
     TransformPointBetweenFrames(eyeCenter->parent, obj, &eyeCenter->pos, &segmentEnd);
     // Walk the strip's triangles, each made of the last three points, until one is crossed.
-    CopyVec3((Vec3*)&tri[1], (Vec3*)&self->points[0]);
-    CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[1]);
-    CopyVec2(&uv[1], (Point2*)&self->coords[0]);
-    CopyVec2(&uv[2], (Point2*)&self->coords[1]);
+    CopyVec3((Vec3*)&tri[1], &self->points[0].pos);
+    CopyVec3((Vec3*)&tri[2], &self->points[1].pos);
+    CopyVec2(&uv[1], &self->coords[0].uv);
+    CopyVec2(&uv[2], &self->coords[1].uv);
     for (s32 i = 2; i < self->count; i++) {
         s32* corners;
         s32* opposite;
@@ -511,10 +503,10 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
         }
         DropFirst(tri);
         DropFirst(uv);
-        CopyVec3((Vec3*)&tri[2], (Vec3*)&self->points[i]);
-        CopyVec2(&uv[2], (Point2*)&self->coords[i]);
-        StripPoint* point = &self->points[i];
-        if (point->flags & STRIP_POINT_FLAG_NO_TRIANGLE) {
+        CopyVec3((Vec3*)&tri[2], &self->points[i].pos);
+        CopyVec2(&uv[2], &self->coords[i].uv);
+        const StripPoint& point = self->points[i];
+        if (point.flags & STRIP_POINT_FLAG_NO_TRIANGLE) {
             continue;
         }
         // The triangle's plane; skip it when both ends lie on the same side.
@@ -524,18 +516,10 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
         for (j = 0; j < 3; j++) {
             Vu0::Q(edge[j]) = Vu0::Sub(Vu0::Q(tri[corners[(j + 1) % 3]]), Vu0::Q(tri[corners[j]]));
         }
-        Vu0::Vec e0 = Vu0::Vec::Of(edge[0]);
-        Vu0::Vec e2 = Vu0::Vec::Of(edge[2]);
-        Vu0::Vec c;
-        {
-            Vec4 minusOne;
-            Vu0::Q(minusOne) = Vu0::FromFloat(-1.0f);
-            c = Vu0::Cross(e0, Vu0::MulX(e2, Vu0::Vec::Of(minusOne)));
-        }
-        Vu0::Q(normal) = Vu0::DivX(c, Vu0::Length(c)).q;
-        f32 d0 = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(tri[0])));
-        f32 dEnd = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentEnd))) - d0;
-        f32 dStart = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentStart))) - d0;
+        Vu0::Q(normal) = ComputeTriangleNormal(edge[0], edge[2]).q;
+        f32 planeDistance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(tri[0])));
+        f32 dEnd = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentEnd))) - planeDistance;
+        f32 dStart = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Vec::Of(normal), Vu0::Vec::Of(segmentStart))) - planeDistance;
         if ((dEnd >= 0.0f && dStart >= 0.0f) || (dEnd < 0.0f && dStart < 0.0f)) {
             continue;
         }
@@ -549,14 +533,14 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
         for (j = 0; j < 3; j++) {
             Vec4 edgeNormal;
             Vu0::Q(edgeNormal) = Vu0::Normalize(Vu0::Cross(Vu0::Vec::Of(edge[j]), Vu0::Vec::Of(normal))).q;
-            f32 dEdge = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[corners[j]])));
-            f32 dCrossing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - dEdge;
+            f32 edgeDistance = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(tri[corners[j]])));
+            f32 dCrossing = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal), Vu0::Vec::Of(crossing))) - edgeDistance;
             if (dCrossing > 0.0f) {
                 break;
             }
             // The share of the opposite corner: the crossing's distance to this edge over the corner's.
             f32 weight = dCrossing / (Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(edgeNormal),
-                                                            Vu0::Vec::Of(tri[opposite[j]]))) - dEdge);
+                                                            Vu0::Vec::Of(tri[opposite[j]]))) - edgeDistance);
             sumU += weight * uv[opposite[j]].x;
             sumV += weight * uv[opposite[j]].y;
         }

@@ -12,6 +12,7 @@
 // part its group (ModelPart::drawGroup). While a part of one of the ordinary groups fades, it is drawn in
 // DRAW_GROUP_TRANSLUCENT, or an outline in DRAW_GROUP_TRANSLUCENT_ALTERNATE.
 enum DrawGroup {
+    DRAW_GROUP_NONE = -1,           // a group's marker, which is not sorted into any
     DRAW_GROUP_TEXTURE_TARGETS = 0, // what is drawn into textures (texture render objects), before any
                                     // clear, with projection constants of its own
     DRAW_GROUP_BACKGROUND = 1,      // drawn before the depth clear and in place of the color clear, farthest

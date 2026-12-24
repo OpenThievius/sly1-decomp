@@ -20,7 +20,7 @@ struct __attribute__((aligned(16))) TextureRegWrite {
 // How the particles move.
 enum ParticleMotionMode {
     PARTICLE_MOTION_MOVING = 0,     // accelerated, dragged and swirled by the system's velocity step
-    PARTICLE_MOTION_STILL = 1,      // at a velocity that does not change
+    PARTICLE_MOTION_STEADY = 1,      // at a velocity that does not change
     PARTICLE_MOTION_CURVED = 2,     // along a curve to a second end (ParticleSecondEnd)
 };
 

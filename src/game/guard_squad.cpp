@@ -39,10 +39,10 @@
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 
-ValueRange g_guardSearchTimeRange = { 0.0f, 4.0f };         // how long a guard searches on after its squad has calmed down
-ValueRange g_guardAlertReactDelayRange = { 0.0f, 1.5f };    // how long a guard that sees nothing takes to react to an alert
+ValueRange g_guardSearchTimeRange = { 0.0f, 4.0f };         // how long a guard searches on after its squad calms down
+ValueRange g_guardAlertReactDelayRange = { 0.0f, 1.5f };    // how late a guard that sees nothing reacts to an alert
 ValueRange g_guardLoseTargetDelayRange = { 0.0f, 0.3f };    // how long a guard goes on chasing after the alert ends
-f32 g_guardSquadSearchSpacing[] = { 700.0f, 0.0f };         // between the guards on the ring they search; the second is unused
+f32 g_guardSquadSearchSpacing[] = { 700.0f, 0.0f };         // between guards on their search ring; the second is unused
 ValueRange g_guardSquadSearchAngleJitter = { -0.2f, 0.2f }; // a share of the angle between two of them
 ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } }; // the second is unused
 
@@ -121,6 +121,21 @@ void ResolveGuardSquadIds(GuardSquad* self)
     }
 }
 
+// Puts every stop of a later member (from own + 1 on) with the groupId of the given stop in that stop's group.
+static inline void JoinLaterPatrolStops(GuardSquad* self, GatheredPatrolStops* gathered, s32 own, PatrolStop* stop)
+{
+    for (s32 i = own + 1; i < self->members.count; i++) {
+        GatheredPatrolStops* member = &gathered[i];
+        for (s32 j = 0; j < member->count; j++) {
+            PatrolStop* other = member->stops[j];
+            if (other->groupId == stop->groupId) {
+                other->group = stop->group;
+                AddPatrolStopToGroup(stop->group, other);
+            }
+        }
+    }
+}
+
 // Puts the stops of the members' patrols in groups: a stop and those of the later members with the same groupId
 // in one, and each stop without a groupId in one of its own.
 void GroupGuardSquadPatrolStops(GuardSquad* self)
@@ -138,22 +153,14 @@ void GroupGuardSquadPatrolStops(GuardSquad* self)
         GatheredPatrolStops* own = &gathered[i];
         for (s32 j = 0; j < own->count; j++) {
             PatrolStop* stop = own->stops[j];
-            if (!stop->group) {
-                stop->group = CreatePatrolStopGroup();
-                stop->group->owner = self;
-                AddPatrolStopToGroup(stop->group, stop);
-                if (stop->groupId != OBJECT_ID_NONE) {
-                    for (s32 k = i + 1; k < self->members.count; k++) {
-                        GatheredPatrolStops* later = &gathered[k];
-                        for (s32 m = 0; m < later->count; m++) {
-                            PatrolStop* other = later->stops[m];
-                            if (other->groupId == stop->groupId) {
-                                other->group = stop->group;
-                                AddPatrolStopToGroup(stop->group, other);
-                            }
-                        }
-                    }
-                }
+            if (stop->group) {
+                continue;
+            }
+            stop->group = CreatePatrolStopGroup();
+            stop->group->owner = self;
+            AddPatrolStopToGroup(stop->group, stop);
+            if (stop->groupId != OBJECT_ID_NONE) {
+                JoinLaterPatrolStops(self, gathered, i, stop);
             }
         }
     }
@@ -170,6 +177,7 @@ void QueueGuardSquadUpdate(GuardSquad* self)
     AppendQueuedCall(g_currentWorld, (QueuedCallFn)UpdateGuardSquad, self, -1, 0);
 }
 
+// Returns whom the squad is after, by its first member. The squad must have members.
 PlacedObject* GetGuardSquadTarget(GuardSquad* self)
 {
     Agent* first = self->members.found[0];
@@ -197,13 +205,11 @@ s32 ChooseGuardSquadState(GuardSquad* self)
     switch (state) {
     case GUARD_SQUAD_STATE_CALM:
         if (self->targetSeen != 0) {
-            s32 i;
-            for (i = 0; i < self->members.count; i++) {
-                if (!IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_GUARD)) {
-                    break;
-                }
+            s32 i = 0;
+            while (i < self->members.count && IsObjectOfKind(self->members.found[i], CLASS_FLASHLIGHT_GUARD)) {
+                i++;
             }
-            if (i >= self->members.count) {
+            if (i >= self->members.count) { // all are flashlight guards
                 PlaySoundEffect(SOUND_EFFECT_GUARD_WHISTLE);
             }
             state = GUARD_SQUAD_STATE_ALERTED;
@@ -212,7 +218,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
     case GUARD_SQUAD_STATE_SEARCHING:
         if (self->targetSeen != 0) {
             state = GUARD_SQUAD_STATE_ALERTED;
-        } else if (AreGuardSquadMembersDoneSearching(self) != 0) {
+        } else if (AreGuardSquadMembersDoneSearching(self)) {
             state = GUARD_SQUAD_STATE_CALM;
         }
         break;
@@ -330,30 +336,37 @@ void SetGuardSquadState(GuardSquad* self, s32 newState)
     self->stateTime = g_gameClock.time;
 }
 
+// Returns the index of the search spot nearest to where the target was last seen, of those not taken, or -1.
+static inline s32 FindNearestFreeSpot(GuardSquad* self, s32* taken)
+{
+    s32 best = -1;
+    f32 bestDist = F32_MAX;
+    for (s32 i = 0; i < self->searchSpots.count; i++) {
+        if (taken[i] == 0) {
+            Vec4 pos;
+            GetObjectWorldPosition(self->searchSpots.found[i], &pos);
+            f32 dist = Vu0::Distance(self->lastSeenTargetPos, pos);
+            if (dist < bestDist) {
+                bestDist = dist;
+                best = i;
+            }
+        }
+    }
+    return best;
+}
+
 // Sends the members to search around where the target was last seen: to the nearest search spots, one each,
 // and those left over to a ring around the place, the first of them ahead of the target.
 void AssignGuardSquadSearchSpots(GuardSquad* self)
 {
     Vec4 offset;
     Mat3 rot;
-    Vec4 pos;
     s32 i;
     PushBackMemoryMark();
     s32* taken = (s32*)AllocateZeroedBackMemory(self->searchSpots.count * sizeof(s32));
     for (i = 0; i < MinInt(self->members.count, self->searchSpots.count); i++) {
         Agent* member = self->members.found[i];
-        s32 best = -1;
-        f32 bestDist = F32_MAX;
-        for (s32 j = 0; j < self->searchSpots.count; j++) {
-            if (taken[j] == 0) {
-                GetObjectWorldPosition(self->searchSpots.found[j], &pos);
-                f32 dist = Vu0::Distance(self->lastSeenTargetPos, pos);
-                if (dist < bestDist) {
-                    bestDist = dist;
-                    best = j;
-                }
-            }
-        }
+        s32 best = FindNearestFreeSpot(self, taken);
         taken[best] = 1;
         PlacedObject* spot = self->searchSpots.found[best];
         GetObjectWorldPosition(spot, &member->searchSpot);

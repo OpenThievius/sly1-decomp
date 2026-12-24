@@ -12,7 +12,7 @@ struct Mat4A;
 struct Vec4;
 
 void ClearMatrixTranslation(Mat4A* self);
-void* CopyRotationMatrix(Mat4A* destination, const Mat4A* source);
+Mat4A* CopyRotationMatrix(Mat4A* destination, const Mat4A* source);
 Mat3 ComputeRotationInFrame(const Mat3& frame, const Mat3& rotation);
 void InitIdentityMatrix(Mat4A* self);
 Mat4A ScaleMatrix(const Mat4A& matrix, u128 scale);

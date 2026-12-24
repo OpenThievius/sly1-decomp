@@ -50,7 +50,6 @@
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 
-#define LEVEL_BONUS_COUNT 33
 // How long the caption offers the commentary, and shows the credits as it plays, in seconds.
 #define COMMENTARY_PROMPT_DURATION 5.0f
 #define COMMENTARY_CREDITS_DURATION 15.0f
@@ -154,6 +153,12 @@ void InitSprintCaption(SprintCaption* self)
     self->hourglass = NULL;
 }
 
+// Has the timer count down, twice as fast for each alarm set off (SetAlarmState).
+static inline void UpdateSprintTimerRate()
+{
+    SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
+}
+
 void UpdateSprintCaption(SprintCaption* self)
 {
     UpdateScreenElementSlide(self);
@@ -183,11 +188,11 @@ void UpdateSprintCaption(SprintCaption* self)
         }
         break;
     case SPRINT_CAPTION_STATE_RUNNING: {
-        if (g_timerElement.state == 0) {
+        if (g_timerElement.state == TIMER_STATE_STOPPED) {
             SetSprintCaptionState(self, SPRINT_CAPTION_STATE_FINISHED);
             return;
         }
-        SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
+        UpdateSprintTimerRate();
         s32 visible = AreMenusAndFadeClear();
         if (visible) {
             g_timerElement.vt->show(&g_timerElement);
@@ -207,6 +212,38 @@ void UpdateSprintCaption(SprintCaption* self)
         break;
     }
     }
+}
+
+// Records the outcome of the sprint, saving a best time or a new reward, and returns the pause menu's page for it.
+static inline s32 ScoreSprint()
+{
+    f32 timeLeft = g_timerElement.time;
+    s32 page;
+    if (timeLeft > 0.0f) {
+        LevelProgress* level = g_currentLevel;
+        if (level->flags & LEVEL_FLAG_SPRINT) {
+            if (level->sprintBestTimeLeft < timeLeft) {
+                level->sprintBestTimeLeft = timeLeft;
+                page = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
+                StartMemoryCardSave(&g_memoryCard);
+            } else {
+                page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
+            }
+        } else {
+            page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
+            level->flags |= LEVEL_FLAG_SPRINT;
+            level->sprintBestTimeLeft = g_timerElement.time;
+            g_currentEpisode->sprintsBeaten++;
+            if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
+                UnlockGoalRewards(LEVEL_FLAG_SPRINT);
+                StartMemoryCardSave(&g_memoryCard);
+            }
+        }
+    } else {
+        page = (g_currentLevel->flags & LEVEL_FLAG_SPRINT) ? PAUSE_MENU_PAGE_SPRINT_NOT_BEST
+                                                           : PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
+    }
+    return page;
 }
 
 void SetSprintCaptionState(SprintCaption* self, s32 newState)
@@ -234,7 +271,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         SetLuckyCharms(0);
         PopActiveSequenceElement(g_currentWorld);
         ShowTimer(&g_timerElement, g_currentWorld->sprintDuration + 0.99f);
-        SetTimerRate(&g_timerElement, -Power(2.0f, (f32)g_sprintSpeedUpCounter.count));
+        UpdateSprintTimerRate();
         SetTimerLimit(&g_timerElement, 0.0f, NULL);
         StartTimerCounting(&g_timerElement);
 #ifdef VERSION_EU
@@ -280,32 +317,7 @@ void SetSprintCaptionState(SprintCaption* self, s32 newState)
         break;
     }
     case SPRINT_CAPTION_STATE_FINISHED: {
-        s32 page;
-        f32 timeLeft = g_timerElement.time;
-        if (timeLeft > 0.0f) {
-            LevelProgress* level = g_currentLevel;
-            if (level->flags & LEVEL_FLAG_SPRINT) {
-                if (level->sprintBestTimeLeft < timeLeft) {
-                    level->sprintBestTimeLeft = timeLeft;
-                    page = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
-                    StartMemoryCardSave(&g_memoryCard);
-                } else {
-                    page = PAUSE_MENU_PAGE_SPRINT_NOT_BEST;
-                }
-            } else {
-                page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
-                level->flags |= LEVEL_FLAG_SPRINT;
-                level->sprintBestTimeLeft = g_timerElement.time;
-                g_currentEpisode->sprintsBeaten++;
-                if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
-                    UnlockGoalRewards(LEVEL_FLAG_SPRINT);
-                    StartMemoryCardSave(&g_memoryCard);
-                }
-            }
-        } else {
-            page = (g_currentLevel->flags & LEVEL_FLAG_SPRINT) ? PAUSE_MENU_PAGE_SPRINT_NOT_BEST
-                                                               : PAUSE_MENU_PAGE_SPRINT_TIME_EXPIRED;
-        }
+        s32 page = ScoreSprint();
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);
         break;
     }

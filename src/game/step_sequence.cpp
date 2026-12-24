@@ -333,141 +333,154 @@ static inline PlacedObject* GetStepSearchScope(StepSequence* self)
     return self->root ? self->root : self;
 }
 
+// Returns the object with an id that is nearest to the search scope in the object tree, attached or not; null for
+// OBJECT_ID_NONE.
+static inline BaseObject* FindStepObject(StepSequence* self, s32 id)
+{
+    return id != OBJECT_ID_NONE ? FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, id,
+                                                      GetStepSearchScope(self))
+                                : NULL;
+}
+
+// Starts a step that brings a speaker, or none, into its portrait.
+static inline void StartSpeakerStep(StepSequence* self, SequenceStep* step)
+{
+    CaptionSpeaker* speaker = (CaptionSpeaker*)FindStepObject(self, step->portraitId);
+    PlacedObject* body = (PlacedObject*)FindStepObject(self, step->bodyId);
+    if (speaker && speaker->stateWalker) {
+        SetStateWalkerTarget(speaker->stateWalker, SPEAKER_KEY_PORTRAIT);
+    }
+    switch (step->type) {
+    case STEP_LEFT_SPEAKER:
+        SetPortraitSpeaker(&g_leftPortrait, speaker);
+        SetPortraitSpeakerBody(&g_leftPortrait, body);
+        self->leftSpeaker = speaker;
+        if (speaker) {
+            self->waitFlags |= STEP_WAIT_LEFT_PORTRAIT;
+        }
+        break;
+    case STEP_RIGHT_SPEAKER:
+        SetPortraitSpeaker(&g_rightPortrait, speaker);
+        SetPortraitSpeakerBody(&g_rightPortrait, body);
+        self->rightSpeaker = speaker;
+        if (speaker) {
+            self->waitFlags |= STEP_WAIT_RIGHT_PORTRAIT;
+        }
+        break;
+    }
+}
+
+// Starts a spoken line: who speaks, the animation, the caption, and what the Binocucom and the camera look at.
+static inline void StartLineStep(StepSequence* self, SequenceStep* step)
+{
+    CaptionSpeaker* speaker;
+    if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, step->speakerId)) {
+        speaker = self->leftSpeaker;
+        SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_SPEAKING);
+        SetPortraitSpeaking(&g_rightPortrait, PORTRAIT_LISTENING);
+    } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, step->speakerId)) {
+        speaker = self->rightSpeaker;
+        SetPortraitSpeaking(&g_rightPortrait, PORTRAIT_SPEAKING);
+        SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_LISTENING);
+    } else {
+        speaker = NULL;
+    }
+    // The step's own animation, or the speaker's for talking.
+    BaseObject* animation = NULL;
+    if (step->animationId != OBJECT_ID_NONE) {
+        animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, step->animationId, self);
+        self->waitFlags |= STEP_WAIT_ANIMATION;
+    } else if (speaker) {
+        animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
+    }
+    if (animation) {
+        CreateAnimationPlayerForObject((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES,
+                                       &self->animationPlayer);
+        AddAnimationPlayerListener(self->animationPlayer, self);
+    }
+    GameChar* caption = step->text;
+    if (caption && *caption) {
+        f32 duration;
+        g_binocucomScreen.vt->setText(&g_binocucomScreen, caption);
+        if (speaker) {
+            g_binocucomScreen.textColor = speaker->color;
+        } else {
+            g_binocucomScreen.textColor.word = COLOR_UNTINTED;
+        }
+        if (self->animationPlayer && step->animationId != OBJECT_ID_NONE) {
+            duration = self->animationPlayer->anim->length;
+        } else {
+            duration = step->duration;
+        }
+        // Typed to end a little before the line.
+#ifdef VERSION_EU
+        if (duration > 0.0f) {
+            g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
+        } else {
+            g_binocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
+        }
+#else
+        if (duration > 0.0f) {
+            BinocucomScreen* screen = &g_binocucomScreen;
+            screen->charsPerSecond = (f32)((u32)GetStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
+        } else {
+            BinocucomScreen* screen = &g_binocucomScreen;
+            screen->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
+        }
+#endif
+        self->waitFlags |= STEP_WAIT_TEXT;
+    }
+    if (step->zoomPercent >= 0.0f) {
+        SetBinocucomTargetZoomPercent(&g_binocucomScreen, step->zoomPercent + 1.0f);
+        self->waitFlags |= STEP_WAIT_ZOOM;
+    }
+    if (step->duration >= 0.0f) {
+        self->waitFlags |= STEP_WAIT_DEADLINE;
+        self->waitDeadline = g_gameClock.time + step->duration;
+    }
+    if (step->subjectId != OBJECT_ID_NONE) {
+        PlacedObject* subject = (PlacedObject*)FindStepObject(self, step->subjectId);
+        SetBinocucomSubject(&g_binocucomScreen, subject);
+    }
+    if (step->anchorId != OBJECT_ID_NONE) {
+        g_camera->targetController.anchorObject = FindNearestObjectById(self->world, step->anchorId, NULL);
+    } else if (self->cameraAnchorId != OBJECT_ID_NONE) {
+        g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
+    } else {
+        g_camera->targetController.anchorObject = NULL;
+    }
+    if (step->waitsForKey) {
+        self->waitFlags |= STEP_WAIT_KEY;
+        self->waitKey = step->waitKey;
+    }
+    self->waitFlags |= STEP_WAIT_VOICE;
+}
+
+// Tells the script of a STEP_SCRIPT_EVENT step, with the step's value.
+static inline void SendStepScriptEvent(StepSequence* self, SequenceStep* step)
+{
+    s32* value = &step->eventValue;
+    TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &value);
+}
+
 // Starts a step, and notes in waitFlags what must end before the next.
 void StartSequenceStep(StepSequence* self, SequenceStep* step)
 {
-    CaptionSpeaker* speaker;
     switch (step->type) {
     case STEP_START_VOICE:
         StartStreamVoice(step->key);
         self->waitFlags |= STEP_WAIT_VOICE_PENDING;
         break;
     case STEP_LEFT_SPEAKER:
-    case STEP_RIGHT_SPEAKER: {
-        if (step->portraitId != OBJECT_ID_NONE) {
-            speaker = (CaptionSpeaker*)FindFirstObjectById(
-                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->portraitId, GetStepSearchScope(self));
-        } else {
-            speaker = NULL;
-        }
-        PlacedObject* body;
-        if (step->bodyId != OBJECT_ID_NONE) {
-            body = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                      step->bodyId, GetStepSearchScope(self));
-        } else {
-            body = NULL;
-        }
-        if (speaker && speaker->stateWalker) {
-            SetStateWalkerTarget(speaker->stateWalker, SPEAKER_KEY_PORTRAIT);
-        }
-        switch (step->type) {
-        case STEP_LEFT_SPEAKER:
-            SetPortraitSpeaker(&g_leftPortrait, speaker);
-            SetPortraitSpeakerBody(&g_leftPortrait, body);
-            self->leftSpeaker = speaker;
-            if (speaker) {
-                self->waitFlags |= STEP_WAIT_LEFT_PORTRAIT;
-            }
-            break;
-        case STEP_RIGHT_SPEAKER:
-            SetPortraitSpeaker(&g_rightPortrait, speaker);
-            SetPortraitSpeakerBody(&g_rightPortrait, body);
-            self->rightSpeaker = speaker;
-            if (speaker) {
-                self->waitFlags |= STEP_WAIT_RIGHT_PORTRAIT;
-            }
-            break;
-        }
+    case STEP_RIGHT_SPEAKER:
+        StartSpeakerStep(self, step);
         break;
-    }
-    case STEP_LINE: {
-        if (self->leftSpeaker && MatchesObjectId(self->leftSpeaker, step->speakerId)) {
-            speaker = self->leftSpeaker;
-            SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_SPEAKING);
-            SetPortraitSpeaking(&g_rightPortrait, PORTRAIT_LISTENING);
-        } else if (self->rightSpeaker && MatchesObjectId(self->rightSpeaker, step->speakerId)) {
-            speaker = self->rightSpeaker;
-            SetPortraitSpeaking(&g_rightPortrait, PORTRAIT_SPEAKING);
-            SetPortraitSpeaking(&g_leftPortrait, PORTRAIT_LISTENING);
-        } else {
-            speaker = NULL;
-        }
-        BaseObject* animation = NULL;
-        if (step->animationId != OBJECT_ID_NONE) {
-            animation = FindFirstObjectById(self->world, OBJECT_SEARCH_CHILDREN, step->animationId, self);
-            self->waitFlags |= STEP_WAIT_ANIMATION;
-        } else if (speaker) {
-            animation = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, SPEAKER_TALK_ANIMATION_ID, speaker);
-        }
-        if (animation) {
-            CreateAnimationPlayerForObject((Animation*)animation, speaker, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES,
-                                           &self->animationPlayer);
-            AddAnimationPlayerListener(self->animationPlayer, self);
-        }
-        GameChar* caption = step->text;
-        if (caption && *caption) {
-            f32 duration;
-            g_binocucomScreen.vt->setText(&g_binocucomScreen, caption);
-            if (speaker) {
-                g_binocucomScreen.textColor = speaker->color;
-            } else {
-                g_binocucomScreen.textColor.word = COLOR_UNTINTED;
-            }
-            if (self->animationPlayer && step->animationId != OBJECT_ID_NONE) {
-                duration = self->animationPlayer->anim->length;
-            } else {
-                duration = step->duration;
-            }
-            // Typed to end a little before the line.
-#ifdef VERSION_EU
-            if (duration > 0.0f) {
-                g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
-            } else {
-                g_binocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
-            }
-#else
-            if (duration > 0.0f) {
-                BinocucomScreen* screen = &g_binocucomScreen;
-                screen->charsPerSecond = (f32)((u32)GetStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
-            } else {
-                BinocucomScreen* screen = &g_binocucomScreen;
-                screen->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
-            }
-#endif
-            self->waitFlags |= STEP_WAIT_TEXT;
-        }
-        if (step->zoomPercent >= 0.0f) {
-            SetBinocucomTargetZoomPercent(&g_binocucomScreen, step->zoomPercent + 1.0f);
-            self->waitFlags |= STEP_WAIT_ZOOM;
-        }
-        if (step->duration >= 0.0f) {
-            self->waitFlags |= STEP_WAIT_DEADLINE;
-            self->waitDeadline = g_gameClock.time + step->duration;
-        }
-        if (step->subjectId != OBJECT_ID_NONE) {
-            PlacedObject* subject = (PlacedObject*)FindFirstObjectById(
-                self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, step->subjectId, GetStepSearchScope(self));
-            SetBinocucomSubject(&g_binocucomScreen, subject);
-        }
-        if (step->anchorId != OBJECT_ID_NONE) {
-            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, step->anchorId, NULL);
-        } else if (self->cameraAnchorId != OBJECT_ID_NONE) {
-            g_camera->targetController.anchorObject = FindNearestObjectById(self->world, self->cameraAnchorId, NULL);
-        } else {
-            g_camera->targetController.anchorObject = NULL;
-        }
-        if (step->waitsForKey) {
-            self->waitFlags |= STEP_WAIT_KEY;
-            self->waitKey = step->waitKey;
-        }
-        self->waitFlags |= STEP_WAIT_VOICE;
+    case STEP_LINE:
+        StartLineStep(self, step);
         break;
-    }
-    case STEP_SCRIPT_EVENT: {
-        s32* value = &step->eventValue;
-        TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &value);
+    case STEP_SCRIPT_EVENT:
+        SendStepScriptEvent(self, step);
         break;
-    }
     case STEP_SHOW_LETTERBOX:
         ShowLetterbox(self->world);
         break;
@@ -492,6 +505,48 @@ void HandleStepSequenceNotification(StepSequence* self, s32 kind, void* arg)
 static inline SequenceStep* GetNextSequenceStep(StepSequence* self)
 {
     return self->stepIndex < self->stepCount - 1 ? &self->steps[self->stepIndex + 1] : NULL;
+}
+
+// Returns whether the player has done what a wait key (StepWaitKey) asks for.
+static inline s32 IsStepKeyDone(PadRecord* pad, s32 key)
+{
+    s32 done = 0;
+    switch (key) {
+    case STEP_KEY_LEFT_STICK:
+        if (pad->leftStick.magnitude > STEP_KEY_STICK_THRESHOLD) {
+            done = 1;
+        }
+        break;
+    case STEP_KEY_RIGHT_STICK:
+        if (pad->rightStick.magnitude > STEP_KEY_STICK_THRESHOLD) {
+            done = 1;
+        }
+        break;
+    case STEP_KEY_STICK_X:
+        if (fabsf(pad->leftStick.x) > STEP_KEY_STICK_THRESHOLD) {
+            done = 1;
+        }
+        break;
+    case STEP_KEY_STICK_Y:
+        if (fabsf(pad->leftStick.y) > STEP_KEY_STICK_THRESHOLD) {
+            done = 1;
+        }
+        break;
+    case STEP_KEY_DOUBLE_JUMP:
+        if (g_player && g_player->state == PLAYER_STATE_AIR) {
+            done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
+        }
+        break;
+    case STEP_KEY_VAULT_OPENED:
+        if (g_currentLevel->flags & LEVEL_FLAG_VAULT) {
+            done = 1;
+        }
+        break;
+    default:
+        done = (pad->pressed & g_stepWaitButtonMasks[key]) != 0;
+        break;
+    }
+    return done;
 }
 
 // Drops the waits that are over and returns whether any is left. Two portraits in a row open together.
@@ -539,43 +594,7 @@ s32 UpdateStepWaits(StepSequence* self)
     if (flags == STEP_WAIT_KEY) {
         PadRecord* pad = (g_padRouting & PAD_ROUTING_SCREENS) ? &g_padRecord : &g_blankPadRecord;
         s32 key = self->waitKey;
-        s32 done = 0;
-        switch (key) {
-        case STEP_KEY_LEFT_STICK:
-            if (pad->stickMagnitude > STEP_KEY_STICK_THRESHOLD) {
-                done = 1;
-            }
-            break;
-        case STEP_KEY_RIGHT_STICK:
-            if (pad->secondStickMagnitude > STEP_KEY_STICK_THRESHOLD) {
-                done = 1;
-            }
-            break;
-        case STEP_KEY_STICK_X:
-            if (fabsf(pad->stickX) > STEP_KEY_STICK_THRESHOLD) {
-                done = 1;
-            }
-            break;
-        case STEP_KEY_STICK_Y:
-            if (fabsf(pad->stickY) > STEP_KEY_STICK_THRESHOLD) {
-                done = 1;
-            }
-            break;
-        case STEP_KEY_DOUBLE_JUMP:
-            if (g_player && g_player->state == PLAYER_STATE_AIR) {
-                done = g_player->subState == PLAYER_SUBSTATE_DOUBLE_JUMP;
-            }
-            break;
-        case STEP_KEY_VAULT_OPENED:
-            if (g_currentLevel->flags & LEVEL_FLAG_VAULT) {
-                done = 1;
-            }
-            break;
-        default:
-            done = (pad->pressed & g_stepWaitButtonMasks[key]) != 0;
-            break;
-        }
-        if (done) {
+        if (IsStepKeyDone(pad, key)) {
             flags = 0;
         } else {
             g_binocucomScreen.buttonGlyph = g_stepWaitButtonGlyphs[key];
@@ -602,11 +621,9 @@ void SkipRemainingSteps(StepSequence* self)
             case STEP_LINE:
             case STEP_MOVIE:
                 break;
-            case STEP_SCRIPT_EVENT: {
-                s32* value = &step->eventValue;
-                TriggerScriptEvent(self, SCRIPT_EVENT_STEP, 1, &value);
+            case STEP_SCRIPT_EVENT:
+                SendStepScriptEvent(self, step);
                 break;
-            }
             case STEP_SHOW_LETTERBOX:
                 ShowLetterbox(self->world);
                 break;
@@ -708,8 +725,8 @@ u16 g_stepWaitButtonMasks[] = {
     PAD_BUTTON_CROSS, PAD_BUTTON_CROSS, PAD_BUTTON_SQUARE, PAD_BUTTON_CIRCLE, PAD_BUTTON_TRIANGLE,
     PAD_BUTTON_L1, PAD_BUTTON_L2, PAD_BUTTON_R1, PAD_BUTTON_R2, 0, 0, 0, 0, 0, 0
 };
-// The letter of the button font that shows each wait key: the face buttons by their initials, L l R r
-// the shoulder buttons, and ( ) the sticks.
+// The letter of the button font that shows each wait key: X S O T the face buttons (Cross, Square, Circle, Triangle),
+// L l R r the shoulder buttons, and ( ) the sticks.
 u8 g_stepWaitButtonGlyphs[] = { 'X', 'X', 'S', 'O', 'T', 'L', 'l', 'R', 'r', '(', ')', '(', '(', 'X', 0 };
 // The sequences waiting for their turn that need Sly's attention; he stands still meanwhile.
 s32 g_waitingSequenceCount = 0;

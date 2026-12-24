@@ -33,7 +33,7 @@ void DrawCameraZone(CameraZone* self, Camera* camera, FadedTransform* transform)
 void SetCameraZoneFrozen(CameraZone* self, s32 frozen);
 void SetCameraZoneLookScale(CameraZone* self, f32 scale);
 void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, Vec4* dir);
-void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, f32* railPlace, PaddedQuadratic* curves, ValueRange* ranges, s32 mode, Vec4* out);
+void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, Vec4* railPlace, PaddedQuadratic* curves, ValueRange* ranges, s32 mode, Vec4* out);
 void ActivateFollowCameraController(FollowCameraController* self, CameraZone* zone);
 void DeactivateFollowCameraController(FollowCameraController* self, void* arg);
 void HandleFollowCameraControllerPushed(FollowCameraController* self, void* arg);

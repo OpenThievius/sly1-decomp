@@ -21,7 +21,7 @@ void ControlHackingAvatar(HackingAvatar* self, PadRecord* pad, f32 dt);
 void StepHackingAvatar(HackingAvatar* self, f32 dt);
 void NoteHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end);
 void ResolveHackingAvatarContact(HackingAvatar* self, BodyContact* contact, s32 end);
-s32 IsHackingAvatarImmuneToHit(HackingAvatar* self);
+s32 IsHackingAvatarImmuneToHit(HackingAvatar* self, s32 kind);
 s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request);
 s32 GetHackingAvatarHitPhase(HackingAvatar* self);
 void FinishHackingAvatarHit(HackingAvatar* self);
