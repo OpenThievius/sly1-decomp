@@ -90,6 +90,13 @@ class ToolchainTest(unittest.TestCase):
         toolchain.stamp(stamp)
         self.assertGreater(stamp.stat().st_mtime, 1)
 
+    def test_a_temporary_folder_is_named_by_its_real_path(self):
+        real, link = self.tmp / "real", self.tmp / "link"
+        real.mkdir()
+        link.symlink_to(real)
+        with mock.patch.object(tempfile, "tempdir", str(link)), toolchain.temporary_directory("x-") as tmp:
+            self.assertEqual(Path(tmp).parent, real.resolve())
+
     def test_a_windows_program_is_used_over_a_linux_file_that_cannot_run(self):
         folder = self.tmp / "sdk" / "lib" / "gcc-lib" / "ee" / "2.95.3"
         self.program(folder / "cc1plus", executable=False)

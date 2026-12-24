@@ -149,9 +149,15 @@ def command(tool):
     return linux_runner([ROOT.resolve(), real.parent, Path(tempfile.gettempdir()).resolve()]) + [str(real)]
 
 
+def temporary_directory(prefix):
+    """A temporary folder for a program's files, by its real path: the container linux_runner makes
+    sees that alone, and macOS' temporary folder is under a link."""
+    return tempfile.TemporaryDirectory(prefix=prefix, dir=Path(tempfile.gettempdir()).resolve())
+
+
 def banner(cmd):
     """The first line a compiler prints for -version."""
-    with tempfile.TemporaryDirectory(prefix="sly1-banner-") as tmp:
+    with temporary_directory("sly1-banner-") as tmp:
         src = Path(tmp) / "empty.c"
         src.write_text("")
         proc = subprocess.run(cmd + ["-version", "-quiet", str(src), "-o", str(Path(tmp) / "empty.s")],
@@ -242,7 +248,7 @@ def fills_slots(cmd):
     proc = subprocess.run(list(cmd) + ["--version"], capture_output=True, text=True, cwd=ROOT)
     if (proc.stdout.splitlines() or [""])[0].strip() != SLOT_FILLING_VERSION:
         return False
-    with tempfile.TemporaryDirectory(prefix="sly1-as-") as tmp:
+    with temporary_directory("sly1-as-") as tmp:
         src, obj = Path(tmp) / "probe.s", Path(tmp) / "probe.o"
         src.write_text(PROBE)
         if subprocess.run(list(cmd) + [str(src), "-o", str(obj)], capture_output=True, cwd=ROOT).returncode:
@@ -308,7 +314,7 @@ def main(argv=None):
     for tree in found:
         print("tree:      %s" % tree)
     ok = True
-    with tempfile.TemporaryDirectory() as tmp:
+    with temporary_directory("sly1-test-") as tmp:
         src = Path(tmp) / "test.cpp"
         src.write_text(TEST_UNIT)
         for release, expected in RELEASE_BANNERS.items():

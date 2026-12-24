@@ -263,7 +263,7 @@ def compile_file(src, out, flags=None, source=None, defines=(), rewrite=None, ke
     flags = flags if flags is not None else flags_for(source)
     text = src.read_text()
     as_flags = [f for f in flags if f.startswith(("-G", "-O"))] + os.environ.get("SLY1_ASFLAGS", "").split()
-    with tempfile.TemporaryDirectory(prefix="sly1-cc-") as tmp:
+    with toolchain.temporary_directory("sly1-cc-") as tmp:
         ii, s = Path(tmp).resolve() / "unit.ii", Path(tmp).resolve() / "unit.s"
         # The tools get paths relative to the repository root, where they run.
         for cmd, name in ((progs.cpp + (C_DEFINES if is_c else CPP_DEFINES) + list(defines)
