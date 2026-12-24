@@ -234,7 +234,8 @@ played a movie with the same picture, speed and sound.
 
 To find which replacement a difference in behavior comes from, build the game with a file's
 original assembly taken from the disassembly:
-`python3 matching/tools/rebuild.py --game --retail-asm src/sdk/pad.c` (repeatable), into
+`python3 matching/tools/rebuild.py --game --retail-asm src/sdk/command_channel.cpp` (repeatable;
+a file of the column `shared` of `matching/config/asm_files.tsv`), into
 `matching/build/game/SCUS_971.98`. For the microprograms, `python3 matching/tools/build.py
 --vu-source FILE` links the game's source in retail's layout (the tables of
 `matching/layout/<version>/`) with another section source, such as one including parts of

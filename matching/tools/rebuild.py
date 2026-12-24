@@ -2,7 +2,7 @@
 """Rebuild a version's retail executable from the disassembly of your disc and the C.
 
     python3 matching/tools/rebuild.py [--version us] [-j N]
-    python3 matching/tools/rebuild.py --game --retail-asm src/sdk/pad.c [--retail-asm ...]
+    python3 matching/tools/rebuild.py --game --retail-asm src/sdk/command_channel.cpp [--retail-asm ...]
 
 Assembles every .s splat wrote under matching/asm/<version>/, turns splat's
 binary units into objects, compiles the files of src/ that changed (for PAL,
@@ -271,6 +271,11 @@ class RetailAsm(c_layout.Flow):
     def __init__(self, files):
         super().__init__(ROOT, paths.BUILD / "game")
         self.files = {(ROOT / f).resolve() for f in files}
+        replaced = {shared.resolve() for _, shared in super().hand_written()}
+        for f in files:
+            if (ROOT / f).resolve() not in replaced:
+                raise build.BuildError("no file of src/asm/ replaces assembly of %s "
+                                       "(matching/config/asm_files.tsv, the column `shared`)" % f)
 
     def object_of(self, src):
         if src.resolve() in self.files:
