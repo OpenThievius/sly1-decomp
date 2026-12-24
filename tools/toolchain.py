@@ -65,6 +65,8 @@ PROBE_RETURN = 0x03E00008
 # Releases whose preprocessor comes from another, and whose compilers fall back to that one's
 # when they are missing (the build still works, but its code differs from retail's).
 COMPANION = {"2.9-ee-991111-01": "2.9-ee-991111"}
+# The releases that compile C files (config/cflags.tsv), and so need a cc1 besides their cc1plus.
+C_RELEASES = ("2.9-ee-991111", "2.9-ee-991111-01")
 # The folders of a tree Sony's Linux build may be unpacked to, as its own package.
 LINUX_TREES = ("ee-gcc-2.9-991111-01", "ee-gcc-2.9-dtls13010")
 LINUX_IMAGE = "i386/busybox:1.36"
@@ -330,6 +332,13 @@ def main(argv=None):
                 print("error: this is not %s" % expected)
                 ok = False
             base = COMPANION.get(release, release)
+            if release in C_RELEASES and program(release, "cc1") is None:
+                if base != release and program(base, "cc1"):
+                    print("%-17s its cc1 is missing (optional: %s builds its C files, but not as retail;"
+                          " docs/TOOLCHAIN.md)" % ("", base))
+                else:
+                    print("error: no cc1 for %s" % release)
+                    ok = False
             if program(base, "cpp") is None:
                 print("error: no cpp for %s" % base)
                 ok = False
