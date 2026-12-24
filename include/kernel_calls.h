@@ -34,7 +34,9 @@ void WakeThread(s32 thread);
 s32 WakeThreadFromInterrupt(s32 thread);
 void PauseThread(s32 thread);
 s32 QueryThreadStatus(s32 thread, void* status);
-void ScheduleAlarm(s32 id, void (*callback)(s32 id, u16 time, s32 thread), s32 context);
+// Calls callback, in the interrupt, after a number of ticks of timer 3, which counts horizontal
+// blanks: about 15,700 a second.
+void ScheduleAlarm(s32 ticks, void (*callback)(s32 id, u16 time, s32 thread), s32 context);
 
 // Semaphores.
 s32 NewSemaphore(SemaphoreParams* params);

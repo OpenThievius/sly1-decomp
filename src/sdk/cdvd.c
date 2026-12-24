@@ -34,7 +34,7 @@ static inline void SpinBeforeRebind(void)
     }
 }
 
-/* The ticks between two polls of a pending command (one second). */
+/* The ticks between two polls of a pending command (about 4 ms). */
 #define DISC_POLL_TICKS 60
 /* g_discCommandResult: a read is running, a stop is running, and the end status that wakes
  * neither the command's waiter nor the callback's. */
@@ -151,8 +151,8 @@ void WakeDiscWaiter(s32 id, u16 time, s32 sema)
     SyncAndEnableInterrupts();
 }
 
-/* Sleeps the calling thread for a number of ticks (1/60 s, as ScheduleAlarm counts them), on a
- * semaphore that an alarm posts (WakeDiscWaiter). */
+/* Sleeps the calling thread for a number of ticks (horizontal blanks, as ScheduleAlarm counts them),
+ * on a semaphore that an alarm posts (WakeDiscWaiter). */
 void WaitDiscTicks(u16 ticks)
 {
     SemaphoreParams param;

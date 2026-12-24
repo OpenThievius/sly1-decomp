@@ -25,7 +25,7 @@
 #define CARD_DIRECTORY_ENTRY_SHIFT 6
 // The part of the transfer buffer a completion handler reads, in whole cache lines.
 #define CARD_REPLY_COPY_SIZE 192
-// SyncCardRequest's poll interval, in alarm ticks.
+// SyncCardRequest's poll interval, in alarm ticks (about 4 ms).
 #define CARD_SYNC_POLL_TICKS 60
 
 // The server's operations. The request in flight is known by its operation.
