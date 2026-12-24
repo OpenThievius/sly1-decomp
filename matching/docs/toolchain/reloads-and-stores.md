@@ -316,3 +316,46 @@ One more reload fact from the same function: an input reload for a GPR class fin
 value in a VU0 register and copies it (`qmfc2 v0,$vf4`) where retail loads the slot
 (`lq v0,304(sp)`). Retail's VU0 register had been set again by then: the statement that loads it
 (`pc = *pos`) is written before the copy, not after.
+
+### An object declared before its type is complete: its first field access is unaligned (2026-12-24)
+
+Retail stores 19 aligned words with `swl; swr` (one only in PAL), all fields of global objects (screen elements,
+`g_elementStack.resumeState`, `g_memoryCard.saveSlot`), while the next line stores the next field
+with `sw`, and other functions store the same field with `sw`. Each is the file's first use of its
+object, and the object's type was incomplete where the header declared it:
+
+```cpp
+struct CounterCaption;
+extern CounterCaption g_coinCountCaption;
+struct CounterCaption : ScreenElement { ... };
+```
+
+- **Why.** An `extern` of an incomplete type gets no layout, so its DECL_ALIGN stays at a byte.
+  Completing the type does not go back to it. expand_expr's VAR_DECL case (expr.c) lays the
+  variable out when it is first expanded. expand_assignment calls get_inner_reference, which reads
+  DECL_ALIGN, before it expands the object, so the first `g_x.field = v` of the file still sees the
+  byte: store_field takes store_bit_field, and that `insv`, the unaligned store. Every later access finds the
+  object laid out.
+- **What counts as a use.** Any expansion of the object in the file's order, `&g_x` too. An inline
+  function that touches it comes at its definition, and its own code keeps the `swl` in each of its
+  callers (SetChestHuntState and PAL's SetScreenFadeMode need the object's first use in themselves, so no
+  inline helper before them may touch it).
+- **A second declaration ends it.** An `extern` after the type is complete lays the object out: one
+  declaration ahead of the type, and none after it. tools/headers.py leaves out the globals a
+  header of include/ declares itself.
+- **It holds for the whole game.** With each of the 451 struct globals declared ahead of its type,
+  only the uses of `g_threadIds` (memory_card.cpp, movie_player.cpp) and InstallScreenElements differ
+  from retail in both versions. The second fills all 37 elements' `vt` with `sw`: its code comes
+  right before screen_element.cpp's, which defines them, so the original had them defined by then.
+  Here it stores through an inline function's pointer.
+
+The macros that stored these fields through a packed struct matched because they gave that one
+store the byte alignment by hand.
+
+### A word store without the structure flag: `*(u32*)&color` (func_0016B4A0, 2026-12-24)
+
+InitHideoutCaption and InitSprintCaption store a caption's color, a constant, where `color.word = ...`
+schedules it elsewhere. The member store's MEM has the structure flag (`mem/s`), the store through a
+`u32*` has not; every pass before sched1 is the same. The plain helper that takes the element and
+writes `*(u32*)&self->color` (SetElementColor) is EXACT at all seven set-up methods, the ones that also match
+with the member.

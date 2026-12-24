@@ -111,7 +111,7 @@ void StartTurretVan(TurretVan* self)
     TransformPointBetweenFrames(NULL, self->gun, &self->riderBody->worldPos, &self->riderOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
     self->paceChangeTime = TIME_NEVER;
-    ResetAimReticle(&g_aimReticle);
+    ResetAimReticle();
 }
 
 // Fires while Square is held. During a hit, ends it when its clip is over, or when Cross is pressed at the right

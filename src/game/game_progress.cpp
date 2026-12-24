@@ -42,7 +42,6 @@
 #include "functions/pad_input.h"
 #include "functions/screen_element.h"
 #include "level_data_ids.h"
-#include "unaligned_word.h"
 #include "power_up.h"
 #ifdef VERSION_EU
 #include "pal_language.h"
@@ -457,7 +456,7 @@ s32 GetLevelProgressFlags(s32 id)
 void ResetGameSession(void)
 {
     ResetGameProgress(g_saveData);
-    STORE_POINTER(&g_memoryCard.saveSlot, NULL);
+    g_memoryCard.saveSlot = NULL;
     ClearCounter(&g_sprintSpeedUpCounter);
     ClearAssistController(&g_assistController);
     g_buttonCodeFlags = 0;

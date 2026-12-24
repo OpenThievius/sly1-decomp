@@ -340,6 +340,9 @@ section explaining it; search for the title or the function name.
 - **A matrix returned by value** is g++'s named return value: every row goes to
   a local and then to the result (func_0018A040, func_00188B48, func_001BA5B0,
   func_001C6028).
+- **An aligned field stored with `swl; swr`** is the file's first use of a global declared ahead of
+  its type ([reloads-and-stores.md](reloads-and-stores.md), "An object declared before its type is
+  complete").
 - **Use the file's true struct and pointer types.** A member load of a record
   carries an alias flag that a load from a cast array lacks (func_00191C78
   "Corner pointers read as a record's members"). Sony's compiler keeps stores

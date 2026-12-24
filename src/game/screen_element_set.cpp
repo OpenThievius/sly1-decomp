@@ -22,47 +22,52 @@
 #include "functions/pad_input.h"
 #include "functions/screen_element_set.h"
 
+static inline void InstallMethods(ScreenElement* element, const ScreenElementMethods* methods)
+{
+    element->vt = methods;
+}
+
 // Installs each element's methods, initializes the elements, last to first, and resets the screen
 // fade. Runs once at start-up.
 void InstallScreenElements(void)
 {
-    g_livesCaption.vt = &g_livesCaptionMethods;
-    g_clueBottleCaption.vt = &g_clueBottleCaptionMethods;
-    g_keyCountCaption.vt = &g_keyCountCaptionMethods;
-    g_coinCountCaption.vt = &g_coinCountCaptionMethods;
-    g_chestCountCaption.vt = &g_chestCountCaptionMethods;
-    g_minigameCountCaption.vt = &g_minigameCountCaptionMethods;
-    g_raceLapCaption.vt = &g_raceLapCaptionMethods;
-    g_nitroCountCaption.vt = &g_nitroCountCaptionMethods;
-    g_racePlaceCaption.vt = &g_racePlaceCaptionMethods;
-    g_hackingCodeCaption.vt = &g_hackingCodeCaptionMethods;
-    g_hackingHitsCaption.vt = &g_hackingHitsCaptionMethods;
-    g_bossGauge.vt = &g_bossGaugeMethods;
-    g_piranhaCountCaption.vt = &g_piranhaCountCaptionMethods;
-    g_timerElement.vt = &g_timerElementMethods;
-    g_sprintCaption.vt = &g_sprintCaptionMethods;
-    g_buttonHintElement.vt = &g_framedCaptionMethods;
-    g_slidingCaption.vt = &g_slidingCaptionMethods;
-    g_locationCaption.vt = &g_locationCaptionMethods;
-    g_replayPromptElement.vt = &g_replayPromptElementMethods;
-    g_warpMenu.vt = &g_warpMenuMethods;
-    g_hideoutCaptionText.vt = &g_hideoutCaptionMethods;
-    g_movieSelector.vt = &g_movieSelectorMethods;
-    g_pauseMenuElement.vt = &g_pauseMenuElementMethods;
-    g_binocucomScreen.vt = &g_binocucomScreenMethods;
-    g_aimReticle.vt = &g_aimReticleMethods;
-    g_leftPortrait.vt = &g_portraitWindowMethods;
-    g_rightPortrait.vt = &g_portraitWindowMethods;
-    g_vanTallyCaption.vt = &g_vanTallyCaptionMethods;
-    g_fireSlugTallyCaption.vt = &g_fireSlugTallyCaptionMethods;
-    g_titleElement.vt = &g_titleElementMethods;
-    g_titlePromptElement.vt = &g_titlePromptElementMethods;
-    g_letterboxElement.vt = &g_letterboxElementMethods;
-    g_openingCredits.vt = &g_openingCreditsMethods;
-    g_mzRubyCallGlyphElement.vt = &g_beatGlyphElementMethods;
-    g_mzRubyResponseGlyphElement.vt = &g_beatGlyphElementMethods;
-    g_savingIconElement.vt = &g_savingIconElementMethods;
-    g_completionPercentCaption.vt = &g_completionPercentCaptionMethods;
+    InstallMethods(&g_livesCaption, &g_livesCaptionMethods);
+    InstallMethods(&g_clueBottleCaption, &g_clueBottleCaptionMethods);
+    InstallMethods(&g_keyCountCaption, &g_keyCountCaptionMethods);
+    InstallMethods(&g_coinCountCaption, &g_coinCountCaptionMethods);
+    InstallMethods(&g_chestCountCaption, &g_chestCountCaptionMethods);
+    InstallMethods(&g_minigameCountCaption, &g_minigameCountCaptionMethods);
+    InstallMethods(&g_raceLapCaption, &g_raceLapCaptionMethods);
+    InstallMethods(&g_nitroCountCaption, &g_nitroCountCaptionMethods);
+    InstallMethods(&g_racePlaceCaption, &g_racePlaceCaptionMethods);
+    InstallMethods(&g_hackingCodeCaption, &g_hackingCodeCaptionMethods);
+    InstallMethods(&g_hackingHitsCaption, &g_hackingHitsCaptionMethods);
+    InstallMethods(&g_bossGauge, &g_bossGaugeMethods);
+    InstallMethods(&g_piranhaCountCaption, &g_piranhaCountCaptionMethods);
+    InstallMethods(&g_timerElement, &g_timerElementMethods);
+    InstallMethods(&g_sprintCaption, &g_sprintCaptionMethods);
+    InstallMethods(&g_buttonHintElement, &g_framedCaptionMethods);
+    InstallMethods(&g_slidingCaption, &g_slidingCaptionMethods);
+    InstallMethods(&g_locationCaption, &g_locationCaptionMethods);
+    InstallMethods(&g_replayPromptElement, &g_replayPromptElementMethods);
+    InstallMethods(&g_warpMenu, &g_warpMenuMethods);
+    InstallMethods(&g_hideoutCaptionText, &g_hideoutCaptionMethods);
+    InstallMethods(&g_movieSelector, &g_movieSelectorMethods);
+    InstallMethods(&g_pauseMenuElement, &g_pauseMenuElementMethods);
+    InstallMethods(&g_binocucomScreen, &g_binocucomScreenMethods);
+    InstallMethods(&g_aimReticle, &g_aimReticleMethods);
+    InstallMethods(&g_leftPortrait, &g_portraitWindowMethods);
+    InstallMethods(&g_rightPortrait, &g_portraitWindowMethods);
+    InstallMethods(&g_vanTallyCaption, &g_vanTallyCaptionMethods);
+    InstallMethods(&g_fireSlugTallyCaption, &g_fireSlugTallyCaptionMethods);
+    InstallMethods(&g_titleElement, &g_titleElementMethods);
+    InstallMethods(&g_titlePromptElement, &g_titlePromptElementMethods);
+    InstallMethods(&g_letterboxElement, &g_letterboxElementMethods);
+    InstallMethods(&g_openingCredits, &g_openingCreditsMethods);
+    InstallMethods(&g_mzRubyCallGlyphElement, &g_beatGlyphElementMethods);
+    InstallMethods(&g_mzRubyResponseGlyphElement, &g_beatGlyphElementMethods);
+    InstallMethods(&g_savingIconElement, &g_savingIconElementMethods);
+    InstallMethods(&g_completionPercentCaption, &g_completionPercentCaptionMethods);
     for (s32 i = SCREEN_ELEMENT_COUNT - 1; i >= 0; i--) {
         g_screenElements[i]->vt->init(g_screenElements[i], i);
     }

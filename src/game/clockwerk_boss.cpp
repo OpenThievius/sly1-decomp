@@ -199,7 +199,7 @@ void StartJetpack(Jetpack* self)
     self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
     BuildRestingBlend(self, self->leanItems, JETPACK_LEAN_CLIP_COUNT, JETPACK_LEAN_REST, &self->leanBlend);
     SetJetpackMode(self, JETPACK_MODE_FLY);
-    ResetAimReticle(&g_aimReticle);
+    ResetAimReticle();
 }
 
 // Computes where the steer values hang the jetpack in its anchor's frame, and how fast it moves there.

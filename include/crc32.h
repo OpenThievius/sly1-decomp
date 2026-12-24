@@ -39,12 +39,12 @@ static inline u32 Crc32AddByte(const u32* table, u32 crc, u32 byte)
 }
 
 // Adds a word to crc, its low byte first.
-static inline void Crc32AddWord(const u32* table, u32& crc, u32 word)
+static inline void Crc32AddWord(const u32* table, u32* crc, u32 word)
 {
-    crc = Crc32AddByte(table, crc, word);
-    crc = Crc32AddByte(table, crc, word >> 8);
-    crc = Crc32AddByte(table, crc, word >> 16);
-    crc = Crc32AddByte(table, crc, word >> 24);
+    *crc = Crc32AddByte(table, *crc, word);
+    *crc = Crc32AddByte(table, *crc, word >> 8);
+    *crc = Crc32AddByte(table, *crc, word >> 16);
+    *crc = Crc32AddByte(table, *crc, word >> 24);
 }
 
 #endif

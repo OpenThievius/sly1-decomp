@@ -4,7 +4,6 @@
 // world_builtins.cpp.
 #include "common.h"
 #include "collider_wake.h"
-#include "unaligned_word.h"
 #include "class_id.h"
 #include "button_code.h"
 #include "vu0.h"
@@ -13,6 +12,7 @@
 #include "list_iter.h"
 #include "chicken_hunt.h"
 #include "screen_element.h"
+#include "warp_page.h"
 #include "shapes.h"
 #include "camera.h"
 #include "effect.h"
@@ -267,12 +267,10 @@ void ResetWorldSubsystems(World* world)
         g_raccoonLogo = NULL;
         g_stepScale = 1.0f;
         g_waitingSequenceCount = 0;
-        CounterCaption* coinCaption = &g_coinCountCaption;
-        STORE_POINTER(&coinCaption->onDone, NULL);
-        coinCaption->doneArg = NULL;
-        TimerElement* timer = &g_timerElement;
-        STORE_POINTER(&timer->onWarn, NULL);
-        timer->onEnd = NULL;
+        g_coinCountCaption.onDone = NULL;
+        g_coinCountCaption.doneArg = NULL;
+        g_timerElement.onWarn = NULL;
+        g_timerElement.onEnd = NULL;
     }
 }
 

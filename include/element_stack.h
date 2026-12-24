@@ -6,7 +6,11 @@
 
 #include "common.h"
 
+struct ElementStack;
 struct ScreenElement;
+
+// The one element stack (element_stack.cpp).
+extern ElementStack g_elementStack;
 
 // What the game is doing (SetElementStackState).
 enum ElementStackState {

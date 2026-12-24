@@ -37,7 +37,6 @@
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "step_sequence.h"
-#include "unaligned_word.h"
 #include "value_range.h"
 #include "vu0.h"
 #include "world.h"
@@ -1080,12 +1079,10 @@ void SetBinocucomState(BinocucomScreen* self, s32 state)
     case BINOCUCOM_STATE_LOOK:
         PlaySoundEffect(SOUND_EFFECT_BINOCUCOM_RAISE);
         break;
-    case BINOCUCOM_STATE_CUTSCENE_CAPTION: {
-        LocationCaption* caption = &g_locationCaption;
-        STORE_WORD(&caption->announcing, 0);
-        caption->vt->hide(caption);
+    case BINOCUCOM_STATE_CUTSCENE_CAPTION:
+        g_locationCaption.announcing = 0;
+        g_locationCaption.vt->hide(&g_locationCaption);
         break;
-    }
     }
     self->state = state;
     self->stateSince = g_gameClock.time;

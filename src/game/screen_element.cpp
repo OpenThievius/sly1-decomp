@@ -15,6 +15,9 @@
 #include "opening_credits.h"
 #include "pause_menu.h"
 #include "portrait_window.h"
+#include "aim_reticle.h"
+#include "hideout.h"
+#include "sprint_caption.h"
 #include "screen_element.h"
 #include "element_stack.h"
 #include "font.h"
@@ -290,7 +293,7 @@ static inline f32 GetLetterProgress(f32 blend, f32 end)
 void SetupScreenElementText(ScreenElement* self)
 {
     self->font = g_defaultFont;
-    self->color.word = TEXT_COLOR_NO_TINT;
+    SetElementColor(self, TEXT_COLOR_NO_TINT);
     self->text[0] = 0;
     self->scale = 1.0f;
 }
@@ -1001,7 +1004,7 @@ void ShowTimer(TimerElement* self, f32 startTime)
     self->limit = 0.0f;
     self->onEnd = NULL;
     self->hideWhenStopped = 0;
-    self->color.word = TEXT_COLOR_NO_TINT;
+    SetElementColor(self, TEXT_COLOR_NO_TINT);
     self->rate = -1.0f;
     self->lastSecond = -1;
     self->lastTenth = -1;
@@ -1387,7 +1390,7 @@ void InitSlidingCaption(SlidingCaption* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(0.9f, 0.9f);
-    self->color.word = TEXT_COLOR_TRANSLUCENT;
+    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         SetElementFrame(self, &g_slidingCaptionStyle);
     }

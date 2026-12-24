@@ -46,7 +46,6 @@
 #include "functions/step_sequence.h"
 #include "libm.h"
 #include "level_data_ids.h"
-#include "unaligned_word.h"
 
 // How long a sequence waits while it may not start, or a replay is offered.
 #define SEQUENCE_WAIT_TIMEOUT 5.0f
@@ -175,12 +174,10 @@ void SetStepSequenceState(StepSequence* self, s32 next)
             SetVolumeChannelFactor(VOLUME_ROW_SEQUENCE_DIM, VOLUME_CHANNEL_MUSIC, 1.0f);
         }
         break;
-    case SEQUENCE_STATE_CLOSING: {
-        BinocucomScreen* screen = &g_binocucomScreen;
-        STORE_POINTER(&screen->sequence, NULL);
-        SetBinocucomState(screen, BINOCUCOM_STATE_OFF);
+    case SEQUENCE_STATE_CLOSING:
+        g_binocucomScreen.sequence = NULL;
+        SetBinocucomState(&g_binocucomScreen, BINOCUCOM_STATE_OFF);
         break;
-    }
     }
     switch (next) {
     case SEQUENCE_STATE_REPLAY_OFFERED:
@@ -413,21 +410,16 @@ static inline void StartLineStep(StepSequence* self, SequenceStep* step)
             duration = step->duration;
         }
         // Typed to end a little before the line.
-#ifdef VERSION_EU
         if (duration > 0.0f) {
+#ifdef VERSION_EU
             g_binocucomScreen.charsPerSecond = (f32)(GetWideStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
+#else
+            BinocucomScreen* screen = &g_binocucomScreen;
+            screen->charsPerSecond = (f32)((u32)GetStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
+#endif
         } else {
             g_binocucomScreen.charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
         }
-#else
-        if (duration > 0.0f) {
-            BinocucomScreen* screen = &g_binocucomScreen;
-            screen->charsPerSecond = (f32)((u32)GetStringLength(step->text) + CAPTION_TYPING_SLACK) / duration;
-        } else {
-            BinocucomScreen* screen = &g_binocucomScreen;
-            screen->charsPerSecond = CAPTION_DEFAULT_CHARS_PER_SECOND;
-        }
-#endif
         self->waitFlags |= STEP_WAIT_TEXT;
     }
     if (step->zoomPercent >= 0.0f) {

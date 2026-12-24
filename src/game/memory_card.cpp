@@ -5,7 +5,6 @@
 // A card with the game's save directory has its three slots read into memory. Every call of the card library
 // is finished through FinishMemoryCardCall, which waits for its result.
 #include "common.h"
-#include "unaligned_word.h"
 #include "pause_menu_page.h"
 #include "memory_card.h"
 #include "thread_params.h"
@@ -805,9 +804,8 @@ void StartMemoryCardSave(MemoryCard* self)
         OpenCardDialog(PAUSE_MENU_PAGE_AUTOSAVE_NOTICE);
     } else {
         StartBackgroundJob(&g_backgroundJob, SaveGameToMemoryCardSlot, self);
-        SavingIconElement* icon = &g_savingIconElement;
-        STORE_WORD(&icon->withLetterbox, 0);
-        icon->vt->show(icon);
+        g_savingIconElement.withLetterbox = 0;
+        g_savingIconElement.vt->show(&g_savingIconElement);
     }
 }
 

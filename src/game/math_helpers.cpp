@@ -307,9 +307,9 @@ void ComputeSinCos(f32 angle, f32* outSine, f32* outCosine)
 #define DOUBLE_MANTISSA_MASK (((u64)1 << DOUBLE_MANTISSA_BITS) - 1)
 
 // Sets the mantissa of a double given by its bits.
-static inline void SetDoubleMantissa(u64& bits, u64 mantissa)
+static inline void SetDoubleMantissa(u64* bits, u64 mantissa)
 {
-    bits = (bits & ~DOUBLE_MANTISSA_MASK) | (mantissa & DOUBLE_MANTISSA_MASK);
+    *bits = (*bits & ~DOUBLE_MANTISSA_MASK) | (mantissa & DOUBLE_MANTISSA_MASK);
 }
 
 // TruncateFloat for a double.
@@ -326,11 +326,11 @@ double TruncateDouble(double x)
         u64 fraction = ((u64)1 << (DOUBLE_MANTISSA_BITS - exponent)) - 1;
         u64 mantissa = bits.u & DOUBLE_MANTISSA_MASK;
         if ((mantissa & fraction) == fraction) {
-            SetDoubleMantissa(bits.u, mantissa & ~fraction);
+            SetDoubleMantissa(&bits.u, mantissa & ~fraction);
             x = bits.d;
             x += 1.0;
         } else {
-            SetDoubleMantissa(bits.u, mantissa & ~fraction);
+            SetDoubleMantissa(&bits.u, mantissa & ~fraction);
             x = bits.d;
         }
     }
@@ -338,9 +338,9 @@ double TruncateDouble(double x)
 }
 
 // Sets the mantissa of a float given by its bits, in the low word. mantissa must fit its field.
-static inline void SetFloatMantissa(u64& bits, u64 mantissa)
+static inline void SetFloatMantissa(u64* bits, u64 mantissa)
 {
-    bits = (bits & ~FLOAT_MANTISSA_MASK) | mantissa;
+    *bits = (*bits & ~FLOAT_MANTISSA_MASK) | mantissa;
 }
 
 // Rounds a float toward zero, except that one a rounding error below a whole number (every bit of its
@@ -350,16 +350,16 @@ f32 TruncateFloat(f32 x)
 {
     // The float, in the low word of a doubleword.
     f32 value[2];
-    u64& bits = *(u64*)value;
+    u64* bits = (u64*)value;
     value[0] = x;
-    s32 exponent = ((s32)(bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX) - FLOAT_EXPONENT_BIAS;
+    s32 exponent = ((s32)(*bits >> FLOAT_MANTISSA_BITS) & FLOAT_EXPONENT_FIELD_MAX) - FLOAT_EXPONENT_BIAS;
     if (exponent < 0) {
         return 0.0f;
     }
     if (exponent < FLOAT_MANTISSA_BITS) {
         // Bits of the 23-bit fraction below the binary point.
         s32 fraction = ((u64)1 << (FLOAT_MANTISSA_BITS - exponent)) - 1;
-        s32 mantissa = (s32)bits & FLOAT_MANTISSA_MASK;
+        s32 mantissa = (s32)*bits & FLOAT_MANTISSA_MASK;
         if ((mantissa & fraction) == fraction) {
             SetFloatMantissa(bits, mantissa & ~fraction);
             value[0] += 1.0f;

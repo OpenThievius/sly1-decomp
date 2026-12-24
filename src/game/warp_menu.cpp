@@ -25,7 +25,6 @@
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "transform_object.h"
-#include "unaligned_word.h"
 #include "vu0.h"
 #include "warp_page.h"
 #include "screen_element.h"
@@ -332,8 +331,7 @@ void StartWarpPage(WarpPage* self)
     StartPlacedObject(self);
     ForceGroupOn(self);
     if (g_saveData->episodeIndex != EPISODE_PROLOGUE) {
-        WarpMenu* menu = &g_warpMenu;
-        STORE_POINTER(&menu->current, self);
+        g_warpMenu.current = self;
     }
     switch (self->id) {
     case WARP_PAGE_EPISODE_1: self->episode = EPISODE_TIDE_OF_TERROR; break;
@@ -840,7 +838,7 @@ void InitWarpMenu(WarpMenu* self)
 #endif
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);
-    self->color.word = TEXT_COLOR_TRANSLUCENT;
+    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
 #ifndef VERSION_EU
     self->vt->setText(self, "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp");
 #endif

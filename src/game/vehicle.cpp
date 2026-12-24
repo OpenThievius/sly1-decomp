@@ -42,7 +42,6 @@
 #include "scaled_quadword.h"
 #include "libm.h"
 #include "state_walker.h"
-#include "unaligned_word.h"
 
 // How far the sounds of the engine and the tires are heard, and up to where at full volume.
 #define VEHICLE_SOUND_FAR_RANGE 6000.0f
@@ -184,13 +183,6 @@ static inline void StartVehicleSounds(Vehicle* self)
         RandomFloatInRange(-0.1f, 0.1f);
 }
 
-// Has a caption show its own count, from 0.
-static inline void CountFromZero(CounterCaption* caption)
-{
-    STORE_WORD(&caption->ownCount, 0);
-    caption->target = &caption->ownCount;
-}
-
 // Finds its parts and its driver, starts its engine and tires sounding and, for the tally contest, listens
 // for what is hit and starts both counts from 0.
 void StartVehicle(Vehicle* self)
@@ -217,8 +209,10 @@ void StartVehicle(Vehicle* self)
         for (s32 i = 0; i < count; i++) {
             tallyColliders[i]->desc->addListener(tallyColliders[i], self);
         }
-        CountFromZero(&g_vanTallyCaption);
-        CountFromZero(&g_fireSlugTallyCaption);
+        g_vanTallyCaption.ownCount = 0;
+        g_vanTallyCaption.target = &g_vanTallyCaption.ownCount;
+        g_fireSlugTallyCaption.ownCount = 0;
+        g_fireSlugTallyCaption.target = &g_fireSlugTallyCaption.ownCount;
     }
     for (s32 i = 0; i < VEHICLE_WHEEL_COUNT; i++) {
         VehicleWheel* wheel = &self->wheels[i];

@@ -485,8 +485,7 @@ void InitHideoutCaption(HideoutCaption* self)
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->hideout = NULL;
-    u32& color = self->color.word;
-    color = TEXT_COLOR_TRANSLUCENT;
+    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
     self->voicePlaying = 0;
     self->lastLineTime = -g_hideoutEpisodeLineGap;
 }
@@ -639,7 +638,7 @@ void InitMovieSelector(MovieSelector* self)
     f32 height = MOVIE_SELECTOR_MARGIN_HEIGHT;
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     self->font = self->font->Clone(1.0f, 1.0f);
-    self->color.word = TEXT_COLOR_TRANSLUCENT;
+    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
     height += GetFontLineHeight(self->font);
     Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);

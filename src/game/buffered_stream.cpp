@@ -14,6 +14,7 @@
 #include "disc_file_key.h"
 #include "disc_sync.h"
 #include "ee_registers.h"
+#include "float_bits.h"
 #include "functions/buffered_stream.h"
 #include "functions/disc_access.h"
 #include "functions/heap.h"
@@ -474,6 +475,14 @@ s32 ReadStreamS32(BufferedStream* self)
     return value;
 }
 
+// Returns the float that has these bits.
+static inline f32 MakeFloatFromBits(s32 bits)
+{
+    FloatBits value;
+    value.i = bits;
+    return value.f;
+}
+
 f32 ReadStreamFloat(BufferedStream* self)
 {
     s32 count = self->remaining;
@@ -482,7 +491,7 @@ f32 ReadStreamFloat(BufferedStream* self)
         u32 bits = bytes[0] + (bytes[1] << 8) + (bytes[2] << 16) + (bytes[3] << 24);
         self->cur = bytes + 4;
         self->remaining = count - 4;
-        return *(f32*)&bits;
+        return MakeFloatFromBits(bits);
     }
     f32 value;
     ReadStreamBytes(self, sizeof(value), &value);

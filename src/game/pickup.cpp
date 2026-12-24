@@ -3,7 +3,6 @@
 #include "common.h"
 #include "object_motion.h"
 #include "current_level.h"
-#include "unaligned_word.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "class_id.h"
@@ -825,10 +824,9 @@ void CollectCoin(CoinPickup* coin)
     if (++g_saveData->coins >= PICKUP_COINS_PER_REWARD) {
         if (g_saveData->luckyCharms < GetMaxLuckyCharms()) {
             g_saveData->coins = 0;
-            CounterCaption* caption = &g_coinCountCaption;
-            STORE_FLOAT(&caption->rate, PICKUP_COUNTER_RATE);
-            caption->onDone = (void (*)(void*))AwardLuckyCharm;
-            caption->doneArg = coin->world;
+            g_coinCountCaption.rate = PICKUP_COUNTER_RATE;
+            g_coinCountCaption.onDone = (void (*)(void*))AwardLuckyCharm;
+            g_coinCountCaption.doneArg = coin->world;
             return;
         }
         if (g_saveData->lives < PICKUP_MAX_LIVES) {

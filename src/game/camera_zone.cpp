@@ -12,6 +12,7 @@
 #include "player.h"
 #include "buffered_stream.h"
 #include "screen_element.h"
+#include "warp_page.h"
 #include "vu0.h"
 #include "fpu.h"
 #include "pad_record.h"

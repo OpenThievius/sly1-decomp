@@ -35,7 +35,7 @@ void UpdateCodeChecksum(CodeChecksum* self, f32 dt)
         u32 crc = self->crc;
         const u32* table = self->table;
         for (s32 words = 0; words < CODE_CHECKSUM_WORDS_PER_FRAME && bytesLeft > 0; words++) {
-            Crc32AddWord(table, crc, *cursor);
+            Crc32AddWord(table, &crc, *cursor);
             bytesLeft -= sizeof(*cursor);
             cursor++;
         }

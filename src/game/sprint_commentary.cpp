@@ -16,6 +16,7 @@
 #include "world.h"
 #include "screen_element.h"
 #include "sprint_caption.h"
+#include "pause_menu.h"
 #include "font.h"
 #include "game_progress.h"
 #include "level_bonus.h"
@@ -131,8 +132,7 @@ void InitSprintCaption(SprintCaption* self)
         SetElementFrame(self, &g_sprintCaptionStyle);
     }
     SetScreenElementScale(self, 0.6f);
-    u32& color = self->color.word;
-    color = TEXT_COLOR_TRANSLUCENT;
+    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
     if (IsSprintUnlocked(g_currentWorld, GetCurrentLevelId())) {
         SetSprintCaptionState(self, SPRINT_CAPTION_STATE_AVAILABLE);
     } else {

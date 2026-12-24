@@ -3,7 +3,7 @@
 // values of levels, the lives and lucky charms, the assist level, the pad, the letterbox and the pause menu. Also the
 // object that shows its screen elements.
 #include "common.h"
-#include "unaligned_word.h"
+#include "binocucom.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
 #include "pad_record.h"
@@ -254,9 +254,8 @@ void PopActiveSequenceElement(World* world)
 // Script built-in: shows a page of the pause menu whose answer goes to a state walker.
 void ShowPauseMenuPageForWalker(void* unused, s32 page, StateWalker* walker)
 {
-    PauseMenu* menu = &g_pauseMenuElement;
-    STORE_POINTER(&menu->walker, walker);
-    SetPauseMenuLayerPage(menu, PAUSE_MENU_LAYER_MENU, page);
+    g_pauseMenuElement.walker = walker;
+    SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, page);
 }
 
 // Takes a hold on the letterbox bars, which show while anything holds them.

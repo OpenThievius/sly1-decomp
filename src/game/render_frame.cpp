@@ -215,7 +215,7 @@ void VerifyCodeChecksum(void)
     s32 remaining = (s32)g_codeChecksumSize;
     u32 crc = CRC32_INITIAL;
     for (u32* cursor = (u32*)CODE_START_ADDRESS; remaining > 0; cursor++) {
-        Crc32AddWord(table, crc, *cursor);
+        Crc32AddWord(table, &crc, *cursor);
         remaining -= sizeof(*cursor);
     }
     if (crc != 0) {

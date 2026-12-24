@@ -81,7 +81,6 @@
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "gs_registers.h"
-#include "unaligned_word.h"
 
 TextureProjector g_defaultProjector;
 
@@ -907,8 +906,8 @@ static inline void GetInverseScale(PoseSource* source, Mat3* inverse)
     inverse->r[2].z = 1.0f / inverse->r[2].z;
 }
 
-// Takes a scale out of a rotation: their product, inverseScale holding the inverse of the scale.
-static inline void RemoveScaleFromRotation(Mat3* out, const Mat3& inverseScale, const Mat3& rotation)
+// Takes a scale out of a transform's rotation: their product, inverseScale holding the inverse of the scale.
+static inline void RemoveScaleFromRotation(Mat3* out, const Mat3& inverseScale, const Mat4A& transform)
 {
     const u128* p = (const u128*)&inverseScale;
     u128 a0 = p[0];
@@ -919,9 +918,9 @@ static inline void RemoveScaleFromRotation(Mat3* out, const Mat3& inverseScale, 
     Vec4 z;
     Mat3 r;
     Vec4 w;    // unused
-    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(rotation.r[0]));
-    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(rotation.r[1]));
-    Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(rotation.r[2]));
+    Vu0::Q(x) = Vu0::Q(r.r[0]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(transform.m[0]));
+    Vu0::Q(y) = Vu0::Q(r.r[1]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(transform.m[1]));
+    Vu0::Q(z) = Vu0::Q(r.r[2]) = Vu0::RotateRows(a0, a1, a2, Vu0::Q(transform.m[2]));
     *out = r;
 }
 
@@ -985,7 +984,7 @@ void DrawPlacedObjectTree(PlacedObject* self, Camera* camera, FadedTransform* tr
                     Mat3 rot;
                     GetInverseScale(source, &unscale);
                     BuildPlacedObjectTransform(self, transform, &faded);
-                    RemoveScaleFromRotation(&rot, unscale, *(Mat3*)&faded.matrix);
+                    RemoveScaleFromRotation(&rot, unscale, faded.matrix);
                     BuildMatrixFromRotationAndTranslation((const Vec4*)faded.matrix.m[3], &rot, &faded.matrix);
                     transform = &faded;
                 }
@@ -1363,10 +1362,10 @@ void ClonePlacedObject(PlacedObject* self, PlacedObject* src)
 }
 
 // Gives a copied object its own copy of a spring, unless it is the shared default.
-static inline void CopyOwnSpring(SpringGains*& spring, SpringGains* defaultSpring)
+static inline void CopyOwnSpring(SpringGains** spring, SpringGains* defaultSpring)
 {
-    if (spring != defaultSpring) {
-        spring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), spring);
+    if (*spring != defaultSpring) {
+        *spring = (SpringGains*)CopyToFrontMemory(sizeof(SpringGains), *spring);
     }
 }
 
@@ -1432,10 +1431,10 @@ void CopyPlacedObject(PlacedObject* self, PlacedObject* src)
         AddCameraTrackedObject(g_camera, self);
     }
     // Springs other than the defaults are its own too
-    CopyOwnSpring(self->positionSpring, &g_defaultPositionSpring);
-    CopyOwnSpring(self->velocitySpring, &g_defaultVelocitySpring);
-    CopyOwnSpring(self->rotationSpring, &g_defaultRotationSpring);
-    CopyOwnSpring(self->spinSpring, &g_defaultSpinSpring);
+    CopyOwnSpring(&self->positionSpring, &g_defaultPositionSpring);
+    CopyOwnSpring(&self->velocitySpring, &g_defaultVelocitySpring);
+    CopyOwnSpring(&self->rotationSpring, &g_defaultRotationSpring);
+    CopyOwnSpring(&self->spinSpring, &g_defaultSpinSpring);
 }
 
 // Starts the object's sound when it is attached during play; at load StartPlacedObject does.
@@ -2603,21 +2602,21 @@ void ResetRootRestFrames(PlacedObject* self)
 
 // Stores gains in one of an object's springs. The object gets its own copy the first time; until then it shares the
 // default.
-static inline void StoreOwnSpring(SpringGains*& spring, SpringGains* defaultSpring, const SpringGains* gains)
+static inline void StoreOwnSpring(SpringGains** spring, SpringGains* defaultSpring, const SpringGains* gains)
 {
-    if (spring == defaultSpring) {
-        spring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
+    if (*spring == defaultSpring) {
+        *spring = (SpringGains*)AllocateFrontMemory(sizeof(SpringGains));
     }
-    *spring = *gains;
+    **spring = *gains;
 }
 
 // The same for one of its ramps.
-static inline void StoreOwnRamp(RampProfile*& ramp, RampProfile* defaultRamp, const RampProfile* profile)
+static inline void StoreOwnRamp(RampProfile** ramp, RampProfile* defaultRamp, const RampProfile* profile)
 {
-    if (ramp == defaultRamp) {
-        ramp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
+    if (*ramp == defaultRamp) {
+        *ramp = (RampProfile*)AllocateFrontMemory(sizeof(RampProfile));
     }
-    *ramp = *profile;
+    **ramp = *profile;
 }
 
 // Makes out a ramp with its speeds and acceleration times scale.
@@ -2640,7 +2639,7 @@ void SetScaledPositionSpring(PlacedObject* self, f32 scale)
 // Sets the position spring.
 void SetPositionSpring(PlacedObject* self, SpringGains* gains)
 {
-    StoreOwnSpring(self->positionSpring, &g_defaultPositionSpring, gains);
+    StoreOwnSpring(&self->positionSpring, &g_defaultPositionSpring, gains);
 }
 
 // Sets the velocity spring to the default one times scale.
@@ -2654,7 +2653,7 @@ void SetScaledVelocitySpring(PlacedObject* self, f32 scale)
 // Sets the velocity spring.
 void SetVelocitySpring(PlacedObject* self, SpringGains* gains)
 {
-    StoreOwnSpring(self->velocitySpring, &g_defaultVelocitySpring, gains);
+    StoreOwnSpring(&self->velocitySpring, &g_defaultVelocitySpring, gains);
 }
 
 // Sets the rotation spring to the default one times scale.
@@ -2668,7 +2667,7 @@ void SetScaledRotationSpring(PlacedObject* self, f32 scale)
 // Sets the rotation spring.
 void SetRotationSpring(PlacedObject* self, SpringGains* gains)
 {
-    StoreOwnSpring(self->rotationSpring, &g_defaultRotationSpring, gains);
+    StoreOwnSpring(&self->rotationSpring, &g_defaultRotationSpring, gains);
 }
 
 // Sets the spin spring to the default one times scale.
@@ -2682,7 +2681,7 @@ void SetScaledSpinSpring(PlacedObject* self, f32 scale)
 // Sets the spin spring.
 void SetSpinSpring(PlacedObject* self, SpringGains* gains)
 {
-    StoreOwnSpring(self->spinSpring, &g_defaultSpinSpring, gains);
+    StoreOwnSpring(&self->spinSpring, &g_defaultSpinSpring, gains);
 }
 
 // Sets the position ramp to the default one with its speeds and acceleration times scale.
@@ -2705,7 +2704,7 @@ void SetPositionRampAccelScale(PlacedObject* self, f32 scale)
 // Sets the position ramp.
 void SetPositionRamp(PlacedObject* self, RampProfile* profile)
 {
-    StoreOwnRamp(self->positionRamp, &g_defaultPositionRamp, profile);
+    StoreOwnRamp(&self->positionRamp, &g_defaultPositionRamp, profile);
 }
 
 // Sets the rotation ramp to the default one with its speeds and acceleration times scale.
@@ -2727,7 +2726,7 @@ void SetRotationRampAccelScale(PlacedObject* self, f32 scale)
 // Sets the rotation ramp.
 void SetRotationRamp(PlacedObject* self, RampProfile* profile)
 {
-    StoreOwnRamp(self->rotationRamp, &g_defaultRotationRamp, profile);
+    StoreOwnRamp(&self->rotationRamp, &g_defaultRotationRamp, profile);
 }
 
 // Sets the mode a new position source of the object's is given.

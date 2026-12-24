@@ -14,6 +14,8 @@
 #include "scalar_math.h"
 #include "binocucom.h"
 #include "screen_element.h"
+#include "pause_menu.h"
+#include "warp_page.h"
 #include "sprint_caption.h"
 #include "screen_fade.h"
 #include "player.h"

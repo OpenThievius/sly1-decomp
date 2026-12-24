@@ -46,7 +46,6 @@
 #include "libm.h"
 #include "level_data_ids.h"
 #include "constant_vectors.h"
-#include "unaligned_word.h"
 #include "vector_tests.h"
 #include "scalar_math.h"
 
@@ -383,9 +382,8 @@ void GetControllableSequencePermissions(Controllable* self, StepSequence* sequen
 // Raises the Binocucom screen with the sequence's text.
 void ShowSequenceOnBinocucomScreen(Controllable* self, StepSequence* sequence)
 {
-    BinocucomScreen* screen = &g_binocucomScreen;
-    STORE_POINTER(&screen->sequence, sequence);
-    PushStackElement(&g_elementStack, screen);
+    g_binocucomScreen.sequence = sequence;
+    PushStackElement(&g_elementStack, &g_binocucomScreen);
 }
 
 // L1 or R1 skips the rest of the step sequence that is running, if it has been played before, or replays

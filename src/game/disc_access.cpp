@@ -6,6 +6,7 @@
 // (disc_file_key.h), and the buffered stream or the stream reader reads it through
 // StartDiscReadUntilAccepted or StartLowLevelDiscReadUntilAccepted.
 #include "common.h"
+#include "pause_menu.h"
 #include "crc32.h"
 #include "pause_menu_page.h"
 #include "disc_file_range.h"

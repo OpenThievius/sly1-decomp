@@ -23,7 +23,6 @@
 #include "functions/camera.h"
 #include "functions/object_finder.h"
 #include "functions/memory_move.h"
-#include "unaligned_word.h"
 
 // Queues an object, once, to have its cluster built again when RegroupQueuedObjects next runs.
 void QueueObjectForRegroup(World* world, PlacedObject* obj)

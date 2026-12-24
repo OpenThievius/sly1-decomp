@@ -7,6 +7,11 @@
 #include "common.h"
 #include "game_progress.h"
 
+struct MemoryCard;
+
+// The one memory card (memory_card.cpp).
+extern MemoryCard g_memoryCard;
+
 // What a poll or a job found out about the card (MemoryCard::state).
 enum MemoryCardState {
     MEMORY_CARD_STATE_NONE = -1,

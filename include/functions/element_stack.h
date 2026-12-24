@@ -27,6 +27,4 @@ s32 AreMenusClosedForPortraits(void);
 
 #include <element_stack.h>
 
-extern ElementStack g_elementStack;
-
 #endif

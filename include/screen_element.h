@@ -120,6 +120,66 @@ struct ElementPlace {
 };
 
 struct ScreenElement;
+struct AimReticle;           // aim_reticle.h
+struct BeatGlyphElement;
+struct BinocucomScreen;      // binocucom.h
+struct BossGauge;
+struct CounterCaption;
+struct FramedCaption;
+struct HideoutCaption;       // hideout.h
+struct LetterboxElement;
+struct LocationCaption;
+struct MovieSelector;        // hideout.h
+struct OpeningCredits;       // opening_credits.h
+struct PauseMenu;            // pause_menu.h
+struct PortraitWindow;       // portrait_window.h
+struct ReplayPromptElement;
+struct SavingIconElement;
+struct SlidingCaption;
+struct SprintCaption;        // sprint_caption.h
+struct TimerElement;
+struct TitleElement;
+struct TitlePromptElement;
+struct WarpMenu;             // warp_page.h
+
+// The elements (screen_element.cpp).
+extern LetterboxElement g_letterboxElement;
+extern BinocucomScreen g_binocucomScreen;
+extern AimReticle g_aimReticle;
+extern CounterCaption g_livesCaption;
+extern CounterCaption g_clueBottleCaption;
+extern CounterCaption g_keyCountCaption;
+extern CounterCaption g_coinCountCaption;
+extern CounterCaption g_chestCountCaption;
+extern CounterCaption g_minigameCountCaption;
+extern CounterCaption g_raceLapCaption;
+extern CounterCaption g_nitroCountCaption;
+extern CounterCaption g_racePlaceCaption;
+extern CounterCaption g_hackingCodeCaption;
+extern CounterCaption g_hackingHitsCaption;
+extern BossGauge g_bossGauge;
+extern CounterCaption g_piranhaCountCaption;
+extern TimerElement g_timerElement;
+extern SprintCaption g_sprintCaption;
+extern FramedCaption g_buttonHintElement;
+extern SlidingCaption g_slidingCaption;
+extern LocationCaption g_locationCaption;
+extern ReplayPromptElement g_replayPromptElement;
+extern WarpMenu g_warpMenu;
+extern HideoutCaption g_hideoutCaptionText;
+extern MovieSelector g_movieSelector;
+extern PauseMenu g_pauseMenuElement;
+extern PortraitWindow g_leftPortrait;
+extern PortraitWindow g_rightPortrait;
+extern CounterCaption g_vanTallyCaption;
+extern CounterCaption g_fireSlugTallyCaption;
+extern TitleElement g_titleElement;
+extern TitlePromptElement g_titlePromptElement;
+extern OpeningCredits g_openingCredits;
+extern BeatGlyphElement g_mzRubyCallGlyphElement;
+extern BeatGlyphElement g_mzRubyResponseGlyphElement;
+extern SavingIconElement g_savingIconElement;
+extern CounterCaption g_completionPercentCaption;
 
 // A screen element's methods. The base's are named beside them; an element's own table replaces
 // those it does its own way.
@@ -198,6 +258,12 @@ struct ScreenElement {
     s32 open;                   // 1 while it is the top of the element stack; the menus and the Binocucom use it
 };
 
+// Sets the color of an element's text, given as one word (TEXT_COLOR_NO_TINT, TEXT_COLOR_TRANSLUCENT).
+static inline void SetElementColor(ScreenElement* self, u32 rgba)
+{
+    *(u32*)&self->color = rgba;
+}
+
 // A counter of the HUD: the lives, clue bottles, keys, coins, a minigame's score ... (`index` says
 // which). It follows a counter kept elsewhere, counting up or down to it.
 struct CounterCaption : ScreenElement {
@@ -222,8 +288,6 @@ enum TimerState {
 #define TIMER_NO_WARNING 3.4028235e+38f
 // The stopwatch of the counters' font, the first character of the timer's text.
 #define TIMER_GLYPH_CLOCK 'T'
-
-struct TimerElement;
 
 // What a timer's callback (TimerElementFn) is called for.
 enum TimerEvent {
@@ -269,8 +333,6 @@ struct BossGauge : ScreenElement {
     f32 faceX;              // the center of the boss's face, from the element's corner
     f32 faceY;
 };
-
-extern BossGauge g_bossGauge;
 
 // Shows the bosses' gauge or hides it.
 static inline void SetBossGaugeShown(s32 shown)

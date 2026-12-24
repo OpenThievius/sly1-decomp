@@ -53,7 +53,6 @@
 #include "functions/screen_element.h"
 #include "scalar_math.h"
 #include "level_data_ids.h"
-#include "unaligned_word.h"
 
 // The avatar's states (SetHackingAvatarState).
 enum HackingAvatarState {
@@ -120,12 +119,10 @@ void StartHackingAvatar(HackingAvatar* self)
     self->heading = GetRotationHeading(self->rot);
     self->aimHeading = GetRotationHeading(self->turret->rot);
     self->exhaustRate = self->exhaustSpawner->rateRange;
-    CounterCaption* codeCaption = &g_hackingCodeCaption;
-    CounterCaption* hitsCaption = &g_hackingHitsCaption;
-    STORE_POINTER(&codeCaption->target, &self->codesCollected);
-    STORE_POINTER(&hitsCaption->target, &self->hitsLeft);
-    codeCaption->limit = &g_hackingCodeTotal;
-    hitsCaption->rate = 4.0f;
+    g_hackingCodeCaption.target = &self->codesCollected;
+    g_hackingHitsCaption.target = &self->hitsLeft;
+    g_hackingCodeCaption.limit = &g_hackingCodeTotal;
+    g_hackingHitsCaption.rate = 4.0f;
     SetWorldHudOwner(self->world, self);
     self->items[self->itemCount++] = self;
     SetHackingAvatarState(self, HACKING_AVATAR_STATE_DRIVING);

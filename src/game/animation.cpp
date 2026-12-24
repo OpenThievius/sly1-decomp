@@ -11,6 +11,7 @@
 #include "placed_object.h"
 #include "state_walker.h"
 #include "element_stack.h"
+#include "opening_credits.h"
 #include "world.h"
 #include "animation.h"
 #include "pose_source.h"
@@ -67,7 +68,6 @@
 #include "libm.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
-#include "unaligned_word.h"
 
 // The file has nothing to set up at startup.
 void InitAnimationModule(void) {}
@@ -1477,12 +1477,10 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         PostOpeningCreditsLine(&g_openingCredits, event->firstArg.h.lo, event->secondArg.caption,
                                (f32)event->firstArg.h.hi / 256.0f);
         break;
-    case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK: {
-        ElementStack* stack = &g_elementStack;
-        STORE_WORD(&stack->resumeState, ELEMENT_STACK_MEMORY_CARD);
-        SetElementStackState(stack, ELEMENT_STACK_MEMORY_CARD);
+    case ANIM_EVENT_ENTER_MEMORY_CARD_CHECK:
+        g_elementStack.resumeState = ELEMENT_STACK_MEMORY_CARD;
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_MEMORY_CARD);
         break;
-    }
     case ANIM_EVENT_ENTER_TITLE:
         g_elementStack.resumeState = ELEMENT_STACK_TITLE;
         SetElementStackState(&g_elementStack, ELEMENT_STACK_TITLE);

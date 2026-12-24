@@ -11,9 +11,12 @@ not static), as the definition spells it, but for the few VIEWED ones. The types
 forward-declared or, where a header of include/ defines them, that header included; a global's
 type that is no pointer always is (an object declared with an incomplete type is read as
 unaligned), after the prototypes, so that the type's header can include this one for an inline
-function. The files of src/sdk/ and src/asm/ with one name are the halves of one module (its
-compiled C, and the functions of it the original wrote in assembly) and share one header. A
-function or global only PAL has, which a file defines under VERSION_EU, is declared there too, under `#ifdef VERSION_EU`;
+function. A global that a header of include/ declares itself is left to that header, which is
+included in its place: the headers of the screen elements, the element stack and the memory card
+declare theirs ahead of the type, as the original did (matching/docs/toolchain/reloads-and-stores.md,
+"An object declared before its type is complete"). The files of src/sdk/ and src/asm/ with one
+name are the halves of one module (its compiled C, and the functions of it the original wrote in
+assembly) and share one header. A function or global only PAL has, which a file defines under VERSION_EU, is declared there too, under `#ifdef VERSION_EU`;
 one both have whose PAL definition takes other types has PAL's declaration under `#ifdef
 VERSION_EU` and US's under `#else`. The functions with C linkage (all of a C file's) come first,
 in an `extern "C"` block a C file can include (a struct parameter spelled `struct T`), and the
@@ -261,6 +264,15 @@ def resolve_size(expr, local, macros, depth=0):
             parts.append(name)       # a type in sizeof(T): its header is found with the types
     parts.append(expr[pos:])
     return "".join(parts), needs
+
+
+def declared_in_include():
+    """{global: header} of the globals the headers of include/ declare themselves."""
+    out = {}
+    for h in sorted((ROOT / "include").glob("*.h")):
+        for m in re.finditer(r"^extern\s[^;()]*?\b(g_\w+)\s*(?:\[[^\]]*\]\s*)*;", h.read_text(errors="replace"), re.M):
+            out[m.group(1)] = h.name
+    return out
 
 
 def data_items(path, key=None):
@@ -541,15 +553,18 @@ def section(rows, fwd, includes, own, seen, seen_fwd, elaborate=False, late=froz
         lines += ["#ifdef __cplusplus", 'extern "C" {', "#endif"]
     functions = [row for row in rows if not row[1].startswith("extern ")]
     data = [row for row in rows if row[1].startswith("extern ")]
-    late_new = sorted(late - seen) if data else []
+    late_new = sorted(late - seen)
+    after = [""] + ['#include <%s>' % h for h in late_new] + [""] * bool(data) if late_new else []
     for row in functions + data:
-        if late_new and row is (data[0] if data else None):
-            lines += [""] + ['#include <%s>' % h for h in late_new] + [""]
+        if data and row is data[0]:
+            lines += after
         theirs = [(key, other[row[0]]) for key, _mine, other, _f, _i in own if row[0] in other]
         for key, other_row in theirs:
             lines += ["#ifdef VERSION_%s" % key.upper(), prototype(other_row), "#else"]
         lines.append(prototype(row))
         lines += ["#endif"] * len(theirs)
+    if not data:
+        lines += after
     for key, mine, _other, _f, _i in own:
         if mine:
             lines += ["", "#ifdef VERSION_%s" % key.upper()] + [prototype(row) for row in mine] + ["#endif"]
@@ -663,18 +678,22 @@ def merge_parts(parts):
     return rows, fwd, includes, [tuple(v) for v in own.values()]
 
 
-def data_parts(src, inc, macros):
+def data_parts(src, inc, macros, declared):
     """(C++ part, C part) of a file's globals, in split_linkage's form, and {name: reason} of the
-    globals no header can declare."""
+    globals no header can declare. `declared`: declared_in_include's, which are left out and their
+    header included."""
     rows = data_items(src)
+    elsewhere = {declared[n] for n, _ in rows if n in declared}
+    rows = [r for r in rows if r[0] not in declared]
     ok, fwd, includes, skipped = data_exportable(src, rows, inc, macros)
+    includes |= elsewhere
     versions = []
     if "VERSION_" in Path(src).read_text(errors="replace"):
         primary = dict(rows)
         for key in units.VERSIONS:
             if key == units.PRIMARY:
                 continue
-            theirs = data_items(src, key)
+            theirs = [r for r in data_items(src, key) if r[0] not in declared]
             mine = [(n, d) for n, d in theirs if n not in primary]
             other = [(n, d) for n, d in theirs if n in primary and d != primary[n]]
             m_ok, m_fwd, m_inc, m_skip = data_exportable(src, mine, inc, macros)
@@ -692,6 +711,7 @@ def data_parts(src, inc, macros):
 def generate():
     inc = include_types()
     macros = include_macros()
+    declared = declared_in_include()
     defs, own, where = definitions()
     texts, exported = {}, {}
     generate.forward = {}
@@ -711,11 +731,11 @@ def generate():
                                          mine_includes | other_includes))
                     exported.update({sym: src for sym, _, _ in mine})
             fn_includes |= {h for v in versions_own for h in v[4]}
-            d_cxx, d_c, skipped = data_parts(src, inc, macros)
+            d_cxx, d_c, skipped = data_parts(src, inc, macros, declared)
             if d_cxx:
                 data_includes |= d_cxx[2]
             generate.skipped.update({n: (src, why) for n, why in skipped.items()})
-            if not ok and not versions_own and not (d_cxx and (d_cxx[0] or d_cxx[3])) \
+            if not ok and not versions_own and not (d_cxx and (d_cxx[0] or d_cxx[2] or d_cxx[3])) \
                     and not (d_c and (d_c[0] or d_c[3])):
                 continue
             names.append(src)

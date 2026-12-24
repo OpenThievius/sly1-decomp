@@ -26,7 +26,6 @@
 #include "functions/screen_element.h"
 #include "screen_to_gs.h"
 #include "scalar_math.h"
-#include "unaligned_word.h"
 #include "object_finder.h"
 #include "game_progress.h"
 
@@ -185,13 +184,9 @@ static inline void OpenMapForFade(ScreenFade* self)
     }
 }
 
-// Closes the map page over the new level, or turns to the cut style without one. The hideout has no page of its own, so
-// there it is the page of the episode just left.
+// Closes the map page over the new level, or turns to the cut style without one.
 static inline void CloseMapAfterFade(ScreenFade* self)
 {
-    if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != EPISODE_NONE) {
-        g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
-    }
     if (g_warpMenu.current) {
         g_warpMenu.current->openKind = WARP_OPEN_FROM_FADE;
         SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSING);
@@ -228,7 +223,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
         break;
 
-    case SCREEN_FADE_MODE_FADING_OUT: {
+    case SCREEN_FADE_MODE_FADING_OUT:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
             OpenMapForFade(self);
@@ -237,17 +232,19 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             mode = SCREEN_FADE_MODE_LOADING;
             goto loading;
         }
-        ElementStack* stack = &g_elementStack;
 #ifdef VERSION_EU
-        STORE_WORD(&stack->resumeState, ELEMENT_STACK_SCREEN_FADE);
+        g_elementStack.resumeState = ELEMENT_STACK_SCREEN_FADE;
 #endif
-        SetElementStackState(stack, ELEMENT_STACK_SCREEN_FADE);
+        SetElementStackState(&g_elementStack, ELEMENT_STACK_SCREEN_FADE);
         break;
-    }
 
     case SCREEN_FADE_MODE_FADING_IN:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
+            // The hideout has no page of its own: the page to close there is that of the episode just left.
+            if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != EPISODE_NONE) {
+                g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
+            }
             CloseMapAfterFade(self);
             break;
         case SCREEN_FADE_STYLE_CUT:

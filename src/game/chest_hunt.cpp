@@ -78,7 +78,6 @@
 #include "libm.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
-#include "unaligned_word.h"
 #include "normalize.h"
 
 // The random spots DropTreasureChest tries before it gives up until the next frame.
@@ -423,17 +422,6 @@ static inline StepSequence* FindChestHuntSequence(ChestHuntManager* self, s32 se
     return (StepSequence*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_WORLD, sequenceId, NULL);
 }
 
-// Finds a scene of the hunt and plays it in the Binocucom screen, if the level has it.
-static inline void PlayChestHuntSequence(ChestHuntManager* self, s32 sequenceId)
-{
-    StepSequence* sequence = FindChestHuntSequence(self, sequenceId);
-    self->sequence = sequence;
-    if (sequence) {
-        g_binocucomScreen.sequence = sequence;
-        PushStackElement(&g_elementStack, &g_binocucomScreen);
-    }
-}
-
 void SetChestHuntState(ChestHuntManager* self, s32 state)
 {
     Crab* crab;
@@ -447,7 +435,7 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     switch (state) {
     case CHEST_HUNT_STATE_WAIT_SUBMARINE:
         break;
-    case CHEST_HUNT_STATE_INTRO: {
+    case CHEST_HUNT_STATE_INTRO:
         // The intro, whose played flag is the first of the level's, plays only once.
         switch (self->variant) {
         case CHEST_HUNT_VARIANT_FIRST_VISIT:
@@ -460,21 +448,22 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
             }
             break;
         }
-        StepSequence* sequence = self->sequence;
-        if (sequence) {
-            BinocucomScreen* screen = &g_binocucomScreen;
-            STORE_POINTER(&screen->sequence, sequence);
-            PushStackElement(&g_elementStack, screen);
+        if (self->sequence) {
+            g_binocucomScreen.sequence = self->sequence;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         break;
-    }
     case CHEST_HUNT_STATE_PLAYING:
         g_chestCountCaption.target = &self->chestsOpened;
         g_chestCountCaption.limit = &self->chestTotal;
         SetWorldHudOwner(self->world, self);
         break;
     case CHEST_HUNT_STATE_SUCCEEDED:
-        PlayChestHuntSequence(self, SEQUENCE_CHESTS_WON);
+        self->sequence = FindChestHuntSequence(self, SEQUENCE_CHESTS_WON);
+        if (self->sequence) {
+            g_binocucomScreen.sequence = self->sequence;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
+        }
         // Bug: leaving CRAB_HIT moves a crab to the end of spareCrabs, so its next is null: this walk stops there and
         // the crabs after it keep their state.
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
@@ -483,7 +472,11 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         ResetAssist(&g_assistController);
         break;
     case CHEST_HUNT_STATE_FAILED:
-        PlayChestHuntSequence(self, SEQUENCE_CHESTS_LOST);
+        self->sequence = FindChestHuntSequence(self, SEQUENCE_CHESTS_LOST);
+        if (self->sequence) {
+            g_binocucomScreen.sequence = self->sequence;
+            PushStackElement(&g_elementStack, &g_binocucomScreen);
+        }
         // The crabs carrying a chest go on with it.
         // Bug: the walk stops at a crab in CRAB_HIT, as above.
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {

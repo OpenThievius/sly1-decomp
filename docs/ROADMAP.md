@@ -37,11 +37,11 @@ executable: no code, names, maps or splits are taken from other projects or from
      in every table and never called, 22 fields nothing reads, and 3 types whose number is a size;
    - 265 types are defined in a source file (156 in game code, 107 in the libraries, 2 in
      `src/asm/`): each is used by its file alone;
-   - 31 fields of `include/` are typed `void*`: 12 of the empty method slots; generic lists,
+   - 30 fields of `include/` are typed `void*`: 12 of the empty method slots; generic lists,
      callback contexts and arguments whose kind the function or a tag chooses (`ObjectList`,
      `ListLink`, `ObjectCallback`, `QueuedCall`, `ScriptValue::p`, `ScriptBoundMethod::self`,
-     `HitRequest::context`, `CameraControllerEntry::argument`, `MeshFeature::any`,
-     `UnalignedPointer::value`); the libraries' callback arguments; and the C++ runtime's handler
+     `HitRequest::context`, `CameraControllerEntry::argument`, `MeshFeature::any`);
+     the libraries' callback arguments; and the C++ runtime's handler
      tables, handler types and code addresses.
 2. **The disc's data.** Left: the roles the code does not show, and the sound banks' fields only
    the IOP's sound driver uses. Then OpenThievius's extractor, written from these formats.
