@@ -42,6 +42,10 @@ OBJECT_DEPS := config/cflags.tsv tools/compile.py tools/toolchain.py $(COMPILE_D
 all: $(BUILD)/$(TARGET)
 	@echo "built: $<"
 
+# The assembler's own objects take their flags from this file, and GNU as is one of the programs
+# toolchain.txt records.
+ASSEMBLED_DEPS := Makefile $(BUILD)/toolchain.txt
+
 # The toolchain's programs, written again only when they change. `+`: a dry run writes it too, or
 # it would take every object for out of date.
 $(BUILD)/toolchain.txt: FORCE
@@ -53,11 +57,11 @@ $(BUILD)/%.cpp.o: %.cpp $(OBJECT_DEPS)
 $(BUILD)/%.c.o: %.c $(OBJECT_DEPS)
 	$(COMPILE) $< $@ $(DEFINES)
 
-$(BUILD)/%.s.o: %.s
+$(BUILD)/%.s.o: %.s $(ASSEMBLED_DEPS)
 	@mkdir -p $(@D)
 	$(AS) $(ASFLAGS) $< -o $@
 
-$(BUILD)/src/vu/section.vsm.o: $(wildcard src/vu/*.vsm) tools/vu.py
+$(BUILD)/src/vu/section.vsm.o: $(wildcard src/vu/*.vsm) tools/vu.py $(ASSEMBLED_DEPS)
 	@mkdir -p $(@D)
 	$(PYTHON) tools/vu.py asm src/vu/section.vsm --version $(VERSION) -o $(@:.o=.bin) --gas $(@:.o=.s)
 	$(AS) $(ASFLAGS) $(@:.o=.s) -o $@
@@ -67,7 +71,7 @@ C_SOURCES := $(filter %.c %.cpp,$(SOURCES))
 $(BUILD)/constructors.s: $(C_SOURCES:%=$(BUILD)/%.o) link/$(VERSION).txt tools/constructors.py tools/elf.py
 	$(PYTHON) tools/constructors.py -o $@ --sources $(C_SOURCES) --objects $(C_SOURCES:%=$(BUILD)/%.o)
 
-$(BUILD)/constructors.o: $(BUILD)/constructors.s
+$(BUILD)/constructors.o: $(BUILD)/constructors.s $(ASSEMBLED_DEPS)
 	$(AS) $(ASFLAGS) $< -o $@
 
 $(BUILD)/$(TARGET).elf: $(OBJECTS) $(BUILD)/constructors.o link/$(VERSION).txt $(wildcard link/*.ld)

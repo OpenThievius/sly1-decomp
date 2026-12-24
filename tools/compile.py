@@ -69,10 +69,10 @@ class CompileError(Exception):
 
 def objcopy():
     """GNU objcopy for mips (MIPS_PREFIX, default mips-linux-gnu-)."""
-    path = shutil.which(os.environ.get("MIPS_PREFIX", "mips-linux-gnu-") + "objcopy")
-    if path is None:
+    cmd = toolchain.binutils("objcopy")
+    if cmd is None:
         raise CompileError("GNU objcopy for mips not found (MIPS_PREFIX, default mips-linux-gnu-)")
-    return path
+    return cmd[0]
 
 
 def compiler_release():

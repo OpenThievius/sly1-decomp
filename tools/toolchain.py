@@ -260,12 +260,19 @@ def has_compiler(release):
     return program(release, "cc1plus") is not None or program(release, "cc1") is not None
 
 
+def binutils(name):
+    """The command running a program of GNU binutils for mips (MIPS_PREFIX), or None."""
+    path = shutil.which(os.environ.get("MIPS_PREFIX", "mips-linux-gnu-") + name)
+    return [path] if path else None
+
+
 def in_use():
     """One line for each program that shapes the objects: its path, size and time, or `missing`;
     then the settings that change what they are asked to do."""
     commands = [("%s %s" % (release, name), program(release, name))
                 for release in RELEASE_BANNERS for name in ("cpp", "cc1", "cc1plus")]
     commands += [("assembler", assembler()), ("June-2000 as", slot_filling_assembler())]
+    commands += [("GNU " + name, binutils(name)) for name in ("as", "objcopy")]
     lines = []
     for what, cmd in commands:
         files = [Path(word).resolve() for word in cmd or () if Path(word).is_file()]
