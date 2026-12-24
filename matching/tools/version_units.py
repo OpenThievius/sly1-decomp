@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """A version's translation units: each shared file of src/ compiled with the version's macro
-defined (docs/BUILDING.md, "The PAL version").
+defined (matching/docs/VERSIONS.md, "PAL's own C").
 
 Every function has one C source for every version, its file in src/. Where a version's bytes
 differ, the shared file says so under the version's macro, at the smallest unit that differs: a

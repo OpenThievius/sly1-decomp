@@ -146,14 +146,14 @@ target), and `make check` fails if code a modern compiler rejects comes back
 (`config/modern_baseline.tsv`, zero port errors). What it reports separately, and what a port must
 change:
 
-- **g++ 2.95's named return values**, `T F(args) return r { ... }`: seven matrix functions
-  (`Vu0::Transpose` in include/vu0.h, `MulRotation` and `MulRotationDirect` in
-  include/mul_rotation.h, `MultiplyMatrices` and `ComputeRotationInFrame` in
-  src/game/matrix.cpp, and an inline helper each in collider.cpp and hover_blaster.cpp) need them
-  to keep retail's code. A port declares the named value at the top of the body and returns it.
+- **g++ 2.95's named return values**, `T F(args) return r { ... }`: eight matrix functions
+  (`Vu0::Transpose` in include/vu0.h, `MulRotation`, `MulRotationDirect` and `MulRotationByRow` in
+  include/mul_rotation.h, `ScaleMatrix3x3` in include/scale_matrix.h, and `ComputeRotationInFrame`,
+  `ScaleMatrix` and `MultiplyMatrices` in src/game/matrix.cpp) need them to keep retail's code. A
+  port declares the named value at the top of the body and returns it.
 - **g++'s minimum and maximum operators**, `a <? b` and `a >? b`: the code calls `MinF`, `MaxF`,
   `Lesser`, `Greater` and `MaxInt` (include/scalar_math.h), which a port defines as
-  `a < b ? a : b` and the like; three uses remain in explosive.cpp and portrait_window.cpp.
+  `a < b ? a : b` and the like; two uses remain in portrait_window.cpp.
 - **Functions defined `inline` in one file and called from others**: the text layout's
   setters (`TextBoxLayout::Pos` to `SetVerticalAlign`, and PAL's `SetLines`), written out by
   src/game/binocucom.cpp under `#pragma implementation`. g++ 2.95 writes them out after the file's static

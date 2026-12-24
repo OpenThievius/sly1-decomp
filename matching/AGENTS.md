@@ -17,7 +17,7 @@ must still print `MATCH` after it.**
 
 Everything of the matching build is under `matching/`. Paths in this file are relative to the
 repository's root, as in AGENTS.md. Its tools import the shared modules of `tools/` and take
-their own paths from `matching/tools/paths.py`. Tools accept `--version us|eu|may19` wherever it
+their own paths from `matching/tools/paths.py`. Tools accept `--version us|eu` wherever it
 applies.
 
 `src/` is the game's source as an ordinary program: its readable names are its symbols, and it
@@ -91,7 +91,7 @@ writes the macros out for the functions a whole file includes.
 | `python3 matching/tools/build.py [--version eu] [--vu-source FILE]` | the layout build: the game's source and `src/asm/` linked in retail's layout (`matching/layout/<version>/`), into `matching/build/layout/<version>/`; `--vu-source` takes another section source for the VU microprograms |
 | `python3 matching/tools/markers.py check` | checks that every row of `matching/config/markers.tsv` still finds its place in `src/` |
 | `python3 matching/tools/names.py header\|check\|apply` | readable names: `header` turns `matching/config/names/` into `matching/include/names.h` (moving each row to its proper table), `check` checks the tables' rules, and `apply [--dry-run] [FILE ...]` puts the readable names into declarations and definitions (docs/NAMING.md) |
-| `python3 matching/tools/vu_retail.py scenarios\|replay --source src/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (matching/docs/VU_RETAIL.md) |
+| `python3 matching/tools/vu_retail.py scenarios --source src/vu/section.vsm [--variants]`, `... replay --source src/vu/section.vsm STATE.p2s ...` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (matching/docs/VU_RETAIL.md) |
 | `python3 matching/tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 matching/tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 matching/tools/version_check.py` | checks every C function at its PAL counterpart and writes `matching/config/eu/c_status.tsv` |

@@ -103,9 +103,9 @@ a directive inside a `/* */` comment is none.
 blanked, at the same offsets) and refuses `#elif` or a compound test; every tool finds a definition
 in the view of the version it works on, the US build's tools in US's, PAL's unit and checks in
 PAL's. The US build and `matching/tools/todo.py` see US's view only. The game's build of PAL
-(`make VERSION=eu`, docs/BUILDING.md "The PAL version") builds every file PAL links as PAL's
-unit, whether or not its text names `VERSION_EU` (a type or a constant of a header may differ),
-and links them in PAL's layout; so do the matching build, the data check, `modern_check.py` and
+(`make VERSION=eu`, docs/BUILDING.md) builds every file PAL links as PAL's unit, whether or not
+its text names `VERSION_EU` (a type or a constant of a header may differ); so do the matching
+build, which also links them in PAL's layout, the data check, `modern_check.py` and
 `params.py --version eu`.
 
 PAL's unit of a file is that file and nothing else: no tool reorders, adds or leaves out a
@@ -224,7 +224,7 @@ name the function that takes its place (ReadTextCharAnyWidth for ReadTextChar, w
 `matching/layout/eu/names.tsv` gives the US name's PAL address); `matching/tools/version_check.py --check`
 fails on one that PAL's view of a file it links still defines.
 
-Every row of `matching/config/eu/c_data_status.tsv` with bytes in PAL matches (255, the two
+Every row of `matching/config/eu/c_data_status.tsv` with bytes in PAL matches (321, the two
 sections of the library only PAL links among them: its `.rodata`, 76 bytes at 0x251270, and its
 `.data`, 40 bytes at 0x284638, "Files only one version links" below; the 26 others are `.bss`), and
 with the padding between them they cover all of PAL's data. `matching/tools/data_check.py --check` fails
