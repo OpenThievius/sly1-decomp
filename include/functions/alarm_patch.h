@@ -11,8 +11,6 @@ void InstallAlarmPatch(void);
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_alarmPatchCode[];
-extern u32 g_alarmHandlerCallerCode[];
 extern SyscallPatchSlot g_alarmPatchCalls[];
 
 #endif

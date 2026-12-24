@@ -1,3 +1,5 @@
 name	address	size	kind	why	align
 vutext	00211E10	21840	vu-microcode	the .vutext section (flags AX in the section header): VU microprograms, made by the VU assembler; cc1plus cannot emit VU micro instructions	-
+D_00276980	00276980	1856	kernel-patch	machine code for the kernel, linked at 0x80076000, which InstallAlarmPatch (src/sdk/alarm_patch.cpp) copies there: the call table in it holds addresses of that copy, it calls itself and reads its variables there, and its COP0 instructions, ei and eret no compiler makes	8
+D_002770C0	002770C0	40	kernel-patch	machine code for 0x82000, which InstallAlarmPatch copies there: it sets a stack of its own, calls the function in $v1 and ends with system call -8, not a return	8
 D_002779C0	002779C0	880	kernel-patch	machine code for the kernel, linked at 0x80075000, which InstallTlbPatch (src/sdk/tlb_patch.cpp) copies there: the call table at its end holds addresses of that copy, and its TLB and COP0 instructions no compiler makes	8

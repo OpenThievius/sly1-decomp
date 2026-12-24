@@ -287,7 +287,7 @@ D_0027F700	0027F700	64	.data	src/game/screen_fade.cpp
 D_0027F740	0027F740	1692	.data	src/game/warp_menu.cpp
 D_0027FDE0	0027FDE0	752	.data	src/sdk/library_state.c
 D_002800D0	002800D0	16	.data	src/sdk/system_calls.cpp
-D_002800E0	002800E0	1960	.data	src/sdk/alarm_patch.cpp
+D_00280848	00280848	64	.data	src/sdk/alarm_patch.cpp
 D_00280888	00280888	4	.data	src/sdk/request_thread.cpp
 D_0028088C	0028088C	8	.data	src/sdk/formatted_output.cpp
 D_00280894	00280894	4	.data	src/sdk/remote_call.cpp

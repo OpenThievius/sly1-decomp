@@ -634,7 +634,7 @@ class ProgressCountTest(unittest.TestCase):
         self.assertLessEqual(len(pal), len(progress.original_asm("us")))
 
     def test_original_data_is_whole_data_units_apart_from_c(self):
-        # Data that is original assembly (the .vutext microprograms, the patch for the kernel)
+        # Data that is original assembly (the .vutext microprograms, the patches for the kernel)
         # counts as matched data: each row is a whole data unit of the layout or a whole label of
         # one, and no global C defines lies inside it.
         for key in ("us", "eu"):

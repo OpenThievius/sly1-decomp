@@ -202,7 +202,7 @@ src/sdk/strncpy.c	001F7738	001F7900	-	-	-	-
 src/sdk/char_class_table.c	001F7900	001F7900	0024FB48	-	-	-
 src/sdk/library_state.c	001F7900	001F7900	0024FC50	0027FDE0	-	-
 src/sdk/system_calls.cpp	001F7900	001F7EE0	-	002800D0	-	-
-src/sdk/alarm_patch.cpp	001F7EE0	001F8020	-	002800E0	-	-
+src/sdk/alarm_patch.cpp	001F7EE0	001F8020	-	00280848	-	-
 src/sdk/request_thread.cpp	001F8020	001F8270	0024FC58	00280888	0062EEF0	-
 src/sdk/formatted_output.cpp	001F8270	001F8BE8	0024FC80	0028088C	0062F700	-
 src/sdk/remote_call.cpp	001F8BE8	001F94D8	-	00280894	0062F780	-

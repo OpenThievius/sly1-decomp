@@ -225,8 +225,20 @@ does. The patch of the TLB's system calls (`g_tlbPatchCode`, 2026-12-24) was run
 retail's on a model of the TLB and COP0's registers: 60,000 calls with random entries, wired counts
 and arguments, the refused ones among them, gave the same result, the same 48 entries, the same COP0
 registers and the same stores, and every number from 0 to 0xFF finds a handler in both or in
-neither. It has not run on a console or in an emulator. The microprograms of `src/vu/` were run
-side by side with retail's in the VU simulator ([VU_RETAIL.md](docs/VU_RETAIL.md)).
+neither. The patch of the alarms (`g_alarmPatchCode` and `g_alarmHandlerCallerCode`, 2026-12-24) was
+run the same way on a model of timer 3, INTC and the kernel's way into and out of an alarm's
+function: 3,200 sessions of 120 random calls and interrupts, with up to 64 alarms set, times across
+the counter's wrap, alarms due together, and functions that set and cancel alarms themselves, gave the
+same 1,098,720 events (each result, each function run with its arguments, `$gp`, stack and Status, and the
+timer's mode and compare value while it interrupts), and nine faults put into ours were each found.
+The two differ in one case the kernel should never meet: on an interrupt with no alarm set, retail's
+runs a stale one and ours turns the interrupt off. In PCSX2 2.8.2 on 2026-12-24 both patches were
+in the kernel's memory in both builds. The US build (BIOS 1.60) formatted a memory card, played into
+the first level and saved, its card waits running on the alarm patch; the PAL build (BIOS 1.60) ran
+past the boot videos; and each, made to end through TerminateProgram, came back to the console's
+menu, for which the TLB patch writes the entries. Neither patch has run on a console. The
+microprograms of `src/vu/` were run side by side with retail's in the VU simulator
+([VU_RETAIL.md](docs/VU_RETAIL.md)).
 
 Speed was measured the same way, side by side. For the EE's C, by a cost model run on the
 instructions each executes: two-way in-order issue (at most one load or store, one branch and one

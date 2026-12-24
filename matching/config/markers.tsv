@@ -154,7 +154,7 @@ src/sdk/pad.c	}	43	s32 GetPadModeInfo(s32 port, s32 slot, s32 kind, s32 index)	\
 src/sdk/pad.c	}	77	s32 GetPadModuleVersion(void)	\nLINKER_REMNANT(func_00204DA0);\n\n	\n
 src/sdk/pad.c	}	86	const char* g_padSlotStateNames[] = { "DISCONNECT", "", "FINDCTP1", "", "", "EXECCMD", "STABLE", "ERROR" };	\nLINKER_REMNANT(func_00204F48);\n\n	\n
 src/sdk/alarm_patch.cpp	extern "C" u32 FindHandlerForAlarmPatch(s32 number);	1	s32 CopyWordsForAlarmPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F6EE0);\n\nASM_FUNC(func_001F6EF0);\n\n	\n
-src/sdk/alarm_patch.cpp	}	2	u32 g_alarmPatchCode[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
+src/sdk/alarm_patch.cpp	}	2	SyscallPatchSlot g_alarmPatchCalls[] = {	\nASM_FUNC(func_001F6F38);\n\n	\n
 src/sdk/launch_patch.cpp	extern "C" u32 FindHandlerForLaunchPatch(s32 number);	1	s32 CopyWordsForLaunchPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001F9EE8);\n\nASM_FUNC(func_001F9EF8);\n\n	\n
 src/sdk/launch_patch.cpp	}	2	s32 IsLaunchPatchNeeded(void)	\nASM_FUNC(func_001F9F40);\n\n	\n
 src/sdk/tlb_patch.cpp	extern "C" void ResumeFromSavedContext(void);	1	s32 CopyWordsForTlbPatch(s32* dst, const s32* src, u32 size)	\nASM_FUNC(func_001FA890);\n\n	\n

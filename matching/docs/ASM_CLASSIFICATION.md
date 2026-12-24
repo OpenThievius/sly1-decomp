@@ -31,15 +31,23 @@ cannot emit VU micro instructions. Its bytes still come from the disassembly. De
 maintainer on 2026-11-11; `matching/tests/test_matching_tools.py` checks that each row is a whole
 data unit, or a whole label of one, with no C global inside it.
 
-The second row is `g_tlbPatchCode` (880 bytes; US 0x2779C0, PAL 0x281120, the same bytes): machine code
-for the kernel, which InstallTlbPatch copies to 0x80075000. It was linked there, not in the
-program (its call table holds 0x80075038 to 0x800751A8), and is made of the TLB's instructions and
-moves to COP0. Until 2026-12-24 src/sdk/tlb_patch.cpp held its words as a C array, which is
-retail's code in the source. Now this build takes it from the disassembly, and the game's build has
-its own (src/asm/tlb_patch.s). The array begins its file's `.data` in retail, so the file's row in
-`files.tsv` starts its data at the next global, `g_tlbPatchCalls`: the label before it, which no C
-covers, comes from the disassembly like any other. alarm_patch.cpp and launch_patch.cpp hold two
-more such patches as arrays still.
+The other rows are machine code for the kernel, the same bytes in both versions:
+
+| Global | Bytes | US | PAL | Copied to | By |
+|---|---|---|---|---|---|
+| `g_alarmPatchCode` | 1856 | 0x276980 | 0x2800E0 | 0x80076000 | InstallAlarmPatch |
+| `g_alarmHandlerCallerCode` | 40 | 0x2770C0 | 0x280820 | 0x82000 | InstallAlarmPatch |
+| `g_tlbPatchCode` | 880 | 0x2779C0 | 0x281120 | 0x80075000 | InstallTlbPatch |
+
+The two patches were linked there, not in the program (their call tables hold addresses of the
+copies). All three use what no compiler makes: the TLB's instructions, moves to and from COP0, `ei` and
+`eret`, and in `g_alarmHandlerCallerCode` a `$sp` set outright and `syscall`. Until 2026-12-24
+src/sdk/alarm_patch.cpp and tlb_patch.cpp held their words as C arrays, which is retail's code in
+the source. Now this build takes them from the disassembly, and the game's build has its own
+(src/asm/alarm_patch.s and tlb_patch.s). The arrays begin their files' `.data` in retail, so the
+files' rows in `files.tsv` start their data at the next global, `g_alarmPatchCalls` and
+`g_tlbPatchCalls`: the labels before it, which no C covers, come from the disassembly like any
+other. launch_patch.cpp holds one more such patch as an array still.
 
 **Changing what the report counts is a policy change and needs the maintainers' review.** The
 exact C count is kept visible so that nothing is hidden by it.

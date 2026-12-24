@@ -1,3 +1,5 @@
 name	address	size	kind	why	align
 vutext	002132D0	21840	vu-microcode	the .vutext section (flags AX in the section header): VU microprograms, made by the VU assembler; cc1plus cannot emit VU micro instructions	-
+D_002800E0	002800E0	1856	kernel-patch	US's D_00276980, the same bytes	8
+D_00280820	00280820	40	kernel-patch	US's D_002770C0, the same bytes	8
 D_00281120	00281120	880	kernel-patch	US's D_002779C0, the same bytes	8

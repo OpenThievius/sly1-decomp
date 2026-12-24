@@ -23,7 +23,7 @@ function.
 A function of our own (src/asm/) has no retail place to compare with: one with no retail name,
 and an original-assembly one written again whose code is not retail's word for word. `--own`
 lists the addresses they use. The data src/asm/ defines in place of original assembly
-(original_data.tsv, the patch for the kernel) is our own too. Every other function must be
+(original_data.tsv, the patches for the kernel) is our own too. Every other function must be
 retail's code (AGENTS.md, "Rules"): one that is not, whatever its size, is a problem unless
 matching/config/other_code.tsv gives the reason. The check passes when it reports nothing
 (`0 problems`).

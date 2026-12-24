@@ -28,11 +28,10 @@ The files are linked in retail's order, from the tables of `matching/layout/us/`
 is pinned but the program's start: each section follows the one before it at its object's own
 alignment, and the sections of `src/asm/` go after the last code. A data label that no C global
 covers is defined as zeros of its size. One that holds anything else has to be data that a file of
-`src/asm/` defines (the patch for the kernel, matching/docs/ASM_CLASSIFICATION.md), which goes after
-the last `.data`; else the build fails. Each
-such label keeps the alignment of its retail address (up to the section's 128 bytes) wherever the
-build moves it: a run of these labels starts on its address's alignment, and a new run starts at
-each label aligned further than that.
+`src/asm/` defines (a patch for the kernel, matching/docs/ASM_CLASSIFICATION.md), which goes after
+the last `.data`; else the build fails. Each such label keeps the alignment of its retail address
+(up to the section's 128 bytes) wherever the build moves it: a run of these labels starts on its
+address's alignment, and a new run starts at each label aligned further than that.
 
 The ELF header is written from the ELF and MIPS ABI specifications (`ELF_HEADER` in
 matching/tools/build.py), with no section header table. The code checksums are
