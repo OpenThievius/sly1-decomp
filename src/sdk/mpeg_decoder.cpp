@@ -70,7 +70,8 @@ void InitMpegLibrary(void)
     ResetIpu();
 }
 
-// Sets up a decoder in a work area.
+// Sets up a decoder in a work area. Returns 0 when the area is too small; the result is never set otherwise, and the
+// caller does not use it.
 s32 CreateMpegDecoder(MpegHandle* handle, u8* mem, u32 size)
 {
     FillMemory(mem, 0, size);

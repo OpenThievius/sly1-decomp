@@ -49,7 +49,42 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
 | Hardware registers and scratchpad | `volatile` accesses at fixed addresses (`*(volatile u32*)0x10002010`), DMA channel blocks, the scratchpad transfers (`StartToSprChain`, `StartFromSprChain`) |
 | Inline-assembly helpers other than vu0.h | include/system.h (system and MMI instructions), include/mul_wide.h (`MUL_WIDE`, the runtime's multiply with hi and lo), include/fpu.h |
 | A stand-in statement | AllocatePictureBuffers (src/sdk/mpeg_decoder.cpp): a test that is never true and produces no instruction, there only because retail's code needs what it leaves behind in the compiler; it is not the original's statement |
-| A local retail reads unset | UpdateColliderBounds (src/game/collider.cpp): `radiusSquared` is compared before it is set when the first part it measures has no reach, as in retail, whose code an initializer would change; a port initializes it to 0 |
+
+## What the original leaves undefined
+
+The source keeps the original's mistakes, because a correction would change retail's code. These
+do no harm on the PS2, or little, but a modern compiler may turn them into something else, or
+another platform stop at them. Most are marked `// Bug:` where they are.
+
+- **Results never set.** `StartMovieAudio` (src/game/movie_player.cpp) and, but for its error
+  path, `CreateMpegDecoder` (src/sdk/mpeg_decoder.cpp) return an `s32` and reach their end without
+  a `return`. In C++ a compiler may take that end for unreachable and drop the code that leads to
+  it. No caller uses the results: a port makes both `void`, or returns 0. Clang's `-Wreturn-type`
+  finds these two and no other.
+- **Values read unset**, which a port initializes:
+  - src/game/collider.cpp: `radiusSquared` in `UpdateColliderBounds`, compared before it is set
+    when the first part it measures has no reach (a port sets it to 0), and `flowVelocity` in
+    `ApplyColliderLiquidContact`;
+  - `// Bug:` notes of the same kind in collider_span.cpp, camera_zone.cpp, chicken_hunt.cpp,
+    material_animator.cpp, memory_card.cpp, object_finder.cpp, player_target.cpp,
+    point_graph.cpp, screen_element.cpp, screen_fade.cpp, script_builtins.cpp (two),
+    swamp_skiff.cpp (two), switch.cpp (two) and vehicle_effects.cpp.
+- **Null pointers.** Address 0 is memory on the PS2, so reading or writing through a null pointer
+  goes on. The notes name the cases found: in slot_pool.cpp, world.cpp and script_memory.cpp (an
+  empty or full pool), pose_source.cpp, object_properties.cpp (two), object_group.cpp,
+  animation.cpp, vector_math.cpp, rat.cpp and robo_falcon.cpp. A port tests the pointer.
+- **Functions called through another type.** The class descriptors, the script's host functions
+  and the properties cast functions to their table's type, and call them through it: Clang's
+  `-Wcast-function-type-mismatch` lists 183. Many leave out arguments they do not use. Some take
+  them in another order: `GetCharacterRotationAt(Character*, Mat3*, Vec4*, f32)` is called as a
+  `PlacedObjectRotationAheadFn(PlacedObject*, f32, Mat3*, Vec4*)`. That works where floats and
+  integers go in registers of their own, as on the PS2 and in the System V convention of x86-64,
+  and fails where they share their places, as in Windows' x64 convention. WebAssembly checks the
+  type of each indirect call. A port gives such a table functions of its own type.
+- **Aliasing.** The original compiler ran without `-fstrict-aliasing`, and the source reads and
+  writes objects through pointers to other types (`CopyWords` of include/word_copy.h moves floats
+  as `s32`). GCC and Clang assume at `-O2` that it does not: a port builds with
+  `-fno-strict-aliasing`.
 
 ## Data and types a port meets
 
@@ -62,10 +97,21 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   (include/stream_reader.h), the plane trees' children (`PlaneNode`, include/plane_node.h) and
   the node a point falls in (FindFaceTreeNodeForPoint), and the address arithmetic that aligns a buffer or indexes an array
   of pointers (`i * sizeof(void*) + (uptr)arr`).
-  What still carries an address in 32 bits:
+  What still carries an address in 32 bits (built for a 64-bit target, Clang reports each cast from
+  a pointer to a smaller type):
   - **script values.** The script machine's integer (`ScriptValue::i`, tag 0x14) holds object
     and sound-level handles (PushSoundLevelBuiltin, ReadPropertyValue's property references):
     a port makes the value's word pointer-sized or hands scripts a handle table;
+  - **queued calls.** `QueuedCall::thirdArg` (include/queued_call.h) is an `s32` in one word with the
+    pointer `eventArgs`, and `TriggerScriptEvent` (src/game/base_object.cpp) passes a script event's
+    argument list through it: a port makes it `sptr`, with `AppendQueuedCall` and `QueuedCallFn`;
+  - **a playing sound's callback argument.** src/game/sound_system.cpp packs the `PlayingSound*` in
+    the low 32 bits of an `s64`, under its serial, for the voice's callback
+    (`MarkPlayingSoundFinished`): a port passes a handle or a pointer to both;
+  - **PAL's text table keys.** `GetTextTableEntry` takes an `s32`, and the shared code casts to it the
+    entries of tables PAL fills with numbers and US with strings;
+  - **the heap.** `InitHeap` and `CopyMemory` (src/game/heap.cpp) align and test addresses as 32-bit
+    integers;
   - **the hardware's words**: DMA tags and channel addresses (`g_vif0Channel` and the other
     channels in src/game/packet_writer.cpp, `dma.c`), the uncached `0x20000000` segment, the
     IOP request words and the VU microcode addresses, all of which a port replaces with its own
