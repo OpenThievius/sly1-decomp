@@ -17,10 +17,12 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     steps:
+      # The whole history: the check of game data reads each commit of a pull request.
       - name: Fetch the repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install Python 3.12
         uses: actions/setup-python@v5
@@ -39,6 +41,11 @@ jobs:
 
       - name: Check headers and absence of game data
         run: python tests/check_repository.py
+
+      - name: Check each new commit for game data
+        env:
+          SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python tools/proprietary.py --since "$SINCE"
 
       - name: Byte-compile tools and tests
         run: python -m compileall -q tools tests matching/tools matching/tests

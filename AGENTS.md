@@ -63,7 +63,7 @@ Paths are relative to the repository's root.
 | `python3 tools/headers.py write\|check` | generates the headers in include/functions/ from the definitions, or checks that they agree (CI, through tests/test_headers.py) |
 | `python3 tools/modern_check.py [--check]` | syntax-only compile of the source with a modern Clang, finding code a port's compiler would refuse (CI holds this at zero; docs/PORTING.md lists what a port must still rewrite) |
 | `python3 -m unittest discover -s tests` | unit tests for the build's tools (CI) |
-| `python3 tools/proprietary.py` | searches everything git would commit for game data or proprietary material |
+| `python3 tools/proprietary.py [--since COMMIT]` | searches everything git would commit for game data or proprietary material, and with `--since` what each commit after COMMIT holds (CI) |
 | `python3 tests/check_repository.py` | runs `proprietary.py` and the license-header check (CI) |
 
 The matching build's commands, including the readable names' tables, are in matching/AGENTS.md.

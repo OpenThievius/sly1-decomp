@@ -1,12 +1,15 @@
 # SPDX-License-Identifier: CC0-1.0
 """Find game data and proprietary material in the files git would commit.
 
-    python3 tools/proprietary.py            # scan this repository (tests/check_repository.py runs it)
+    python3 tools/proprietary.py                 # scan this repository (tests/check_repository.py runs it)
+    python3 tools/proprietary.py --since COMMIT  # and what each commit after COMMIT holds (CI)
+
+It scans the files on disk and what is staged, where that is something else.
 
 What it rejects:
 
 - binaries, disc images and their sidecar files, archives, objects, libraries,
-  executables (by name, and by an ELF or PE header);
+  executables (by name, and by an ELF or PE header), and any other binary file but an image;
 - anything in a folder that holds game data, generated assembly, build output
   or a toolchain;
 - includes of Sony SDK headers, files named like them, and Sony SDK
@@ -20,6 +23,7 @@ This file is shared with OpenThievius (tools/proprietary.py there); keep the
 two copies identical (OpenThievius's shared/files.json lists them).
 """
 
+import argparse
 import re
 import subprocess
 import sys
@@ -40,6 +44,8 @@ BINARY_SUFFIXES = {
     # archives of anything
     ".7z", ".zip", ".gz", ".tgz", ".xz", ".bz2", ".rar", ".tar", ".zst",
 }
+
+IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".gif", ".webp", ".ico", ".icns"}
 
 # Folders that only ever hold game data, generated assembly, build output or toolchains: the
 # matching build's (your discs and what is made from them), and their older places at the top.
@@ -88,13 +94,43 @@ KNOWN_DATA = {
 }
 
 
+def git(root, *args):
+    """What a git command prints."""
+    out = subprocess.run(["git", *args], cwd=root, capture_output=True)
+    if out.returncode:
+        raise SystemExit("error: git %s: %s" % (args[0], out.stderr.decode().strip()))
+    return out.stdout
+
+
 def tracked(root):
     """What git would commit: tracked files plus untracked ones that are not ignored."""
-    out = subprocess.run(["git", "ls-files", "-z", "--cached", "--others", "--exclude-standard"],
-                         cwd=root, capture_output=True)
-    if out.returncode:
-        raise SystemExit("error: %s is not a git checkout" % root)
-    return sorted({p for p in out.stdout.decode().split("\0") if p})
+    out = git(root, "ls-files", "-z", "--cached", "--others", "--exclude-standard")
+    return sorted({p for p in out.decode().split("\0") if p})
+
+
+def raw_entries(out):
+    """[(old mode, new mode, old blob, new blob, path)] of git's raw diff format with -z."""
+    fields = out.decode().split("\0")
+    return [tuple(meta[1:].split()[:4]) + (path,) for meta, path in zip(fields[::2], fields[1::2])]
+
+
+EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904"
+
+
+def staged(root):
+    """[(mode, blob, path)] of what is staged (the index holds it and the last commit does not) and
+    is not what the disk holds."""
+    head = subprocess.run(["git", "rev-parse", "-q", "--verify", "HEAD"], cwd=root, capture_output=True)
+    base = head.stdout.decode().strip() or EMPTY_TREE
+    not_on_disk = {entry[4] for entry in raw_entries(git(root, "diff-files", "-z"))}
+    return [(mode, blob, path) for _, mode, _, blob, path
+            in raw_entries(git(root, "diff-index", "--cached", "--no-renames", "-z", base)) if path in not_on_disk]
+
+
+def committed(root, commit):
+    """[(mode, blob, path)] of what a commit writes."""
+    out = git(root, "diff-tree", "-r", "-m", "--root", "--no-renames", "--no-commit-id", "-z", commit)
+    return [(mode, blob, path) for _, mode, _, blob, path in raw_entries(out)]
 
 
 def check_file(rel, data):
@@ -118,8 +154,10 @@ def check_file(rel, data):
         errors.append("%d bytes; files over %d bytes are not committed" % (len(data), limit))
     if name in SDK_HEADERS:
         errors.append("named like a Sony SDK header")
-    if b"\0" in data[:8192]:
-        return errors  # binary: the text checks below do not apply
+    if b"\0" in data[:8192]:    # binary: the text checks below do not apply
+        if not errors and suffix not in IMAGE_SUFFIXES:
+            errors.append("a binary file that is no image")
+        return errors
 
     text = data.decode("utf-8", "replace")
     for m in INCLUDE.finditer(text):
@@ -139,6 +177,21 @@ def check_file(rel, data):
     return errors
 
 
+SYMBOLIC_LINK = "a symbolic link (toolchain and disc links stay out of git)"
+
+
+def check_blobs(root, entries, where):
+    """The problems with files git holds, given as [(mode, blob, path)]; `where` says in what."""
+    problems = []
+    for mode, blob, rel in entries:
+        if mode == "120000":
+            problems.append("%s: %s (%s)" % (rel, SYMBOLIC_LINK, where))
+        elif mode.startswith("100"):
+            problems += ["%s: %s (%s)" % (rel, e, where)
+                         for e in check_file(rel, git(root, "cat-file", "blob", blob))]
+    return problems
+
+
 def scan(root):
     root = Path(root)
     problems = []
@@ -147,13 +200,25 @@ def scan(root):
         if path.is_file() and not path.is_symlink():
             problems += ["%s: %s" % (rel, e) for e in check_file(rel, path.read_bytes())]
         elif path.is_symlink():
-            problems.append("%s: a symbolic link (toolchain and disc links stay out of git)" % rel)
+            problems.append("%s: %s" % (rel, SYMBOLIC_LINK))
+    return problems + check_blobs(root, staged(root), "staged")
+
+
+def scan_commits(root, since):
+    """The problems with what each commit after `since` writes: a later one that takes a file away
+    leaves it in the history."""
+    problems = []
+    for commit in git(root, "rev-list", "--reverse", "%s..HEAD" % since).decode().split():
+        problems += check_blobs(root, committed(root, commit), "commit %s" % commit[:9])
     return problems
 
 
-def main():
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--since", metavar="COMMIT", help="scan what each commit after COMMIT holds too")
+    args = ap.parse_args(argv)
     root = Path(__file__).resolve().parent.parent
-    problems = scan(root)
+    problems = scan(root) + (scan_commits(root, args.since) if args.since else [])
     for p in problems:
         print("error: " + p)
     print("%s: %d problem(s)" % ("FAIL" if problems else "ok", len(problems)))
