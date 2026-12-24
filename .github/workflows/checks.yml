@@ -27,6 +27,10 @@ jobs:
         with:
           python-version: "3.12"
 
+      # GNU as checks the VU assembler's encodings (tests/test_vu.py skips that without it).
+      - name: Install GNU binutils for MIPS
+        run: sudo apt-get update && sudo apt-get install -y binutils-mips-linux-gnu
+
       - name: Run the test suite
         run: python -m unittest discover -s tests -v
 
