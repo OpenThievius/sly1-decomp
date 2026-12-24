@@ -402,6 +402,7 @@ void FormatIntegerArg(FormatSpec* spec, OutputBuffer* sink, u64 value)
         }
     }
     digits[digitCount] = 0;
+    // Bug: prefix is not set when zero has no digits, so then this changes whatever text the stack holds there.
     if (spec->upper) {
         UppercaseText(prefix);
         UppercaseText(digits);

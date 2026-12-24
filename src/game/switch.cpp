@@ -986,6 +986,7 @@ void AddTriggerVolumeOffClipId(TriggerVolume* self, s32 id)
 }
 
 // The property setters of a pressure plate's filters (PassesSwitchFilters).
+// Bug: none checks the room, so entries past SWITCH_FILTER_CAPACITY are written past their list.
 void AddSwitchIncludedId(Switch* self, s32 id)
 {
     self->includedIds[self->includedIdCount++] = id;
@@ -1007,6 +1008,7 @@ void AddSwitchExcludedKind(Switch* self, s32 kind)
 }
 
 // Adds an object to the ones a trigger volume watches.
+// Bug: nothing checks the room, so ids past TRIGGER_VOLUME_OBJECT_CAPACITY are written past the list.
 void AddTriggerVolumeWatchedId(TriggerVolume* self, s32 id)
 {
     self->watchedIds[self->watchedIdCount++] = id;

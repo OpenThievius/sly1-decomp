@@ -1375,6 +1375,7 @@ void SetBinocucomText(BinocucomScreen* self, const GameChar* text)
         s32 index = 0;
         s32 c;
         while ((c = ReadTextChar(&reader)) != 0) {
+            // Bug: nothing checks the room, so breaks past BINOCUCOM_LINE_BREAK_CAPACITY are written past the end.
             if (c == '\n') {
                 self->lineBreaks[self->lineCount++] = index;
             }

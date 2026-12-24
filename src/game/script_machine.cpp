@@ -561,6 +561,7 @@ void ShutDownScriptCollector(ScriptCollector* self)
 }
 
 // Keeps a scope, and all it leads to, for the rest of the level.
+// Bug: nothing checks the room, so scopes past SCRIPT_ROOT_SCOPE_CAPACITY are written past the list.
 void AddScriptRootScope(ScriptCollector* self, ScriptScope* scope)
 {
     for (s32 i = 0; i < self->rootScopeCount; i++) {
@@ -572,6 +573,7 @@ void AddScriptRootScope(ScriptCollector* self, ScriptScope* scope)
 }
 
 // Keeps an object's custom properties for the rest of the level.
+// Bug: nothing checks the room, so lists past SCRIPT_ROOT_BINDING_LIST_CAPACITY are written past the list.
 void AddScriptRootBindingList(ScriptCollector* self, ScriptBindingList* list)
 {
     self->rootBindingLists[self->rootBindingListCount++] = list;

@@ -743,6 +743,7 @@ void SampleAnimationFrameChain(Animation* self, f32 t, f32 speed, PlacedObject* 
     Mat3 nextRot;
     f32 curveSpeed = speed * (self->speedScale * self->assistSpeed);
     // The chain from the object up to top, without the objects that follow others
+    // Bug: nothing checks the room, so an object more than 16 below top is written past the end of chain.
     s32 depth = 0;
     while (object != top) {
         if (!object->linkRecord || !(object->linkRecord->flags & LINK_FOLLOWS_FRAME)) {

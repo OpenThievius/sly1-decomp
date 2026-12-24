@@ -68,7 +68,7 @@ another platform stop at them. Most are marked `// Bug:` where they are.
   - `// Bug:` notes of the same kind in collider_span.cpp, camera_zone.cpp, chicken_hunt.cpp,
     material_animator.cpp, memory_card.cpp, object_finder.cpp, player_target.cpp,
     point_graph.cpp, screen_element.cpp, screen_fade.cpp, script_builtins.cpp (two),
-    swamp_skiff.cpp (two), switch.cpp (two) and vehicle_effects.cpp.
+    swamp_skiff.cpp (two), switch.cpp (two), text_format.cpp and vehicle_effects.cpp.
 - **Null pointers.** Address 0 is memory on the PS2, so reading or writing through a null pointer
   goes on. The notes name the cases found: in slot_pool.cpp, world.cpp and script_memory.cpp (an
   empty or full pool), pose_source.cpp, object_properties.cpp (two), object_group.cpp,
