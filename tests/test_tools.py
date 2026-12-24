@@ -132,6 +132,22 @@ class ProprietaryTest(unittest.TestCase):
         self.assertTrue(self.check("src/table.c", line * 8))
         self.assertEqual(self.check("src/table.c", line * 7), [])
 
+    def test_a_dump_is_found_in_any_layout(self):
+        for form, size in (("0x%02x", 1), ("0x%04X", 2), ("0x%08X", 4)):
+            for per_line in (1, 8, 12, 1000):
+                def dump(total):
+                    words = [form % i for i in range(total // size)]
+                    return ",\n".join(", ".join(words[i:i + per_line])
+                                      for i in range(0, len(words), per_line)).encode()
+                self.assertTrue(self.check("src/table.c", dump(128)), (form, per_line))
+                self.assertEqual(self.check("src/table.c", dump(120)), [], (form, per_line))
+        self.assertTrue(self.check("src/code.s", b"\t.word 0x27BDFFF0 # x\n".replace(b" # x", b" /* x */") * 32))
+
+    def test_known_data_may_not_grow(self):
+        path, size = "src/sdk/tlb_patch.cpp", proprietary.KNOWN_DATA["src/sdk/tlb_patch.cpp"]
+        self.assertEqual(self.check(path, b"0x00000000, " * (size // 4)), [])
+        self.assertTrue(self.check(path, b"0x00000000, " * (size // 4 + 1)))
+
 
 class ExitNoteTest(unittest.TestCase):
     """A failed compile step says its exit code, and names a crash of the compiler's stack."""

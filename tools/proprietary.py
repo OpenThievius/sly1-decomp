@@ -12,7 +12,8 @@ What it rejects:
 - includes of Sony SDK headers, files named like them, and Sony SDK
   copyright or confidentiality banners;
 - splat disassembly (its address comments), wherever it is pasted;
-- runs of hex byte literals long enough to be a dump of retail data;
+- runs of hex literals (bytes or words, in C or in assembler directives) long enough to be a dump
+  of retail data, except the KNOWN_DATA;
 - files over 512 KiB, except the generated progress reports (up to 2.5 MB).
 
 This file is shared with OpenThievius (tools/proprietary.py there); keep the
@@ -66,6 +67,25 @@ BANNERS = [
 # splat's per-instruction comment: /* file offset, address, instruction word */
 SPLAT_LINE = re.compile("/[*]" + r" [0-9A-F]{1,8} [0-9A-F]{8} [0-9A-F]{8} " + "[*]/")
 HEX_BYTE = re.compile(r"\b0x[0-9A-Fa-f]{2}\b")
+# Hex literals of whole bytes, 1 to 8 each, with nothing between them but commas, white space,
+# comments and data directives, however many a line holds.
+HEX_RUN = re.compile(r"(?:\b0x(?:[0-9A-Fa-f]{16}|[0-9A-Fa-f]{8}|[0-9A-Fa-f]{4}|[0-9A-Fa-f]{2})\b"
+                     r"(?:[\s,]|//[^\n]*|/\*[^*\n]*\*/|"
+                     r"\.(?:byte|half|hword|short|2byte|word|int|long|4byte|dword|quad|8byte)\b)*)+")
+HEX_DIGITS = re.compile(r"\b0x([0-9A-Fa-f]+)\b")
+# The bytes from which a run counts as a dump.
+RUN_BYTES = 128
+# Files with longer runs, and the bytes of their longest: a longer one is still refused.
+KNOWN_DATA = {
+    # Public constants: the table of CRC-32, and the bits of 2/pi and the multiples of pi/2.
+    "src/game/global_tables.cpp": 1024,
+    "src/libm/reduce_by_half_pi.c": 198,
+    # Retail's patches of the PS2's kernel, machine code the source holds as words. They were here
+    # before this check saw words, and whether they stay is still to be decided.
+    "src/sdk/alarm_patch.cpp": 1856,
+    "src/sdk/launch_patch.cpp": 1960,
+    "src/sdk/tlb_patch.cpp": 880,
+}
 
 
 def tracked(root):
@@ -113,6 +133,9 @@ def check_file(rel, data):
     dense = sum(1 for line in text.splitlines() if len(HEX_BYTE.findall(line)) >= 16)
     if dense >= 8:
         errors.append("contains %d lines of hex byte literals: a dump of retail data?" % dense)
+    longest = max((sum(len(d) // 2 for d in HEX_DIGITS.findall(m.group())) for m in HEX_RUN.finditer(text)), default=0)
+    if longest >= RUN_BYTES and longest > KNOWN_DATA.get(rel, 0):
+        errors.append("contains a run of %d bytes in hex literals: a dump of retail data?" % longest)
     return errors
 
 
