@@ -32,9 +32,9 @@ executable: no code, names, maps or splits are taken from other projects or from
 ## Next
 
 1. **Names and types.** Left:
-   - No global, function or field is named by an address or offset. 38 entries of
+   - No global, function or field is named by an address or offset. 49 entries of
      `matching/config/unnamed.tsv` have no role name, each with its reason: 13 method slots that are 0
-     in every table and never called, 22 fields nothing reads, and 3 types whose number is a size;
+     in every table and never called, 33 fields nothing reads, and 3 types whose number is a size;
    - the types defined in a source file are each used by that file alone;
    - 30 fields of `include/` are typed `void*`: 12 of the empty method slots; generic lists,
      callback contexts and arguments whose kind the function or a tag chooses (`ObjectList`,

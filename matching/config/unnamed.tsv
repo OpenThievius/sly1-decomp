@@ -28,9 +28,20 @@ include/property_descriptor.h:PropertyRegistry.reserved	no reader	0 between the 
 include/particle_system.h:TextureRegWrite.reserved	no reader	the high word of the register half of a GIF register write, which the GS ignores
 include/thread_params.h:ThreadParams.reserved	no reader	StartBackgroundJob, CreateMovieDisplayThread and CreateRenderThread leave it 0 from their FillMemory of the record, and StartRequestThread never sets it in its stack record; the record goes only to MakeThread (system call 0x20), and no code of the program reads it
 include/remote_call_client.h:RemoteCallClient.reserved	no reader	two words; remote_call.cpp clears the second when it binds a client, and no code reads either
+include/collider.h:Collider.unusedFlag	no reader	a flag property of the class (SetColliderUnusedFlag); no code reads the bit
+include/effect_spawner.h:SpawnShape.reserved	no reader	the last vector of the shape; no code names it
+include/placed_model_parts.h:StripUnpackHeader.reserved	no reader	the last two halfwords of the header, 0 from its FillMemory; no code of the program names them
+include/placed_model_parts.h:OutlineUnpackHeader.reserved	no reader	the last halfword of the header, 0 from its FillMemory; no code of the program names it
+include/mpeg_decoder.h:MpegSignal.unused	no reader	the seven words after the kind of a message that carries nothing; no code names them
+include/library_state.h:LibraryState.reserved4	no reader	fields of the C library the game does not use; no code names it, nor reserved14, reserved23 and reserved118 of the same record
+src/game/vault.cpp:VaultLinkTable.unused	no reader	two words after the vault's links, 0 in g_vaultLinks; no code names them
 src/sdk/remote_call.cpp:RemoteCallPacket.reserved	no reader	the last two words of the 64-byte packet; no EE code writes or reads them
 src/sdk/remote_call.cpp:ServiceRecord.reserved1	no reader	no code writes or reads it, nor reserved4 and reserved6 of the same record; the game registers no service
 src/sdk/remote_call.cpp:RemoteCallState.reserved3	no reader	two words cleared when the remote calls are set up; no other code writes or reads them, nor the five of reserved11
+src/sdk/iop_reset.cpp:WordSearchCall.reserved	no reader	the word after the handler, 0 in g_kernelWordSearchCall; no code names it
+src/sdk/mpeg_ipu_decode.cpp:SourceChainTag.unused	no reader	the second half of a DMA tag's quadword, which the transfer does not use; no code names it
+src/sdk/tlb.cpp:TlbSetup.unused	no reader	g_destructorFunctions in g_tlbSetup; SetUpTlbEntries does not read it
+src/sdk/unwind.c:CommonInfo.reserved	no reader	three words after the return register; no code names them
 src/sdk/command_channel.cpp:CommandChannel.reserved	no reader	the last two words of the channel's record; no code writes or reads them
 src/sdk/iop_file_client.cpp:FileHandleEntry.reserved	no reader	two words after the open flags; no code writes or reads them
 src/sdk/iop_file_client.cpp:FileReadRequest.reserved	no reader	no EE code writes or reads it; the request goes to the IOP

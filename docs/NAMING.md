@@ -17,8 +17,10 @@ Every global and every field has been read for a role, and none is named by its 
 A field the code gives no role is called `reserved` or `unused`, with what is known of it
 (`unusedProperty`), and `matching/config/unnamed.tsv` lists each word and method slot of that kind
 with the reason `no reader` (written, loaded or defined but never read) and what was seen. The
-table leaves out `u8 reserved[N]`, the bytes between or after fields that no code touches, and the
-names that say what an unread field holds (`unusedRailLength`). A type whose name holds a number
+table leaves out `u8 reserved` and `u8 reserved[N]`, the bytes between or after fields that no code
+touches; the names that say what an unread field holds (`unusedRailLength`); the reserved bits and
+words of the hardware's registers and the kernel's settings (`DmaChannel`, `SystemConfig`); and
+`src/asm/`, whose records are our own. A type whose name holds a number
 keeps it with the reason `kept: the number is a size or standard` (`Quad16`, `Mat4A`). Name one
 when its role turns up, and take its row out.
 
