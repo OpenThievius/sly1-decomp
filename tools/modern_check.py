@@ -20,8 +20,8 @@ sorts each error:
                 own compiler's <stdarg.h> and runtime. Counted, not listed.
     port        everything else: code a modern compiler rejects, which a port must change.
 
-Every file another version links is checked a second time with that version's macro defined
-(VERSION_EU).
+Every file another version links is checked with that version's macro defined (VERSION_EU), besides
+the check of the files the primary version links.
 
 Two g++ 2.95 extensions removed from later compilers are rewritten on a copy of the tree first,
 so the rest of each file is still checked: the minimum and maximum operators (`a <? b`,
@@ -61,26 +61,19 @@ HELPERS = {"include/vu0.h", "include/fpu.h", "include/system.h", "include/mul_wi
 # runtime's exception records. A port uses its own compiler's <stdarg.h> and C++ runtime.
 TOOLCHAIN = re.compile(r"'__builtin_(?:next_arg|args_info|saveregs)'|'__exception_info'|"
                        r"include <typeinfo> before using the 'typeid'")
-ERROR = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+): error: (?P<msg>.*)$", re.M)
+# A fatal error (a header that is not there) ends the unit: what follows it is not checked.
+ERROR = re.compile(r"^(?P<file>[^:\n]+):(?P<line>\d+):(?P<col>\d+): (?:fatal )?error: (?P<msg>.*)$", re.M)
+
+
+class ClangError(Exception):
+    pass
 
 
 def units():
-    out = []
-    for d in ("src/game", "src/sdk", "src/libm"):
-        out += sorted(str(p.relative_to(ROOT)) for p in (ROOT / d).glob("*.c*"))
-    return out
-
-
-def own_units():
-    """[(unit, defines)] of the shared files each other version links, compiled with its macros (a
+    """[(unit, defines)] of every C and C++ file each version links, compiled with its macros (a
     header's types and constants may differ)."""
-    out = []
-    for key, version in units_.VERSIONS.items():
-        if key == units_.PRIMARY:
-            continue
-        linked = {p.relative_to(ROOT).as_posix() for p in units_.sources(key)}
-        out += [(u, ["-D%s=1" % d for d in version["defines"]]) for u in units() if u in linked]
-    return out
+    return [(p.relative_to(ROOT).as_posix(), ["-D%s=1" % d for d in version["defines"]])
+            for key, version in units_.VERSIONS.items() for p in units_.sources(key)]
 
 
 def sanitize(text):
@@ -207,15 +200,17 @@ def compile_unit(clang, tmp, unit, defines=()):
         kind = ("ps2" if PS2.search(msg) or f in HELPERS else
                 "toolchain" if TOOLCHAIN.search(msg) or "__builtin_eh_return" in line else "port")
         errors.append((unit, f, int(m.group("line")), kind, m.group("msg")))
+    # Clang exits with 1 for the errors it lists; anything else is a check that did not happen.
+    if r.returncode not in (0, 1) or (r.returncode and not errors):
+        raise ClangError("%s failed on %s (exit %d): %s" % (clang, unit, r.returncode, r.stderr.strip()[-500:]))
     return errors
 
 
 def run(clang):
     with tempfile.TemporaryDirectory(prefix="sly1-modern-") as tmp:
         run.named = mirror(tmp)
-        all_units = [(u, []) for u in units()] + own_units()
         with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as ex:
-            results = list(ex.map(lambda u: compile_unit(clang, tmp, *u), all_units))
+            results = list(ex.map(lambda u: compile_unit(clang, tmp, *u), units()))
     # An error in a header shows once per unit that includes it: count it once.
     seen, out = set(), []
     for errs in results:
@@ -257,7 +252,11 @@ def main(argv=None):
     if not clang:
         print("clang not found (set CLANG): skipped")
         return 0
-    errors = run(clang)
+    try:
+        errors = run(clang)
+    except (ClangError, OSError) as e:
+        print("error: %s" % e)
+        return 1
     kinds = collections.Counter(kind for *_, kind, _ in errors)
     counts = per_file(errors)
     print("%d port errors in %d files; %d in the PS2-only helpers; %d on the old compiler's internals"
