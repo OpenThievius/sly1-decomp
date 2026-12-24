@@ -343,6 +343,9 @@ section explaining it; search for the title or the function name.
 - **An aligned field stored with `swl; swr`** is the file's first use of a global declared ahead of
   its type ([reloads-and-stores.md](reloads-and-stores.md), "An object declared before its type is
   complete").
+- **A zeroed global at another place in `.data`** was first declared at another place in the file, by a
+  header perhaps ([reloads-and-stores.md](reloads-and-stores.md), "Globals without an initializer
+  lie in the order of their first declaration").
 - **Use the file's true struct and pointer types.** A member load of a record
   carries an alias flag that a load from a cast array lacks (func_00191C78
   "Corner pointers read as a record's members"). Sony's compiler keeps stores

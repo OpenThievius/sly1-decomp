@@ -43,6 +43,7 @@ void ActivatePauseMenuSelection(PauseMenu* self);
 void CancelPauseMenuPage(PauseMenu* self);
 
 #include <disc_file_key.h>
+#include <font_frame.h>
 #include <pause_menu_page.h>
 
 extern s32 g_pausedPageChoices[];
@@ -62,6 +63,7 @@ extern char* g_lookControlChoiceTexts[];
 extern char* g_turretControlChoiceTexts[];
 extern char* g_jetPackControlChoiceTexts[];
 extern DiscFileKey g_autosaveNoticeLine;
+extern BuiltFrameStyle g_pauseMenuStyle;
 extern f32 g_screenAdjustRateX;
 extern f32 g_screenAdjustRateY;
 extern s32 g_pausedPageItems[8];

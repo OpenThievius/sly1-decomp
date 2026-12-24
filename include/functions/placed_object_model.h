@@ -43,6 +43,9 @@ void UpdateModelBoneMatrices(PlacedObject* self, FadedTransform* transform);
 void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPartState* state, PlacedObject*);
 void SwitchVu1Buffer(void);
 void DrawModelPart(ModelPartRequest* self);
+
+#include <shapes.h>
+
 extern s32 g_unusedOutlineWord;
 extern s32 g_vu1BufferBase;
 

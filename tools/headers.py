@@ -3,6 +3,7 @@
 
     python3 tools/headers.py write     # (re)write include/functions/*.h from the definitions
     python3 tools/headers.py check     # the headers agree with the definitions (CI)
+    python3 tools/headers.py left      # the definitions no header declares, each with the reason
 
 Each file of src/game/, src/sdk/, src/libm/ and src/asm/ written in C or C++ gets
 include/functions/<file>.h: the prototype of every free function it defines, as the definition
@@ -23,7 +24,8 @@ VERSION_EU`; one both have whose PAL definition takes other types has PAL's decl
 first, in an `extern "C"` block a C file can include (a struct parameter spelled `struct T`), and
 the rest under `#ifdef __cplusplus`. A file that calls another file's functions or reads its globals
 includes that file's header instead of declaring them itself, so a declaration is written once,
-where it is defined.
+where it is defined (`check` finds the ones that are written again). A definition is read when its
+type is not spelled with `struct`, `class`, `union` or `enum`.
 """
 
 import argparse
@@ -56,12 +58,21 @@ MAX_SIGNATURE_LINES = 12
 # past the stores around them) and exception.cpp calls g_terminateHandler's functions as not
 # returning, where throw.c does not.
 VIEWED = {"g_soundEntries", "g_terminateHandler"}
+# Functions a source declares itself though a header does (matching/docs/VERSIONS.md, rule 4).
+OWN_DECLARATIONS = {
+    ("src/game/script_builtins.cpp", "CopyBytes"),
+    ("src/game/binocucom.cpp", "SetBinocucomState"),
+    ("src/game/binocucom.cpp", "SetBinocucomSubject"),
+    ("src/game/binocucom.cpp", "GetBinocucomReticleCenter"),
+}
 # A file's own prototype of a function it defines, with attributes: its noreturn, which callers
 # need, the header's prototype carries too.
 OWN_PROTOTYPE = re.compile(
     r"\b([A-Za-z_]\w*)\s*\([^;{}]*\)\s*((?:__attribute__\s*\(\((?:[^()]|\([^()]*\))*\)\)\s*)+);")
 # {function: its attributes}, as definitions finds them.
 ATTRIBUTES = {}
+# {function or global: (its source, why no header declares it)}, as generate finds them.
+LEFT = {}
 
 
 def sources():
@@ -276,10 +287,14 @@ def declared_in_include():
     return out
 
 
+# A global built with constructor arguments: `GsColor g_x(0x2F, 0x72, 0x3E, 0x80)`.
+CONSTRUCTED = re.compile(r"([\w:\s]+\bg_\w+)\s*\(.*\)", re.S)
+
+
 def data_items(path, key=None):
     """[(name, declaration)] of the globals a file defines for the version (a `g_` name at file
-    scope, not static): the definition's text up to its initializer, its attributes but its
-    alignment and `extern` left out, as an `extern` declaration."""
+    scope, not static): the definition's text up to its initializer or its constructor's arguments,
+    its attributes but its alignment and `extern` left out, as an `extern` declaration."""
     out = []
     text = code_only(units.view(path.read_text(errors="replace"), key or units.PRIMARY))
     for st in file_scope_statements(text):
@@ -305,12 +320,19 @@ def data_items(path, key=None):
         if head.startswith("extern") and not has_init:
             continue
         head = re.sub(r'^extern\s*(""\s*)?', "", head).strip()
+        constructed = CONSTRUCTED.fullmatch(head)
+        if constructed:
+            head = constructed.group(1)
         m = re.search(r"\(\s*\*\s*(g_\w+)\s*((?:\[[^\]]*\])*)\s*\)\s*\(", head)
         if not m:
             if "(" in re.sub(r"\[[^\]]*\]|\bsizeof\s*\([^)]*\)", "", head):
                 continue
             m = re.search(r"\b(g_\w+)\s*((?:\[[^\]]*\])*)\s*$", head)
-        if not m or "," in re.sub(r"\([^)]*\)|\[[^\]]*\]", "", head) or m.group(1) in VIEWED:
+        several = "," in re.sub(r"\([^)]*\)|\[[^\]]*\]", "", head)
+        if not m or several or m.group(1) in VIEWED:
+            if m:
+                LEFT[m.group(1)] = (path, "defined with others in one statement" if several else
+                                    "its users declare it (VIEWED)")
             continue
         out.append((m.group(1), " ".join(head.split()) + "".join(" " + a for a in aligned)))
     return out
@@ -427,7 +449,10 @@ def definitions():
     for src in sources():
         rows = []
         for kind, name, sig, _, _, linkage in items(src):
-            if kind != "def" or name in where:
+            if kind != "def":
+                continue
+            if name in where:
+                LEFT[name] = (src, "another function has the name, in %s" % where[name].name)
                 continue
             rows.append((name, sig, linkage))
             where[name] = src
@@ -470,7 +495,9 @@ def exportable(src, rows, inc):
     for sym, sig, linkage in rows:
         name = sig[:sig.find("(")].split()[-1].lstrip("*&")
         tys = type_names(sig, name)
-        if any(t in local and t not in inc for t in tys):
+        own_type = next((t for t in tys if t in local and t not in inc), None)
+        if own_type:
+            LEFT[name] = (src, "its type %s is the file's own" % own_type)
             continue
         for t in tys:
             if t in inc:
@@ -710,13 +737,13 @@ def data_parts(src, inc, macros, declared):
 
 
 def generate():
+    LEFT.clear()
     inc = include_types()
     macros = include_macros()
     declared = declared_in_include()
     defs, own, where = definitions()
     texts, exported = {}, {}
     generate.forward = {}
-    generate.skipped = {}
     for header, srcs in module_groups().items():
         cxx_parts, c_parts, names = [], [], []
         fn_includes, data_includes = set(), set()
@@ -735,7 +762,7 @@ def generate():
             d_cxx, d_c, skipped = data_parts(src, inc, macros, declared)
             if d_cxx:
                 data_includes |= d_cxx[2]
-            generate.skipped.update({n: (src, why) for n, why in skipped.items()})
+            LEFT.update({n: (src, why) for n, why in skipped.items()})
             if not ok and not versions_own and not (d_cxx and (d_cxx[0] or d_cxx[2] or d_cxx[3])) \
                     and not (d_c and (d_c[0] or d_c[3])):
                 continue
@@ -777,14 +804,39 @@ def stale(texts):
     return bad + [p for p in OUT.glob("*.h") if p not in texts]
 
 
+OWN_EXTERN = re.compile(r"^extern\s[^;()]*?\b(g_\w+)\s*(?:\[[^\]]*\]\s*)*;", re.M)
+
+
+def redeclared(exported):
+    """[(source, name)] of the declarations the sources write themselves of what a generated header
+    declares (`exported`: generate's)."""
+    found = set()
+    for src in sources():
+        rel = src.relative_to(ROOT).as_posix()
+        # items takes the definition of a constructed global (CONSTRUCTED) for a prototype
+        names = {name for key in units.VERSIONS for kind, name, *_ in items(src, key)
+                 if kind == "decl" and not name.startswith("g_")}
+        names |= set(OWN_EXTERN.findall(strip_comments(src.read_text(errors="replace"))))
+        found |= {(rel, name) for name in names if name in exported}
+    return sorted(found - OWN_DECLARATIONS)
+
+
 def cmd_check(_):
-    texts, _ = generate()
-    bad = stale(texts)
+    texts, exported = generate()
+    bad, again = stale(texts), redeclared(exported)
     for p in bad:
         print("stale: %s (run tools/headers.py write)" % p.relative_to(ROOT))
-    if bad:
+    for rel, name in again:
+        print("declared again: %s in %s (include functions/%s.h)" % (name, rel, exported[name].stem))
+    if bad or again:
         sys.exit(1)
-    print("ok: %d headers" % len(texts))
+    print("ok: %d headers; %d definitions in none (tools/headers.py left)" % (len(texts), len(LEFT)))
+
+
+def cmd_left(_):
+    generate()
+    for name, (src, why) in sorted(LEFT.items(), key=lambda r: (r[1][0], r[0])):
+        print("%s\t%s\t%s" % (src.relative_to(ROOT), name, why))
 
 
 def returns(sig):
@@ -799,8 +851,9 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("write")
     sub.add_parser("check")
+    sub.add_parser("left")
     args = ap.parse_args(argv)
-    {"write": cmd_write, "check": cmd_check}[args.cmd](args)
+    {"write": cmd_write, "check": cmd_check, "left": cmd_left}[args.cmd](args)
 
 
 if __name__ == "__main__":

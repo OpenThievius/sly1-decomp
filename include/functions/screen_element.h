@@ -112,6 +112,7 @@ void SetSavingIconElementMode(SavingIconElement* self, s32 mode);
 void DrawSavingIconElement(SavingIconElement* self);
 GlyphChar GetSavingIconGlyph(void);
 
+#include <font_frame.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
 
@@ -122,13 +123,18 @@ extern f32 g_bossGaugeBarY;
 extern f32 g_bossGaugeBarWidth;
 extern f32 g_bossGaugeBarHeight;
 extern RampProfile g_bossGaugeFillRamp;
+extern BuiltFrameStyle g_framedCaptionStyle;
+extern BuiltFrameStyle g_slidingCaptionStyle;
+extern BuiltFrameStyle g_locationCaptionStyle;
 extern const char* g_episodeTitles[];
 extern f32 g_titleFontScaleX;
 extern f32 g_titleFontScaleY;
+extern BuiltFrameStyle g_titleStyle;
 extern f32 g_titlePromptFontScaleX;
 extern f32 g_titlePromptFontScaleY;
 extern const char* g_titlePromptLines[];
 extern const char* g_noControllerText;
+extern BuiltFrameStyle g_titlePromptStyle;
 extern f32 g_beatGlyphSettleTime;
 extern f32 g_beatGlyphPeakScale;
 extern f32 g_savingIconScale;

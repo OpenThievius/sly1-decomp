@@ -31,8 +31,10 @@ void SetPortraitSpeaker(PortraitWindow* self, CaptionSpeaker* speaker);
 void SetPortraitSpeakerBody(PortraitWindow* self, PlacedObject* body);
 void ResetPortraitWindow(PortraitWindow* self);
 
+#include <gs_color.h>
 #include <light.h>
 
+extern GsColor g_scanLineBrightColor;
 extern LightFalloff g_portraitLightRange;
 
 #endif

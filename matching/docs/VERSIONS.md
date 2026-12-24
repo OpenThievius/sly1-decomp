@@ -81,8 +81,10 @@ the difference:
    callers include that header, as US's do, and pass what the definition takes (a cast at the call
    where PAL's code holds the value in another type; a shared statement that passes US's type is
    written per version, as DrawReplayPromptElement's `(u8*)"L"`). A file declares such a function
-   itself only where the header cannot be included (it would declare another function or a type
-   in a way this file does not read it), with a comment saying why.
+   itself only where the header cannot be included or its declaration used. `OWN_DECLARATIONS` in
+   tools/headers.py lists these, and the reasons are here: script_builtins.cpp calls CopyBytes as
+   giving no result, where the definition gives one; binocucom.cpp's own header would move one of
+   its globals (matching/docs/toolchain/reloads-and-stores.md, "Globals without an initializer").
 5. **One version only.** A function or global only PAL has (`func_eu_X`, `D_eu_X`) is written
    under `#ifdef VERSION_EU` where PAL has it among the file's code, one only US has under
    `#ifndef VERSION_EU`. Where PAL's code still calls a function it lacks by its US name (the

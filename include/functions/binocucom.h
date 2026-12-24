@@ -51,6 +51,8 @@ void StartBinocucomScreen(BinocucomScreen* self);
 void EndBinocucomScreen(BinocucomScreen* self);
 
 #include <binocucom.h>
+#include <font_frame.h>
+#include <gs_color.h>
 #include <placed_object.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
@@ -59,12 +61,22 @@ extern s32 g_binocucomStickHintOffset;
 extern PaddedQuadratic g_binocucomTopEdgeParabola;
 extern PaddedQuadratic g_binocucomBottomEdgeParabola;
 extern PaddedQuadratic g_binocucomReticleParabola;
+extern GsColor g_binocucomMaskColor;
+extern GsColor g_binocucomReticleOrange;
+extern GsColor g_binocucomReticleDarkRed;
+extern GsColor g_binocucomReticleYellow;
+extern GsColor g_binocucomReticleDarkYellow;
+extern GsColor g_binocucomReticleWhite;
+extern GsColor g_binocucomReticleLightGray;
+extern GsColor g_binocucomGreen;
 extern s32 g_binocucomMarkerRewardMasks[];
 #ifdef VERSION_EU
 extern s32 g_binocucomCompassPoints[];
 #else
 extern const char* g_binocucomCompassPoints[];
 #endif
+extern BuiltFrameStyle g_binocucomTextBoxStyle;
+extern BuiltFrameStyle g_binocucomLabelStyle;
 extern f32 g_binocucomLabelFocusedScale;
 extern f32 g_binocucomLabelUnfocusedScale;
 extern Vec4 g_binocucomLabelFocusPoint;

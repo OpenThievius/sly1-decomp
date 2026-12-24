@@ -80,7 +80,6 @@ struct LiquidSplashes {
 };
 typedef char check_LiquidSplashes[sizeof(LiquidSplashes) == 0x128 ? 1 : -1];
 
-extern SpawnOutput g_defaultSpawnOutput;
 extern LiquidSplashes g_liquidSplashes;
 
 // The systems of a spawn that keeps none.

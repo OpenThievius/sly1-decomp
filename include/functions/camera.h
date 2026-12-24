@@ -95,12 +95,14 @@ s32 IsSphereInCameraView(Camera* self, Vec4* center, f32 radius, f32 drawDistanc
 #include <placed_object.h>
 #include <quadratic_curve.h>
 #include <ramp_profile.h>
+#include <shapes.h>
 
 extern Vec4 g_cameraResetPosition;
 extern Vec4 g_cameraResetTarget;
 extern f32 g_cameraDefaultFogNear;
 extern f32 g_cameraDefaultFogFar;
 extern f32 g_cameraDefaultFogStrength;
+extern WordColor g_cameraDefaultFogColor;
 extern RampProfile g_cameraDefaultRamp;
 extern f32 g_cameraShakeDuration;
 extern f32 g_cameraShakeAngularFrequency;

@@ -15,6 +15,9 @@ void UpdateSprintCaption(SprintCaption* self);
 void SetSprintCaptionState(SprintCaption* self, s32 newState);
 void DrawSprintCaption(SprintCaption* self);
 void FinishSprint(SprintCaption* self);
+
+#include <font_frame.h>
+
 extern const char g_levelCreditsAStealthyApproach[];
 extern const char g_levelCreditsHighClassHeist[];
 extern const char g_levelCreditsIntoTheMachine[];
@@ -46,6 +49,7 @@ extern const char g_levelCreditsADaringRescue[];
 extern const char g_levelCreditsBentleyComesThrough[];
 extern const char g_levelCreditsATemporaryTruce[];
 extern const char g_levelCreditsSinkingPeril[];
+extern BuiltFrameStyle g_sprintCaptionStyle;
 extern char g_bestTimeText[64];
 
 #ifdef VERSION_EU

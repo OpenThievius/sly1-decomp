@@ -37,6 +37,7 @@ void SetWarpMenuOpen(WarpMenu* self, s32 open);
 void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segments, GsColor centerColor, GsColor rimColor, s32 flags);
 void DrawWarpMenu(WarpMenu* self);
 
+#include <font_frame.h>
 #include <game_progress.h>
 #include <object_link.h>
 #include <ramp_profile.h>
@@ -56,6 +57,7 @@ extern WarpCursorMoves g_viciousVoodooWarpCursors[];
 extern WarpCursorMoves g_fireInTheSkyWarpCursors[];
 extern WarpCursorMoves g_coldHeartOfHateWarpCursors[];
 extern WarpCursorMoves* g_warpCursorTables[EPISODE_COUNT];
+extern BuiltFrameStyle g_warpMenuStyle;
 extern f32 g_warpKeyIconScale;
 extern f32 g_warpUnusedScale0;
 extern f32 g_warpUnusedScale1;

@@ -95,8 +95,6 @@ union ChoiceKeys {
 };
 
 extern ChoiceKeys g_hideoutChoiceKeys[6];
-extern BuiltFrameStyle g_hideoutCaptionStyle;
-extern BuiltFrameStyle g_movieSelectorStyle;
 
 // The souvenir display's start method. The hideout's five displays, one an episode, show the
 // souvenirs of the levels done (the key found, or for a level without a key, visited) and, last,

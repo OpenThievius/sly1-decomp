@@ -32,6 +32,7 @@ void SetMovieSelectorOpen(MovieSelector* self, s32 open);
 void DrawMovieSelector(MovieSelector* self);
 
 #include <disc_file_key.h>
+#include <font_frame.h>
 #include <game_progress.h>
 #include <object_link.h>
 #include <ramp_profile.h>
@@ -47,6 +48,8 @@ extern DiscFileKey g_hideoutEnteredEpisodeLine;
 extern f32 g_hideoutEpisodeLineGap;
 extern f32 g_hideoutUnusedLockedScale;
 extern RampProfile g_hideoutUnusedScaleRamp;
+extern BuiltFrameStyle g_hideoutCaptionStyle;
 extern f32 g_movieSelectorUnusedLockedScale;
+extern BuiltFrameStyle g_movieSelectorStyle;
 
 #endif

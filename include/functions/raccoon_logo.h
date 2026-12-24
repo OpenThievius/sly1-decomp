@@ -13,6 +13,11 @@ void InitRaccoonLogo(RaccoonLogo* self);
 void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader);
 void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32 alpha);
 void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress);
+
+#include <gs_color.h>
+
+extern GsColor g_logoGray;
+extern GsColor g_logoBlue;
 extern RaccoonLogo* g_raccoonLogo;
 
 #endif

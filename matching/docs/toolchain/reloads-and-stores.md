@@ -353,6 +353,20 @@ struct CounterCaption : ScreenElement { ... };
 The macros that stored these fields through a packed struct matched because they gave that one
 store the byte alignment by hand.
 
+### Globals without an initializer lie in the order of their first declaration (binocucom.cpp, 2026-12-24)
+
+A C++ file compiled without `-fconserve-space` has its zeroed globals in `.data`, after all the ones
+with an initializer. Among themselves they come in the order the file first declares them, an
+`extern` included, not in the order of their definitions.
+
+binocucom.cpp ends with four: `g_binocucomTopEdge`, `g_binocucomBottomEdge`, `g_binocucomReticleEdge`
+and `g_binocucomCompassLabelWidth`, which retail has in that order, the last at 0x280 of the file's
+`.data`. The type of the first three is the file's own, so include/functions/binocucom.h declares the
+fourth alone. With that header included, or that one `extern` written, the fourth comes first, at
+0x1E8, and the file's `.data` is 4 bytes shorter. So binocucom.cpp does not include its own header, and
+writes the prototypes of the three functions it calls ahead of their definitions
+(`SetBinocucomState`, `SetBinocucomSubject`, `GetBinocucomReticleCenter`).
+
 ### A word store without the structure flag: `*(u32*)&color` (func_0016B4A0, 2026-12-24)
 
 InitHideoutCaption and InitSprintCaption store a caption's color, a constant, where `color.word = ...`
