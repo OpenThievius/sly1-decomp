@@ -906,7 +906,7 @@ static inline void GetInverseScale(PoseSource* source, Mat3* inverse)
     inverse->r[2].z = 1.0f / inverse->r[2].z;
 }
 
-// Takes a scale out of a transform's rotation: their product, inverseScale holding the inverse of the scale.
+// Stores a transform's rotation without its scale: the product with inverseScale, the inverse of that scale.
 static inline void RemoveScaleFromRotation(Mat3* out, const Mat3& inverseScale, const Mat4A& transform)
 {
     const u128* p = (const u128*)&inverseScale;
@@ -1037,13 +1037,12 @@ void DrawPlacedObjectTree(PlacedObject* self, Camera* camera, FadedTransform* tr
 void DrawPlacedObject(PlacedObject* self, Camera* camera, FadedTransform* transform)
 {
     self->descriptor()->updateLinkConstraint(self);
-    LinkRecord* link = self->linkRecord;
-    if (link && (link->flags & LINK_OWN_DRAW_MATRIX)) {
+    if (self->linkRecord && (self->linkRecord->flags & LINK_OWN_DRAW_MATRIX)) {
         if (transform) {
-            link->hasDrawMatrix = 1;
+            self->linkRecord->hasDrawMatrix = 1;
             self->linkRecord->drawMatrix = transform->matrix;
         } else {
-            link->hasDrawMatrix = 0;
+            self->linkRecord->hasDrawMatrix = 0;
         }
     }
     self->descriptor()->queueModelParts(self, camera, transform);
@@ -1127,11 +1126,10 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
         // its outlines
         if (self->fadeCullMode == PLACED_FADE_CULL_PER_PART) {
             f32 fade;
-            f32 radius = part->radius;
-            if (!IsSphereInFrustum(camera, toPart, radius)) {
+            if (!IsSphereInFrustum(camera, toPart, part->radius)) {
                 continue;
             }
-            if (!ComputeCameraDistanceFade(camera, toPart, &fade, radius, part->outerFadeDistance)) {
+            if (!ComputeCameraDistanceFade(camera, toPart, &fade, part->radius, part->outerFadeDistance)) {
                 continue;
             }
             request.transform.outerFade = baseOuterFade * fade;
@@ -1339,7 +1337,7 @@ void BuildCameraFacingMatrix(PlacedObject* object, Camera* camera, s32 facing, c
     BuildMatrixFromRotationAndTranslation(&g_zeroVector, &rot, &turn);
     *matrix = MultiplyMatrices(turn, offset);
     Vec4 across;
-    Vu0::Q(across) = Vu0::Sub(Vu0::Q(matrix->m[2]), Vu0::MulX(Vu0::Q(back), Vu0::Dot(Vu0::Q(matrix->m[2]), Vu0::Q(back))));
+    Vu0::Q(across) = Vu0::PartAcross(Vu0::Q(matrix->m[2]), Vu0::Q(back));
     BuildShortestArcRotation(&across, &camera->up, &rot);
     BuildMatrixFromRotationAndTranslation(pos, &rot, &turn);
     *matrix = MultiplyMatrices(turn, *matrix);
@@ -1923,6 +1921,28 @@ void ConvertMotionBetweenObjectFrames(PlacedObject* from, PlacedObject* to, Vec4
     }
 }
 
+// Where a position source puts an object, and how fast it moves there; without one, where the object is, at rest.
+static inline void GetTargetPosition(PlacedObject* self, PoseSource* source, Vec4* pos, Vec4* velocity)
+{
+    if (source) {
+        source->vt->getPosition(source, 0.0f, pos, velocity);
+    } else {
+        *pos = self->pos;
+        *velocity = g_zeroVector;
+    }
+}
+
+// The same for a rotation source: the rotation it gives an object, and how it spins.
+static inline void GetTargetRotation(PlacedObject* self, PoseSource* source, Mat3* rot, Vec4* spin)
+{
+    if (source) {
+        source->vt->getRotation(source, 0.0f, rot, spin);
+    } else {
+        *rot = self->rot;
+        *spin = g_zeroVector;
+    }
+}
+
 // Works out how an object steers toward the pose its pose sources give: the heading, pitch (null: it
 // follows on the ground) and speed toward the target. The speed grows with the distance by a
 // quadratic (curve, clamped to limits; null for the defaults) and the target's own velocity is
@@ -1944,22 +1964,9 @@ void ComputeFollowSteering(f32 dt, f32 currentHeading, PlacedObject* self, Padde
     if (!limits) {
         limits = &g_defaultFollowSpeedLimits;
     }
-    // Where the pose sources would put the object, and how fast
-    PoseSource* positionSource = self->positionSource;
     PoseSource* rotationSource = self->rotationSource;
-    if (positionSource) {
-        positionSource->vt->getPosition(positionSource, 0.0f, &targetPos, &targetVel);
-    } else {
-        targetPos = self->pos;
-        targetVel = g_zeroVector;
-    }
-    if (rotationSource) {
-        rotationSource->vt->getRotation(rotationSource, 0.0f, &targetRot, &targetSpin);
-    } else {
-        // Not used below
-        targetRot = self->rot;
-        targetSpin = g_zeroVector;
-    }
+    GetTargetPosition(self, self->positionSource, &targetPos, &targetVel);
+    GetTargetRotation(self, rotationSource, &targetRot, &targetSpin);
     Vu0::Set(offset, Vu0::Sub(Vu0::Q(targetPos), Vu0::Q(self->pos)));
     if (!pitch) {
         offset.z = 0.0f;
@@ -2380,7 +2387,7 @@ void SetRotationDegrees(PlacedObject* self, f32* degrees)
     Vec4 radians;
     Mat3 rotation;
     for (s32 i = 0; i < 3; i++) {
-        (&radians.x)[i] = degrees[i] * RADIANS_PER_DEGREE;
+        radians[i] = degrees[i] * RADIANS_PER_DEGREE;
     }
     BuildEulerRotationMatrix(&radians, &rotation);
     self->descriptor()->applyFrameOffsetToPose(self, &rotation, NULL);

@@ -27,7 +27,7 @@ enum ScriptArgKind {
     ARG_FLOAT = 1,
     ARG_VECTOR = 2,         // a Vec4, three floats in a level file
     ARG_VECTOR4 = 3,        // four floats, loaded only
-    ARG_MATRIX = 4,         // a Mat3, three angles in a level file
+    ARG_MATRIX = 4,         // a Mat3; in a level file three floats, the rotation's axis times its angle
     ARG_INT = 5,
     ARG_ID = 6,             // an object's or event's id, or another key
     ARG_CLASS_KIND = 7,     // a ClassId
@@ -172,6 +172,22 @@ typedef char check_PropertyDescriptor[sizeof(PropertyDescriptor) == 0x20 ? 1 : -
 inline void* GetClassMethod(const BaseObjectDescriptor* desc, sptr offset)
 {
     return *(void**)((u8*)desc + offset);
+}
+
+// Returns the object that holds a property of obj: the one its descriptor finds, or obj itself.
+inline void* GetPropertyTarget(void* obj, const PropertyDescriptor* desc, s32 forWrite)
+{
+    return (desc->flags & PROP_IN_TARGET) ? desc->target(obj, forWrite) : obj;
+}
+
+// Returns a property's field in the object that holds it. offset is the descriptor's getter, putter or loader, read
+// once that object is found.
+inline void* GetPropertyField(void* obj, const PropertyDescriptor* desc, const sptr& offset, s32 forWrite)
+{
+    if (desc->flags & PROP_IN_TARGET) {
+        return (char*)desc->target(obj, forWrite) + offset;
+    }
+    return (char*)obj + offset;
 }
 
 // Property ids from this one up are not in the registry: they are the custom properties that scripts

@@ -2,6 +2,7 @@
 // The main loop with the game's startup: the initializers run in order, the IOP's modules and the
 // microprograms of the vector units.
 #include "common.h"
+#include "gs_color.h"
 #include "world_load_request.h"
 #include "disc_sync.h"
 #include "dma_channel.h"
@@ -190,14 +191,9 @@ void LoadVu1Microprograms()
 void RunStartupInitializers(void)
 {
     LoadProgress progress;
-    Rgba barColor, restColor, stalledColor, longStalledColor;
 
-    // The bar would be blue on gray, the gray turning yellow and then red while the count stalls.
-    barColor.word = 0x7F0000;
-    restColor.word = 0x3F3F3F;
-    stalledColor.word = 0x3F3F;
-    longStalledColor.word = 0x3F;
-    InitLoadProgress(&progress, &barColor, &restColor, &stalledColor, &longStalledColor);
+    // The bar would be blue; the rest gray, then yellow and then red while the count stalls.
+    InitLoadProgress(&progress, GsColor(0x7F0000), GsColor(0x3F3F3F), GsColor(0x003F3F), GsColor(0x00003F));
 #ifdef VERSION_EU
     s32 stepsLeft = STARTUP_INITIALIZER_COUNT;
 #else

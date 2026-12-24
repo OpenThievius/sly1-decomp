@@ -158,6 +158,7 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
             if (!source->pos && !source->rot && !source->chainTwist && !source->morphs) {
                 continue;
             }
+            // The combined track of the same object; the first clip that moves it adds one.
             AnimationTrack* combined;
             for (s32 m = 0; m < usedTracks; m++) {
                 combined = &scratchTracks[m];

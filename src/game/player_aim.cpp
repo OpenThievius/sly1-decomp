@@ -12,6 +12,7 @@
 #include "list_iter.h"
 #include "vu0.h"
 #include "aim_spot.h"
+#include "heading_direction.h"
 #include "path_curve_object.h"
 #include "aim_blend_grid.h"
 #include "class_id.h"
@@ -128,10 +129,12 @@ static inline void ReachAnimationPoseWithin(AnimationPlayer* player, f32 delay)
 }
 
 // Starts a swing (a CaneSwingKind), which has hit nothing yet, aimed at the nearest thing to hit.
-static inline void StartCaneSwing(Player* self, s32 swing)
+// Returns the blend of its clips.
+static inline Animation* StartCaneSwing(Player* self, s32 swing)
 {
     self->attackedObjectCount = 0;
     AimPlayerCaneAttackAhead(self, self->caneSwings[swing].clips, self->caneSwings[swing].blend);
+    return self->caneSwings[swing].blend;
 }
 
 // Puts his state graph in the standing attack's state, if it has one.
@@ -160,6 +163,12 @@ static inline void SwapClimbCane(Player* self, s32 mode)
     }
 }
 
+// Whether two modes are the same swing in his two stances, standing and moving.
+static inline s32 IsStanceCounterpart(s32 old, s32 mode)
+{
+    return mode != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE && mode == g_caneModeStanceCounterpart.mode[old];
+}
+
 // Changes what the player's cane does: lets go of what it held, and starts the new mode's clip and sound.
 // An attack picks its side and stance and aims at the nearest thing to hit, turning to it when he stands. When only
 // the stance changes, the new stance's clip goes on from the time the old one was at.
@@ -170,8 +179,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         return;
     }
     // A change of stance in the middle of an attack keeps the hitbox and the clip's time.
-    s32 stanceChanged = mode != PLAYER_CANE_MODE_NONE && old != PLAYER_CANE_MODE_NONE
-        && mode == g_caneModeStanceCounterpart.mode[old];
+    s32 stanceChanged = IsStanceCounterpart(old, mode);
     Collider* hitbox = self->attackVolumes[ATTACK_VOLUME_CANE];
     if (hitbox && !stanceChanged) {
         hitbox->desc->removeFromParent(hitbox);
@@ -223,6 +231,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         self->squarePressTime = -1.0f;
         TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &canePoint);
         Vu0::Q(canePoint) = Vu0::PointBetween(canePoint, self->rightHand->pos, 0.5f);
+        // The swing chosen goes on in its own case.
         if (self->state == PLAYER_STATE_STAND) {
             if (IS_BACKHAND_NEXT(canePoint)) {
                 mode = PLAYER_CANE_MODE_BACKHAND_STANDING;
@@ -238,35 +247,31 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     }
     // fall through
     case PLAYER_CANE_MODE_FOREHAND:
-        StartCaneSwing(self, CANE_SWING_FOREHAND);
+        anim = StartCaneSwing(self, CANE_SWING_FOREHAND);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->caneSwings[CANE_SWING_FOREHAND].blend;
         self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
     case PLAYER_CANE_MODE_BACKHAND:
     backhand:
-        StartCaneSwing(self, CANE_SWING_BACKHAND);
+        anim = StartCaneSwing(self, CANE_SWING_BACKHAND);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->caneSwings[CANE_SWING_BACKHAND].blend;
         self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;
     case PLAYER_CANE_MODE_FOREHAND_STANDING:
     forehandStanding:
-        StartCaneSwing(self, CANE_SWING_FOREHAND_STANDING);
+        anim = StartCaneSwing(self, CANE_SWING_FOREHAND_STANDING);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->caneSwings[CANE_SWING_FOREHAND_STANDING].blend;
         PlayStandingAttackState(self);
         self->caneModeEndTime = g_gameClock.time + g_forehandDuration;
         break;
     case PLAYER_CANE_MODE_BACKHAND_STANDING:
     backhandStanding:
-        StartCaneSwing(self, CANE_SWING_BACKHAND_STANDING);
+        anim = StartCaneSwing(self, CANE_SWING_BACKHAND_STANDING);
         sound = SOUND_EFFECT_CANE_SWING;
         delay = g_attackPoseDelay;
-        anim = self->caneSwings[CANE_SWING_BACKHAND_STANDING].blend;
         PlayStandingAttackState(self);
         self->caneModeEndTime = g_gameClock.time + g_backhandDuration;
         break;
@@ -439,9 +444,7 @@ void FindNearestAimSpotAhead(Player* self, s32 attackMask, Vec4* offset, AimSpot
             distance += g_characterAimBias;
         }
         if (distance < bestDist) {
-            Vec4 toSpot;
-            Vu0::Q(toSpot) = Vu0::Sub(Vu0::Q(spotNow), Vu0::Q(self->worldPos));
-            f32 turn = WrapAngle(ArctangentOfRatio(toSpot.y, toSpot.x) - self->heading);
+            f32 turn = WrapAngle(GetHeadingBetween(self->worldPos, spotNow) - self->heading);
             if (fabsf(turn) > maxAngle) {
                 continue;
             }

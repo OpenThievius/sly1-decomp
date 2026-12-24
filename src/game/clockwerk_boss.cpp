@@ -3,6 +3,7 @@
 // (ClockwerkBoss) and his head once he is brought down (ClockwerkHead). The level's script runs the
 // fight; these are its pieces.
 #include "common.h"
+#include "gs_color.h"
 #include "object_motion.h"
 #include "outline_pulse.h"
 #include "ramp_profile.h"
@@ -447,13 +448,11 @@ void ControlJetpack(Jetpack* self, PadRecord* pad, f32 dt)
         BuildAxisAngleMatrix(&g_unitYVector, g_jetpackPitchCurve.Eval(pad->leftStick.y), &pitch);
         Vu0::Q(toward) = Vu0::Sub(Vu0::Q(self->aimFrame->worldPos), Vu0::Q(self->worldPos));
         BuildBasisFromXAndZHint(&toward, &g_unitZVector, &face);
-        f32 speed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Vec::Of(self->velocity)));
+        f32 speed = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(self->velocity)));
         f32 angle = g_jetpackTiltLimits.Limit(g_jetpackTiltCurve.Eval(speed));
         Mat3 tilt;
         Vec4 axis;
-        Vu0::Vec side;
-        side.q = Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f);
-        Vu0::V(axis) = side;
+        Vu0::Set(axis, Vu0::Vec::Of(Vu0::FromFloats(-self->velocity.y, self->velocity.x, 0.0f)));
         Vu0::Set(axis, Vu0::NormalizeOr(Vu0::Vec::Of(axis), Vu0::Vec::Of(g_unitXVector)));
         BuildAxisAngleMatrix(&axis, angle, &tilt);
         self->targetRot = MulRotation(MulRotation(MulRotation(tilt, face), pitch), bank);
@@ -507,12 +506,11 @@ void HandleJetpackActivation(Jetpack* self, s32 active)
 void DrawJetpackTree(Jetpack* self, Camera* camera, FadedTransform* transform)
 {
     Rgba tint;
-    Rgba hurtColor;
 
     if ((self->flags & PLACED_FLAG_HIDDEN) != 0) {
         return;
     }
-    hurtColor.word = OUTLINE_PULSE_COLOR;
+    GsColor hurtColor(OUTLINE_PULSE_COLOR);
     if (self->pulseActive != 0) {
         f32 fadeTime;
         if (self->mode != JETPACK_MODE_CHARM_HIT) {

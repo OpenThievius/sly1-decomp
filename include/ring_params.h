@@ -24,12 +24,6 @@ struct RingAnchor {
     PlacedObject* obj;
 };
 
-// A color built from its word (r | g << 8 | b << 16 | a << 24).
-struct RingColor {
-    u8 r, g, b, a;
-    RingColor(u32 rgba) { *(u32*)this = rgba; }
-};
-
 // A row's radius, a quadratic of the outline's distance from the ring's center.
 struct __attribute__((aligned(16))) RingRadius {
     union {
@@ -48,7 +42,7 @@ struct RingRow {
     RingRadius shape;
     f32 v;                  // the texture's v
     f32 lift;               // how much farther from the camera it is, along the view
-    RingColor color;
+    WordColor color;
 };
 
 // The rows of a ring, and the strips between them, one per texture.

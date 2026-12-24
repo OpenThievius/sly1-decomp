@@ -2,6 +2,7 @@
 // The places Sly moves to and hides at with Circle: the sneak curves and sneak points he sneaks along
 // and around, and the barrels he hides in, with the darts stuck in them.
 #include "common.h"
+#include "heading_direction.h"
 #include "object_motion.h"
 #include "list_walk.h"
 #include "game_clock.h"
@@ -108,8 +109,7 @@ void ComputePlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f
 {
     Vec4 pos;
     Vec4 tangent;
-    PathCurve* curve = self->curve;
-    SAMPLE_CURVE_AT_LENGTH(curve, length, &pos, &tangent);
+    SAMPLE_CURVE_AT_LENGTH(self->curve, length, &pos, &tangent);
     TransformPointBetweenFrames(self->parent, NULL, &pos, &pos);
     TransformDirectionBetweenFrames(self->parent, NULL, &tangent, &tangent);
     f32 standOff;
@@ -229,11 +229,9 @@ void ComputePlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading, f
 void FindNearestPlaceOnSneakPoint(SneakPoint* self, Vec4* outPos, f32* outHeading)
 {
     Vec4 center;
-    Vec4 toPlayer;
     PlacedObject* player = GetActiveControllable();
     ConvertPositionToWorld(self, &center);
-    Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(center));
-    ComputePlaceOnSneakPoint(self, outPos, outHeading, ArctangentOfRatio(toPlayer.y, toPlayer.x) * self->circleRadius);
+    ComputePlaceOnSneakPoint(self, outPos, outHeading, GetHeadingBetween(center, player->worldPos) * self->circleRadius);
 }
 
 void InitBarrel(Barrel* self)

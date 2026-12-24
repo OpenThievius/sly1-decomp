@@ -2,11 +2,12 @@
 // The screen in the GS's coordinates. The game lays the screen out in units, 640 across and 492.8
 // down in US (468.6 in PAL); the GS draws it into a 640 by 224 field (PAL's 256 lines) whose top
 // left corner is at (1728, 1936) of the GS's coordinate space (1920 in PAL: 2048, its center, less
-// half the field), in 12.4 fixed point (16 to a pixel).
+// half the field), in 12.4 fixed point (16 to a pixel). AddScreenVertex draws at a point of it.
 #ifndef SCREEN_TO_GS_H
 #define SCREEN_TO_GS_H
 
 #include "common.h"
+#include "functions/gif_writer.h"
 
 // The screen in layout units.
 #define SCREEN_WIDTH 640.0f
@@ -83,5 +84,18 @@ struct ScreenToGs {
         return (s32)((y * GS_LINES_PER_UNIT + GS_FIELD_TOP) * GS_SUBPIXELS);
     }
 };
+
+// Adds a vertex at a point of the screen, in layout units, to the primitive being drawn. A larger depth is nearer
+// (GS_DEPTH_NEAREST); 0 is the farthest.
+static inline void AddScreenVertex(GifWriter* gs, f32 x, f32 y, u32 depth = 0)
+{
+    AddGifXyzfEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), depth, 0);
+}
+
+// The same, but drawing nothing: a strip's first two, or a sprite's first.
+static inline void AddScreenVertexNoDraw(GifWriter* gs, f32 x, f32 y, u32 depth = 0)
+{
+    AddGifXyzfNoDrawEntry(gs, ScreenToGs::X(x), ScreenToGs::Y(y), depth, 0);
+}
 
 #endif

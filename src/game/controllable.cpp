@@ -516,7 +516,7 @@ void EmitControllableKeyTrail(Controllable* self)
                                              Vu0::Vec::Of(end), Vu0::Vec::Scalar(t)).q;
             sink->desc->receiveMessage(sink, &msg);
         }
-        Vu0::V(msg.point) = Vu0::Vec::Of(end);
+        msg.point = end;
         sink->desc->receiveMessage(sink, &msg);
         Vu0::Q(self->collector.keyTrailPoint) = Vu0::Q(end);
     }

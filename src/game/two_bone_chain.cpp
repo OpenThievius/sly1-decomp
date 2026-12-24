@@ -62,6 +62,17 @@ static inline f32 GetElbowCosine(f32 distance, f32 upperLen, f32 lowerLen)
     return cosine;
 }
 
+// Turns the lower bone of a chain back to its rest rotation.
+static inline void RestLowerBone(PlacedObject* lowerBone)
+{
+    LinkRecord* lowerRecord = lowerBone->linkRecord;
+    if (lowerRecord && (lowerRecord->flags & (LINK_INNER_ROTATION | LINK_OUTER_ROTATION))) {
+        MulRotationInto(&lowerBone->rot, lowerRecord->outerRotation, lowerRecord->innerRotation);
+    } else {
+        CopyMat3(&lowerBone->rot, &g_identityMatrix);
+    }
+}
+
 // Poses the chain of an arm or a leg, given in the link record of the hand or ankle: turns the upper bone at
 // the shoulder and the lower one at the elbow so that the chain's end is at chainTarget. The elbow bends as
 // the law of cosines has it for the distance; the whole chain is then swung toward the target and twisted
@@ -79,13 +90,7 @@ void SolveTwoBoneChain(PlacedObject* self)
     }
     // Start from the bones' rest rotations
     upperBone->rot = MulRotationDirect(upperBone->linkRecord->outerRotation, upperBone->linkRecord->innerRotation);
-    LinkRecord* lowerRecord = lowerBone->linkRecord;
-    if (lowerRecord && (lowerRecord->flags & (LINK_INNER_ROTATION | LINK_OUTER_ROTATION))) {
-        MulRotationInto(&lowerBone->rot, lowerRecord->outerRotation, lowerRecord->innerRotation);
-    } else {
-        Mat3* lowerRot = &lowerBone->rot;
-        *lowerRot = g_identityMatrix;
-    }
+    RestLowerBone(lowerBone);
     RecomputeObjectFrame(upperBone);
     // The target, the end of the chain and the frames of its bones, all in top's frame
     Vec4 target = record->chainTarget;
@@ -99,12 +104,12 @@ void SolveTwoBoneChain(PlacedObject* self)
                          &vels[CHAIN_LOWER], &spins[CHAIN_LOWER]);
     Vu0::V(pos[CHAIN_END]) = Vu0::Rotate(rot[CHAIN_LOWER], Vec::Of(record->chainTipOffset));
     Vu0::V(pos[CHAIN_END]) = Vu0::Add(Vec::Of(pos[CHAIN_END]), Vec::Of(pos[CHAIN_LOWER]));
-    Vec4 upperSeg;
-    Vec4 lowerSeg;
-    Vec4 toTarget;
     // Bend the elbow until the end is as far from the shoulder as the target
+    Vec4 upperSeg;
     Vu0::V(upperSeg) = Vu0::Sub(Vec::Of(pos[CHAIN_LOWER]), Vec::Of(pos[CHAIN_UPPER]));
+    Vec4 lowerSeg;
     Vu0::V(lowerSeg) = Vu0::Sub(Vec::Of(pos[CHAIN_END]), Vec::Of(pos[CHAIN_LOWER]));
+    Vec4 toTarget;
     Vu0::V(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[CHAIN_UPPER]));
     f32 upperLen = Vu0::ToFloat(Vu0::Length(Vec::Of(upperSeg)));
     f32 lowerLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(lowerSeg)));

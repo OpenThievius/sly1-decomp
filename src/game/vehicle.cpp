@@ -209,6 +209,7 @@ void StartVehicle(Vehicle* self)
         for (s32 i = 0; i < count; i++) {
             tallyColliders[i]->desc->addListener(tallyColliders[i], self);
         }
+        // Both captions show counts of their own, from 0.
         g_vanTallyCaption.ownCount = 0;
         g_vanTallyCaption.target = &g_vanTallyCaption.ownCount;
         g_fireSlugTallyCaption.ownCount = 0;
@@ -280,6 +281,25 @@ static inline void LimitRaceAcceleration(Vehicle* self, f32 speed, f32 nitroAcce
     }
 }
 
+// Returns the factor on the grip from a nitro, by the fraction of its boost time that is over, and from a pace above 1.
+static inline f32 GetGripScale(Vehicle* self, f32 boostFraction)
+{
+    f32 scale = g_nitroGripRange.Clamp(g_nitroGripCurve.Eval(boostFraction));
+    if (self->pace > 1.0f) {
+        scale *= self->pace * self->pace;
+    }
+    return scale;
+}
+
+// Adds the particles that a wheel on the ground throws up in dt: the more, the faster the body moves over the ground.
+// motion is the body's velocity at the contact.
+static inline void AccrueTrailParticles(VehicleWheel* wheel, const Vec4& motion, f32 dt)
+{
+    u128 side = Vu0::PartAcross(Vu0::Q(motion), Vu0::Q(wheel->contactNormal));
+    f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Length(side));
+    wheel->trailParticlesOwed += g_wheelTrailRange.Clamp(g_wheelTrailCurve.Eval(groundSpeed)) * dt;
+}
+
 // Runs the vehicle's physics for one step. Each wheel on the ground holds the body up like a sprung strut. The
 // weight on the wheels sets the grip, which is spent first on turning and then on the speed.
 void StepVehicle(Vehicle* self, f32 dt)
@@ -313,12 +333,8 @@ void StepVehicle(Vehicle* self, f32 dt)
         TransformPointBetweenFrames(self, NULL, &wheelRest, &wheelRest);
         Vu0::Q(dir) = Vu0::Sub(Vu0::Q(wheelTop), Vu0::Q(wheelRest));
         f32 strutLength = NormalizeInto(dir, dir);
-        // A wheel on the ground throws up particles, the more the faster the body moves over it, rolling or sliding
         ComputeObjectMotionInFrame(self, NULL, &wheel->contactPoint, &motion, NULL, NULL, NULL);
-        u128 axis = Vu0::Q(wheel->contactNormal);
-        u128 side = Vu0::Sub(Vu0::Q(motion), Vu0::MulX(axis, Vu0::Dot(Vu0::Q(motion), axis)));
-        f32 groundSpeed = Vu0::ToFpuFloat(Vu0::Length(side));
-        wheel->trailParticlesOwed += g_wheelTrailRange.Clamp(g_wheelTrailCurve.Eval(groundSpeed)) * dt;
+        AccrueTrailParticles(wheel, motion, dt);
         // How far the strut is pressed in, 0 to 1
         f32 compressionRaw = Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Q(wheel->contactPoint), Vu0::Q(wheelRest)),
                                                    Vu0::Q(dir))) / strutLength;
@@ -344,13 +360,9 @@ void StepVehicle(Vehicle* self, f32 dt)
     self->wheelLoad = ClampBetween(supportForce / (self->mass * g_fullWheelLoad), 0.0f, 1.0f);
     f32 grip = self->activeZone ? self->activeZone->grip : self->grip;
     // A nitro raises the grip for g_nitroBoostTime
-    f32 boost = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
+    f32 boostFraction = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
     f32 gripLimit = MinF(g_gripLimitCap, grip * supportForce / self->mass);
-    f32 gripScale = g_nitroGripRange.Clamp(g_nitroGripCurve.Eval(boost));
-    if (self->pace > 1.0f) {
-        gripScale *= self->pace * self->pace;
-    }
-    gripLimit *= gripScale;
+    gripLimit *= GetGripScale(self, boostFraction);
     // Its velocity at the end of the step, in its own frame
     Vec4 nextVelocity;
     Vu0::Q(nextVelocity) = Vu0::MulAddX(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->acceleration),
@@ -379,7 +391,7 @@ void StepVehicle(Vehicle* self, f32 dt)
     AddColliderTorque(self, &worldTorque);
     // The velocity it wants: the target speed, less while it faces away from the target heading; or, on a
     // nitro, more than its top speed
-    f32 boostedPace = g_nitroSpeedRange.Clamp(g_nitroSpeedCurve.Eval(boost)) * self->pace;
+    f32 boostedPace = g_nitroSpeedRange.Clamp(g_nitroSpeedCurve.Eval(boostFraction)) * self->pace;
     f32 speedScale = MinF(g_nitroSpeedRange.hi, boostedPace) / self->pace;
     Vec4 heading;
     ComputePolarOffset(&heading, self->targetHeading, 1.0f, 0.0f);
@@ -389,17 +401,12 @@ void StepVehicle(Vehicle* self, f32 dt)
     Vec4 wantedVelocity;
     Mat3 turnThisFrame;
     BuildAxisAngleMatrix(&g_unitZVector, (localSpin.z + localTorque.z * (dt * 0.5f)) * dt, &turnThisFrame);
-    f32 speed;
-    if (speedScale > 1.0f) {
-        speed = speedScale * self->maxSpeed;
-    } else {
-        speed = speedScale * alignFactor * self->targetSpeed;
-    }
+    f32 speed = speedScale > 1.0f ? speedScale * self->maxSpeed : speedScale * alignFactor * self->targetSpeed;
     Vu0::Q(wantedVelocity) = Vu0::FromFloats(speed, 0.0f, 0.0f);
     Vu0::Q(wantedVelocity) = Vu0::RotateXyz(turnThisFrame, Vu0::Q(wantedVelocity));
     // The acceleration toward it, within the grip that is left or what the nitro adds. In a race the speed
     // is ramped
-    f32 nitroAccel = g_nitroAccelRange.Limit(g_nitroAccelCurve.Eval(boost));
+    f32 nitroAccel = g_nitroAccelRange.Limit(g_nitroAccelCurve.Eval(boostFraction));
     Vec4 delta;
     Vec4 worldAccel;
     Vec4 localAccel;

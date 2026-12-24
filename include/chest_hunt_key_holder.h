@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // ChestHuntKeyHolder (g_chestHuntKeyHolderClass), what holds the treasure key of Treasure in the
-// Depths: once every chest is opened it opens, lets the key go and flies it to the submarine
-// (chest_hunt.cpp).
+// Depths: once every chest is opened it opens, and its key is collected (chest_hunt.cpp).
 #ifndef CHEST_HUNT_KEY_HOLDER_H
 #define CHEST_HUNT_KEY_HOLDER_H
 

@@ -209,9 +209,8 @@ void CopyObjectData(BaseObject* self, BaseObject* src)
         self->customProperties = properties;
         AddScriptRootBindingList(&g_scriptCollector, properties);
     }
-    const BaseObjectDescriptor* desc = src->desc;
     World* world = self->world;
-    CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), desc->size - sizeof(BaseObject));
+    CopyMemory((u8*)self + sizeof(BaseObject), (u8*)src + sizeof(BaseObject), src->desc->size - sizeof(BaseObject));
     RemoveFromList(GetObjectHashList(world, self->id), self);
     AppendToList(GetObjectHashList(world, src->id), self);
     self->id = src->id;

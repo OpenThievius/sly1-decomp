@@ -2,6 +2,8 @@
 // The Cooper Van with its roof turret, in A Hazardous Path: Sly aims and fires the turret while the van drives
 // itself, and is thrown off when he is hit without a lucky charm.
 #include "common.h"
+#include "gs_color.h"
+#include "knockback.h"
 #include "outline_pulse.h"
 #include "press_window.h"
 #include "pad_record.h"
@@ -43,7 +45,6 @@
 #include "functions/vehicle_update.h"
 #include "functions/world_builtins.h"
 #include "functions/aim_reticle.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/cosine.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
@@ -231,8 +232,7 @@ void RecomputeTurretVanFrame(TurretVan* self)
         Vec4 dir;
         Mat3 restRot;
         Mat3 frameRot;
-        PathCurve* curve = self->path->curve;
-        SAMPLE_CURVE_AT_TIME(curve, self->pathTime, &pos, &dir);
+        SAMPLE_CURVE_AT_TIME(self->path->curve, self->pathTime, &pos, &dir);
         ComputeTurnBetweenRotations(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
         Mat3 turned;
@@ -259,8 +259,7 @@ void HandleTurretVanActivation(TurretVan* self, s32 active)
 void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;
-    Rgba tint;
-    tint.word = OUTLINE_PULSE_COLOR;
+    GsColor tint(OUTLINE_PULSE_COLOR);
     if (self->pulseActive) {
         f32 fade = self->turretMode != TURRET_VAN_MODE_HIT
                        ? (g_gameClock.time - self->pulseFadeStart) * (1.0f / TURRET_VAN_PULSE_FADE_TIME)
@@ -310,10 +309,7 @@ void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
 
     TransformPointBetweenFrames(van, NULL, &g_turretVanThrowPoint, &landingPoint);
     ComputeColliderJumpVelocity(player, &landingPoint, &velocity, g_turretVanThrowApexHeight);
-    player->descriptor()->setVelocity(player, &velocity);
-    player->heading = WrapAngle(ArctangentOfRatio(velocity.y, velocity.x) + PI);
-    TurnCharacterTowardHeading(player);
-    SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
+    ThrowPlayerBackward(player, &velocity);
 }
 
 // A lucky charm takes the hit; without one the player takes the place of his figure in the turret and is

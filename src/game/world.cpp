@@ -13,6 +13,7 @@
 #include "chicken_hunt.h"
 #include "screen_element.h"
 #include "warp_page.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "camera.h"
 #include "effect.h"
@@ -452,7 +453,7 @@ void RemoveQueuedCalls(World* self, u32 mask, QueuedCallFn fn, void* arg, s32 se
                 }
             }
         }
-        // It matches: move it to the removed chain.
+        // They all match: move it to the removed chain.
         if (prev) {
             prev->next = next;
         } else {
@@ -592,9 +593,8 @@ static inline s32 DoBodiesIgnoreContact(Collider* a, Collider* b)
 void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* otherCorner,
                           ColliderFilterFn filter, void* arg, s32* count, Collider*** out)
 {
-    s32 size = world->colliderCount * sizeof(Collider*);
     ListWalk walk(&world->updatedObjects);
-    *out = (Collider**)AllocateBackMemory(size);
+    *out = (Collider**)AllocateBackMemory(world->colliderCount * sizeof(Collider*));
     Collider** cursor = *out;
     if (!skip || (!skip->partUntouchable && !skip->body()->bodyUntouchable)) {
         Vec4 lo;
@@ -634,9 +634,8 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
 void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* center,
                              ColliderFilterFn filter, void* arg, s32* count, Collider*** out)
 {
-    s32 size = world->colliderCount * sizeof(Collider*);
     ListWalk walk(&world->updatedObjects);
-    *out = (Collider**)AllocateBackMemory(size);
+    *out = (Collider**)AllocateBackMemory(world->colliderCount * sizeof(Collider*));
     Collider** cursor = *out;
     if (!skip || (!skip->partUntouchable && !skip->body()->bodyUntouchable)) {
         Collider* body;
@@ -932,8 +931,7 @@ void LoadWorld(World* self, BufferedStream* stream)
         CreateDefaultLights(self);
     }
     self->fillColor.a = 0x80;
-    Rgba clearColor = self->fillColor;
-    BuildScreenClearPacket(g_frameClearPacket, &clearColor, 0);
+    BuildScreenClearPacket(g_frameClearPacket, self->fillColor, 0);
     self->ambientDarkLevel *= LEVEL_255_TO_UNIT;
     self->ambientMidLevel *= LEVEL_255_TO_UNIT;
     // Bring the objects to life.
@@ -996,17 +994,9 @@ s32 ClipSegmentToPlanes(Vec4* ends)
     return 1;
 }
 
-// Returns the word a float is stored as.
-static inline s32 GetFloatBits(f32 value)
-{
-    FloatBits bits;
-    bits.f = value;
-    return bits.i;
-}
-
 // Draws a line between two points of the world. Only the drawSegment methods of path curves (path_curve.cpp) use
 // it, and nothing calls those.
-void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest)
+void DrawProjectedLine(Vec4* from, Vec4* to, GsColor color, Camera* camera, s32 depthTest)
 {
     Vec4 world[2];
     Vec4 clip[2];
@@ -1028,23 +1018,21 @@ void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, 
             screen->y = screen->y * inverseW * g_projectionScale[1] + g_projectionOffset[1];
             screen->z = screen->z * inverseW * g_projectionScale[2] + g_projectionOffset[2];
         }
-        Rgba lineColor = *color;
         DrawLineSegment(GetFloatBits(clip[0].x), GetFloatBits(clip[0].y), GetFloatBits(clip[0].z),
                         GetFloatBits(clip[1].x), GetFloatBits(clip[1].y), GetFloatBits(clip[1].z),
-                        &lineColor, depthTest);
+                        color, depthTest);
     }
 }
 
 // Draws a curve, given by its ends and their tangents, as lines through PROJECTED_CURVE_SAMPLES
 // points. Used as DrawProjectedLine is.
-void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color,
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, GsColor color,
                         Camera* camera, s32 unused, f32 duration)
 {
     Vec4 points[PROJECTED_CURVE_SAMPLES];
     SampleHermiteSegment(duration, start, startTangent, end, endTangent, PROJECTED_CURVE_SAMPLES, points,
                       0.0f, duration);
     for (u32 i = 1; i < PROJECTED_CURVE_SAMPLES; i++) {
-        Rgba lineColor = *color;
-        DrawProjectedLine(&points[i - 1], &points[i], &lineColor, camera, 1);
+        DrawProjectedLine(&points[i - 1], &points[i], color, camera, 1);
     }
 }

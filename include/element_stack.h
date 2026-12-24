@@ -14,7 +14,7 @@ extern ElementStack g_elementStack;
 
 // What the game is doing (SetElementStackState).
 enum ElementStackState {
-    ELEMENT_STACK_NONE = -1,        // ElementStack::resumeState only: play has no stand-in
+    ELEMENT_STACK_NONE = -1,        // no stand-in for play (resumeState), or no state entered yet (state)
     ELEMENT_STACK_MEMORY_CARD = 0,  // the memory card check at boot
     ELEMENT_STACK_TITLE = 1,
     ELEMENT_STACK_HIDEOUT = 2,      // choosing an episode in the hideout

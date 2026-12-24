@@ -475,14 +475,6 @@ s32 ReadStreamS32(BufferedStream* self)
     return value;
 }
 
-// Returns the float that has these bits.
-static inline f32 MakeFloatFromBits(s32 bits)
-{
-    FloatBits value;
-    value.i = bits;
-    return value.f;
-}
-
 f32 ReadStreamFloat(BufferedStream* self)
 {
     s32 count = self->remaining;

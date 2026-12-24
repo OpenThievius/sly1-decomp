@@ -37,6 +37,5 @@ s32 IsSubmarineCameraFree(void);
 extern ObjectLink g_submarineLoadLinks[];
 extern ObjectLink g_submarineStartLinks[];
 extern RampProfile g_submarineTurnRamp;
-extern const RampProfile g_submarineGunTurnRamp;
 
 #endif

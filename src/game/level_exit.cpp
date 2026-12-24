@@ -66,13 +66,12 @@ LevelExit* FindDefaultLevelExit(void)
 // has not been visited; and the last episode for the hideout. A level with no default exit starts again.
 void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
 {
-    GameProgress* progress = g_saveData;
-    if (progress->episodeIndex == EPISODE_LAST
-        || (progress->levelIndex == LEVEL_INDEX_INTRO
+    if (g_saveData->episodeIndex == EPISODE_LAST
+        || (g_saveData->levelIndex == LEVEL_INDEX_INTRO
             && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
         StartLevelFade(GetHideoutLevelKey(), OBJECT_ID_NONE, fadeStyle);
-    } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
-        const DiscFileKey* hubKey = GetLevelFileKey(LEVEL_ID(progress->episodeIndex, LEVEL_INDEX_HUB));
+    } else if (g_saveData->levelIndex == LEVEL_INDEX_INTRO) {
+        const DiscFileKey* hubKey = GetLevelFileKey(LEVEL_ID(g_saveData->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
     } else {
         LevelExit* defaultExit = FindDefaultLevelExit();
@@ -276,9 +275,8 @@ void UpdateLevelExit(LevelExit* self, f32 dt)
             TakeLevelExit(self);
         } else if (near != 0 && g_locationCaption.mode == SCREEN_ELEMENT_MODE_HIDDEN) {
             // Announce it once it is in view, unless another caption is still there.
-            Camera* camera = g_camera;
-            u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(camera->position));
-            if (IsSphereInFrustum(camera, fromCamera, EXIT_VIEW_RADIUS)) {
+            u128 fromCamera = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(g_camera->position));
+            if (IsSphereInFrustum(g_camera, fromCamera, EXIT_VIEW_RADIUS)) {
                 SetLevelExitState(self, LEVEL_EXIT_STATE_ANNOUNCING);
             }
         }

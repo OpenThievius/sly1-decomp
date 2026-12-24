@@ -300,7 +300,7 @@ static inline void TurnTargetCamera(TargetCameraController* self, s32 mode, f32 
     // Zoomed in, the view turns more slowly
     f32 fieldOfView = g_camera->fieldOfView;
     f32 speedCap = fieldOfView * 1.3f;
-    f32 scale = (1.0f - fieldOfView) * 0.5f + fieldOfView;
+    f32 scale = Lerp(fieldOfView, 0.5f, 1.0f);
     if (mode == TARGET_CAMERA_MODE_FREE_LOOK) {
         scale = 1.0f;
     }

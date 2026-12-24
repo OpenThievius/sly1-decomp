@@ -117,8 +117,7 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
         f32 speed;
         self->distanceCurve->vt->evaluate(self->distanceCurve, self, self->travelTime, self->timeScale, 0,
                                           &distance, &speed);
-        PathCurve* curve = self->path->curve;
-        SAMPLE_CURVE_AT_LENGTH(curve, distance, &pos, &dir);
+        SAMPLE_CURVE_AT_LENGTH(self->path->curve, distance, &pos, &dir);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(speed));
         Vec4 upHint;
         Mat3 basis;

@@ -53,7 +53,7 @@ BaseObject* CreateObject(s32 classIndex, World* world, PlacedObject* parent, s32
     return object;
 }
 
-// Reads three floats: a vector, a rotation's angles, or the values of a quadratic or a triple.
+// Reads three floats: a vector, a rotation vector (its axis times its angle), or the values of a quadratic or a triple.
 static inline void ReadThreeFloats(BufferedStream* stream, f32* values)
 {
     values[0] = ReadStreamFloat(stream);
@@ -64,16 +64,11 @@ static inline void ReadThreeFloats(BufferedStream* stream, f32* values)
 // Reads a property's value into its field.
 static inline void LoadPropertyField(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
 {
-    u8* field;
-    if (desc->flags & PROP_IN_TARGET) {
-        field = (u8*)desc->target(obj, PROPERTY_TARGET_WRITE) + desc->loader;
-    } else {
-        field = (u8*)obj + desc->loader;
-    }
+    void* field = GetPropertyField(obj, desc, desc->loader, PROPERTY_TARGET_WRITE);
     switch (desc->type) {
     case ARG_BOOL:
         // Only the field's low byte: a bool is 0 or 1.
-        *field = ReadStreamU8(stream);
+        *(u8*)field = ReadStreamU8(stream);
         break;
     case ARG_INT:
         *(s32*)field = ReadStreamS32(stream);
@@ -99,9 +94,9 @@ static inline void LoadPropertyField(void* obj, PropertyDescriptor* desc, Buffer
         *(u32*)field = ReadStreamU32(stream);
         break;
     case ARG_MATRIX: {
-        Vec4 angles;
-        ReadThreeFloats(stream, &angles.x);
-        BuildRotationFromVector(&angles, (Mat3*)field);
+        Vec4 rotationVector;
+        ReadThreeFloats(stream, &rotationVector.x);
+        BuildRotationFromVector(&rotationVector, (Mat3*)field);
         break;
     }
     case ARG_ID:
@@ -185,16 +180,12 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
     } else if (flags & PROP_LOAD_FIELD) {
         LoadPropertyField(obj, desc, stream);
     } else {
-        // The setter is given itself, or by its offset among the methods of the object's class.
+        // The loader is the setter itself, or its offset among the methods of the object's class.
         void* target;
         PropertySetterFn setter;
         if (flags & PROP_LOAD_FUNCTION) {
             setter = (PropertySetterFn)desc->loader;
-            if (flags & PROP_IN_TARGET) {
-                target = desc->target(obj, PROPERTY_TARGET_WRITE);
-            } else {
-                target = obj;
-            }
+            target = GetPropertyTarget(obj, desc, PROPERTY_TARGET_WRITE);
         } else {
             setter = (PropertySetterFn)GetClassMethod(((BaseObject*)obj)->desc, desc->loader);
             target = obj;
@@ -239,10 +230,10 @@ void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* st
             break;
         }
         case ARG_MATRIX: {
-            Vec4 angles;
+            Vec4 rotationVector;
             Mat3 rotation;
-            ReadThreeFloats(stream, &angles.x);
-            BuildRotationFromVector(&angles, &rotation);
+            ReadThreeFloats(stream, &rotationVector.x);
+            BuildRotationFromVector(&rotationVector, &rotation);
             ((PropertyPayloadSetterFn)setter)(target, &rotation);
             break;
         }

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The camera zones (camera_zone.h) and the follow camera, which takes its settings from them.
 #include "common.h"
+#include "heading_direction.h"
 #include "object_motion.h"
 #include "mesh_hit_entry.h"
 #include "game_clock.h"
@@ -40,7 +41,6 @@
 #include "functions/buffered_stream.h"
 #include "math_constants.h"
 #include "queued_call.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/float_remainder.h"
 #include "functions/global_tables.h"
 #include "functions/memory_set.h"
@@ -338,7 +338,7 @@ void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, Vec
     for (s32 i = 0; i < 3; i++) {
         PaddedQuadratic* curve = &curves[i];
         ValueRange* range = &ranges[i];
-        (&railOffset.x)[i] = range->Clamp(curve->Eval((&railPlace->x)[i]));
+        railOffset[i] = range->Clamp(curve->Eval((*railPlace)[i]));
     }
     if (mode == FOLLOW_CAMERA_MODE_BACKWARD) {
         railOffset.x = -railOffset.x;
@@ -443,7 +443,6 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
 {
     Vec4 blended;
     Vec4 localPoint;
-    Vec4 delta;
     CameraZone* zone = self->zone;
     if (!zone || (!zone->curve && !zone->hasCircularRail)) {
         return;
@@ -454,8 +453,7 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
         FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(zone->curve, &localPoint, zone->railPosition, NULL, NULL, NULL, NULL,
                                              &zone->railPosition);
     } else {
-        Vu0::Q(delta) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(zone->railCenter));
-        f32 angle = ArctangentOfRatio(delta.y, delta.x);
+        f32 angle = GetHeadingBetween(zone->railCenter, localPoint);
         if (angle < 0.0f) {
             angle += TWO_PI;
         }
@@ -643,6 +641,7 @@ static inline f32 DriftFollowCamera(f32 angle, f32 goal, f32 freeAngle, f32 spee
 // Gets the direction the target faces on the ground. A rolling Sly spins, so he faces where he moves.
 static inline void GetTargetFacing(const Collider* target, Vec4* out)
 {
+    Mat3 unusedBasis;
     if (target == g_player && g_player->state == PLAYER_STATE_ROLL) {
         *out = target->velocity;
     } else {
@@ -825,7 +824,6 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
             } else {
                 // The more the target faces along the rail, the stronger
                 Vec4 forward;
-                Mat3 unusedBasis;
                 GetTargetFacing(target, &forward);
                 TransformDirectionBetweenFrames(zone, NULL, &railDirection, &railDirection);
                 f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Q(forward), Vu0::Q(railDirection)));

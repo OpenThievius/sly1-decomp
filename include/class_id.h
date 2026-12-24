@@ -74,7 +74,7 @@ enum ClassId {
     CLASS_CRAB = 0x42,                          // the crabs of Treasure in the Depths
     CLASS_TREASURE_CHEST = 0x43,                // the chests of Treasure in the Depths
     CLASS_SPAWN_POINT = 0x44,                   // the chest hunt's crab tubes and Piranha Lake's piranha spots
-    CLASS_CHEST_HUNT_KEY_HOLDER = 0x45,         // flies the chest hunt's treasure key to the submarine
+    CLASS_CHEST_HUNT_KEY_HOLDER = 0x45,         // holds the chest hunt's treasure key until every chest is opened
     CLASS_DART = 0x46,                          // what a dart shooter throws
     CLASS_CARMELITA = 0x47,
     CLASS_TIKI_TORCH = 0x48,

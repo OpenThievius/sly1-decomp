@@ -4,6 +4,7 @@
 #include "common.h"
 #include "game_clock.h"
 #include "hit_kind.h"
+#include "knockback.h"
 #include "list_iter.h"
 #include "list_walk.h"
 #include "explosive.h"
@@ -48,7 +49,6 @@
 #include "debris.h"
 #include "object_finder.h"
 #include "level_data_ids.h"
-#include "player_state.h"
 #include "sound_params.h"
 #include "effect_spawner.h"
 #include "math_constants.h"
@@ -318,10 +318,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_explosiveKnockbackSpeed),
                                 Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_explosiveKnockbackLift));
     ConstrainColliderWorldVector(other, &other->linearAnchor, &push, &push, NULL);
-    other->descriptor()->setVelocity(other, &push);
-    if (IsObjectOfKind(other, CLASS_PLAYER)) {
-        SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
-    }
+    KnockBackObject(other, &push);
 }
 
 // Returns how fast the blast throws an object that lies at offset from it, along dir. A heavier object, one that

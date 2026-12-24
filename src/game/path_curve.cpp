@@ -8,6 +8,7 @@
 #include "functions/math_helpers.h"
 #include "vu0.h"
 #include "path_curve.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "placed_object.h"
 #include "functions/buffered_stream.h"
@@ -410,7 +411,7 @@ void SamplePolylineAtLength(PathCurve* self, f32 length, Vec4* outPos, Vec4* out
 
 // Draws the segment from key idx to the next as a line through matrix; the last key joins the first one on
 // a wrapping curve and starts no segment otherwise.
-void DrawPolylineSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest)
+void DrawPolylineSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, GsColor color, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -425,8 +426,7 @@ void DrawPolylineSegment(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera
     }
     TransformByMatrixWithW(matrix, &self->points[idx], 1.0f, &from);
     TransformByMatrixWithW(matrix, &self->points[next], 1.0f, &to);
-    Rgba lineColor = *color;
-    DrawProjectedLine(&from, &to, &lineColor, camera, depthTest);
+    DrawProjectedLine(&from, &to, color, camera, depthTest);
 }
 
 // Moves the curve's points from one frame to another.
@@ -568,7 +568,7 @@ void SampleSplineAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* di
 
 // Draws the segment from key idx to the next as a curve through matrix; the last key starts no segment, not even
 // on a wrapping spline. It always tests depth: depthTest is not used.
-void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color, s32 depthTest)
+void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, GsColor color, s32 depthTest)
 {
     Vec4 from;
     Vec4 to;
@@ -581,8 +581,7 @@ void DrawSplineSegment(SplinePathCurve* self, s32 idx, Mat4A* matrix, Camera* ca
         Vu0::Q(to) = Vu0::Transform(*matrix, Vu0::Q(self->points[idx + 1]), 1.0f);
         Vu0::Q(outTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->outTan[idx]));
         Vu0::Q(inTangent) = Vu0::Rotate(*matrix, Vu0::Q(self->inTan[idx + 1]));
-        Rgba lineColor = *color;
-        DrawProjectedCurve(&from, &outTangent, &to, &inTangent, &lineColor, camera, 1, duration);
+        DrawProjectedCurve(&from, &outTangent, &to, &inTangent, color, camera, 1, duration);
     }
 }
 

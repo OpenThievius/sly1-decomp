@@ -87,6 +87,12 @@ static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Collider* ot
     return gap;
 }
 
+// Returns 1 for paths that touch down to 0 for paths a clear distance apart.
+static inline f32 GetPathNearness(f32 gap, f32 clearGap)
+{
+    return 1.0f - ClampBetween(gap / clearGap, 0.0f, 1.0f);
+}
+
 // Picks where a chicken flees to. Once every g_chickenGoalPeriod frames, its number deciding which, it tries
 // headings all around it. The edge of the path graph's area close ahead, Sly's path over the next seconds, the path
 // of another chicken or rooster and the turn itself all cost; it takes the cheapest.
@@ -142,22 +148,18 @@ void UpdateChickenFleeGoal(Chicken* self, s32 onEntry)
                 // to a half.
                 Collider* target = (Collider*)self->descriptor()->selectTarget(self);
                 if (target) {
-                    f32 gapFraction =
-                        MeasureChickenPathGap(self, &probe, target) / ((target->outerRadius + self->outerRadius) * 5.0f);
-                    score += (1.0f - ClampBetween(gapFraction, 0.0f, 1.0f)) * 3.0f;
+                    score += GetPathNearness(MeasureChickenPathGap(self, &probe, target),
+                                             (target->outerRadius + self->outerRadius) * 5.0f) * 3.0f;
                 }
                 for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
                      other = other->listLink.next) {
-                    if (other == self) {
-                        continue;
+                    if (other != self) {
+                        score += GetPathNearness(MeasureChickenPathGap(self, &probe, other),
+                                                 2.0f * (other->outerRadius + self->outerRadius)) * 0.5f;
                     }
-                    f32 gapFraction =
-                        MeasureChickenPathGap(self, &probe, other) / (2.0f * (other->outerRadius + self->outerRadius));
-                    score += (1.0f - ClampBetween(gapFraction, 0.0f, 1.0f)) * 0.5f;
                 }
                 // Turning costs up to 2.
-                f32 halfTurns = WrapAngle(angle - self->heading) * INV_PI;
-                score += 2.0f * fabsf(halfTurns);
+                score += 2.0f * fabsf(WrapAngle(angle - self->heading) * INV_PI);
                 if (score < bestScore) {
                     bestScore = score;
                     bestProbe = probe;
@@ -320,23 +322,21 @@ void EnterBombRoosterState(BombRooster* self, s32 oldState, Animation* clip)
     }
 }
 
-extern const ChickenHuntTuning g_defaultChickenHuntTuning = {
-    { 8.0f, 6.0f, { { 0.0f, 1.0f, 0.0f } } },
-    { { 0.3f, 0.6f }, { 0.8f, 1.3f }, { { 0.0f, 1.0f, 0.0f } } },
-    0.3f,
-    { 3.5f, 5.0f },
-    { 2.0f, 2.5f },
-    { { 0.0f, 1.0f, 0.0f } },
-    { 0.85f, 1.0f, { { 0.0f, 1.0f, 0.0f } } },
-    { 0.8f, 1.0f, { { 0.0f, 1.0f, 0.0f } } },
-};
-
 void InitChickenHuntManager(ChickenHuntManager* self)
 {
     InitPlacedObject(self);
     self->chickenGoal = 50;
     self->timeLimit = 90.0f;
-    ChickenHuntTuning tuning = g_defaultChickenHuntTuning;
+    ChickenHuntTuning tuning = {
+        { 8.0f, 6.0f, { { 0.0f, 1.0f, 0.0f } } },
+        { { 0.3f, 0.6f }, { 0.8f, 1.3f }, { { 0.0f, 1.0f, 0.0f } } },
+        0.3f,
+        { 3.5f, 5.0f },
+        { 2.0f, 2.5f },
+        { { 0.0f, 1.0f, 0.0f } },
+        { 0.85f, 1.0f, { { 0.0f, 1.0f, 0.0f } } },
+        { 0.8f, 1.0f, { { 0.0f, 1.0f, 0.0f } } },
+    };
     self->tunings[0] = tuning;
     self->tunings[1] = tuning;
     self->tunings[1].roosterDelayFrom.Set(12.0f, 12.0f);
@@ -381,13 +381,13 @@ void ComputeChickenHuntRates(ChickenHuntManager* self)
     f32 progress = GetChickenHuntProgress(self);
     ChickenHuntTuning* tuning = &self->tuning;
 
-    f32 weight = ClampBetween(tuning->chickenDelay.curve.Eval(progress), g_unitRange.lo, g_unitRange.hi);
-    self->chickenDelay.lo = Lerp(weight, tuning->chickenDelay.from.lo, tuning->chickenDelay.to.lo);
-    self->chickenDelay.hi = Lerp(weight, tuning->chickenDelay.from.hi, tuning->chickenDelay.to.hi);
+    f32 chickenDelayMix = g_unitRange.Limit(tuning->chickenDelay.curve.Eval(progress));
+    self->chickenDelay.lo = Lerp(chickenDelayMix, tuning->chickenDelay.from.lo, tuning->chickenDelay.to.lo);
+    self->chickenDelay.hi = Lerp(chickenDelayMix, tuning->chickenDelay.from.hi, tuning->chickenDelay.to.hi);
 
-    weight = ClampBetween(tuning->roosterDelayCurve.Eval(progress), g_unitRange.lo, g_unitRange.hi);
-    self->roosterDelay.lo = Lerp(weight, tuning->roosterDelayFrom.lo, tuning->roosterDelayTo.lo);
-    self->roosterDelay.hi = Lerp(weight, tuning->roosterDelayFrom.hi, tuning->roosterDelayTo.hi);
+    f32 roosterDelayMix = g_unitRange.Limit(tuning->roosterDelayCurve.Eval(progress));
+    self->roosterDelay.lo = Lerp(roosterDelayMix, tuning->roosterDelayFrom.lo, tuning->roosterDelayTo.lo);
+    self->roosterDelay.hi = Lerp(roosterDelayMix, tuning->roosterDelayFrom.hi, tuning->roosterDelayTo.hi);
 
     self->roosterClipSpeed = Lerp(g_unitRange.Limit(tuning->roosterSpeed.curve.Eval(progress)),
                                  tuning->roosterSpeed.from, tuning->roosterSpeed.to);
@@ -530,9 +530,8 @@ void ReleaseBombRoosterPair(ChickenHuntManager* self)
         if (best < 0) {
             return;
         }
-        s32 spawnSize = sizeof(ChickenHuntSpawn);
         BombRooster* rooster = (BombRooster*)self->bombRoosterPool->chosenObject;
-        ChickenHuntSpawn* spawn = (ChickenHuntSpawn*)((u8*)self->spawns + best * spawnSize);
+        ChickenHuntSpawn* spawn = &self->spawns[best];
         LaunchChosenPoolObject(self->bombRoosterPool, 0);
         Mat3 rot;
         GetObjectWorldPosition(spawn->exitPoint, &pos);

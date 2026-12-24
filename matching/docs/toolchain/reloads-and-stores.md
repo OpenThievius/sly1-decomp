@@ -238,7 +238,8 @@ ChickenHuntManager's agent placement (src/game/chicken_hunt.cpp), read from `-dL
   it. loop.c would not hoist it: life 1 (expand_binop forces the constant right before the
   mult) in an outer loop of 158 insns (144 in pass 2), so 80 < insns. A named stride
   (`s32 slotSize = sizeof(ChickenHuntSpawn);` before the loop, `(u8*)self->slots + best * slotSize`,
-  as DrawTrailRibbon did under vf15) is a pseudo live over the loop with
+  as DrawTrailRibbon did under vf15; since 2026-12-24 the plain `&self->spawns[best]`, see
+  [loops.md](loops.md), "An inner loop of 80 insns") is a pseudo live over the loop with
   no free saved register; reload rematerializes its REG_EQUIV 20 before the multiply, and the
   product, a local pseudo in v0, is live after the insn, so the reload spills v1. From then on
   the rotation is retail's everywhere after the prologue.
@@ -359,3 +360,34 @@ schedules it elsewhere. The member store's MEM has the structure flag (`mem/s`),
 `u32*` has not; every pass before sched1 is the same. The plain helper that takes the element and
 writes `*(u32*)&self->color` (SetElementColor) is EXACT at all seven set-up methods, the ones that also match
 with the member.
+
+### A class with its own copy constructor passed by value: the caller makes the copy (func_001AE3B8, func_001626A8 and 7 others, 2026-12-24)
+
+g++ passes a class whose copy constructor the user wrote by address: the caller builds a copy in its
+own frame and passes that copy's address, and the callee reads through a pointer. `f(GsColor color)`
+called as `f(g_lineColor)` therefore compiles to the same bytes as `f(const Rgba* color)` called as
+`Rgba color = g_lineColor; f(&color);`.
+
+- **The tell.** Every caller of one function copies a small struct, or builds a constant one, into a
+  local that only that call reads, and builds it again for the next call.
+- With `GsColor` parameters in the line, spline, text-color, vertex-color, screen-clear and load-screen
+  functions, all the copies before their calls are gone, and a constant color is written in
+  the call: `SetVertexColor(&batch, GsColor(0x80FFFFFF))`.
+- A record that must stay a plain copy (`RingParams params = defaults`) cannot hold such a class: its
+  copy would run member by member.
+
+### A constant record in .rodata that one function copies is that local's initializer (func_00136040 and 4 others, 2026-12-24)
+
+`RampProfileHead ramp = { 80.0f, 50.0f, 0.5f };` puts the record in .rodata without a name and copies it
+into the frame. It had been written as a `const` global and a local copied from it. The local's
+own initializer is EXACT in HandleBinocucomInput, ControlSubmarine, InitChestHuntManager, InitChickenHuntManager
+and PAL's SelectLanguageFromSystem. A global with zeros after its value can be the same thing:
+`f32 best = F32_MAX;` loads its constant from .rodata, and the zeros are the alignment of what follows. A string used once is a literal in
+its call the same way; the strings of the memory card's paths are not, because an inline function's
+literals come out ahead of its first caller's, and the image has them after.
+
+### The address of an element, not of its field (func_001A4538, 2026-12-24)
+
+ResolveSubmarineContact kept `Vec4* velocity = &contact->end[index].velocity` beside plain uses of the same
+end, and copied the old velocity before the store. A pointer to the end
+(`ContactEnd* end = &contact->end[index]`) is EXACT with neither: the field's offset is folded into each access.

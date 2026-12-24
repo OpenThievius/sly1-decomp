@@ -171,8 +171,7 @@ static inline void StartWalkToNode(PlayerCommandQueue* self, Player* player, Bas
         Vec4 pos;
         GetNodeAnchorAndHeading(self, node, &pos, NULL);
         TransformPointBetweenFrames(NULL, player->rail->parent, &pos, &pos);
-        PathCurve* rail = player->rail->curve;
-        FIND_NEAREST_CURVE_POINT(rail, &pos, NULL, NULL, NULL, &self->railGoalTime, NULL);
+        FIND_NEAREST_CURVE_POINT(player->rail->curve, &pos, NULL, NULL, NULL, &self->railGoalTime, NULL);
     }
 }
 
@@ -182,8 +181,7 @@ static inline void StartClimbToNode(PlayerCommandQueue* self, Player* player, Ba
     Vec4 pos;
     GetNodeAnchorAndHeading(self, node, &pos, NULL);
     TransformPointBetweenFrames(NULL, player->climbable->parent, &pos, &pos);
-    PathCurve* curve = player->climbable->curve;
-    FIND_NEAREST_CURVE_POINT(curve, &pos, NULL, NULL, NULL, NULL, &self->climbGoalLength);
+    FIND_NEAREST_CURVE_POINT(player->climbable->curve, &pos, NULL, NULL, NULL, NULL, &self->climbGoalLength);
 }
 
 // Sets the kind of jump the player makes from where he is.
@@ -201,6 +199,34 @@ static inline void SetCommandJumpKind(Player* player)
     case PLAYER_STATE_LEDGE_HANG:
         player->jumpKind = PLAYER_JUMP_KIND_FROM_LEDGE;
         break;
+    }
+}
+
+// Has the player make a move, a CommandMove.
+static inline void MakeCommandMove(Player* player, s32 move)
+{
+    switch (move) {
+    case COMMAND_MOVE_CANE_ATTACK:
+        SetPlayerCaneMode(player, PLAYER_CANE_MODE_ATTACK);
+        break;
+    case COMMAND_MOVE_JUMP_ATTACK:
+        SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_ATTACK);
+        break;
+    case COMMAND_MOVE_DIVE:
+        SetPlayerState(player, PLAYER_STATE_DIVE, PLAYER_SUBSTATE_DIVE);
+        break;
+    }
+}
+
+// Plays the node if it is an animation, and has the queue wait for its end unless the command says not to.
+static inline void PlayCommandAnimation(PlayerCommandQueue* self, PlayerCommand* command, BaseObject* node)
+{
+    if (node && IsObjectOfKind(node, CLASS_ANIMATION)) {
+        AnimationPlayer* animationPlayer;
+        CreateAnimationPlayerForObject((Animation*)node, NULL, 0.0f, 1.0f, 0, &animationPlayer);
+        if (!command->noWait) {
+            self->animationPlayer = animationPlayer;
+        }
     }
 }
 
@@ -316,39 +342,19 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
             Vu0::Set(aimVel, Vu0::DivX(Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos)), Vu0::Scalar(fallTime + rise)));
             aimVel.z = player->velocity.z;
             player->descriptor()->setVelocity(player, &aimVel);
-            Vec4 toGoal;
-            Vu0::Q(toGoal) = Vu0::Sub(Vu0::Q(goal), Vu0::Q(player->pos));
-            player->stickHeading = player->heading = ArctangentOfRatio(toGoal.y, toGoal.x);
+            player->stickHeading = player->heading = GetHeadingBetween(player->pos, goal);
         }
         player->landHard = command->landHard;
         break;
     }
-    // Play the node, an animation, and wait for it unless the command says not to.
-    case PLAYER_COMMAND_PLAY_ANIMATION: {
-        if (node && IsObjectOfKind(node, CLASS_ANIMATION)) {
-            AnimationPlayer* animationPlayer;
-            CreateAnimationPlayerForObject((Animation*)node, NULL, 0.0f, 1.0f, 0, &animationPlayer);
-            if (!command->noWait) {
-                self->animationPlayer = animationPlayer;
-            }
-        }
+    case PLAYER_COMMAND_PLAY_ANIMATION:
+        PlayCommandAnimation(self, command, node);
         break;
-    }
     case PLAYER_COMMAND_LOOK_AT_NODE:
         SetCommandQueueLookTarget(self, node);
         break;
     case PLAYER_COMMAND_MOVE:
-        switch (command->value) {
-        case COMMAND_MOVE_CANE_ATTACK:
-            SetPlayerCaneMode(player, PLAYER_CANE_MODE_ATTACK);
-            break;
-        case COMMAND_MOVE_JUMP_ATTACK:
-            SetPlayerState(player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_JUMP_ATTACK);
-            break;
-        case COMMAND_MOVE_DIVE:
-            SetPlayerState(player, PLAYER_STATE_DIVE, PLAYER_SUBSTATE_DIVE);
-            break;
-        }
+        MakeCommandMove(player, command->value);
         break;
     case PLAYER_COMMAND_SCRIPT_EVENT: {
         s32* eventArg = &command->value;
@@ -404,14 +410,12 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
         done = fabsf(player->climbPos - self->climbGoalLength) < g_commandCurveReachTolerance;
         break;
     // An animation: it has stopped (and is let go).
-    case PLAYER_COMMAND_PLAY_ANIMATION: {
-        AnimationPlayer* animationPlayer = self->animationPlayer;
-        done = !animationPlayer || animationPlayer->speed == 0.0f;
+    case PLAYER_COMMAND_PLAY_ANIMATION:
+        done = !self->animationPlayer || self->animationPlayer->speed == 0.0f;
         if (done) {
             StopAndClearAnimationPlayer(&self->animationPlayer);
         }
         break;
-    }
     // A move: the cane is back, or the player has left the air or the dive.
     case PLAYER_COMMAND_MOVE:
         switch (command->value) {
@@ -553,14 +557,12 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
     case PLAYER_COMMAND_WALK_TO_NODE:
         if (node) {
             if (player->state == PLAYER_STATE_CONTEXT && player->contextMode == PLAYER_CONTEXT_MODE_RAIL) {
-                Rail* rail = player->rail;
-                PathCurve* curve = rail->curve;
-                PlacedObject* frame = rail->parent;
+                PlacedObject* frame = player->rail->parent;
                 Vec4 pos;
                 Vec4 dir;
                 Vec4 worldPos;
                 Vec4 worldDir;
-                SAMPLE_CURVE_AT_TIME(curve, player->railTime, &pos, &dir);
+                SAMPLE_CURVE_AT_TIME(player->rail->curve, player->railTime, &pos, &dir);
                 TransformPointBetweenFrames(frame, NULL, &pos, &worldPos);
                 TransformDirectionBetweenFrames(frame, NULL, &dir, &worldDir);
                 FlattenDirection(worldDir, g_unitXVector);
@@ -571,10 +573,8 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
                 }
             } else {
                 Vec4 pos;
-                Vec4 toNode;
                 GetNodeAnchorAndHeading(self, node, &pos, NULL);
-                Vu0::Q(toNode) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(player->worldPos));
-                player->stickHeading = ArctangentOfRatio(toNode.y, toNode.x);
+                player->stickHeading = GetHeadingBetween(player->worldPos, pos);
             }
         }
         player->stickLevel = fabsf(command->valueF);

@@ -470,16 +470,18 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
   it, so the address is computed once, before the test, and sched1 orders the block around it.
   A read written `*(const u128*)&target->worldPos` at the use is a plain `mem` with the sum inside
   it: no register holds the sum, so the call's address is expanded afresh where it is used.
-- **The form.** The read side of the rule `Set`'s comment in include/vu0.h gives for stores
-  (`*(u128*)&v = x` at the use): where retail forms an address afresh for a call after the
-  vector was read, read it with the cast at the use; where retail keeps the address (self's
-  `s2` here), read it through `Q`. Different statement orders, a pointer local and a
-  re-read of `data->pickupReachObject` keep the CSE'd pseudo and do not help.
+- **The form.** The call names the object through its owner again: `&collector->pickupReachObject->worldPos`,
+  not `&target->worldPos`. The pointer is then a second load, which cse1 cannot tell from a new value, so the
+  sum is expanded at the call, and no second load is left in the final code (2026-12-24; seen in the bytes, the
+  passes between were not dumped). The distance is the plain `Vu0::DistanceSquared`; its own pointer may be the local or read
+  again. Before, the function read the vector with a cast at the use (`*(const u128*)&target->worldPos`),
+  which leaves no register holding the sum either. Reading the owner again only in the test, with
+  the call on the local, does not help: the call is what must not find the sum.
 
 ### A loop test's reference pseudo, hoisted by PRE, takes a saved register (func_001C8590)
 
 Read from the -dj/-dF/-dG/-dl dumps (2026-11-10). `BuildAgentPath` walks a point toward the
-goal while it is still within reach of the agent (`while (IsNearerOnGround(landing, self->worldPos, reach))`,
+goal while it is still within reach of the agent (`while (Vu0::DistanceXY(landing, self->worldPos) < reach)`,
 the test at the bottom, the body calling `SnapPointToPointGraphObject(pathGraph, &landing, &landing)`). Ours was 12
 bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, and the clock's
 `lui` twice (retail keeps it in `s8` from before the first branch).
@@ -491,8 +493,8 @@ bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, an
   saved register, and the clock's high part (PRE's pseudo from the entry block to the end,
   the lowest priority of all) gets none: reload rematerializes the `lui` at both reads.
 - **Not loop.c.** The loop is "phony" in the .loop dump; nothing there moved it.
-- **The form.** Pass the points to the test as `Vu0::Vec` values (`Vu0::Vec::Of(landing)`) with the
-  helper over Vec: CSE's table then has no register holding `&landing` at the body, the body
+- **The form.** Pass the points to the test as `Vu0::Vec` values (`Vu0::DistanceXY(Vu0::Vec::Of(landing), ..)`):
+  CSE's table then has no register holding `&landing` at the body, the body
   expands `&landing` itself (retail's `addiu a1,sp,32`, reorg's delay-slot copy, and `move a2,a1`),
   and the clock's pseudo takes `s8`. Vec values are the project's convention.
 - **Two smaller lessons.** GCSE numbers expressions in the order it first meets them, and

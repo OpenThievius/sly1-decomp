@@ -293,7 +293,7 @@ static inline f32 GetLetterProgress(f32 blend, f32 end)
 void SetupScreenElementText(ScreenElement* self)
 {
     self->font = g_defaultFont;
-    SetElementColor(self, TEXT_COLOR_NO_TINT);
+    self->color.word = TEXT_COLOR_NO_TINT;
     self->text[0] = 0;
     self->scale = 1.0f;
 }
@@ -732,8 +732,8 @@ void SetScreenElementClock(ScreenElement* self, f32* clock)
     self->clock = clock;
 }
 
-// Sets up a counter and points it at what it counts. The minigames' counters and the tallies show
-// their own value until their owner points them elsewhere.
+// Sets up a counter and points it at what it counts. One that its owner is to point at a count points at its own
+// shownCount until then, which leaves it blank.
 void InitCounterCaption(CounterCaption* self)
 {
     SetupScreenElementText(self);
@@ -1004,7 +1004,7 @@ void ShowTimer(TimerElement* self, f32 startTime)
     self->limit = 0.0f;
     self->onEnd = NULL;
     self->hideWhenStopped = 0;
-    SetElementColor(self, TEXT_COLOR_NO_TINT);
+    self->color.word = TEXT_COLOR_NO_TINT;
     self->rate = -1.0f;
     self->lastSecond = -1;
     self->lastTenth = -1;
@@ -1390,7 +1390,7 @@ void InitSlidingCaption(SlidingCaption* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(0.9f, 0.9f);
-    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
+    self->color.word = TEXT_COLOR_TRANSLUCENT;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
         SetElementFrame(self, &g_slidingCaptionStyle);
     }
@@ -1484,10 +1484,9 @@ void DrawSlidingCaption(SlidingCaption* self)
     // The frame starts with the first letter and stretches from the hidden place
     // Bug: the width given to the frame is where its right side is to be, so the frame is too wide.
     if (self->frame) {
-        s32 gray = TEXT_COLOR_NO_TINT;
-        MenuLayout layout(shownX * progress + hiddenX * rest, self->y,
-                          shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w, self->h, gray,
-                          TEXT_ALIGN_START, TEXT_ALIGN_START);
+        LayoutBuilder layout;
+        SetPlacedLayout(&layout, shownX * progress + hiddenX * rest, self->y,
+                        shownX * self->blend + hiddenX * (1.0f - self->blend) + self->w, self->h, TEXT_COLOR_NO_TINT);
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
     }
     // Each letter slides in a step after the one before it
@@ -1749,8 +1748,8 @@ static inline void DrawLocationCaptionBar(f32 fade, f32 dropY)
     AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST_DRAW_ALL);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(gs, black.word);
-    AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(gs, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT), GS_DEPTH_NEAREST, 0);
+    AddScreenVertex(gs, 0.0f, barTop, GS_DEPTH_NEAREST);
+    AddScreenVertex(gs, SCREEN_WIDTH, SCREEN_HEIGHT, GS_DEPTH_NEAREST);
 }
 
 // Draws the caption over a dark bar along the bottom of the screen, or, for an announcement, on the
@@ -1814,15 +1813,15 @@ void UpdateReplayPromptElement(ReplayPromptElement* self)
 void DrawReplayPromptElement(ReplayPromptElement* self)
 {
     DrawScreenElementText(self);
-    s32 gray = TEXT_COLOR_NO_TINT;
     f32 pulse = Cosine(WrapAngle(g_gameClock.elapsed * 8.0f)) * 0.5f + 0.5f;
     Font* font = GetFontById(FONT_ID_BUTTON_ICONS);
     f32 glyphScale = pulse * 0.1f + 0.5f;
     PushFontScale(font, glyphScale, glyphScale);
     f32 width = MeasureFontString(font, "L");
     f32 height = GetFontLineHeight(font);
-    MenuLayout layout(self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f,
-                      width, height, gray, TEXT_ALIGN_START, TEXT_ALIGN_START);
+    LayoutBuilder layout;
+    SetPlacedLayout(&layout, self->x + 2.0f + self->w * 0.5f - width * 0.5f, self->y + 14.0f + self->h * 0.5f - height * 0.5f,
+                    width, height, TEXT_COLOR_NO_TINT);
     DrawFontString(font, "L", &layout, NULL, &g_gsPacketWriter);
     PopFontScale(font);
 }
@@ -1837,13 +1836,12 @@ void InitLetterboxElement(LetterboxElement* self)
 // Shows the name and goals of the level just entered in the location caption, until the letterbox goes.
 static inline void AnnounceLevel(void)
 {
-    LocationCaption* caption = &g_locationCaption;
-    caption->pending = 0;
-    caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_HIDDEN);
-    SetElementLevelText(caption, g_saveData->episodeIndex, g_saveData->levelIndex);
-    caption->announcing = 1;
-    SetScreenElementHoldTime(caption, 0.0f);
-    caption->vt->setMode(caption, SCREEN_ELEMENT_MODE_SHOWN);
+    g_locationCaption.pending = 0;
+    g_locationCaption.vt->setMode(&g_locationCaption, SCREEN_ELEMENT_MODE_HIDDEN);
+    SetElementLevelText(&g_locationCaption, g_saveData->episodeIndex, g_saveData->levelIndex);
+    g_locationCaption.announcing = 1;
+    SetScreenElementHoldTime(&g_locationCaption, 0.0f);
+    g_locationCaption.vt->setMode(&g_locationCaption, SCREEN_ELEMENT_MODE_SHOWN);
 }
 
 // Hides what goes away with the letterbox's bars: the level's announcement and the saving icon.
@@ -1896,12 +1894,10 @@ void DrawLetterboxElement(LetterboxElement* self)
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST_DRAW_ALL);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(&g_gsPacketWriter, COLOR_OPAQUE_BLACK);
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(barHeight),
-                    GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(bottomBarTop), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(SCREEN_HEIGHT),
-                    GS_DEPTH_NEAREST, 0);
+    AddScreenVertex(&g_gsPacketWriter, 0.0f, 0.0f, GS_DEPTH_NEAREST);
+    AddScreenVertex(&g_gsPacketWriter, SCREEN_WIDTH, barHeight, GS_DEPTH_NEAREST);
+    AddScreenVertex(&g_gsPacketWriter, 0.0f, bottomBarTop, GS_DEPTH_NEAREST);
+    AddScreenVertex(&g_gsPacketWriter, SCREEN_WIDTH, SCREEN_HEIGHT, GS_DEPTH_NEAREST);
 }
 
 f32 g_titleFontScaleX = 0.9f;
@@ -1953,15 +1949,13 @@ void DrawTitleElement(TitleElement* self)
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX0_1, tex0);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_TEX1_1, TITLE_LOGO_TEX1);
         AddGifRegisterWrite(&g_gsPacketWriter, GS_CLAMP_1, TITLE_LOGO_CLAMP);
-        AlignedRgba color;
-        color.word = COLOR_UNTINTED;
+        WordColor color(COLOR_UNTINTED);
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         // The picture is stored upside down
         AddGifUvEntry(&g_gsPacketWriter, 0, image->height << 4);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(self->x), ScreenToGs::Y(self->y), 0, 0);
+        AddScreenVertex(&g_gsPacketWriter, self->x, self->y);
         AddGifUvEntry(&g_gsPacketWriter, image->width << 4, 0);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(self->x + self->w),
-                        ScreenToGs::Y(self->y + self->h), 0, 0);
+        AddScreenVertex(&g_gsPacketWriter, self->x + self->w, self->y + self->h);
     } else {
         DrawScreenElementText(self);
     }
@@ -2125,15 +2119,15 @@ void DrawTitlePromptElement(TitlePromptElement* self)
 
 // Draws a line between two points in GS coordinates, blended when its color is not opaque, and with
 // depthTest only where nothing is in front of it.
-void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, const Rgba* color, s32 depthTest)
+void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, GsColor color, s32 depthTest)
 {
-    BeginGifTag(&g_gsPacketWriter, color->a < 0xFF ? GS_PRIM_LINE | GS_PRIM_BLEND : GS_PRIM_LINE, 4,
+    BeginGifTag(&g_gsPacketWriter, color.a < 0xFF ? GS_PRIM_LINE | GS_PRIM_BLEND : GS_PRIM_LINE, 4,
                 GIF_REGS4(GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1,
                         (u64)(depthTest ? LINE_TEST_FLAGS | GS_TEST_ATE : LINE_TEST_FLAGS)
                         | (depthTest ? GS_TEST_ZTST(GS_ZTEST_GREATER) : GS_TEST_ZTST(GS_ZTEST_ALWAYS)));
 
-    AddGifRgbaEntry(&g_gsPacketWriter, HalvedAlphaBits(color->a) | (color->b << 16) | (color->g << 8) | color->r);
+    AddGifRgbaEntry(&g_gsPacketWriter, HalvedAlphaBits(color.a) | (color.b << 16) | (color.g << 8) | color.r);
     AddGifXyzfEntry(&g_gsPacketWriter, x0, y0, z0, 0);
     AddGifXyzfEntry(&g_gsPacketWriter, x1, y1, z1, 0);
     g_gsPacketWriter.Close(0);

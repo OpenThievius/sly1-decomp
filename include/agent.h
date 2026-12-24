@@ -124,7 +124,7 @@ struct Agent : Character {
     f32 pathBuiltTime;      // the clock when it was last planned
     s32 hitsLeft;           // the hits it survives: each one hurts it, and the next defeats it
     s32 hurtSteers;         // while hurt it turns back toward its heading as the clip plays on (the fire slugs)
-    f32 fadeDelay;          // the seconds between the end of the defeat clip and the fade-out
+    f32 fadeDelay;          // how long after the defeat clip's end its fade-out, which starts with the clip, is over
     PatrolStop* patrolStop; // the stop it acts at in PATROL_ACTION
     s32 attackPartCount;
     AgentAttackPart attackParts[AGENT_ATTACK_PART_CAPACITY];

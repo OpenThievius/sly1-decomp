@@ -6,10 +6,10 @@
 
 #include "common.h"
 
+struct GsColor;
 struct Mat3;
 struct Material;
 struct Point2;
-struct Rgba;
 struct Vec4;
 struct VertexBatch;
 
@@ -21,7 +21,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch);
 void BuildLitVertexPacket(VertexBatch* batch);
 void FlushVertexBatch(VertexBatch* batch);
 void SetVertexPosition(VertexBatch* batch, const Vec4* position);
-void SetVertexColor(VertexBatch* batch, const Rgba* color);
+void SetVertexColor(VertexBatch* batch, GsColor color);
 void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord);
 void AddVertex(VertexBatch* batch, s32 noDraw);
 

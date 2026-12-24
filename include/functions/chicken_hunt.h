@@ -37,13 +37,11 @@ void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster);
 void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
 void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* arg);
 
-#include <chicken_hunt.h>
 #include <object_link.h>
 
 extern s32 g_chickenGoalPeriod;
 extern f32 g_chickenNearRadius;
 extern f32 g_chickenFarRadius;
 extern ObjectLink g_chickenHuntManagerLinks[];
-extern const ChickenHuntTuning g_defaultChickenHuntTuning;
 
 #endif

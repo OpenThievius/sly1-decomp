@@ -3,6 +3,7 @@
 #include "common.h"
 #include "point_graph_object.h"
 #include "collider.h"
+#include "value_range.h"
 #include "vu0.h"
 #include "plane_node.h"
 #include "functions/base_object.h"
@@ -637,8 +638,8 @@ void PickRandomPointOnPointGraph(PointGraphObject* self, Vec4* out)
         }
     }
     // A point in it: a pair of weights past the triangle's far edge is folded back.
-    f32 u = RandomFloatInRange(0.0f, 1.0f);
-    f32 v = RandomFloatInRange(0.0f, 1.0f);
+    f32 u = RandomFraction();
+    f32 v = RandomFraction();
     if (u + v > 1.0f) {
         u = 1.0f - u;
         v = 1.0f - v;

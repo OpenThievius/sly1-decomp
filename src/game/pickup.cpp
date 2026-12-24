@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The pickups (pickup.h).
 #include "common.h"
+#include "heading_direction.h"
 #include "object_motion.h"
 #include "current_level.h"
 #include "sound_effect.h"
@@ -8,6 +9,8 @@
 #include "class_id.h"
 #include "shapes.h"
 #include "game_clock.h"
+#include "value_range.h"
+#include "vector_tests.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "pickup.h"
@@ -60,7 +63,6 @@
 #include "functions/controllable.h"
 #include "functions/sound_system.h"
 #include "functions/sort.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
@@ -191,22 +193,41 @@ void StartPickup(Pickup* self)
     self->descriptor()->setState(self, self->initialState);
 }
 
-// Whether two floats are within 0.0001 of each other.
-static inline s32 IsNearlyEqual(f32 a, f32 b)
+// Shifts a pickup by the root motion of its walker's animation, and gives it the animation's rotation, in a level frame
+// that faces the camera.
+static inline void ApplyWalkerRootMotion(Pickup* self)
 {
-    return AreFloatsNearlyEqual(a, b, 0.0001f);
+    if (!self->stateWalker || !self->stateWalker->animationPlayer
+        || !self->stateWalker->animationPlayer->anim->rootMotionTrack) {
+        return;
+    }
+    Vec4 toCamera;
+    Vec4 offset;
+    Vec4 offsetVelocity;
+    Vec4 spinRate;
+    Mat3 cameraFacing;
+    Mat3 animRot;
+    Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->pos));
+    toCamera.z = 0.0f;
+    BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &cameraFacing);
+    AnimationPlayer* anim = self->stateWalker->animationPlayer;
+    PositionCurve* source = anim->anim->rootMotionTrack->pos;
+    if (source) {
+        source->vt->evaluate(source, self, anim->time, anim->speed, 0, &offset, &offsetVelocity);
+        Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(cameraFacing, Vu0::Q(offset)));
+        Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(cameraFacing, Vu0::Q(offsetVelocity)));
+    }
+    anim = self->stateWalker->animationPlayer;
+    RotationCurve* spin = anim->anim->rootMotionTrack->rot;
+    if (spin) {
+        spin->vt->evaluate(spin, self, anim->time, anim->speed, 0, &animRot, &spinRate);
+        self->rot = MulRotation(cameraFacing, animRot);
+        Vu0::Q(self->spin) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
+    }
 }
 
-// The same for x, y and z of two vectors.
-static inline s32 AreVectorsNearlyEqual(u128 a, u128 b)
-{
-    return IsNearlyEqual(Vu0::ToFpuFloat(a), Vu0::ToFpuFloat(b)) && IsNearlyEqual(Vu0::ToFloatY(a), Vu0::ToFloatY(b))
-        && IsNearlyEqual(Vu0::ToFloatZ(a), Vu0::ToFloatZ(b));
-}
-
-// Moves a pickup for its state over dt seconds, then its children with it. An animation of its walker then
-// shifts it, and gives its rotation, in a level frame that faces the camera. With parentMoved its world frame is
-// left to the parent, which is being moved too.
+// Moves a pickup for its state over dt seconds, adds its animation's motion and moves its children with it. With
+// parentMoved its world frame is left to the parent, which is being moved too.
 void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
 {
     switch (self->state) {
@@ -221,23 +242,24 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         orbitTarget = g_pickupOrbitTarget;
         PlacedObject* reachObject = collector->pickupReachObject;
         // Behind his heading: half a turn from it, plus two whole turns.
-        f32 targetAngle = WrapAngle(ArctangentOfRatio(reachObject->worldRot.r[0].y, reachObject->worldRot.r[0].x))
-            + 5.0f * PI;
+        f32 targetAngle = WrapAngle(GetRotationHeading(reachObject->worldRot)) + 5.0f * PI;
         orbitTarget.x = targetAngle;
         f32 gap = targetAngle - self->motionPos.x;
         if (fabsf(gap + TWO_PI) < fabsf(gap)) {
             orbitTarget.x = targetAngle + TWO_PI;
         }
-        f32* velocities = &self->motionVel.x;
-        f32* positions = &self->motionPos.x;
         for (s32 i = 0; i < 3; i++) {
-            positions[i] = ApproachValueLimitingAcceleration(positions[i], velocities[i], orbitTarget[i], dt,
-                                                         &g_pickupOrbitRamps[i], &velocities[i]);
+            self->motionPos[i] = ApproachValueLimitingAcceleration(self->motionPos[i], self->motionVel[i], orbitTarget[i],
+                                                                   dt, &g_pickupOrbitRamps[i], &self->motionVel[i]);
         }
-        if (AreVectorsNearlyEqual(Vu0::Q(orbitTarget), Vu0::Q(self->motionPos))) {
+        if (AreVectorsNearlyEqual(Vu0::Q(orbitTarget), Vu0::Q(self->motionPos), 0.0001f)) {
             self->orbitSettled = 1;
         }
-        ComputePolarOffset(&offset, self->motionPos.x, self->motionPos.y, self->motionPos.z);
+        // While it orbits, motionPos is an angle, a distance and a height around the charm anchor.
+        f32 angle = self->motionPos.x;
+        f32 distance = self->motionPos.y;
+        f32 height = self->motionPos.z;
+        ComputePolarOffset(&offset, angle, distance, height);
         Vu0::V(self->pos) = Vu0::Add(Vu0::Vec::Of(collector->charmAnchor->worldPos), Vu0::Vec::Of(offset));
         self->velocity = g_zeroVector;
         Vu0::Q(offset) = Vu0::Sub(Vu0::Q(collector->charmAnchor->worldPos), Vu0::Q(self->pos));
@@ -258,8 +280,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         Mat3 targetRot;
         Mat3 turn;
         PickupCollector* collector = GetActivePickupCollector();
-        const f32& now = g_gameClock.time;
-        f32 timeLeft = self->stateSince + g_pickupArriveTime - now;
+        f32 timeLeft = self->stateSince + g_pickupArriveTime - g_gameClock.time;
         ComputeObjectFrameAhead(collector->charmDisplays[1], NULL, timeLeft, &targetPos, &targetRot, NULL, NULL);
         ComputeTurnBetweenRotations(&self->rot, &targetRot, &turn);
         f32 angle;
@@ -280,12 +301,8 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         break;
     }
     default: {
-        f32 drag;
-        if (self->state == PICKUP_STATE_IDLE || self->state == PICKUP_STATE_VANISHING) {
-            drag = g_pickupDragRate * dt + 1.0f;
-        } else {
-            drag = 1.0f;
-        }
+        f32 drag = (self->state == PICKUP_STATE_IDLE || self->state == PICKUP_STATE_VANISHING)
+            ? g_pickupDragRate * dt + 1.0f : 1.0f;
         Vu0::Q(self->motionVel) = Vu0::MulXSum(Vu0::Q(self->motionVel), Vu0::Scalar(drag),
                                                Vu0::Q(self->motionAccel), Vu0::Scalar(dt));
         Vu0::Q(self->motionPos) = Vu0::MulAddX(Vu0::Q(self->motionPos), Vu0::Q(self->motionVel), Vu0::Scalar(dt));
@@ -294,32 +311,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         break;
     }
     }
-    if (self->stateWalker && self->stateWalker->animationPlayer
-        && self->stateWalker->animationPlayer->anim->rootMotionTrack) {
-        Vec4 toCamera;
-        Vec4 offset;
-        Vec4 offsetVelocity;
-        Vec4 spinRate;
-        Mat3 cameraFacing;
-        Mat3 animRot;
-        Vu0::Q(toCamera) = Vu0::Sub(Vu0::Q(g_camera->position), Vu0::Q(self->pos));
-        toCamera.z = 0.0f;
-        BuildBasisFromXAndZHint(&toCamera, &g_unitZVector, &cameraFacing);
-        AnimationPlayer* anim = self->stateWalker->animationPlayer;
-        PositionCurve* source = anim->anim->rootMotionTrack->pos;
-        if (source) {
-            source->vt->evaluate(source, self, anim->time, anim->speed, 0, &offset, &offsetVelocity);
-            Vu0::Q(self->pos) = Vu0::Add(Vu0::Q(self->pos), Vu0::Rotate(cameraFacing, Vu0::Q(offset)));
-            Vu0::Q(self->velocity) = Vu0::Add(Vu0::Q(self->velocity), Vu0::Rotate(cameraFacing, Vu0::Q(offsetVelocity)));
-        }
-        anim = self->stateWalker->animationPlayer;
-        RotationCurve* spin = anim->anim->rootMotionTrack->rot;
-        if (spin) {
-            spin->vt->evaluate(spin, self, anim->time, anim->speed, 0, &animRot, &spinRate);
-            self->rot = MulRotation(cameraFacing, animRot);
-            Vu0::Q(self->spin) = Vu0::Rotate(cameraFacing, Vu0::Q(spinRate));
-        }
-    }
+    ApplyWalkerRootMotion(self);
     MoveChildrenOfObject(self, dt, parentMoved);
 }
 
@@ -470,7 +462,7 @@ void UpdatePickup(Pickup* self, f32 dt)
     TransformDirectionBetweenFrames(self, NULL, &g_pickupFacingDirection, &facing);
     s32 side = Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->left))) < 0.0f;
     if (side != self->glintSide) {
-        if (RandomFloatInRange(0.0f, 1.0f) < self->glintChance
+        if (RandomFraction() < self->glintChance
             && g_pickupGlintInterval < g_gameClock.time - self->lastGlintTime) {
             PointObject* at = Vu0::ToFloat(Vu0::Dot(Vu0::Q(facing), Vu0::Q(g_camera->forward))) < 0.0f
                 ? self->glintAnchorFacingCamera : self->glintAnchorFacingAway;

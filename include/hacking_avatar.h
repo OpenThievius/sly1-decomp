@@ -23,7 +23,7 @@ struct HackingAvatar : Controllable {
     Animation* stateAnims[HACKING_AVATAR_STATE_ANIM_COUNT]; // the clips of the states up to failed
     AnimationPlayer* animPlayer; // the player of the state's clip
     EffectSpawner* exhaustSpawner;
-    ParticleRange exhaustRate; // the spawner's rate at full throttle
+    ValueRange exhaustRate; // the spawner's rate at full throttle
     s32 recovering;         // a lucky charm just saved it: a hit only knocks it back, and it flashes red
     f32 hitTime;            // when that hit came
     f32 hitEndTime;         // when its clip ended; TIME_NEVER while it plays

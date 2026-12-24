@@ -508,6 +508,10 @@ section explaining it; search for the title or the function name.
   layouts"). In the same section: a pointer argument to an inline
   (`DrawFrameStyleBox(.., &g_gsPacketWriter)`) keeps its %hi live across the
   code before the call, which changes reload's spill registers.
+- **A small struct copied into a local before every call of one function** is a class with
+  its own copy constructor passed by value; a `const` record that one function copies is
+  its local's initializer ([reloads-and-stores.md](reloads-and-stores.md), the last
+  sections).
 - **An inline's frame** is a single BLKmode temporary per call. Locals declared
   in an inner block release their slots when the block ends (func_00125138,
   func_001E4888). A Scalar's copy reuses an inner block's slot of the same mode

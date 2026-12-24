@@ -241,7 +241,6 @@ void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
     if (!self->cursor.material || self->cursor.material->frameCount < 2) {
         return;
     }
-    Material* material = self->cursor.material;
     if (self->waitLeft > 0.0f) {
         self->waitLeft -= dt;
         return;
@@ -249,7 +248,7 @@ void StepFramePingPongAnimator(FramePingPongAnimator* self, f32 dt)
     f32 advance = self->rate * dt;
     f32 pos = self->framePosition + advance;
     self->framePosition = pos;
-    if ((f32)material->frameCount <= pos) {
+    if ((f32)self->cursor.material->frameCount <= pos) {
         self->framePosition = pos - advance;
         self->rate = -self->rate;
     }
@@ -482,10 +481,8 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
     f32 hitU;
     f32 hitV;
     // The segment's ends, in the object's frame.
-    TransformObject* gazeTarget = (TransformObject*)obj->linkRecord->gazeTarget;
-    TransformPointBetweenFrames(gazeTarget->parent, obj, &gazeTarget->pos, &segmentStart);
-    TransformObject* eyeCenter = (TransformObject*)obj->linkRecord->eyeCenter;
-    TransformPointBetweenFrames(eyeCenter->parent, obj, &eyeCenter->pos, &segmentEnd);
+    GetPositionInFrame((TransformObject*)obj->linkRecord->gazeTarget, obj, &segmentStart);
+    GetPositionInFrame((TransformObject*)obj->linkRecord->eyeCenter, obj, &segmentEnd);
     // Walk the strip's triangles, each made of the last three points, until one is crossed.
     CopyVec3((Vec3*)&tri[1], &self->points[0].pos);
     CopyVec3((Vec3*)&tri[2], &self->points[1].pos);
@@ -525,9 +522,9 @@ void AimEyeAnimator(EyeAnimator* self, PlacedObject* obj, ModelPartRequest* draw
         }
         // Where the segment crosses the plane, and that point's strip coordinates from its
         // distances to the edges; it is inside when it is behind all three.
-        f32 fraction = dEnd / (dEnd - dStart);
-        Vu0::Q(crossing) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(1.0f - fraction)),
-                                    Vu0::MulX(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(fraction))).q;
+        f32 fractionFromEnd = dEnd / (dEnd - dStart);
+        Vu0::Q(crossing) = Vu0::Add(Vu0::MulX(Vu0::Vec::Of(segmentEnd), Vu0::Vec::Scalar(1.0f - fractionFromEnd)),
+                                    Vu0::MulX(Vu0::Vec::Of(segmentStart), Vu0::Vec::Scalar(fractionFromEnd))).q;
         f32 sumU = 0.0f;
         f32 sumV = 0.0f;
         for (j = 0; j < 3; j++) {

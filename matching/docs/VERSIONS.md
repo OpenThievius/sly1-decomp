@@ -205,9 +205,7 @@ Data only PAL has (`D_eu_XXXXXXXX`) has no row of its own in `c_data_status.tsv`
 globals; it counts as part of the whole file's section it lies in. It is written where PAL has it,
 under `#ifdef VERSION_EU`: after the US global just before it (the pause menu's choice text ids
 after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`, the text tables'
-count after `g_levelImageData` in world.cpp), before a file's first global (`g_textTableEntries`
-in world.cpp), or where US has globals PAL lacks (`g_systemLanguageCodes`, where US has its level
-names).
+count after `g_levelImageData` in world.cpp), or before a file's first global (`g_textTableEntries` in world.cpp).
 
 Where PAL lays a type out differently, the shared header says so under `#ifdef VERSION_EU`, its
 `#else` branch being US's text unchanged (`include/screen_element.h`: PAL's elements keep 16-bit

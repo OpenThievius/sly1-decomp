@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// A color (Rgba) built from its four channels, and the channel-by-channel blend of two; and a fade.
+// A color (Rgba) that can be built from its word, its channels or another color; and the blends and fades of colors.
 #ifndef GS_COLOR_H
 #define GS_COLOR_H
 
@@ -37,10 +37,19 @@ inline void FadeColorAlpha(Rgba* color, f32 blend)
     *alpha = (u8)((f32)*alpha * blend);
 }
 
+// A color built in place: from another color, with another alpha if given, from its word
+// (r | g << 8 | b << 16 | a << 24) or from its channels.
 struct GsColor : Rgba
 {
     GsColor() {}
     GsColor(const GsColor& other) { *this = other; }
+    GsColor(const Rgba& other) { *(Rgba*)this = other; }
+    GsColor(u32 rgba) { *(u32*)this = rgba; }
+    GsColor(const Rgba& color, u8 alpha)
+    {
+        *(Rgba*)this = color;
+        a = alpha;
+    }
     GsColor(u8 r_, u8 g_, u8 b_, u8 a_)
     {
         r = r_;
@@ -49,7 +58,7 @@ struct GsColor : Rgba
         a = a_;
     }
 
-    // A blend of two colors, channel by channel.
+    // Returns the blend of two colors, channel by channel, rounded: from at t = 0, to at t = 1.
     static GsColor Blend(GsColor from, GsColor to, f32 t)
     {
         GsColor blended;
@@ -61,7 +70,7 @@ struct GsColor : Rgba
     }
 };
 
-// Returns the blend of two plain colors, channel by channel: from at t = 0, to at t = 1.
+// GsColor::Blend for two plain colors (Rgba).
 inline GsColor BlendColors(Rgba from, Rgba to, f32 t)
 {
     GsColor blended;

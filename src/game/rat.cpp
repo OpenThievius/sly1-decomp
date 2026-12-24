@@ -350,8 +350,7 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
     if (self->currentSpeed > 0.0001f) {
         Vec4 push;
         Vu0::Q(push) = Vu0::MulX(Vu0::Q(self->worldRot.r[0]), Vu0::Scalar(-self->currentSpeed));
-        Vu0::Q(push) = Vu0::Sub(Vu0::Q(push), Vu0::MulX(Vu0::Q(self->worldRot.r[2]),
-                                                        Vu0::Dot(Vu0::Q(push), Vu0::Q(self->worldRot.r[2]))));
+        Vu0::Q(push) = Vu0::PartAcross(Vu0::Q(push), Vu0::Q(self->worldRot.r[2]));
         Vu0::Q(end->velocity) = Vu0::Add(Vu0::Q(push), Vu0::Q(end->velocity));
     }
 }
@@ -359,8 +358,7 @@ void ResolveRatContact(Rat* self, BodyContact* contact, s32 index)
 // Returns whether the rat has moved a distance since its cycle last turned.
 static inline s32 HasRatMovedFrame(Rat* self, f32 distance)
 {
-    u128 moved = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->frameAdvancePos));
-    return distance * distance < Vu0::ToFpuFloat(Vu0::Dot(moved, moved));
+    return Vu0::IsBeyondDistance(self->worldPos, self->frameAdvancePos, distance);
 }
 
 // Turns the rat's cycle of count frames to the next one.
@@ -429,8 +427,7 @@ void ChooseRatHole(Rat* self)
     while ((hole = NextInList<RatHole>(&holes))) {
         Vec4 point;
         TransformPointBetweenFrames(hole->parent, NULL, &hole->pos, &point);
-        s32 far = self->neighborRadius * self->neighborRadius < Vu0::DistanceSquared(point, self->worldPos);
-        if (!far) {
+        if (!Vu0::IsBeyondDistance(point, self->worldPos, self->neighborRadius)) {
             f32 along;
             f32 dist;
             // How far Sly is from the way to the hole, and where along it he is nearest.

@@ -288,8 +288,7 @@ void UpdateSignalRepeater(SignalRepeater* self, f32 dt)
         if (g_flagTable.changed == 0) {
             return;
         }
-        u128 offset = Vu0::Sub(Vu0::Q(g_flagTable.point), Vu0::Q(player->worldPos));
-        if (Vu0::ToFloat(Vu0::LengthXY(offset)) < SIGNAL_REPEATER_REACTIVATE_DISTANCE) {
+        if (Vu0::DistanceXY(g_flagTable.point, player->worldPos) < SIGNAL_REPEATER_REACTIVATE_DISTANCE) {
             return;
         }
         Vu0::Q(g_flagTable.point) = FLAG_TABLE_NO_POINT;

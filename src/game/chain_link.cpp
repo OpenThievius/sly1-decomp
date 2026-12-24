@@ -40,6 +40,7 @@ void StartChainLink(ChainLink* self)
     BaseObject* next;
     while (link) {
         self->stepCount++;
+        // The next link down: the first child that is a chain link
         next = (BaseObject*)link->children.head;
         while (next && !IsObjectOfKind(next, CLASS_CHAIN_LINK)) {
             next = next->next;

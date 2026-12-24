@@ -60,10 +60,9 @@ void StartToSprChain(s32 size, ...)
     }
     transfer->count = block;
     // The tags are sent too
-    DmaChannel* channel = g_toSprChannel;
-    channel->chcr.control.transferTags = 1;
-    channel->sadr = (transfer->base & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
-    StartDmaChain(channel, DMA_PHYSICAL_ADDRESS(transfer->tags));
+    g_toSprChannel->chcr.control.transferTags = 1;
+    g_toSprChannel->sadr = (transfer->base & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
+    StartDmaChain(g_toSprChannel, DMA_PHYSICAL_ADDRESS(transfer->tags));
 }
 
 // Sends the blocks of the current transfer, as StartToSprChain laid them out, from the scratchpad back
@@ -85,12 +84,11 @@ void StartFromSprChain(void* firstDst, ...)
     for (block = transfer->count - block; block < transfer->count - 1; block++, i++) {
         ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_CNT, transfer->sizes[block] >> 4, dsts[i]);
     }
-    DmaChannel* channel = g_fromSprChannel;
     ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_END, transfer->sizes[block] >> 4, dsts[i]);
     // The tags stay in the scratchpad
-    channel->chcr.control.transferTags = 0;
-    channel->sadr = (transfer->base & EE_PHYSICAL_MASK) + DMA_MADR_SPR;
-    StartDmaChainToMemory(channel);
+    g_fromSprChannel->chcr.control.transferTags = 0;
+    g_fromSprChannel->sadr = (transfer->base & EE_PHYSICAL_MASK) + DMA_MADR_SPR;
+    StartDmaChainToMemory(g_fromSprChannel);
     transfer = &g_sprTransfers[1 - g_sprTransferIndex];
     if (transfer->state == SPR_TRANSFER_SENDING_BACK) {
         transfer->state = SPR_TRANSFER_DONE;

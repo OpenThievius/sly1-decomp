@@ -3,6 +3,7 @@
 // jetpack (clockwerk_boss.cpp) aim with. This file steers it for the turret van; the jetpack's own
 // code does so for the jetpack.
 #include "common.h"
+#include "gs_color.h"
 #include "pad_record.h"
 #include "material.h"
 #include "game_clock.h"
@@ -120,8 +121,7 @@ void DrawAimReticle(AimReticle* self)
                           self->icon->passes->frames + 1);
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST_DRAW_ALL);
-    Rgba color;
-    color.word = RETICLE_OPAQUE_WHITE;
+    GsColor color(RETICLE_OPAQUE_WHITE);
     Mat3 spin;
     BuildAxisAngleMatrix(&g_unitZVector, g_gameClock.time * g_aimReticleSpinRate, &spin);
     BeginGifTag(&g_gsPacketWriter, RETICLE_PRIM, 3, GIF_REGS3(GIF_REG_ST, GIF_REG_RGBAQ, GIF_REG_XYZF2));
@@ -133,6 +133,6 @@ void DrawAimReticle(AimReticle* self)
         corner.y += ProjectionToScreenY(self->aim.y);
         AddGifStEntry(&g_gsPacketWriter, g_aimReticleTexCoords[i * 2], g_aimReticleTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(corner.x), ScreenToGs::Y(corner.y), 0, 0);
+        AddScreenVertex(&g_gsPacketWriter, corner.x, corner.y);
     }
 }

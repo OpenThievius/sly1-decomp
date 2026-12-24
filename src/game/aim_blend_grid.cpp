@@ -260,13 +260,12 @@ void ComputeAimGridWeights(AimBlendGrid* self, f32* out, f32 x, f32 y, f32 z)
 // resolution n the grid has 2n + 1 points in x by n + 1 in y by 3n + 1 in z, numbered z fastest.
 void DecodeAimGridPointIndex(AimBlendGrid* self, s32 index, f32* x, f32* y, f32* z)
 {
-    s32 n = self->resolution;
-    s32 rowSize = 3 * n + 1;
-    s32 column = index / ((n + 1) * rowSize);
-    s32 inColumn = index - column * (n + 1) * rowSize;
+    s32 rowSize = 3 * self->resolution + 1;
+    s32 column = index / ((self->resolution + 1) * rowSize);
+    s32 inColumn = index - column * (self->resolution + 1) * rowSize;
     s32 row = inColumn / rowSize;
     s32 level = inColumn - row * rowSize;
-    *x = (f32)(column - n) / self->resolution;
+    *x = (f32)(column - self->resolution) / self->resolution;
     *y = (f32)row / self->resolution;
     *z = (f32)level / self->resolution;
 }
@@ -435,8 +434,7 @@ void PoseAimGridAtClimbable(Player* self, AimBlendGrid* grid, PathCurveObject* p
     AimGridCell* cell;
     f32 dist;
     TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
-    PathCurve* curve = path->curve;
-    FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(curve, &local, *curvePos, NULL, &onCurve, NULL, NULL, curvePos);
+    FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(path->curve, &local, *curvePos, NULL, &onCurve, NULL, NULL, curvePos);
     TransformPointBetweenFrames(path->parent, self, &onCurve, &targetPoint);
     LimitPointToAimGrid(grid, &targetPoint, &aimPoint, &cell, &dist);
     BlendAimGridCell(grid, cell, &aimPoint);

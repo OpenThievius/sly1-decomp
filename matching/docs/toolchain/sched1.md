@@ -218,7 +218,8 @@ From haifa-sched.c of GCC 2.95.3 (sched_analyze, sched_analyze_insn) and the `-d
   is retail's insn for insn but for the three argument insns of this section's wall, and with
   the two probes above (the if/else between the key reads, the test before the third call)
   26 lines differ, registers only (matching/build/swarm/w50-f/f/f2.cpp). What original statement put
-  row 0's store last is not known; a structure copy whose first row cse forwards issues its
+  row 0's store last was not known then (it is the product made in m and copied to self:
+  stack-slots.md, "A local's dead first value can be an inline's frame in the same slot"); a structure copy whose first row cse forwards issues its
   rows 1, 2, 0 as well (the copy of the call's result into rot further down), but there it is
   the deaths of rows 1 and 2, which the products here cannot have: their registers stay busy
   to rot's stores (the transposed product's scratch registers are vf8 to vf11 in retail).
@@ -2217,8 +2218,8 @@ decided. Written as one expression with each weight before its vector,
 
     Vu0::Q(end->velocity) = Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
         Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::LoadScalar(self->headingWeight),
-        RemoveAlong(Vu0::RotateVecRows(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q),
-                    Vu0::Vec::Of(contact->normal).q));
+        Vu0::PartAcross(Vu0::RotateVecRows(self->headingMatrix, Vu0::Vec::Of(self->headingVelocity).q),
+                        Vu0::Vec::Of(contact->normal).q));
 
 the inline call emits its arguments in parameter order, so the rotation's loads follow both
 weights and the up axis in the insn stream. Self then dies at the rotation's first row: the
@@ -2230,7 +2231,7 @@ had only approximated with RotateRowsKeepW: headingVelocity is read before the r
 it by value, its rows as Vec members that no weight slot holds back), row 0 carries self's
 death (weight 0) and wins the first cycle over headingVelocity, row 2 carries the row pointer's death and
 wins the second, and headingVelocity then beats row 1 on its LUID: retail's row 0, row 2, headingVelocity, row 1.
-RemoveAlong is a file-level inline (the rotated vector is used twice). The tell for other
+PartAcross is an inline helper (the rotated vector is used twice). The tell for other
 near misses: when two insns tie on priority and the wrong one wins on dependents, look at
 which statement holds the last use, in source order, of a register one of them reads; moving
 a later statement's loads behind it (one expression instead of named locals, or the reverse)
@@ -2381,6 +2382,10 @@ sets and uses: it reproduces every block of the function):
   move (units memory and flop, latency 2), which blocks the `sub.s` (fmac, flop) in its cycle
   and the next move's; ToFpuFloat's is an asm (no unit, latency 1). Both dot products of
   each impulse go through ToFpuFloat.
+- Small helpers are as good as the statements, if each does one step and takes its vectors by value
+  (GetVelocityPerImpulse, GetBounceImpulse, Vu0::PartAcross): all combinations of the three are EXACT.
+  By `const Vu0::Vec&` some registers change (9 words). In GetBounceImpulse both dot products go
+  through ToFpuFloat. The two weights may be `f32` locals; only their Scalars have to be written at each use.
 - EXACT on US and PAL with `f32 D_0026B550 = 0.25f` (a scalar, which the life's load needs) and
   the size curve after it a Vec4, whose alignment leaves retail's twelve zero bytes.
 - **The tell.** A reload register one higher than the first free one, or a store that retail

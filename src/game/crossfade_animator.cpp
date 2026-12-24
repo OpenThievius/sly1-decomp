@@ -8,6 +8,7 @@
 #include "functions/crossfade_animator.h"
 #include "functions/game_clock.h"
 #include "scalar_math.h"
+#include "value_range.h"
 
 // The crossfade animator's load method.
 void LoadCrossfadeAnimator(CrossfadeAnimator* self, const AnimatorParams* src)
@@ -52,7 +53,7 @@ void SetCrossfadeMode(CrossfadeAnimator* self, s32 mode)
         s32 frames = self->frameCount;
         self->framePosition = (f32)(frames - 1) * self->ratio;
         self->rate = (f32)(frames * 2) * (1.0f - self->ratio) / self->passTime;
-        if (RandomFloatInRange(0.0f, 1.0f) < self->noWaitChance) {
+        if (RandomFraction() < self->noWaitChance) {
             self->wait = 0.0f;
         } else {
             self->wait = RandomFloatInRange(self->waitMin, self->waitMax);

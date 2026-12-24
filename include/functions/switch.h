@@ -70,10 +70,6 @@ void AddSwitchExcludedKind(Switch* self, s32 kind);
 void AddTriggerVolumeWatchedId(TriggerVolume* self, s32 id);
 void SetSwitchWalkerTarget(Switch* self, s32 isOn, s32 id, s32 graphId, s32 state);
 void SetTriggerVolumeWalkerTarget(TriggerVolume* self, s32 isOn, s32 id, s32 graphId, s32 state);
-
-#include <placed_object.h>
-
 extern s32 g_discSectorCheckState;
-extern const Vec4 g_slidePointStartDistance;
 
 #endif

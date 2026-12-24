@@ -3,6 +3,7 @@
 // it reaches and its draw packet, which draws those strips again with the projected image.
 #include "common.h"
 #include "fpu.h"
+#include "vector_tests.h"
 #include "vu0.h"
 #include "world.h"
 #include "packet_writer.h"
@@ -173,20 +174,10 @@ void SetTextureProjectorFarHalfWidth(TextureProjector* self, f32 halfWidth)
     InvalidateTextureProjectorPacket(self);
 }
 
-// Returns whether two vectors agree in x, y and z within PROJECTOR_EPSILON.
-static inline s32 AreVectorsNearlyEqual(const Vec4& a, const Vec4& b)
-{
-    u128 first = Vu0::Q(a);
-    u128 second = Vu0::Q(b);
-    return AreFloatsNearlyEqual(Vu0::ToFpuFloat(first), Vu0::ToFpuFloat(second), PROJECTOR_EPSILON)
-        && AreFloatsNearlyEqual(Vu0::ToFloatY(first), Vu0::ToFloatY(second), PROJECTOR_EPSILON)
-        && AreFloatsNearlyEqual(Vu0::ToFloatZ(first), Vu0::ToFloatZ(second), PROJECTOR_EPSILON);
-}
-
 // Moves the projector; one that has not moved keeps its packet.
 void SetTextureProjectorPosition(TextureProjector* self, Vec4* position)
 {
-    if (!AreVectorsNearlyEqual(self->origin, *position)) {
+    if (!AreVectorsNearlyEqual(Vu0::Q(self->origin), Vu0::Q(*position), PROJECTOR_EPSILON)) {
         self->origin = *position;
         UpdateTextureProjectorBounds(self);
         InvalidateTextureProjectorPacket(self);
@@ -196,7 +187,7 @@ void SetTextureProjectorPosition(TextureProjector* self, Vec4* position)
 // Turns the projector; one that has not turned keeps its packet.
 void SetTextureProjectorDirection(TextureProjector* self, Vec4* direction)
 {
-    if (!AreVectorsNearlyEqual(self->direction, *direction)) {
+    if (!AreVectorsNearlyEqual(Vu0::Q(self->direction), Vu0::Q(*direction), PROJECTOR_EPSILON)) {
         self->direction = *direction;
         UpdateTextureProjectorBounds(self);
         InvalidateTextureProjectorPacket(self);
@@ -384,13 +375,6 @@ void QueueTextureProjectorPacket(TextureProjector* self)
     VifPacketWriter::Refs(&g_vifPacketWriter, self->packetQuadwords, self->packet);
 }
 
-// Returns whether a point lies outside a sphere.
-static inline s32 IsPointBeyondSphere(const Vec4* point, const Vec4* center, f32 radius)
-{
-    u128 fromCenter = Vu0::Sub(Vu0::Q(*point), Vu0::Q(*center));
-    return radius * radius < Vu0::ToFpuFloat(Vu0::Dot(fromCenter, fromCenter));
-}
-
 // Returns whether the image is loaded and the projector's bounds touch the sphere.
 s32 DoesTextureProjectorReachSphere(TextureProjector* self, const Vec4* center, f32 radius)
 {
@@ -398,7 +382,7 @@ s32 DoesTextureProjectorReachSphere(TextureProjector* self, const Vec4* center, 
         return 0;
     }
     s32 reaches = 1;
-    if (IsPointBeyondSphere(center, &self->boundsCenter, radius + self->boundsRadius)) {
+    if (Vu0::IsBeyondDistance(*center, self->boundsCenter, radius + self->boundsRadius)) {
         reaches = 0;
     }
     return reaches;

@@ -2,6 +2,7 @@
 // The power-ups Sly selects with L2 and R2 and uses with Triangle, and two of them in full: the stun, which
 // stops every guard, and the decoy, a cutout of Sly for the guards to attack.
 #include "common.h"
+#include "heading_direction.h"
 #include "power_up.h"
 #include "player_state.h"
 #include "vu0.h"
@@ -42,7 +43,6 @@
 #include "pal_text.h"
 #endif
 #include "functions/sound_system.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "functions/power_up.h"
@@ -261,9 +261,7 @@ static inline void UpdateMinePowerUp(Player* self, PadRecord* pad)
     if (CanStartGroundPowerUp(self) && (pad->pressed & PAD_BUTTON_TRIANGLE) && self->mine) {
         ClearPadPressedBits(pad, PAD_BUTTON_TRIANGLE);
         if (IsObjectAttached(self->mine)) {
-            Vec4 offset;
-            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(self->mine->worldPos), Vu0::Q(self->worldPos));
-            self->heading = ArctangentOfRatio(offset.y, offset.x);
+            self->heading = GetHeadingBetween(self->worldPos, self->mine->worldPos);
             TurnCharacterTowardHeading(self);
             SetPlayerState(self, PLAYER_STATE_MINE, PLAYER_SUBSTATE_MINE_DETONATE);
         } else {

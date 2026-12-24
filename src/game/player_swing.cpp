@@ -212,7 +212,7 @@ void ComputePlayerSwingAcceleration(Player* self)
     Vu0::Set(swingNormal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(dir), Vu0::Q(across)), Vu0::Q(g_unitXVector)));
     Vu0::Q(swingRate) = Vu0::MulX(Vu0::Q(swingNormal), Vu0::Scalar(Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(across))) / dist));
     Vec4 accel;     // first gravity's, across the way to him; at the end what he needs besides gravity
-    Vu0::Set(accel, Vu0::Sub(Vu0::Q(self->gravity), Vu0::MulX(Vu0::Q(dir), Vu0::Dot(Vu0::Q(self->gravity), Vu0::Q(dir)))));
+    Vu0::Set(accel, Vu0::PartAcross(Vu0::Q(self->gravity), Vu0::Q(dir)));
     Vec4 gravityNormal;
     Vu0::Set(gravityNormal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(dir), Vu0::Q(accel)), Vu0::Q(g_unitYVector)));
     Vec4 gravityRate;
@@ -225,12 +225,11 @@ void ComputePlayerSwingAcceleration(Player* self)
     Vec4 turnAcross;
     Vu0::Q(turnRate) = Vu0::MulAddX(Vu0::Q(swingRate), Vu0::Q(gravityRate), Vu0::LoadScalar(g_gameClock.dt));
     SplitVectorAlongAxis(&turnRate, &anchorRot.r[1], &turnAlong, &turnAcross);
-    f32 dt = g_gameClock.dt;
-    Vu0::Q(turnRate) = Vu0::MulXSum(Vu0::Q(turnAlong), Vu0::Scalar(g_swingDrag * dt + 1.0f), Vu0::Q(turnAcross),
-                                    Vu0::Scalar(acrossDrag * dt + 1.0f));
+    Vu0::Q(turnRate) = Vu0::MulXSum(Vu0::Q(turnAlong), Vu0::Scalar(g_swingDrag * g_gameClock.dt + 1.0f), Vu0::Q(turnAcross),
+                                    Vu0::Scalar(acrossDrag * g_gameClock.dt + 1.0f));
     if ((self->subState == PLAYER_SUBSTATE_SWING_PUSH_TOWARD || self->subState == PLAYER_SUBSTATE_SWING_PUSH_AWAY)
         && g_gameClock.time - self->subStateStartTime < g_swingPushDuration) {
-        f32 push = ComputeSwingPush(self, offset, across, dt);
+        f32 push = ComputeSwingPush(self, offset, across, g_gameClock.dt);
         Vu0::Q(turnRate) = Vu0::MulAddX(Vu0::Q(turnRate), Vu0::Q(anchorRot.r[1]), Vu0::Scalar(push));
     }
     // Ease the length, and keep the speed as it changes: a shorter swing turns faster.
@@ -476,9 +475,8 @@ void ForgetReleasedGrabTargets(Player* self)
         Vec4 localTip;
         Vec4 nearest;
         TransformPointBetweenFrames(NULL, self->releasedClimbable->parent, &self->caneTip->worldPos, &localTip);
-        PathCurve* curve = self->releasedClimbable->curve;
-        FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(curve, &localTip, self->releasedClimbablePos, NULL, &nearest, NULL, NULL,
-                                             &self->releasedClimbablePos);
+        FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(self->releasedClimbable->curve, &localTip, self->releasedClimbablePos, NULL,
+                                             &nearest, NULL, NULL, &self->releasedClimbablePos);
         // Bug: measures how far the point is from the origin of the climbable's parent, not from the cane's tip.
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > RELEASED_GRAB_DISTANCE * RELEASED_GRAB_DISTANCE) {
             self->releasedClimbable = NULL;
@@ -580,9 +578,8 @@ void ComputeHookArmPose(Player* self, Vec4* armPos, Mat3* armRot, Mat3* caneRot)
     Vec4 gap;
     Mat3 arc;
     Mat3 tilt;
-    HookSpot* hook = self->swingHook;
     PlacedObject* upperArm = self->rightHand->linkRecord->upperSegment;
-    TransformPointBetweenFrames(hook->parent, self, &hook->pos, &hookPoint);
+    GetPositionInFrame(self->swingHook, self, &hookPoint);
     TransformPointBetweenFrames(NULL, self, &upperArm->worldPos, &shoulder);
     Vu0::Q(gap) = Vu0::Sub(Vu0::Q(hookPoint), Vu0::Q(shoulder));
     BuildShortestArcRotation(&g_unitXVector, &gap, &arc);

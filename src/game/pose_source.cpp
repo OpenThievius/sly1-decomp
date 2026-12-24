@@ -118,8 +118,7 @@ void GetRestRotation(PoseSource* self, f32 lead, Mat3* outRotation, Vec4* outSpi
 
 void GetRestChainTwist(PoseSource* self, f32* outTwist, f32* outRate)
 {
-    LinkRecord* link = self->owner->linkRecord;
-    *outTwist = link->restChainTwist;
+    *outTwist = self->owner->linkRecord->restChainTwist;
     *outRate = 0.0f;
 }
 
@@ -350,19 +349,32 @@ static inline void TurnOwnerBy(PlacedObject* owner, const Mat3& turn)
     OrthonormalizeMatrix(&owner->rot);
 }
 
+// Moves the owner's rotation and its spin on by dt, with the spin changing at the given acceleration.
+static inline void StepOwnerRotation(PlacedObject* owner, const Vec4& acceleration, f32 dt)
+{
+    Vec4 step;
+    Mat3 turn;
+    Vu0::Vec dtScalar = Vu0::Vec::ScalarInGpr(dt);
+    Vu0::Set(step, Vu0::MulXSum(Vu0::Vec::Of(owner->spin), dtScalar, Vu0::Vec::Of(acceleration),
+                                Vu0::Vec::Scalar(dt * (dt * 0.5f))));
+    BuildRotationFromVector(&step, &turn);
+    TurnOwnerBy(owner, turn);
+    Vu0::Set(owner->spin, Vu0::MulAddX(Vu0::Vec::Of(owner->spin), Vu0::Vec::Of(acceleration), Vu0::Vec::ScalarInGpr(dt)));
+}
+
 // Turns the owner toward the rotation the source gives, by a frame's step, as rotationMode says, and with it
 // the twist of the owner's two-segment chain. A ramp settles once both have arrived.
 void ApplyPoseSourceRotation(PoseSource* self)
 {
     PlacedObject* owner = self->owner;
+    f32 dt = GetOwnerClockStep(owner);
+    f32 now = GetOwnerClockTime(owner);
     Mat3 sourceRot;
     Vec4 sourceSpin;
+    self->vt->getRotation(self, 0.0f, &sourceRot, &sourceSpin);
     f32 sourceTwist;
     f32 sourceTwistRate;
     s32 hasTwist;
-    f32 dt = GetOwnerClockStep(owner);
-    f32 now = GetOwnerClockTime(owner);
-    self->vt->getRotation(self, 0.0f, &sourceRot, &sourceSpin);
     if (owner->linkRecord && (owner->linkRecord->flags & LINK_TWO_SEGMENT_CHAIN)) {
         self->vt->getChainTwist(self, &sourceTwist, &sourceTwistRate);
         hasTwist = 1;
@@ -381,16 +393,9 @@ void ApplyPoseSourceRotation(PoseSource* self)
         break;
     case POSE_SOURCE_MODE_SPRING: {
         Vec4 acceleration;
-        Vec4 step;
-        Mat3 turn;
         ComputeRotationSpringAcceleration(owner, dt, &sourceRot, &sourceSpin, &acceleration);
         Vu0::Q(acceleration) = Vu0::Add(Vu0::Q(acceleration), Vu0::Q(owner->spinAcceleration));
-        Vu0::Vec dtScalar = Vu0::Vec::ScalarInGpr(dt);
-        Vu0::Set(step, Vu0::MulXSum(Vu0::Vec::Of(owner->spin), dtScalar, Vu0::Vec::Of(acceleration),
-                                    Vu0::Vec::Scalar(dt * (dt * 0.5f))));
-        BuildRotationFromVector(&step, &turn);
-        TurnOwnerBy(owner, turn);
-        Vu0::Set(owner->spin, Vu0::MulAddX(Vu0::Vec::Of(owner->spin), Vu0::Vec::Of(acceleration), Vu0::Vec::ScalarInGpr(dt)));
+        StepOwnerRotation(owner, acceleration, dt);
         if (hasTwist) {
             ApproachChainTwist(owner, sourceTwist, dt);
         }

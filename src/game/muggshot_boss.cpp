@@ -115,9 +115,9 @@ void DrawMuggshotBossBurnRing(DeferredRequest* request)
     static RingParams params = {
         RING_TEXTURE_FROM_TOP, 5.0f, 0.5f,
         {
-            { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, RingColor(0x80FFFFFF) },
-            { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, RingColor(0x80FFFFFF) },
-            { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
+            { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, WordColor(0x80FFFFFF) },
+            { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, WordColor(0x80FFFFFF) },
+            { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, WordColor(0x80FFFFFF) },
         },
     };
     params.textures[0] = params.textures[1] = FindMaterial(RING_TEXTURE_FIRE);

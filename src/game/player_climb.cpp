@@ -348,8 +348,7 @@ void PinPlayerToClimbable(Player* self)
     Vec4 handPoint;
     Vec4 delta;
     Vec4 perp[2];
-    PathCurve* curve = self->climbable->curve;
-    SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos, &pos, &dir);
+    SAMPLE_CURVE_AT_LENGTH(self->climbable->curve, self->climbPos, &pos, &dir);
     TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &pos);
     TransformDirectionBetweenFrames(self->climbable->parent, NULL, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
@@ -401,8 +400,7 @@ void GrabClimbable(Player* self, Climbable* climbable)
     Mat3 rot;
     ComputeClimbFrameAt(self, climbable, &rot, self->climbGrabPos);
     self->descriptor()->setRotation(self, &rot);
-    PathCurve* curve = climbable->curve;
-    SAMPLE_CURVE_AT_LENGTH(curve, self->climbGrabPos, &pos, NULL);
+    SAMPLE_CURVE_AT_LENGTH(climbable->curve, self->climbGrabPos, &pos, NULL);
     Vec4 localPoint;
     Vec4 worldPos;
     TransformPointBetweenFrames(climbable->parent, self, &pos, &localPoint);

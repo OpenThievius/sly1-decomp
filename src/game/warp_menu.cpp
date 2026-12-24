@@ -838,7 +838,7 @@ void InitWarpMenu(WarpMenu* self)
 #endif
     SetScreenElementHoldTime(self, 0.0f);
     SetScreenElementScale(self, 0.6f);
-    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
+    self->color.word = TEXT_COLOR_TRANSLUCENT;
 #ifndef VERSION_EU
     self->vt->setText(self, "&2T&. : Back\n&2(&. : Move\n&2X&. : Warp");
 #endif
@@ -983,9 +983,8 @@ void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segm
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 2,
                 GIF_REGS2(GIF_REG_RGBAQ, GIF_REG_XYZF2));
     AddGifRgbaEntry(&g_gsPacketWriter, GetAlignedColorWord(centerColor));
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(centerX), ScreenToGs::Y(centerY), 0, 0);
-    Rgba clearColor;
-    clearColor.word = 0;
+    AddScreenVertex(&g_gsPacketWriter, centerX, centerY);
+    GsColor clearColor(0);
     for (s32 i = 0; i < segments + 1; i++) {
         f32 x, y;
         ComputeSinCos(WrapAngle(angle), &x, &y);
@@ -997,7 +996,7 @@ void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segm
             AddGifRgbaEntry(&g_gsPacketWriter, GetAlignedColorWord(rimColor));
         }
         angle += step;
-        AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
+        AddScreenVertex(&g_gsPacketWriter, x, y);
     }
 }
 
@@ -1079,8 +1078,7 @@ void DrawWarpMenu(WarpMenu* self)
                 PushFontScale(font, fontScale, fontScale);
                 f32 x = pos.x;
                 f32 y = pos.y;
-                Rgba iconColor = self->color;
-                iconColor.a = 0xFF;
+                GsColor iconColor(self->color, 0xFF);
                 MenuLayout layout(x, y, 0.0f, 0.0f, iconColor.word, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);
                 DrawFontString(font, (levelFlags & LEVEL_FLAG_KEY) ? KEY_FOUND_GLYPH : KEY_MISSING_GLYPH,
                                &layout, NULL, &g_gsPacketWriter);

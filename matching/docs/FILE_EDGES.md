@@ -145,7 +145,7 @@ It is cut by role, and every cut inside it is a choice:
   0x1A3598 to 0x1A3B20, or the two could be one file. The two cuts after it are by role as well,
   with no padding that one file would not leave too. The submarine's last data
   (g_submarineTurnRamp) is read before ResolveSubmarineContact (0x1A4538), the chest hunt's first
-  (g_defaultChestHuntTuning) by InitChestHuntManager: the cut could lie from 0x1A4538 to 0x1A4718;
+  (its `tuning`) by InitChestHuntManager: the cut could lie from 0x1A4538 to 0x1A4718;
   it is at 0x1A4718, InitChestHuntManager. The chest hunt's last data (g_chestHuntKeyHolderLinks)
   is read by LoadChestHuntKeyHolder, which ends at 0x1A7798, the pad patterns' first
   (g_padPatterns) by StartPadPatternFromTable at 0x1A7CE8: the cut could lie from 0x1A7798 to

@@ -6,21 +6,22 @@
 
 Each file of src/game/, src/sdk/, src/libm/ and src/asm/ written in C or C++ gets
 include/functions/<file>.h: the prototype of every free function it defines, as the definition
-spells it, in the file's order (noreturn where the file's own prototype of it says so), then an `extern` declaration of every global it defines (a `g_` name at file scope,
-not static), as the definition spells it, but for the few VIEWED ones. The types they name are
-forward-declared or, where a header of include/ defines them, that header included; a global's
-type that is no pointer always is (an object declared with an incomplete type is read as
-unaligned), after the prototypes, so that the type's header can include this one for an inline
-function. A global that a header of include/ declares itself is left to that header, which is
-included in its place: the headers of the screen elements, the element stack and the memory card
-declare theirs ahead of the type, as the original did (matching/docs/toolchain/reloads-and-stores.md,
-"An object declared before its type is complete"). The files of src/sdk/ and src/asm/ with one
-name are the halves of one module (its compiled C, and the functions of it the original wrote in
-assembly) and share one header. A function or global only PAL has, which a file defines under VERSION_EU, is declared there too, under `#ifdef VERSION_EU`;
-one both have whose PAL definition takes other types has PAL's declaration under `#ifdef
-VERSION_EU` and US's under `#else`. The functions with C linkage (all of a C file's) come first,
-in an `extern "C"` block a C file can include (a struct parameter spelled `struct T`), and the
-rest under `#ifdef __cplusplus`. A file that calls another file's functions or reads its globals
+spells it, in the file's order (noreturn where the file's own prototype of it says so), then an
+`extern` declaration of every global it defines (a `g_` name at file scope, not static), as the
+definition spells it, but for the few VIEWED ones. The types they name are forward-declared or,
+where a header of include/ defines them, that header included; a global's type that is no pointer
+always is (an object declared with an incomplete type is read as unaligned), after the prototypes,
+so that the type's header can include this one for an inline function. A global that a header of
+include/ declares itself is left to that header, which is included in its place: the headers of the
+screen elements, the element stack and the memory card declare theirs ahead of the type, as the
+original did (matching/docs/toolchain/reloads-and-stores.md, "An object declared before its type is
+complete"). The files of src/sdk/ and src/asm/ with one name are the halves of one module (its
+compiled C, and the functions of it the original wrote in assembly) and share one header. A function
+or global only PAL has, which a file defines under VERSION_EU, is declared there too, under `#ifdef
+VERSION_EU`; one both have whose PAL definition takes other types has PAL's declaration under
+`#ifdef VERSION_EU` and US's under `#else`. The functions with C linkage (all of a C file's) come
+first, in an `extern "C"` block a C file can include (a struct parameter spelled `struct T`), and
+the rest under `#ifdef __cplusplus`. A file that calls another file's functions or reads its globals
 includes that file's header instead of declaring them itself, so a declaration is written once,
 where it is defined.
 """

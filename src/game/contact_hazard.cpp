@@ -127,13 +127,6 @@ void InitHazardZone(HazardZone* self)
     SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
 }
 
-// Whether the spheres around two colliders are clear of each other.
-static inline s32 AreSpheresApart(const Collider* a, const Collider* b)
-{
-    f32 reach = a->sphereRadius + b->sphereRadius;
-    return reach * reach < Vu0::DistanceSquared(a->worldPos, b->worldPos);
-}
-
 // Hits the player when he is in the zone and the hit can hurt him. A pit waits until he is wholly inside and no
 // longer rising; any other zone takes him as soon as they touch.
 void UpdateHazardZone(HazardZone* self, f32 dt)
@@ -149,7 +142,7 @@ void UpdateHazardZone(HazardZone* self, f32 dt)
     if (player->descriptor()->isImmuneToHit(player, self->returnPoints.hitKind)) {
         return;
     }
-    if (AreSpheresApart(self, player)) {
+    if (Vu0::IsBeyondDistance(self->worldPos, player->worldPos, self->sphereRadius + player->sphereRadius)) {
         return;
     }
     BodyContact* contacts = NULL;

@@ -333,9 +333,7 @@ TikiTorch* FindUnlitTorchAhead(SwampSkiff* self)
         Vu0::Q(aimAhead) = Vu0::Add(Vu0::Rotate(frameRot, Vu0::Vec::Of(torch->aimPoint->pos)), Vu0::Vec::Of(framePos)).q;
         MeasurePointToSegment(&reachAhead, &aimNow, &aimAhead, &segmentT, &distance);
         if (distance < nearest) {
-            Vec4 toAim;
-            Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimNow), Vu0::Q(self->worldPos));
-            if (fabsf(WrapAngle(ArctangentOfRatio(toAim.y, toAim.x) - self->heading)) > g_swampSkiffTorchMaxAngle) {
+            if (fabsf(WrapAngle(GetHeadingBetween(self->worldPos, aimNow) - self->heading)) > g_swampSkiffTorchMaxAngle) {
                 continue;
             }
             nearest = distance;
@@ -418,10 +416,8 @@ static inline void AimFlamethrower(SwampSkiff* self)
             self->targetTorch = FindUnlitTorchAhead(self);
             if (self->targetTorch) {
                 Vec4 aimPos;
-                Vec4 toAim;
                 ConvertPositionToWorld(self->targetTorch->aimPoint, &aimPos);
-                Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(aimPos), Vu0::Q(self->worldPos));
-                self->heading = ArctangentOfRatio(toAim.y, toAim.x);
+                self->heading = GetHeadingBetween(self->worldPos, aimPos);
                 self->flamethrowerAim->target = self->targetTorch->aimPoint->parent;
                 self->flamethrowerAim->point = self->targetTorch->aimPoint->pos;
                 self->flameSpawner->settings->output.particles.endSource = self->targetTorch->flameEnd;
@@ -777,8 +773,7 @@ void UpdatePiranhaState(Piranha* self)
     }
     u128 pos = Vu0::Q(self->worldPos);
     Controllable* skiff = GetActiveControllable();
-    u128 offset = Vu0::Sub(pos, Vu0::Q(skiff->worldPos));
-    f32 distance = Vu0::ToFloat(Vu0::LengthXY(offset));
+    f32 distance = Vu0::DistanceXY(pos, Vu0::Q(skiff->worldPos));
     SetAnimationPlayerSpeed(self->statePlayer, ClampBetween(curve.Eval(distance), range[0], range[1]));
 }
 

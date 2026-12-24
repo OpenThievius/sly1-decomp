@@ -160,6 +160,19 @@ static inline void UpdateInLiquid(LiquidVolume* self, Collider* collider)
                                      &notice);
 }
 
+// Makes the sound and the splash of a collider falling through the surface, by its speed and size. point is on the
+// surface without the waves, and is moved onto them.
+static inline void SplashFallingCollider(LiquidVolume* self, Collider* collider, Vec4* point, const Vec4& waveOffset)
+{
+    f32 strength = MinF(-collider->velocity.z, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
+    f32 size = ((collider->boundsMax.x - collider->boundsMin.x) + (collider->boundsMax.y - collider->boundsMin.y)) * 0.5f;
+    if (collider->velocity.z < 0.0f) {
+        StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, collider, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
+        Vu0::Q(*point) = Vu0::Add(Vu0::Q(*point), Vu0::Q(waveOffset));
+        SpawnSplashAtPoint(point, self, size * strength);
+    }
+}
+
 // Finds what is in the liquid this frame, tells the colliders that got in or out, and makes
 // the splash of what fell in.
 void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
@@ -212,13 +225,7 @@ void UpdateLiquidVolume(LiquidVolume* self, f32 dt)
         if (CollectFaceTreeSpans(self->tree.nodes, &from, &to, NULL, ARRAY_COUNT(spans), spans) <= 0 || !spans[0].entryFace) {
             continue;
         }
-        f32 strength = MinF(-collider->velocity.z, FULL_SPLASH_FALL_SPEED) * (1.0f / FULL_SPLASH_FALL_SPEED);
-        f32 size = ((collider->boundsMax.x - collider->boundsMin.x) + (collider->boundsMax.y - collider->boundsMin.y)) * 0.5f;
-        if (collider->velocity.z < 0.0f) { // always true here
-            StartSoundEffect(SOUND_EFFECT_LIQUID_ENTER, NULL, collider, NULL, 10.0f, 1.0f, strength, 0.0f, 0.0f, NULL, NULL);
-            Vu0::Q(spans[0].point[0]) = Vu0::Add(Vu0::Vec::Of(spans[0].point[0]), Vu0::Vec::Of(waveOffset)).q;
-            SpawnSplashAtPoint(&spans[0].point[0], self, size * strength);
-        }
+        SplashFallingCollider(self, collider, &spans[0].point[0], waveOffset);
     }
     for (link = self->floaters; link; link = link->nextOwn) {
         collider = link->target;

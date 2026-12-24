@@ -90,7 +90,7 @@
 #define CRAB_TUBE_REACHED 10.0f
 #define CRAB_ROAM_POINT_REACHED 50.0f
 
-// How long after the key has reached the submarine the hunt ends, and after the last chest where there is no key.
+// How long the hunt goes on after the key is collected, and after the last chest where there is no key.
 #define KEY_TAKEN_WAIT 3.0f
 #define SUCCESS_WAIT 5.0f
 
@@ -98,7 +98,7 @@
 #define HIT_SOUND_FAR_RANGE 12000.0f
 #define HIT_SOUND_NEAR_RANGE 8000.0f
 
-// The speed the released key flies to the submarine at.
+// The speed the released key was to fly to the submarine at (UpdateChestHuntKeyHolder).
 #define KEY_FLIGHT_SPEED 3000.0f
 
 // A crab's states (Crab::state).
@@ -138,8 +138,8 @@ enum ChestHuntKeyHolderState {
     KEY_HOLDER_STATE_NONE = -1,    // before the first state
     KEY_HOLDER_WAITING = 0,
     KEY_HOLDER_OPENING = 1,
-    KEY_HOLDER_FLYING = 2,         // the key flies to the submarine
-    KEY_HOLDER_DONE = 3,           // the submarine has the key
+    KEY_HOLDER_FLYING = 2,         // the key is collected, which ends this state in the same update
+    KEY_HOLDER_DONE = 3,           // the key is collected
 };
 
 ObjectLink g_crabLinks[] = {
@@ -179,15 +179,6 @@ ObjectLink g_chestHuntKeyHolderLinks[] = {
     { OBJECT_LINK_OPTIONAL, KEY_HOLDER_OPEN_CLIP, offsetof(ChestHuntKeyHolder, openAnimation) },
 };
 
-extern const ChestHuntTuning g_defaultChestHuntTuning = {
-    { 2.0f, 5.0f, { 0.0f, 1.0f, 0.0f } },
-    { 0.0f, 8.0f, { 0.0f, 1.0f, 0.0f } },
-    { { 1.0f, 2.5f }, { 0.1f, 0.3f }, { 0.0f, 1.0f, 0.0f } },
-    { { 1.5f, 3.0f }, { 0.15f, 0.4f }, { 0.0f, 1.0f, 0.0f } },
-    { 400.0f, 1500.0f, { 0.0f, 1.0f, 0.0f } },
-    { 3.0f, 6.0f, { 0.0f, 1.0f, 0.0f } },
-};
-
 void InitChestHuntManager(ChestHuntManager* self)
 {
     InitPlacedObject(self);
@@ -205,7 +196,14 @@ void InitChestHuntManager(ChestHuntManager* self)
     self->variant = CHEST_HUNT_VARIANT_NONE;
     self->state = CHEST_HUNT_STATE_NONE;
     self->chestTotal = 40;
-    ChestHuntTuning tuning = g_defaultChestHuntTuning;
+    ChestHuntTuning tuning = {
+        { 2.0f, 5.0f, { 0.0f, 1.0f, 0.0f } },
+        { 0.0f, 8.0f, { 0.0f, 1.0f, 0.0f } },
+        { { 1.0f, 2.5f }, { 0.1f, 0.3f }, { 0.0f, 1.0f, 0.0f } },
+        { { 1.5f, 3.0f }, { 0.15f, 0.4f }, { 0.0f, 1.0f, 0.0f } },
+        { 400.0f, 1500.0f, { 0.0f, 1.0f, 0.0f } },
+        { 3.0f, 6.0f, { 0.0f, 1.0f, 0.0f } },
+    };
     CopyMemory(&self->tunings[0], &tuning, sizeof(tuning));
     CopyMemory(&self->tunings[1], &tuning, sizeof(tuning));
     self->assistCurve = g_constantOneCurve;
@@ -398,7 +396,7 @@ s32 ChooseChestHuntState(ChestHuntManager* self)
         }
         break;
     case CHEST_HUNT_STATE_SUCCEEDED:
-        // The key reaches the submarine first, if there is one to win.
+        // The key is collected first, if there is one to win.
         if (self->keyHolder) {
             if (self->keyHolder->state == KEY_HOLDER_DONE
                 && self->keyHolder->stateStartTime + KEY_TAKEN_WAIT < g_gameClock.time) {
@@ -424,7 +422,6 @@ static inline StepSequence* FindChestHuntSequence(ChestHuntManager* self, s32 se
 
 void SetChestHuntState(ChestHuntManager* self, s32 state)
 {
-    Crab* crab;
     ListFrame frame;
     if (self->state == state) {
         return;
@@ -460,26 +457,28 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
         break;
     case CHEST_HUNT_STATE_SUCCEEDED:
         self->sequence = FindChestHuntSequence(self, SEQUENCE_CHESTS_WON);
+        // Play it in the Binocucom screen, if the level has it
         if (self->sequence) {
             g_binocucomScreen.sequence = self->sequence;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         // Bug: leaving CRAB_HIT moves a crab to the end of spareCrabs, so its next is null: this walk stops there and
         // the crabs after it keep their state.
-        for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
+        for (Crab* crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
             SetCrabState(crab, CRAB_HUNT_WON);
         }
         ResetAssist(&g_assistController);
         break;
     case CHEST_HUNT_STATE_FAILED:
         self->sequence = FindChestHuntSequence(self, SEQUENCE_CHESTS_LOST);
+        // Play it in the Binocucom screen, if the level has it
         if (self->sequence) {
             g_binocucomScreen.sequence = self->sequence;
             PushStackElement(&g_elementStack, &g_binocucomScreen);
         }
         // The crabs carrying a chest go on with it.
         // Bug: the walk stops at a crab in CRAB_HIT, as above.
-        for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
+        for (Crab* crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
             TreasureChest* chest = crab->chest;
             if (!chest || chest->parent != crab) {
                 SetCrabState(crab, CRAB_HUNT_LOST);
@@ -497,10 +496,11 @@ void SetChestHuntState(ChestHuntManager* self, s32 state)
     }
 }
 
-// Whether a spot is on the ground within the two radii of an object.
-static inline s32 IsSpotNear(const Vec4& spot, const PlacedObject* object, const f32& radiusA, const f32& radiusB)
+// Whether two spots are nearer to each other on the ground than the outer radii of two colliders add up to. Which
+// collider goes with which spot makes no difference.
+static inline s32 AreSpotsWithinReach(const Vec4& spotA, const Vec4& spotB, const Collider* a, const Collider* b)
 {
-    return Vu0::DistanceXY(spot, object->worldPos) < radiusA + radiusB;
+    return Vu0::DistanceXY(spotA, spotB) < a->outerRadius + b->outerRadius;
 }
 
 // Lists a waiting chest as claimed by a crab.
@@ -577,12 +577,12 @@ void DropTreasureChest(ChestHuntManager* self)
         ComputePolarOffset(&spot, angle, radius, 0.0f);
         spot.y *= self->arenaStretchY;
         Vu0::Q(spot) = Vu0::Add(Vu0::Q(self->arenaCenter), Vu0::Q(spot));
-        if (submarine && IsSpotNear(spot, submarine, chest->outerRadius, submarine->outerRadius)) {
+        if (submarine && AreSpotsWithinReach(spot, submarine->worldPos, chest, submarine)) {
             continue;
         }
         Crab* crab;
         for (crab = (Crab*)self->activeCrabs.head; crab; crab = crab->crabLink.next) {
-            if (IsSpotNear(spot, crab, crab->outerRadius, chest->outerRadius)) {
+            if (AreSpotsWithinReach(spot, crab->worldPos, crab, chest)) {
                 break;
             }
         }
@@ -592,7 +592,7 @@ void DropTreasureChest(ChestHuntManager* self)
         // The chests on the ground; one a crab carries is its child and does not count.
         TreasureChest* other;
         for (other = (TreasureChest*)self->claimedChests.head; other; other = other->chestLink.next) {
-            if (!other->parent && IsSpotNear(spot, other, chest->outerRadius, other->outerRadius)) {
+            if (!other->parent && AreSpotsWithinReach(spot, other->worldPos, chest, other)) {
                 break;
             }
         }
@@ -600,7 +600,7 @@ void DropTreasureChest(ChestHuntManager* self)
             continue;
         }
         for (other = (TreasureChest*)self->waitingChests.head; other; other = other->chestLink.next) {
-            if (other != chest && IsSpotNear(spot, other, chest->outerRadius, other->outerRadius)) {
+            if (other != chest && AreSpotsWithinReach(spot, other->worldPos, chest, other)) {
                 break;
             }
         }
@@ -660,7 +660,7 @@ void ReleaseCrabFromTube(ChestHuntManager* self)
     crab->maxSpeed = self->crabSpeed;
     crab->maxTurn = self->crabTurn;
     self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
-    // Plays nothing
+    // SOUND_EFFECT_NONE plays nothing.
     StartSoundEffect(SOUND_EFFECT_NONE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
                      0.0f, NULL, NULL);
     StartSoundEffect(SOUND_EFFECT_CRAB_LEAVES_TUBE, NULL, tube, NULL, 12000.0f, 5000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
@@ -1180,17 +1180,15 @@ void SetCrabState(Crab* self, s32 state)
     }
 }
 
-// Sets off an object's effects where a shot hit it, thrown along the shot and upward.
-static inline void SpawnHitEffects(TriggeredEffect* effect, const ObjectEvent* ev, const f32& lift)
+// Sets off an effect, which must not be null, where a shot hit an object, thrown along the shot and upward.
+static inline void SpawnHitEffects(TriggeredEffect* effect, const ObjectEvent* ev, f32 lift)
 {
-    if (effect) {
-        ObjectMessage message;
-        message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-        message.direction = ev->velocity;
-        message.point = ev->pos;
-        message.direction.z += lift;
-        effect->desc->receiveMessage(effect, &message);
-    }
+    ObjectMessage message;
+    message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
+    message.direction = ev->velocity;
+    message.direction.z += lift;
+    message.point = ev->pos;
+    effect->desc->receiveMessage(effect, &message);
 }
 
 // A shot takes a crab out. When it is shot as it backs into its tube, its chest breaks open as well.
@@ -1217,7 +1215,9 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         }
         if (self->state == CRAB_HIT) {
-            SpawnHitEffects(self->hitEffect, ev, 3000.0f);
+            if (self->hitEffect) {
+                SpawnHitEffects(self->hitEffect, ev, 3000.0f);
+            }
             PlayHitSound(SOUND_EFFECT_CRAB_HIT, &ev->pos);
         }
     }
@@ -1287,11 +1287,7 @@ void UpdateTreasureChest(TreasureChest* self, f32 dt)
         if (sinkSpeed > 0.0001f) {
             ResumeEffectSpawner(self->bubbleSpawner);
             f32 scale = g_unitRange.Limit(self->bubbleRateCurve.Eval(sinkSpeed));
-            f32 rateMin = self->bubbleRate.lo * scale;
-            f32 rateMax = self->bubbleRate.hi * scale;
-            EffectSpawner* spawner = self->bubbleSpawner;
-            spawner->rateRange.lo = rateMin;
-            spawner->rateRange.hi = rateMax;
+            self->bubbleSpawner->rateRange.Set(self->bubbleRate.lo * scale, self->bubbleRate.hi * scale);
         } else {
             StopEffectSpawner(self->bubbleSpawner);
         }
@@ -1325,7 +1321,9 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             hits++;
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
-                SpawnHitEffects(self->breakEffect, ev, 1000.0f);
+                if (self->breakEffect) {
+                    SpawnHitEffects(self->breakEffect, ev, 1000.0f);
+                }
                 PlayHitSound(SOUND_EFFECT_TREASURE_CHEST_BROKEN, &ev->pos);
             } else {
                 SetTreasureChestState(self, hits);
@@ -1465,7 +1463,9 @@ void StartChestHuntKeyHolder(ChestHuntKeyHolder* self)
     SetChestHuntKeyHolderState(self, KEY_HOLDER_WAITING);
 }
 
-// The released key flies to the submarine, facing where it goes.
+// Moves the holder through its states: once it has opened, its key is collected.
+// Bug: the released key was to fly to the submarine, facing where it goes, but it never does: KEY_HOLDER_FLYING
+// collects it, which sets LEVEL_FLAG_KEY at once (SetTreasureKeyState), so the loop goes on to KEY_HOLDER_DONE.
 void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt)
 {
     UpdateCollider(self, dt);
@@ -1528,7 +1528,7 @@ s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self)
             next = KEY_HOLDER_FLYING;
         }
     }
-        // fall through: the level's key taken ends either state
+        // fall through: either state ends once the level's key is taken
     case KEY_HOLDER_FLYING:
         if (g_currentLevel->flags & LEVEL_FLAG_KEY) {
             next = KEY_HOLDER_DONE;

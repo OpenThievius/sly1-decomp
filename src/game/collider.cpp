@@ -296,20 +296,19 @@ void ExpandColliderBoundsBySphere(Collider* self, Vec4* center, f32 radius)
     if ((self->outerRadius < reach) < reach) {
         self->outerRadius = reach;
     }
-    reach = Vu0::ToFloat(Vu0::Length(Vu0::Sub(c, Vu0::Q(self->boundsCenter)))) + radius;
+    reach = Vu0::Distance(c, Vu0::Q(self->boundsCenter)) + radius;
     if (self->boundsRadius < reach) {
         self->boundsRadius = reach;
     }
 }
 
 // Grows a radius about center, kept with its square, to reach the point.
-static inline void GrowRadiusToPoint(f32& radius, f32& radiusSquared, Vu0::Vec center, const Vec4& point)
+static inline void GrowRadiusToPoint(f32* radius, f32* radiusSquared, Vu0::Vec center, const Vec4& point)
 {
-    Vu0::Vec offset = Vu0::Sub(Vu0::Vec::Of(point), center);
-    f32 d = Vu0::ToFloat(Vu0::Dot(offset, offset));
-    if (radiusSquared < d) {
-        radiusSquared = d;
-        radius = Fpu::Sqrt(d);
+    f32 distSq = Vu0::DistanceSquared(Vu0::Vec::Of(point), center);
+    if (*radiusSquared < distSq) {
+        *radiusSquared = distSq;
+        *radius = Fpu::Sqrt(distSq);
     }
 }
 
@@ -346,9 +345,7 @@ void UpdateColliderBounds(Collider* self)
             lo = Vu0::Min(lo, Vu0::Vec::Of(part->previousPos));
             hi = Vu0::Max(hi, Vu0::Vec::Of(part->previousPos));
         }
-        Vu0::Vec pos = Vu0::Vec::Of(part->worldPos);
-        Vu0::Vec offset = Vu0::Sub(pos, origin);
-        f32 reach = Vu0::ToFloat(Vu0::Length(offset)) + part->sphereRadius;
+        f32 reach = Vu0::Distance(Vu0::Vec::Of(part->worldPos), origin) + part->sphereRadius;
         if (outer < reach) {
             outer = reach;
         }
@@ -382,8 +379,8 @@ void UpdateColliderBounds(Collider* self)
         if (part->sweepDisabled) {
             continue;
         }
-        GrowRadiusToPoint(radius, radiusSquared, center, part->worldPos);
-        GrowRadiusToPoint(radius, radiusSquared, center, part->previousPos);
+        GrowRadiusToPoint(&radius, &radiusSquared, center, part->worldPos);
+        GrowRadiusToPoint(&radius, &radiusSquared, center, part->previousPos);
     }
     self->boundsRadius = radius;
 }
@@ -716,9 +713,7 @@ void DropColliderContacts(Collider* self, s32 mode)
                     break;
                 }
                 if (drop) {
-                    *link = contact->next;
-                    contact->next = freed;
-                    freed = contact;
+                    MoveContact(contact, link, &freed);
                 } else {
                     link = &contact->next;
                 }
@@ -827,7 +822,7 @@ void SetColliderSpin(Collider* self, const Vec4* spin)
 
 // Adds force to the collider's linear acceleration. No mass divides it: the "forces" of the
 // colliders (gravity, the steering helpers, buoyancy) are accelerations, which MovePlacedObject
-// integrates; mass and inertia enter only the contact solve (ComputeColliderImpulseResponse).
+// integrates. A caller with a true force divides it by the mass itself (StepVehicle).
 void AddColliderForce(Collider* self, Vec4* force)
 {
     Vu0::Q(self->acceleration) = Vu0::Add(Vu0::Q(*force), Vu0::Q(self->acceleration));
@@ -889,7 +884,8 @@ void ReparentCollider(Collider* self, BaseObject* parent)
     ResolveContactHandler(self);
 }
 
-// Collider's reframe method: turns the anchors' axes with the object into frame's frame.
+// Collider's reframe method: takes the object out of frame's frame (ReframePlacedObject), and turns its anchors' axes
+// from that frame into its parent's.
 void ReframeCollider(Collider* self, PlacedObject* frame)
 {
     Vec4 linearAxis;
@@ -1057,12 +1053,12 @@ void ConstrainColliderWorldVector(Collider* self, VectorConstraint* anchor, Vec4
         break;
     case ANCHOR_ON_AXIS: {
         Vec4* axis = GetWorldAnchorAxis(self, anchor, &worldAxis);
-        Vu0::Q(*out) = Vu0::MulX(Vu0::Q(*axis), Vu0::Dot(Vu0::Q(*in), Vu0::Q(*axis)));
+        Vu0::Q(*out) = Vu0::PartAlong(Vu0::Q(*in), Vu0::Q(*axis));
         break;
     }
     case ANCHOR_OFF_AXIS: {
         Vec4* axis = GetWorldAnchorAxis(self, anchor, &worldAxis);
-        Vu0::Q(*out) = Vu0::Sub(Vu0::Q(*in), Vu0::MulX(Vu0::Q(*axis), Vu0::Dot(Vu0::Q(*in), Vu0::Q(*axis))));
+        Vu0::Q(*out) = Vu0::PartAcross(Vu0::Q(*in), Vu0::Q(*axis));
         break;
     }
     case ANCHOR_LOCKED:
@@ -1089,10 +1085,10 @@ void ConstrainVectorByAnchor(VectorConstraint* anchor, Vec4* in, Vec4* out, Vec4
         }
         break;
     case ANCHOR_ON_AXIS:
-        Vu0::Q(*out) = Vu0::MulX(Vu0::Q(anchor->axis), Vu0::Dot(Vu0::Q(*in), Vu0::Q(anchor->axis)));
+        Vu0::Q(*out) = Vu0::PartAlong(Vu0::Q(*in), Vu0::Q(anchor->axis));
         break;
     case ANCHOR_OFF_AXIS:
-        Vu0::Q(*out) = Vu0::Sub(Vu0::Q(*in), Vu0::MulX(Vu0::Q(anchor->axis), Vu0::Dot(Vu0::Q(*in), Vu0::Q(anchor->axis))));
+        Vu0::Q(*out) = Vu0::PartAcross(Vu0::Q(*in), Vu0::Q(anchor->axis));
         break;
     case ANCHOR_LOCKED:
         Vu0::Q(*out) = Vu0::Zero();
@@ -1513,8 +1509,7 @@ void UpdateAnchorModeFlags(Collider* self)
     }
 }
 
-// Property getter: adds each part touching this collider to a script list, once. Returns 0 when the list is
-// full.
+// Property getter: adds each part touching this collider to a script list, once. Returns 1.
 s32 CollectContactingPartsToScriptList(Collider* self, ScriptListBuilder* list)
 {
     Collider* body = self->body();
@@ -2084,6 +2079,14 @@ static inline void SetDepthResidual(BodyContact* contact, ActiveSetItem* item)
     }
 }
 
+// Stores the speed a contact closes at, and what the velocity pass is to do about it: closing at speed v, it leaves at
+// -e v, where e is its bounce give or take 10%.
+static inline void SetVelocityResidual(BodyContact* contact, ActiveSetItem* item)
+{
+    Vu0::StoreX(contact->closingSpeed, GetContactSpeedAlongNormal(contact));
+    item->residual = contact->closingSpeed * (contact->bounce * RandomFloatInRange(0.9f, 1.1f) + 1.0f);
+}
+
 // Gives each body of a solve its change of velocity, if there was a pass for it, and takes the numbers off again.
 static inline void EndBodySolve(s32 bodyCount, Collider** bodies, s32* partCounts, Collider*** parts, s32 flags)
 {
@@ -2173,7 +2176,7 @@ void SolveContacts(World* world, s32 bodyCount, Collider** bodies, s32 contactCo
             bodies[j]->descriptor()->applyPendingMove(bodies[j], 0);
         }
         if (flags == SOLVE_DEPTH) {
-            goto done;
+            goto done;      // no velocity pass is needed
         }
         ResetActiveSetSolver(&solver);
     }
@@ -2188,12 +2191,11 @@ void SolveContacts(World* world, s32 bodyCount, Collider** bodies, s32 contactCo
             LimitContactItemByHandlers(contact, item, SOLVE_HALF_STEP | SOLVE_ITEM_NORMAL, dt);
         }
     } else {
-        // Velocity pass: a contact that closes at speed v leaves at -e v, e its bounce give or take 10%
+        // Velocity pass: contacts bounce
         for (s32 j = 0; j < contactCount; j++) {
             BodyContact* contact = contacts[j];
             ActiveSetItem* item = GetSolverItem(&solver, j);
-            Vu0::StoreX(contact->closingSpeed, GetContactSpeedAlongNormal(contact));
-            item->residual = contact->closingSpeed * (contact->bounce * RandomFloatInRange(0.9f, 1.1f) + 1.0f);
+            SetVelocityResidual(contact, item);
             LimitContactItemByHandlers(contact, item, SOLVE_VELOCITY | SOLVE_ITEM_NORMAL, dt);
         }
     }
@@ -2264,8 +2266,7 @@ void CollectConnectedColliders(Collider* self, s32* outGroupCount, Collider** gr
     self->groupVisited = 1;
     s32 i;
     for (i = 0; i < groupCount; i++) {
-        Collider* body = group[i];
-        for (ContactRow* row = body->contacts->head; row; row = row->next) {
+        for (ContactRow* row = group[i]->contacts->head; row; row = row->next) {
             Collider* other = row->other;
             if (!other->groupVisited && row->head) {
                 if (other->treeLocked) {

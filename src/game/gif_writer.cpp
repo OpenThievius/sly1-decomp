@@ -191,10 +191,8 @@ void BeginGifRegListTag(GifWriter* self, u32 registerCount, u64 registers)
 void AddGifRgbaqRegListEntry(GifWriter* self, s32 color, f32 q)
 {
     CountGifEntry(self, GIF_ENTRY_REGLIST, GIF_REG_RGBAQ);
-    FloatBits bits;
-    bits.f = q;
     u64* entry = TakePacketSpace<u64>(self, 1);
-    *entry = (u64)(u32)color | ((u64)bits.i << 32);
+    *entry = (u64)(u32)color | ((u64)GetFloatBits(q) << 32);
 }
 
 void AddGifUvRegListEntry(GifWriter* self, s32 u, s32 v)

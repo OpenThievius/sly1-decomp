@@ -186,6 +186,35 @@ static inline void ReadEventFade(BufferedStream* stream, AnimEvent* event)
     ReadStreamBytes(stream, sizeof(DiscFileKey), (DiscFileKey*)event->secondArg.fade->key);
 }
 
+// Reads which object slows the player down as it falls behind its track, and at what distances.
+static inline void ReadEventDrive(BufferedStream* stream, AnimEvent* event)
+{
+    event->firstArg.drive = (EventDrive*)AllocateZeroedFrontMemory(sizeof(EventDrive));
+    event->firstArg.drive->objectId = ReadStreamS16(stream);
+    event->firstArg.drive->nearDistance = ReadStreamFloat(stream);
+    event->firstArg.drive->farDistance = ReadStreamFloat(stream);
+}
+
+// Reads which animation an event starts, on what object, from when and how fast.
+static inline void ReadEventAnimationStart(BufferedStream* stream, AnimEvent* event)
+{
+    event->firstArg.animation = (EventAnimationStart*)AllocateZeroedFrontMemory(sizeof(EventAnimationStart));
+    event->firstArg.animation->animationId = ReadStreamS16(stream);
+    event->firstArg.animation->objectId = ReadStreamS16(stream);
+    event->firstArg.animation->startTime = ReadStreamFloat(stream);
+    event->firstArg.animation->speed = ReadStreamFloat(stream);
+}
+
+// Reads the spawn message an event sends.
+static inline void ReadEventSpawnMessage(BufferedStream* stream, AnimEvent* event)
+{
+    event->firstArg.spawn = (EventSpawnMessage*)AllocateZeroedFrontMemory(sizeof(EventSpawnMessage));
+    event->firstArg.spawn->spawnerId = ReadStreamS16(stream);
+    event->firstArg.spawn->targetId = ReadStreamS16(stream);
+    event->firstArg.spawn->linkedObjectId = ReadStreamS16(stream);
+    event->firstArg.spawn->scale = ReadStreamFloat(stream);
+}
+
 // Reads one of an animation's event lists: a count, then for each event its kind, its time in a
 // timed list, and the values its kind takes. Sounds at the same time are merged into one choice.
 void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32* count, AnimEvent** out)
@@ -254,10 +283,7 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             break;
         case ANIM_EVENT_DRIVE_POSITION:
         case ANIM_EVENT_DRIVE_ROTATION:
-            event->firstArg.drive = (EventDrive*)AllocateZeroedFrontMemory(sizeof(EventDrive));
-            event->firstArg.drive->objectId = ReadStreamS16(stream);
-            event->firstArg.drive->nearDistance = ReadStreamFloat(stream);
-            event->firstArg.drive->farDistance = ReadStreamFloat(stream);
+            ReadEventDrive(stream, event);
             break;
         case ANIM_EVENT_SCREEN_FADE:
         case ANIM_EVENT_FADE_SKIP:
@@ -269,11 +295,7 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             event->secondArg.i = ReadStreamS16(stream);
             break;
         case ANIM_EVENT_START_ANIMATION:
-            event->firstArg.animation = (EventAnimationStart*)AllocateZeroedFrontMemory(sizeof(EventAnimationStart));
-            event->firstArg.animation->animationId = ReadStreamS16(stream);
-            event->firstArg.animation->objectId = ReadStreamS16(stream);
-            event->firstArg.animation->startTime = ReadStreamFloat(stream);
-            event->firstArg.animation->speed = ReadStreamFloat(stream);
+            ReadEventAnimationStart(stream, event);
             break;
         case ANIM_EVENT_VIBRATION:
             event->firstArg.h.lo = ReadStreamS16(stream);
@@ -313,11 +335,7 @@ void ReadAnimationEvents(Animation* self, BufferedStream* stream, s32 timed, s32
             event->secondArg.i = ReadStreamS16(stream);
             break;
         case ANIM_EVENT_SEND_SPAWN_MESSAGE:
-            event->firstArg.spawn = (EventSpawnMessage*)AllocateZeroedFrontMemory(sizeof(EventSpawnMessage));
-            event->firstArg.spawn->spawnerId = ReadStreamS16(stream);
-            event->firstArg.spawn->targetId = ReadStreamS16(stream);
-            event->firstArg.spawn->linkedObjectId = ReadStreamS16(stream);
-            event->firstArg.spawn->scale = ReadStreamFloat(stream);
+            ReadEventSpawnMessage(stream, event);
             break;
         case ANIM_EVENT_SHOW_OBJECT:
         case ANIM_EVENT_HIDE_OBJECT:
@@ -464,7 +482,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
         for (j = 0; j < bindingCount; j++) {
             if (key == bindings[j].key) {
                 target = bindings[j].object;
-                goto found;
+                goto haveTarget;
             }
         }
         target = (PlacedObject*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, key, scope);
@@ -482,7 +500,7 @@ void CreateAnimationPlayer(Animation* self, BaseObject* object, s32 bindingCount
                 }
             }
         }
-    found:
+    haveTarget:
         // A pose source by which the track poses the target; the root motion track gives only scale and
         // morphs, and needs none without them
         TrackPoseSource* follower = (TrackPoseSource*)CreateTrackPoseSource(target);
@@ -630,12 +648,10 @@ void FindNearestAnimationPathTime(Animation* self, PlacedObject* owner, f32 star
     track->pos->vt->evaluate(track->pos, owner, start, 1.0f, 0, &sampled, NULL);
     f32 bestT = start;
     f32 t = 0.0f;
-    u128 startOffset = Vu0::Sub(Vu0::Q(sampled), Vu0::Q(*point));
-    f32 best = Vu0::ToFloat(Vu0::Dot(startOffset, startOffset));
+    f32 best = Vu0::DistanceSquared(sampled, *point);
     while (t < limit) {
         track->pos->vt->evaluate(track->pos, owner, t, 1.0f, 0, &sampled, NULL);
-        u128 offset = Vu0::Sub(Vu0::Q(sampled), Vu0::Q(*point));
-        f32 dist = Vu0::ToFloat(Vu0::Dot(offset, offset));
+        f32 dist = Vu0::DistanceSquared(sampled, *point);
         if (dist < best) {
             best = dist;
             bestT = t;
@@ -892,14 +908,13 @@ void SetAnimationPlayerPadSelect(AnimationPlayer* self, s32 on)
 void SeekAnimationEventCursor(AnimationPlayer* self)
 {
     Animation* anim = self->anim;
-    s32 count = anim->timedEventCount;
     s32 i;
-    if (count == 0) {
+    if (anim->timedEventCount == 0) {
         return;
     }
     if (self->speed >= 0.0f) {
         i = 0;
-        if (count > 0) {
+        if (anim->timedEventCount > 0) {
             AnimEvent* events = anim->timedEvents;
             for (i = 0; i < anim->timedEventCount; i++) {
                 if (events[i].time.f >= self->time) {
@@ -909,7 +924,7 @@ void SeekAnimationEventCursor(AnimationPlayer* self)
         }
         self->nextEventIndex = i;
     } else {
-        for (i = count - 1; i >= 0; i--) {
+        for (i = anim->timedEventCount - 1; i >= 0; i--) {
             AnimEvent* event = &anim->timedEvents[i];
             if (event->time.f <= self->time) {
                 break;
@@ -1230,6 +1245,54 @@ static inline void SendEventSpawnMessage(World* world, EventSpawnMessage* spawn,
     spawner->desc->receiveMessage(spawner, &message);
 }
 
+// Has the object an event names steer after its track itself, or no longer.
+static inline void SetEventSelfDriven(AnimationPlayer* self, AnimEvent* event, s32 reversed)
+{
+    TrackPoseSource* source = FindAnimationPlayerPoseSource(self, event->firstArg.i);
+    if (source) {
+        // The same rule as TurnsEventOn.
+        if ((event->kind == ANIM_EVENT_SELF_DRIVEN_ON) == !reversed) {
+            source->positionMode = source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+        } else {
+            ChoosePoseSourceModes(source);
+        }
+    }
+}
+
+// Tells the player's object and listeners of a marker.
+static inline void NotifyEventMarker(AnimationPlayer* self, AnimEvent* event)
+{
+    ObjectNotice notice;
+    notice.time = event->time.f;
+    notice.code = event->firstArg.i;
+    notice.player = self;
+    NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_MARKER, &notice);
+}
+
+// Starts or stops the view of the camera shot an event names.
+static inline void SetEventCameraShot(AnimationPlayer* self, World* world, AnimEvent* event, s32 reversed)
+{
+    s32 push = TurnsEventOn(event, ANIM_EVENT_PUSH_CAMERA_CONTROLLER, reversed);
+    CameraShot* shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
+    if (shot) {
+        if (push) {
+            StartCameraShotView(shot);
+        } else {
+            StopCameraShotView(shot);
+        }
+    }
+}
+
+// Hands Sly over to the animation, and poses the animation's objects at once if the event asks for that; or gives him
+// back to the pad.
+static inline void SetEventScripted(AnimationPlayer* self, AnimEvent* event, s32 scripted)
+{
+    SetPlayerScripted(g_player, scripted);
+    if (scripted && event->secondArg.i) {
+        ApplyAnimationPlayerPoseSources(self, 1);
+    }
+}
+
 // Runs one event of the animation (AnimEventKind says what each does). Most ids are looked up from the
 // player's object, or from the animation without one. Some of the paired kinds do the opposite when
 // passed backwards. *stop is set to 1 when the player must not run further events.
@@ -1305,46 +1368,21 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
         SetEventColliderAnchors(self, world, event);
         break;
     case ANIM_EVENT_PUSH_CAMERA_CONTROLLER:
-    case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER: {
-        s32 push = TurnsEventOn(event, ANIM_EVENT_PUSH_CAMERA_CONTROLLER, reversed);
-        CameraShot* shot = (CameraShot*)FindFirstObjectById(world, OBJECT_SEARCH_NEAREST, event->firstArg.i, self->anim);
-        if (shot) {
-            if (push) {
-                StartCameraShotView(shot);
-            } else {
-                StopCameraShotView(shot);
-            }
-        }
+    case ANIM_EVENT_REMOVE_CAMERA_CONTROLLER:
+        SetEventCameraShot(self, world, event, reversed);
         break;
-    }
     case ANIM_EVENT_PAD_SELECT_ON:
-    case ANIM_EVENT_PAD_SELECT_OFF: {
-        s32 select = TurnsEventOn(event, ANIM_EVENT_PAD_SELECT_ON, reversed);
-        SetAnimationPlayerPadSelect(self, select);
+    case ANIM_EVENT_PAD_SELECT_OFF:
+        SetAnimationPlayerPadSelect(self, TurnsEventOn(event, ANIM_EVENT_PAD_SELECT_ON, reversed));
         break;
-    }
     case ANIM_EVENT_SCRIPTED_ON:
-    case ANIM_EVENT_SCRIPTED_OFF: {
-        s32 scripted = TurnsEventOn(event, ANIM_EVENT_SCRIPTED_ON, reversed);
-        SetPlayerScripted(g_player, scripted);
-        if (scripted && event->secondArg.i) {
-            ApplyAnimationPlayerPoseSources(self, 1);
-        }
+    case ANIM_EVENT_SCRIPTED_OFF:
+        SetEventScripted(self, event, TurnsEventOn(event, ANIM_EVENT_SCRIPTED_ON, reversed));
         break;
-    }
     case ANIM_EVENT_SELF_DRIVEN_ON:
-    case ANIM_EVENT_SELF_DRIVEN_OFF: {
-        TrackPoseSource* source = FindAnimationPlayerPoseSource(self, event->firstArg.i);
-        if (source) {
-            // The same rule as TurnsEventOn.
-            if ((event->kind == ANIM_EVENT_SELF_DRIVEN_ON) == !reversed) {
-                source->positionMode = source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
-            } else {
-                ChoosePoseSourceModes(source);
-            }
-        }
+    case ANIM_EVENT_SELF_DRIVEN_OFF:
+        SetEventSelfDriven(self, event, reversed);
         break;
-    }
     case ANIM_EVENT_DRIVE_POSITION:
     case ANIM_EVENT_UNDRIVE_POSITION:
     case ANIM_EVENT_DRIVE_ROTATION:
@@ -1410,14 +1448,9 @@ void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop)
     case ANIM_EVENT_NOTIFY_OBJECT:
         NotifyEventObject(self, world, event);
         break;
-    case ANIM_EVENT_MARKER: {
-        ObjectNotice notice;
-        notice.time = event->time.f;
-        notice.code = event->firstArg.i;
-        notice.player = self;
-        NotifyAnimationPlayerCallbacks(self, OBJECT_NOTIFY_ANIMATION_MARKER, &notice);
+    case ANIM_EVENT_MARKER:
+        NotifyEventMarker(self, event);
         break;
-    }
     case ANIM_EVENT_SCRIPT_EVENT: {
         void* args[2];
         args[0] = &self;

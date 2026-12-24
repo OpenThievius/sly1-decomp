@@ -141,7 +141,9 @@ else arm before the divide.
   written `*(Vu0::Vec*)&msg.vb = Vu0::Vec::Of(b)`, pass 1 counts 82 insns: 0.0001 (80) and 5.0
   stay, 1.0 (160) moves; pass 2 counts 79: 0.0001 moves, the threshold falls to 77 and 5.0
   stays. The same with a plain `msg.vb = b` is 78 and 74 (5.0 moves in pass 2); the final store
-  to the collider also as a Vec makes 86 and 83 (0.0001 never moves).
+  to the collider also as a Vec makes 86 and 83 (0.0001 never moves). Superseded 2026-12-24:
+  `Vu0::Distance` names its two points now and leaves more copies, so the plain copy
+  (`msg.point = end`) gives 80 and 77 and matches (see "An inner loop of 80 insns" below).
 - **The prologue's save order** followed from `target = 0` being set before the `if (sink)`:
   its `move s4,zero` in the first block ties `sq s4` to it in sched2. Declared inside the `if`
   (reorg still fills the branch's delay slot with it) the saves come in retail's order.
@@ -331,7 +333,18 @@ never the lever; the lifetime was:
   `%hi` reloaded in round-robin registers, against a later hoisted one that took the saved
   register) points to a name bound to the global earlier in the body: a reference or pointer
   local, or a `const T&` parameter of an inline function.
-- **PAL fixes the declaration order (2026-11-09).** The results bestPointPlace, bestCurveLength and
+- **Why no plain form does it (2026-12-24).** With the two globals written at their uses the loop
+  has 138 insns, and four movables come before them: `&targetPos`, `&search`, the step's `%hi` and
+  30.0. The threshold is 79 less 3 for each, so the weight meets `67 * 2 = 134`, the limit
+  `64 * 2 = 128`, and both stay for pass 2, where the limit is moved last and takes fp from the
+  scorer. Both would move in pass 1 in a loop of 128 insns, or of 134 with one movable less ahead
+  of them. No form was found for either: all four are in retail's preheader, and nearly every insn
+  of the loop is one of retail's. A wider VU0 range does not help: the limit needs vf20 (`69 * 2`),
+  and from vf19 on the climbables' loop moves its own limit in pass 2 (`77 * 2 >= 154`), which
+  retail's does not. The references can sit anywhere in the body ahead of the four, or in helpers
+  with a `const f32&` parameter or result; one pair of them for both sneak loops, declared before
+  the loops, is far off.
+- **PAL fixes the declaration order (2026-11-09).** The results bestPlace, bestCurveLength and
   bestClimbLength are each used 3 times over about 730 insns, so global-alloc's integer priority
   (`floor_log2(refs) * refs / live length * 10000`) is 41 or 40 and ties fall to the pseudo
   number, that is the declaration order. In US the point's life is 732 insns (priority 40),
@@ -1510,6 +1523,23 @@ loads; a goto walk keeps them but has no loop notes, so no alignment. What match
 says "Loop from 13 to 125 is phony." for both passes (every exit leaves the function), so it
 moves nothing, while the notes still give the label its `.p2align 3`.
 
+### A loop's size counts the copies of Vec values (func_001A15D8)
+
+DrawDashedOutlineEffect forms its dash's place from three points and three weights. With all six as u128 the
+code is retail's but for one `lui`: the first dash loop then has 68 insns in loop.c's first pass, and all four
+of its invariants move there, in the order they stand in. Retail moves the billboard's address and the
+transform's, and leaves `%hi` of the x axis and the 1.0 to the second pass, behind them: with a threshold of
+79 that falls by 3 for each move, the loop has 77 to 79 insns. Each `Vec::Of` in the sum adds 4 or 5 insns,
+which cse2 removes after the loop pass, and each `Vec::Scalar` as many. All the EXACT forms of 1,584 have two
+Vec values among the six (the two points in src/); all six as Vec give 93 insns. Helpers for the dash's
+fraction or its spacing add nothing by then: cse1 has removed their copies.
+
+The mix is not needed if MulRotation reads its second matrix's rows as Vec (`Vu0::Vec::Of(b.r[0]).q`): that adds 8 insns a
+call, and with the heading named too, all six as u128 are EXACT in US (2026-12-24). mul_rotation.h can not take
+it: SimulateChain, ControlJetpack, ApplyColliderLiquidContact and MovePickup then lose their spill slots or
+saved registers, and MovePickup's three calls take it to 471 insns, T = 237, where only 223, 291 and 297
+from 201 to 419 give its slots (gcse.md, "A helper that misses only by its spill slots").
+
 ### Below the threshold by two: what keeps two masks in a loop (func_001B8540, matched 2026-12-07)
 
 UpdateColliderBounds rebuilds its two flag masks inside its first loop. loop.c moves an invariant
@@ -1535,3 +1565,50 @@ building 0x7FFFFFFF again in the block it shares with the root's test, the below
   pointer away and the node lands in a0 (with -fno-gcse it is already retail's). The above arm
   loads into its own `child`, the below arm reuses `node`, and the pointer is assigned inside the
   null test's condition, which gives retail's `move v0,a0` in the `bnez` delay slot.
+
+### An inner loop of 80 insns leaves its stride for the outer loop to share (func_0014C858, matched in plain C++ 2026-12-24)
+
+ReleaseBombRoosterPair searches `self->spawns` for the best index and then takes
+`&self->spawns[best]`. Retail's `li v1,20; mult v0,s4,v1` there, with the constant and the product
+apart, is a stride hoisted over the whole outer loop and rematerialized by reload. Under a threshold
+of 79 (a loop with a call, vf15) the stride's one-insn load (life 1) cannot leave an outer loop of
+178 insns by itself, so the source had a named size and byte arithmetic (about 3,000 forms of the
+statement itself never matched).
+
+- **The cause is in the search loop.** Its own `li 20`, for `&self->spawns[i]`, has life 1 too. At 74
+  insns loop.c moves it out of the inner loop in pass 1, strength-reduces the index, and nothing of it is
+  left. At 80 or more it stays ("not desirable"), and the scan of the outer loop finds two single-block
+  loads of 20: combine_movables adds them up ("done move-insn matches 115"), savings 2 and life 2,
+  and `73 * 4 >= 180` moves the pair. Pass 2 then reduces the index by the hoisted register, and reload
+  puts the 20 back as an immediate.
+- **What makes 80.** The copies of Vec values. `Vu0::Distance` was
+  `ToFloat(Length(Sub(Vec::Of(a), Vec::Of(b))))`; with the two points named (`Vec from = Vec::Of(a);
+  Vec to = Vec::Of(b);`) each call is longer, and the search loop with its two calls has 82
+  insns. The plain `&self->spawns[best]` is then EXACT.
+- **It is the shared helper that was short.** With the two names in include/vu0.h every caller in the US
+  and PAL games stays exact but two, and in those a workaround goes: OpenKeyLock (in func_00170960) no
+  longer needs its minimum distance in a local, and func_00192DD0 stores `msg.point = end` as a
+  plain copy.
+- **The tell.** A constant or stride that only matches when it is named, after or inside a loop that
+  calls VU0 helpers: read the insn counts of ALL loops around it in the `-dL` dump, the inner ones
+  too. If one is a few insns under 80, look for a helper that copies its vectors once more, not at the
+  statement that differs.
+
+### A constant argument tested past: the null test belongs to the caller (func_001A6DE0, func_001A72B0, 2026-12-24)
+
+An inline `f(effect, ev, lift)` that starts with `if (effect)` and is called with a literal `lift`
+loads the literal ahead of the test: integrate.c copies the argument into its parameter at the
+inline's entry. Retail loaded 3000.0 at its use, behind the test. A `const f32&` parameter gave
+that (the literal is loaded where the parameter is read) but reads as a trick. With the test in the
+callers, `if (effect) { f(effect, ev, 3000.0f); }`, a plain `f32` matches.
+
+### When a constant's local outside a loop is needed: count first (func_001CC490, func_00134B48, 2026-12-24)
+
+A local set above a loop to a constant or a global's address is only needed where loop.c would not
+move the plain form. Read the loop's size in the `-dL` dump before trying forms:
+
+- SolveHookSwingImpulse's `opposite`: the literal in the body has a life of 1, and the body has 97 insns. It
+  would need about 73. The one form short enough (68, every vector a u128) strength-reduces the addresses of
+  the responses, which retail does not.
+- DrawBinocucomLabels' `alphaCurve` and `unitRange`: plain is EXACT in PAL. US's loop has 281 insns, and after
+  18 moves the threshold is 26, so an address needs a life of 11; the plain form gives 5.

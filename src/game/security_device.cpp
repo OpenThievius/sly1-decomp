@@ -184,8 +184,7 @@ void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
     UpdateCollider(self, dt);
     AnimationPlayer* track = self->heldTrack;
     if (track) {
-        Player* player = g_player;
-        if (player && player->state != PLAYER_STATE_HURT) {
+        if (g_player && g_player->state != PLAYER_STATE_HURT) {
             track->speed = self->heldTrackSpeed;
             self->heldTrack = NULL;
             self->heldTrackSpeed = 0.0f;
@@ -588,9 +587,8 @@ void TraceLaserBeams(Laser* self, s32* state)
             f32 segmentLength = Vu0::Distance(start, end);
             f32 radius = segmentLength * 0.5f;
             if (self->watchesPlayerOnly != 0) {
-                Camera* camera = g_camera;
-                u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(camera->position));
-                searchAround = IsSphereInFrustum(camera, fromCamera, radius);
+                u128 fromCamera = Vu0::Sub(Vu0::Q(middle), Vu0::Q(g_camera->position));
+                searchAround = IsSphereInFrustum(g_camera, fromCamera, radius);
                 if (searchAround && g_player && self->testsPlayerAlone == 1
                     && (g_player->state != PLAYER_STATE_CONTEXT || g_player->contextMode != PLAYER_CONTEXT_MODE_INVISIBLE
                         || !IsInvisibilityUsable())) {
@@ -659,8 +657,7 @@ void TraceLaserBeams(Laser* self, s32* state)
                 settings->shape.direction = span.normal[0];
                 Vec4 effectPos;
                 TransformPointBetweenFrames(NULL, self, &span.point[0], &effectPos);
-                PlacedObject* spawner = entry->spawner;
-                spawner->descriptor()->setPosition(spawner, &effectPos);
+                entry->spawner->descriptor()->setPosition(entry->spawner, &effectPos);
                 ResumeEffectSpawner(entry->spawner);
             } else {
                 StopEffectSpawner(entry->spawner);

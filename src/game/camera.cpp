@@ -83,7 +83,7 @@ Vec4 g_cameraResetTarget = { 0.0f, 0.0f, 0.0f, 0.0f };
 f32 g_cameraDefaultFogNear = 500.0f;
 f32 g_cameraDefaultFogFar = 20000.0f;
 f32 g_cameraDefaultFogStrength = 0.5f;
-ConstructedRgba g_cameraDefaultFogColor(0x80303030);
+WordColor g_cameraDefaultFogColor(0x80303030);
 RampProfile g_cameraDefaultRamp = { 0.5f, 0.0f, 0.1f, 10.0f };
 f32 g_cameraShakeDuration = 0.5f;
 f32 g_cameraShakeAngularFrequency = 50.0f;
@@ -575,11 +575,10 @@ void ProjectPointToCamera(Camera* camera, const Vec4* point, Vec4* out)
 void UpdateCameraLocation(Camera* self)
 {
     BuildCameraFacingFrames(self);
-    World* world = g_currentWorld;
-    if (world) {
+    if (g_currentWorld) {
         Vec4 position = self->position;
         s32 areaMask;
-        FindVisibilityAreasAtPoint(world->visibilityAreaTree, &position, &areaMask);
+        FindVisibilityAreasAtPoint(g_currentWorld->visibilityAreaTree, &position, &areaMask);
         if (areaMask != 0) {
             self->areaMask = areaMask;
         }
@@ -594,10 +593,10 @@ void BuildViewProjectionMatrix(const Vec4* position, const Mat3* rotation, const
     // The GS's axes are right, down and into the screen
     InitIdentityMatrix(&frame);
     for (s32 i = 0; i < 3; i++) {
-        frame.m[0][i] = -(&rotation->r[1].x)[i];
-        frame.m[1][i] = -(&rotation->r[2].x)[i];
-        frame.m[2][i] = (&rotation->r[0].x)[i];
-        frame.m[3][i] = (&position->x)[i];
+        frame.m[0][i] = -rotation->r[1][i];
+        frame.m[1][i] = -rotation->r[2][i];
+        frame.m[2][i] = rotation->r[0][i];
+        frame.m[3][i] = (*position)[i];
     }
     InvertMatrix4x4(&frame, &view);
     *out = MultiplyMatrices(*projection, view);

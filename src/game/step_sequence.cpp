@@ -139,6 +139,13 @@ void SetStepSequencePlayed(StepSequence* self, s32 value)
     *self->playedSlot = value;
 }
 
+// Gives a portrait window its next speaker and that speaker's body; both are null for none.
+static inline void SetPortraitSpeakerAndBody(PortraitWindow* portrait, CaptionSpeaker* speaker, PlacedObject* body)
+{
+    SetPortraitSpeaker(portrait, speaker);
+    SetPortraitSpeakerBody(portrait, body);
+}
+
 void SetStepSequenceState(StepSequence* self, s32 next)
 {
     s32 previous = self->state;
@@ -215,10 +222,8 @@ void SetStepSequenceState(StepSequence* self, s32 next)
         }
         break;
     case SEQUENCE_STATE_CLOSING:
-        SetPortraitSpeaker(&g_leftPortrait, NULL);
-        SetPortraitSpeakerBody(&g_leftPortrait, NULL);
-        SetPortraitSpeaker(&g_rightPortrait, NULL);
-        SetPortraitSpeakerBody(&g_rightPortrait, NULL);
+        SetPortraitSpeakerAndBody(&g_leftPortrait, NULL, NULL);
+        SetPortraitSpeakerAndBody(&g_rightPortrait, NULL, NULL);
         break;
     }
     self->state = next;
@@ -229,8 +234,6 @@ void SetStepSequenceState(StepSequence* self, s32 next)
 // commentary or a fade-out calls off one that has not begun.
 void UpdateStepSequence(StepSequence* self, f32 dt)
 {
-    SequencePermissions permissions;
-
     UpdatePlacedObject(self, dt);
     if (g_sprintCaption.state >= SPRINT_CAPTION_STATE_RUNNING || g_sprintCaption.commentaryPrompt != 0 || IsStreamVoiceLocked()
         || g_screenFade.mode == SCREEN_FADE_MODE_FADING_OUT) {
@@ -242,6 +245,7 @@ void UpdateStepSequence(StepSequence* self, f32 dt)
             return;
         }
     }
+    SequencePermissions permissions;
     FillMemory(&permissions, 0, sizeof(permissions));
     Controllable* host = GetActiveControllable();
     if (IsTopCameraController(&g_camera->idleController)) {
@@ -349,16 +353,14 @@ static inline void StartSpeakerStep(StepSequence* self, SequenceStep* step)
     }
     switch (step->type) {
     case STEP_LEFT_SPEAKER:
-        SetPortraitSpeaker(&g_leftPortrait, speaker);
-        SetPortraitSpeakerBody(&g_leftPortrait, body);
+        SetPortraitSpeakerAndBody(&g_leftPortrait, speaker, body);
         self->leftSpeaker = speaker;
         if (speaker) {
             self->waitFlags |= STEP_WAIT_LEFT_PORTRAIT;
         }
         break;
     case STEP_RIGHT_SPEAKER:
-        SetPortraitSpeaker(&g_rightPortrait, speaker);
-        SetPortraitSpeakerBody(&g_rightPortrait, body);
+        SetPortraitSpeakerAndBody(&g_rightPortrait, speaker, body);
         self->rightSpeaker = speaker;
         if (speaker) {
             self->waitFlags |= STEP_WAIT_RIGHT_PORTRAIT;
@@ -395,10 +397,9 @@ static inline void StartLineStep(StepSequence* self, SequenceStep* step)
                                        &self->animationPlayer);
         AddAnimationPlayerListener(self->animationPlayer, self);
     }
-    GameChar* caption = step->text;
-    if (caption && *caption) {
+    if (step->text && *step->text) {
         f32 duration;
-        g_binocucomScreen.vt->setText(&g_binocucomScreen, caption);
+        g_binocucomScreen.vt->setText(&g_binocucomScreen, step->text);
         if (speaker) {
             g_binocucomScreen.textColor = speaker->color;
         } else {

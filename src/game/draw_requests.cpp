@@ -174,14 +174,13 @@ void UploadProjectionConstants(void)
 {
     if (g_projectionConstantsUploaded == 0) {
         g_projectionConstantsUploaded = 1;
-        VifWriter* writer = &g_vifPacketWriter;
-        BeginDmaTag(writer);
-        WriteVifBaseOffset(writer, 0, 0);
-        WriteVifUnpack(writer, VIF_UNPACK_V3_32, 1, g_projectionScale, VU1_PROJECTION_SCALE);
-        WriteVifUnpack(writer, VIF_UNPACK_V3_32, 1, g_projectionOffset, VU1_PROJECTION_OFFSET);
-        WriteVifUnpack(writer, VIF_UNPACK_V4_32, 1, g_clipperGifTag, VU1_CLIP_GIF_TAG);
-        WriteVifUnpack(writer, VIF_UNPACK_V2_32, 1, &g_currentWorld->ambientDarkLevel, VU1_LIGHTING_PARAMS);
-        CloseDmaTag(writer);
+        BeginDmaTag(&g_vifPacketWriter);
+        WriteVifBaseOffset(&g_vifPacketWriter, 0, 0);
+        WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, g_projectionScale, VU1_PROJECTION_SCALE);
+        WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V3_32, 1, g_projectionOffset, VU1_PROJECTION_OFFSET);
+        WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, 1, g_clipperGifTag, VU1_CLIP_GIF_TAG);
+        WriteVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V2_32, 1, &g_currentWorld->ambientDarkLevel, VU1_LIGHTING_PARAMS);
+        CloseDmaTag(&g_vifPacketWriter);
     }
 }
 
@@ -199,18 +198,16 @@ void UploadCameraOncePerFrame(void)
 void ClearFrameOnce(void)
 {
     if (g_colorCleared == 0) {
-        VifWriter* writer = &g_vifPacketWriter;
-        BeginDmaTag(writer);
-        WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_frameClearPacket, 0);
-        CloseDmaTag(writer);
+        BeginDmaTag(&g_vifPacketWriter);
+        WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, g_frameClearPacket, 0);
+        CloseDmaTag(&g_vifPacketWriter);
         g_colorCleared = 1;
         g_depthCleared = 1;
     } else if (g_depthCleared == 0) {
-        VifWriter* writer = &g_vifPacketWriter;
-        BeginDmaTag(writer);
-        WriteVifFlush(writer);
-        WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, g_depthClearPacket, 0);
-        CloseDmaTag(writer);
+        BeginDmaTag(&g_vifPacketWriter);
+        WriteVifFlush(&g_vifPacketWriter);
+        WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, g_depthClearPacket, 0);
+        CloseDmaTag(&g_vifPacketWriter);
         g_depthCleared = 1;
     }
 }
@@ -228,13 +225,12 @@ void PrepareBackgroundGroup(DeferredRequest* marker)
 {
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
-    VifWriter* writer = &g_vifPacketWriter;
-    AddDmaRefTagIfChanged(writer, g_meshMicroprogram, g_meshMicroprogramEnd);
+    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
     g_colorCleared = 1;
     g_buildFrame->needsSkyImages = 1;
-    BeginDmaTag(writer);
-    WriteVifFlushA(writer);
-    CloseDmaTag(writer);
+    BeginDmaTag(&g_vifPacketWriter);
+    WriteVifFlushA(&g_vifPacketWriter);
+    CloseDmaTag(&g_vifPacketWriter);
 }
 
 // The portrait. It brings a camera of its own, so the next group has to send the world's again.
@@ -268,15 +264,14 @@ void PrepareParticleOutlineGroup(DeferredRequest* marker)
 // the map's mask image.
 void PrepareUnzoomedGroup(DeferredRequest* marker)
 {
-    VifWriter* writer = &g_vifPacketWriter;
-    AddDmaRefTagIfChanged(writer, g_meshMicroprogram, g_meshMicroprogramEnd);
+    AddDmaRefTagIfChanged(&g_vifPacketWriter, g_meshMicroprogram, g_meshMicroprogramEnd);
     UploadProjectionConstants();
     UploadCameraOncePerFrame();
 
     if (g_warpMenu.current) {
         void* maskUpload = g_warpPageImageUploads[g_warpMenu.current->episode];
         if (maskUpload) {
-            VifPacketWriter::Call(writer, maskUpload);
+            VifPacketWriter::Call(&g_vifPacketWriter, maskUpload);
         }
     }
 
@@ -321,8 +316,8 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
     AddGifRegisterWrite(writer, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(writer, color);
-    AddGifXyzfEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), 0, 0);
-    AddGifXyzfEntry(writer, ScreenToGs::X(x1), ScreenToGs::Y(y1), 0, 0);
+    AddScreenVertex(writer, x0, y0);
+    AddScreenVertex(writer, x1, y1);
 }
 
 // Sets up the clipper's GIF tag and gives each draw group's marker what prepares the group. Runs once,

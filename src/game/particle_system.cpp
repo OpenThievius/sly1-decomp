@@ -428,7 +428,7 @@ static inline void FitParticleSystemToBounds(ParticleSystem* self, Quadratic16& 
     } else {
         Vu0::Q(center) = Vu0::PointBetween(lo, hi, 0.5f);
         self->descriptor()->setPosition(self, &center);
-        self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
+        self->extentRadius = self->boundRadius = Vu0::Distance(Vu0::Vec::Of(center), Vu0::Vec::Of(hi));
     }
 }
 

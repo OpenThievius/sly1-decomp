@@ -4,6 +4,7 @@
 #include "common.h"
 #include "system.h"
 #include "packet_writer.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "functions/draw_requests.h"
 #include "functions/system_calls.h"
@@ -70,14 +71,13 @@ static s32 g_displayFlipPending;
 void ApplyFieldDisplayOffset(void)
 {
     s32 buffer = g_displayFrameCounter & 1;
-    s32 field = g_displayFieldParity;
     GsPmode pmode = g_displayDoubleBuffer.display[buffer].regs.pmode;
 
-    if (field != GetShownField()) {
+    if (g_displayFieldParity != GetShownField()) {
         GsDisplay display = g_displayDoubleBuffer.display[buffer].regs.display;
         GsDispFb frameBuffer = g_displayDoubleBuffer.display[buffer].regs.dispfb;
         display.dh--;
-        if (field != 0) {
+        if (g_displayFieldParity != 0) {
             display.dy++;
         } else {
             frameBuffer.dby++;
@@ -217,13 +217,13 @@ void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 
 // Builds in buffer a GIF packet of SCREEN_CLEAR_PACKET_QWORDS that fills the screen with a color, blended when
 // its alpha is below 1.0, and clears the depth; with depthOnly it only clears the depth.
-void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
+void BuildScreenClearPacket(u8* buffer, GsColor color, s32 depthOnly)
 {
     GifWriter packet;
 
     UsePacketBufferMemory(&packet, SCREEN_CLEAR_PACKET_QWORDS, buffer);
-    BeginGifTag(&packet, color->a < GS_ALPHA_ONE ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(color->r, color->g, color->b, color->a, 0));
+    BeginGifTag(&packet, color.a < GS_ALPHA_ONE ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
+    AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(color.r, color.g, color.b, color.a, 0));
     // For depthOnly the alpha test is on: no pixel passes it, and one that fails still writes its depth
     AddGifRegisterWrite(&packet, GS_TEST_1,
                         GS_TEST(depthOnly != 0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
@@ -246,9 +246,6 @@ void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
 // the warp pages and the fonts from 160 to 240, over the depth buffer.
 void InitDisplay(void)
 {
-    Rgba black;
-    Rgba color;
-
     ResetGs(GS_RESET_FULL, 1, DISPLAY_VIDEO_MODE, 1);
     FillDisplayDoubleBuffer(&g_displayDoubleBuffer, GS_PSMCT32, GS_FIELD_WIDTH, GS_FIELD_HEIGHT, GS_ZTEST_GREATER, GS_PSMZ32, 0);
     // Show circuit 2 alone, and half of each when ApplyFieldDisplayOffset turns circuit 1 on
@@ -258,16 +255,10 @@ void InitDisplay(void)
         pmode->alp = GS_ALPHA_ONE;
         pmode->mmod = 1;
     }
-    black.r = 0;
-    black.g = 0;
-    black.b = 0;
-    black.a = GS_ALPHA_ONE;
-    color = black;
-    BuildScreenClearPacket(g_frameClearPacket, &color, 0);
-    color = black;
-    BuildScreenClearPacket(g_blackClearPacket, &color, 0);
-    color = black;
-    BuildScreenClearPacket(g_depthClearPacket, &color, 1);
+    GsColor black(0, 0, 0, GS_ALPHA_ONE);
+    BuildScreenClearPacket(g_frameClearPacket, black, 0);
+    BuildScreenClearPacket(g_blackClearPacket, black, 0);
+    BuildScreenClearPacket(g_depthClearPacket, black, 1);
     g_vblankSemaphore = CreateLockSemaphore(0, 1);
     g_gsFinishSemaphore = CreateLockSemaphore(0, 1);
     AddInterruptHandler(INTC_CAUSE_VBLANK_START, HandleVblankStart, 0);

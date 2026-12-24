@@ -11,6 +11,8 @@
 #include "object_finder.h"
 #include "transform_object.h"
 #include "shapes.h"
+#include "value_range.h"
+#include "functions/math_helpers.h"
 #include "functions/memory_set.h"
 #include "functions/object_class.h"
 
@@ -27,17 +29,6 @@ struct BufferedStream;  // buffered_stream.h
 struct Collider;        // collider.h
 struct EffectSystem;    // effect_system.h
 struct ParticleSystem;  // particle_system.h
-
-// A range a random value is taken from.
-struct ParticleRange {
-    union {
-        struct {
-            f32 lo;
-            f32 hi;
-        };
-        f32 bounds[2];
-    };
-};
 
 struct EffectSource;   // triggered_effect.h
 
@@ -77,7 +68,7 @@ struct SpawnEffectParams {
     s32 trailKind;          // the kind of effect that trails each one, -1 for none
     Quadratic16 sizeCurve;  // each effect's size over its life: x is replaced by a scale from scaleRange, and y and
                             // z replace the kind's own unless both are 0
-    ParticleRange scaleRange;
+    ValueRange scaleRange;
     BaseObject* shownObject; // the object each effect shows; null keeps the kind's own
     BaseObject* hitMarkObject; // the object a splatter's hit marks show
     Collider* collider;     // the collider a droplet ends in, or a bubble leaves (Effect::target)
@@ -160,7 +151,7 @@ struct SpawnShape {
     };
     s32 directionMode;      // SpawnDirectionMode
     Vec4 direction;         // a direction, or a point for SPAWN_DIRECTION_AWAY_FROM_POINT
-    ParticleRange jitter;   // how far a point is pushed along its direction
+    ValueRange jitter;      // how far a point is pushed along its direction
     SpawnFrame* frame;      // a moving frame around the points, or null
     PlacedObject* target;   // the object whose frame the points (and the swirl axis) are in, or null for the world's
     s32 anchorMotionMode;   // how much of the target's motion a spawn takes (AnchorMotionMode)
@@ -172,19 +163,19 @@ typedef char check_SpawnShape[sizeof(SpawnShape) == 0x90 ? 1 : -1];
 // How spawns move and how long they live. They set off spread in rings around their direction, or to all sides
 // with a wide enough span.
 struct SpawnMotion {
-    ParticleRange speed;
+    ValueRange speed;
     f32 flatten;            // scales the velocity along the direction
     Vec4 acceleration;      // a second
     f32 drag;               // the velocity's change a second as a share of it, negative to slow down
     f32 swirlRate;          // the turn of the velocity about swirlAxis, in radians a second
     Vec4 swirlAxis;
     s32 swirlMode;          // 1 takes swirlAxis in the target's frame
-    ParticleRange ringSpan; // the angles from the direction the rings spread over
+    ValueRange ringSpan;    // the angles from the direction the rings spread over
     s32 ringSize;           // the spawns of one ring; 0 puts all in one
     f32 ringJitter;         // how far a spawn may stray from its place, as a share of the room it has
     f32 life;               // in seconds
-    ParticleRange travelTime; // how long a spawn has already moved when it appears
-    ParticleRange age;      // how much of its life is already gone when it appears, in seconds
+    ValueRange travelTime;  // how long a spawn has already moved when it appears
+    ValueRange age;         // how much of its life is already gone when it appears, in seconds
     Quadratic16 opacityCurve; // over the fraction of life gone
 };
 
@@ -212,7 +203,7 @@ struct SpawnParticleParams {
     s32 spriteKind;         // ParticleSpriteKind
     f32 stretchScale;       // scales the length of a stretched particle
     s32 fixedTurnDirection; // clear, a spinning sprite that moves to the left of the screen turns the other way
-    ParticleRange turnRateRange; // a spinning sprite's, in radians a second
+    ValueRange turnRateRange; // a spinning sprite's, in radians a second
     s32 randomAngle;        // set, each spinning sprite starts at a random angle
 };
 
@@ -265,18 +256,12 @@ struct EffectSpawner : PlacedObject {
     SpawnSettings* settings;
     s32 mode;               // SpawnerMode
     s32 remaining;          // the spawns left, -1 for no limit
-    union {
-        struct {
-            f32 rateMin;
-            f32 rateMax;
-        };
-        ParticleRange rateRange; // what rate is drawn from: spawns a second, a burst's count (SPAWNER_BURST) or
+    ValueRange rateRange;   // what rate is drawn from: spawns a second, a burst's count (SPAWNER_BURST) or
                             // spawns a frame (SPAWNER_BURST_RATE)
-    };
     s32 scaleByVolume;      // set, the box's volume scales targetCount or, when that is 0, the area of the box's yz side
                             // scales the rate
     f32 chance;             // the chance that a burst is followed by a hold
-    ParticleRange holdTime; // how long such a hold lasts
+    ValueRange holdTime;    // how long such a hold lasts
     f32 targetCount;        // the live particles or effects to keep up (SPAWNER_KEEP_COUNT), 0 for none
     s32 targetId;           // the object the points are placed in, -1 for the spawner itself
     s32 shownObjectId;      // SpawnEffectParams::shownObject

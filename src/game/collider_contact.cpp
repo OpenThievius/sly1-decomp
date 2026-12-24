@@ -36,7 +36,7 @@ struct SurfaceWeight {
     f32 value;
 };
 
-// Both tables by SurfaceKind; what the kinds without a name are is not known.
+// Both tables by SurfaceKind. A level can also give a collider the kinds without a name (SetColliderSurfaceKind).
 SurfaceWeight g_surfaceFriction[] = {
     { 1.0f, 0.5f },     // SURFACE_KIND_DEFAULT
     { 3.0f, 2.4f },     // SURFACE_KIND_EXPLOSIVE
@@ -165,8 +165,7 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
         BodyContact* contact = list[i];
         for (s32 side = 0; side < 2; side++) {
             ContactEnd* end = &contact->end[side];
-            Collider* part = end->part;
-            if (!part) {
+            if (!end->part) {
                 continue;
             }
             if (side == 0) {
@@ -174,16 +173,16 @@ void RefreshContactEndPoints(World* world, s32 count, BodyContact** list)
                 case CONTACT_KIND_SPHERE_VERTEX:
                 case CONTACT_KIND_SPHERE_EDGE:
                 case CONTACT_KIND_SPHERE_FACE:
-                    PutOnSphere(end, part, contact);
+                    PutOnSphere(end, end->part, contact);
                     break;
                 default:
                     TransformPointBetweenFrames(end->part, NULL, &end->localPoint, &end->point);
                     break;
                 }
             } else if (contact->kind == CONTACT_KIND_SPHERE_SPHERE || contact->kind == CONTACT_KIND_SWEPT_SPHERE) {
-                PutOnSphere(end, part, contact);
+                PutOnSphere(end, end->part, contact);
             } else {
-                TransformPointBetweenFrames(part, NULL, &end->localPoint, &end->point);
+                TransformPointBetweenFrames(end->part, NULL, &end->localPoint, &end->point);
             }
         }
     }
@@ -406,19 +405,20 @@ void GroupEdgeSpansByVertex(s32 count, ColliderSpan* spans, s32* outCount, s32* 
     }
     // A group of one span whose vertex no enclosed edge shares joins the crossing list
     for (j = 0; j < groupCount; j++) {
-        if (!groups[j]->next) {
-            for (hit = enclosed; hit; hit = hit->next) {
-                if (hit->edge->v[0] == vertices[j] || hit->edge->v[1] == vertices[j]) {
-                    goto nextGroup;
-                }
-            }
-            groups[j]->next = *crossing;
-            *crossing = groups[j];
-            RemoveAt(groups, groupCount, j);
-            RemoveAt(vertices, groupCount, j);
-            j--;
-            groupCount--;
+        if (groups[j]->next) {
+            continue;
         }
+        for (hit = enclosed; hit; hit = hit->next) {
+            if (hit->edge->v[0] == vertices[j] || hit->edge->v[1] == vertices[j]) {
+                goto nextGroup;
+            }
+        }
+        groups[j]->next = *crossing;
+        *crossing = groups[j];
+        RemoveAt(groups, groupCount, j);
+        RemoveAt(vertices, groupCount, j);
+        j--;
+        groupCount--;
     nextGroup:;
     }
     *outCount = groupCount;
@@ -502,9 +502,9 @@ static inline f32 DotFpuFloat(Vu0::Vec a, Vu0::Vec b)
 // The most edges the way between two faces of a mesh may cross.
 #define MAX_FACE_PATH 32
 
-// Adds a vertex-face contact for an edge of self that passes through other (hit): the face that self's center is further
-// in front of gets the end on the other side of other. Adds none when an edge of other crosses one of the edge's faces or
-// the vertex has that contact already. spans holds self's edge spans, then other's.
+// Adds a vertex-face contact for an edge of self that passes through other (hit): the face that self's center is
+// further in front of gets the end on the other side of other. Adds none when an edge of other crosses one of the
+// edge's faces or the vertex has that contact already. spans holds self's edge spans, then other's.
 static inline void AddCrossingEdgeEndContact(Collider* self, Collider* other, const ColliderSpan* hit,
                                              const ColliderSpan (&spans)[2][MAX_MESH_EDGE_SPANS],
                                              s32 otherSpanCount, BodyContact** list)
@@ -693,10 +693,10 @@ static inline void MarkFaceIfReached(Vec4* center, f32 radius, CollisionMesh* me
     if (reach * reach <= distSq) {
         return;
     }
-    f32 planeDist = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal))) - face->dist;
+    f32 planeDist = DotFloat(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal)) - face->dist;
     Vu0::Vec s = Vu0::Vec::Scalar(-planeDist);
     Vu0::Vec p = Vu0::MulAddX(Vu0::Vec::Of(*center), Vu0::Vec::Of(face->normal), s);
-    f32 edgeDist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(p, Vu0::Vec::Of(mesh->faceCenters[index])))) - mesh->faceRadii[index];
+    f32 edgeDist = Vu0::Distance(p, Vu0::Vec::Of(mesh->faceCenters[index])) - mesh->faceRadii[index];
     edgeDist = MaxF(edgeDist, 0.0f);
     if (radius * radius < edgeDist * edgeDist + planeDist * planeDist) {
         return;

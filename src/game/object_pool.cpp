@@ -19,6 +19,7 @@
 #include "pose_source.h"
 #include "quadratic_curve.h"
 #include "scalar_math.h"
+#include "value_range.h"
 #include "functions/agent.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/base_object.h"
@@ -46,9 +47,6 @@
 #define OBJECT_POOL_NO_LEAD_LIMIT F32_MAX
 // The pitch of a throw for which the heading record gives neither a pitch nor a speed.
 #define OBJECT_POOL_DEFAULT_PITCH 0.5f
-
-// Whether a pool shares its objects with its copies. A macro: pool is evaluated twice.
-#define IS_OBJECT_POOL_SHARED(pool) ((pool)->share && (pool)->share->shared != 0)
 
 // Makes a launch record an empty one.
 static inline void ClearLaunchRecord(ObjectPoolLaunch* launch)
@@ -136,7 +134,7 @@ static inline void ParkPoolObject(Collider* object)
 // sharer counts too: the owner makes that many copies fewer, and the sharers none.
 void SpawnObjectPoolCopies(ObjectPool* self)
 {
-    if (IS_OBJECT_POOL_SHARED(self)) {
+    if (self->share && self->share->shared) {
         self->share->savedPoses = (ObjectPoolPose*)AllocateFrontMemory(self->entryCount * sizeof(ObjectPoolPose));
     }
     for (s32 i = 0; i < self->entryCount; i++) {
@@ -148,7 +146,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
         }
         s32 slots;
         s32 copies;
-        if (IS_OBJECT_POOL_SHARED(self)) {
+        if (self->share && self->share->shared) {
             switch (self->share->role) {
             case OBJECT_POOL_SHARE_ROLE_SHARER:
                 slots = 0;
@@ -178,7 +176,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
             ParkPoolObject(copy);
         }
         ParkPoolObject(prototype);
-        if (IS_OBJECT_POOL_SHARED(self)) {
+        if (self->share && self->share->shared) {
             ObjectPoolPose* saved = &self->share->savedPoses[i];
             saved->pos = prototype->initialPos;
             saved->angles = prototype->initialAngles;
@@ -193,7 +191,7 @@ void SpawnObjectPoolCopies(ObjectPool* self)
 void CopyObjectPool(ObjectPool* self, ObjectPool* other)
 {
     CopyObjectData(self, other);
-    if (IS_OBJECT_POOL_SHARED(self)) {
+    if (self->share && self->share->shared) {
         if (other->share->role == OBJECT_POOL_SHARE_ROLE_NONE) {
             BecomeObjectPoolShareOwner(other);
         }
@@ -327,7 +325,7 @@ s32 IsObjectInPool(ObjectPool* self, BaseObject* object)
 s32 IsPoolObjectFree(ObjectPool* self, Collider* object)
 {
     ObjectPoolShare* share = self->share;
-    if (share && share->shared != 0) {
+    if (share && share->shared) {
         ObjectList* sharers;
         ObjectPool* skip;
         switch (share->role) {
@@ -410,7 +408,7 @@ void ChoosePoolObject(ObjectPool* self)
             for (s32 i = 0; i < entry->count; i++) {
                 if (IsPoolObjectFree(self, entry->objects[i])) {
                     chosen = entry->objects[i];
-                    if (IS_OBJECT_POOL_SHARED(self)) {
+                    if (self->share && self->share->shared) {
                         chosenPose = &self->share->savedPoses[self->entryIndex];
                     }
                     if (!entry->keepsObjects) {
@@ -423,7 +421,7 @@ void ChoosePoolObject(ObjectPool* self)
         }
     }
     self->chosenObject = chosen;
-    if (IS_OBJECT_POOL_SHARED(self)) {
+    if (self->share && self->share->shared) {
         self->share->chosenPose = chosenPose;
     }
 }
@@ -461,6 +459,18 @@ static inline void ComputeArcLaunchVelocity(ObjectPool* self, Collider* obj, Vec
     } else {
         ComputeLaunchVelocityForPitch(OBJECT_POOL_DEFAULT_PITCH, launchPos, aimPoint, &self->launch.velocity, obj);
     }
+}
+
+// Sets an object spinning about a random axis, at a random speed of the range.
+static inline void SetRandomSpin(Collider* obj, const ValueRange& speeds)
+{
+    Vec4 spin;
+    f32 speed = speeds.Random();
+    spin.x = RandomSignedFraction();
+    spin.y = RandomSignedFraction();
+    spin.z = RandomSignedFraction();
+    Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(speed)));
+    obj->descriptor()->setSpin(obj, &spin);
 }
 
 // Launches the pool's object, choosing one first if need be. It takes the motion of the placed object it starts
@@ -509,17 +519,17 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
     SetColliderAnchors(obj, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
     obj->descriptor()->setPosition(obj, &launchPos);
     obj->descriptor()->setRotation(obj, &launchRot);
-    if (IS_OBJECT_POOL_SHARED(self)) {
+    if (self->share && self->share->shared) {
         ObjectPoolPose* pose = self->share->chosenPose;
         obj->initialPos = pose->pos;
         obj->initialAngles = pose->angles;
     }
 
     if (self->launch.placedObject) {
+        PlacedObject* source = self->launch.placedObject;
         Vec4 vel;
         Vec4 spin;
-        ComputeObjectMotionInFrame(self->launch.placedObject, NULL, &self->launch.placedObject->worldPos, &vel,
-                                   &spin, NULL, NULL);
+        ComputeObjectMotionInFrame(source, NULL, &source->worldPos, &vel, &spin, NULL, NULL);
         obj->descriptor()->setVelocity(obj, &vel);
         obj->descriptor()->setSpin(obj, &spin);
     } else {
@@ -553,13 +563,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
         }
         obj->descriptor()->setVelocity(obj, &self->launch.velocity);
         if (self->launch.spinRange.hi > 0.0f) {
-            Vec4 spin;
-            f32 spinSize = self->launch.spinRange.Random();
-            spin.x = RandomFloatInRange(-1.0f, 1.0f);
-            spin.y = RandomFloatInRange(-1.0f, 1.0f);
-            spin.z = RandomFloatInRange(-1.0f, 1.0f);
-            Vu0::Set(spin, Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(spin), Vu0::Q(g_unitXVector)), Vu0::Scalar(spinSize)));
-            obj->descriptor()->setSpin(obj, &spin);
+            SetRandomSpin(obj, self->launch.spinRange);
         } else {
             obj->descriptor()->setSpin(obj, &self->launch.spin);
         }
@@ -611,7 +615,7 @@ s32 LaunchChosenPoolObject(ObjectPool* self, s32 aimAtTarget)
 void ClearObjectPoolChoice(ObjectPool* self)
 {
     self->chosenObject = NULL;
-    if (IS_OBJECT_POOL_SHARED(self)) {
+    if (self->share && self->share->shared) {
         self->share->chosenPose = NULL;
     }
 }

@@ -181,9 +181,7 @@ void DrawTrailRibbon(DeferredRequest* self)
     TrailRing* ring = self->trail;
     s32 firstVisible = -1;
     VertexBatch batch;
-    Rgba color;
-    Rgba vertexColor;
-    color.word = 0xFFFFFFFF;
+    GsColor color(0xFFFFFFFF);
     BeginDmaTag(&g_vifPacketWriter);
     batch.cullBackfaces = 0;
     SetVertexBatchTransform(&batch, &g_zeroVector, &g_identityMatrix);
@@ -205,14 +203,12 @@ void DrawTrailRibbon(DeferredRequest* self)
             color.a = 0;
         }
         SetVertexTexCoord(&batch, &g_trailOuterTexCoord);
-        vertexColor = color;
-        SetVertexColor(&batch, &vertexColor);
+        SetVertexColor(&batch, color);
         SetVertexPosition(&batch, &point->outerEdge);
         AddVertex(&batch, 0);
         FadeColorAlpha(&color, ring->edgeAlphaScale);
         SetVertexTexCoord(&batch, g_trailInnerTexCoord);
-        vertexColor = color;
-        SetVertexColor(&batch, &vertexColor);
+        SetVertexColor(&batch, color);
         SetVertexPosition(&batch, &point->innerEdge);
         AddVertex(&batch, 0);
         if (++index >= TRAIL_RING_SIZE) {

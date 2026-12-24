@@ -3,6 +3,7 @@
 // effect rings, how far a hit has gone, the recovery from it, and falling in water, floating in it
 // and the splashes his hands, feet and cane make.
 #include "common.h"
+#include "gs_color.h"
 #include "oscillator.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -58,8 +59,7 @@ RampProfile g_swimSurfaceRamp = { 250.0f, 0.0f, 1.0f, 4500.0f };
 static inline void UpdatePlayerOutlinePulse(Player* self)
 {
     Rgba outline;
-    AlignedRgba pulseColor;
-    pulseColor.word = OUTLINE_PULSE_COLOR;
+    GsColor pulseColor(OUTLINE_PULSE_COLOR);
     if (self->pulseActive) {
         f32 fade = self->state == PLAYER_STATE_HURT ? 0.0f
                                                     : (g_gameClock.time - self->pulseFadeStart) / self->pulseFadeDuration;

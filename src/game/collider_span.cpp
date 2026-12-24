@@ -174,14 +174,9 @@ s32 CollectSphereSpans(Vec4* center, Vec4* from, Vec4* to, f32 radius, s32 max, 
         return 0;
     }
     discriminant = Fpu::Sqrt(discriminant);
-    f32 entryTime = (-quadB - discriminant) / (2.0f * quadA);
-    f32 exitTime = (-quadB + discriminant) / (2.0f * quadA);
-    times[0] = entryTime;
-    times[1] = exitTime;
-    if (entryTime < 0.0f && exitTime < 0.0f) {
-        return 0;
-    }
-    if (entryTime > 1.0f && exitTime > 1.0f) {
+    times[0] = (-quadB - discriminant) / (2.0f * quadA);
+    times[1] = (-quadB + discriminant) / (2.0f * quadA);
+    if ((times[0] < 0.0f && times[1] < 0.0f) || (times[0] > 1.0f && times[1] > 1.0f)) {
         return 0;
     }
     times[0] = MaxF(0.0f, times[0]);

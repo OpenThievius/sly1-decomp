@@ -239,9 +239,8 @@ void HandleCollectibleNotification(Collectible* self, s32 kind, void* arg)
                 self->animationEnded[i] = 1;
             }
         }
-        Player* player = g_player;
-        if (player && ended == player->stateAnimPlayer) {
-            player->desc->removeListener(player, self);
+        if (g_player && ended == g_player->stateAnimPlayer) {
+            g_player->desc->removeListener(g_player, self);
             self->playerAnimationEnded = 1;
         }
     }
@@ -458,16 +457,16 @@ void UpdateClueBottle(ClueBottle* self, f32 dt)
     if (collector->pickupReachActive == 0) {
         return;
     }
-    PlacedObject* target = collector->pickupReachObject;
-    if (!target) {
+    if (!collector->pickupReachObject) {
         return;
     }
-    u128 gap = Vu0::Sub(*(const u128*)&target->worldPos, Vu0::Q(self->worldPos));
-    if (g_clueBottleMagnetRadius * g_clueBottleMagnetRadius < Vu0::ToFpuFloat(Vu0::Dot(gap, gap))) {
+    if (g_clueBottleMagnetRadius * g_clueBottleMagnetRadius
+        < Vu0::DistanceSquared(collector->pickupReachObject->worldPos, self->worldPos)) {
         return;
     }
     // The bottle's motion relative to the reach object, along the direction away from it.
-    ComputeObjectMotionInFrame(target, NULL, &target->worldPos, &targetMotion, NULL, NULL, NULL);
+    ComputeObjectMotionInFrame(collector->pickupReachObject, NULL, &collector->pickupReachObject->worldPos, &targetMotion,
+                               NULL, NULL, NULL);
     ComputeObjectMotionInFrame(self, NULL, &self->worldPos, &bottleMotion, NULL, NULL, NULL);
     u128 relativeMotion = Vu0::Sub(Vu0::Q(bottleMotion), Vu0::Q(targetMotion));
     u128 away = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(collector->pickupReachObject->worldPos));

@@ -112,9 +112,8 @@ void StartTurret(Turret* self)
 void UpdateTurret(Turret* self, f32 dt)
 {
     UpdateControllable(self, dt);
-    Controllable* covered = self->covered;
-    if (covered) {
-        if (covered->descriptor()->getHitPhase(covered)) {
+    if (self->covered) {
+        if (self->covered->descriptor()->getHitPhase(self->covered)) {
             Agent* guards[8];
             s32 found = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(guards), guards);
             for (s32 i = 0; i < found; i++) {
@@ -292,9 +291,8 @@ void HandleTurretNotification(Turret* self, s32 kind, ObjectNotice* notice)
 {
     HandleControllableNotification(self, kind, notice);
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
-        StateWalker* walker = self->stateWalker;
         AnimationPlayer* source = notice->player;
-        if (source == walker->animationPlayer) {
+        if (source == self->stateWalker->animationPlayer) {
             if (notice->code == TURRET_MARKER_FIRE) {
                 LaunchChosenPoolObject(self->pool, 1);
             }

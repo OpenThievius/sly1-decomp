@@ -70,7 +70,7 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, 
         if (dt <= cruiseTime) {
             remaining = distance - ramp->maxSpeed * dt;
             velocity = -ramp->maxSpeed;
-            goto done;
+            goto restoreSide;
         }
         dt -= cruiseTime;
         distance = rampDistance;
@@ -86,7 +86,7 @@ f32 ApproachValueWithRamp(f32 value, f32 target, f32 dt, RampProfileHead* ramp, 
         velocity = -ramp->endSpeed;
         remaining = 0.0f;
     }
-done:
+restoreSide:
     // Back to the value's side of the target.
     if (below) {
         remaining = target - remaining;
@@ -224,8 +224,8 @@ f32 RandomGaussian(f32 mean, f32 deviation, f32 limit)
     f32 radiusSquared;
     // A random point in the unit circle, but not its center.
     do {
-        x = RandomFloatInRange(-1.0f, 1.0f);
-        y = RandomFloatInRange(-1.0f, 1.0f);
+        x = RandomSignedFraction();
+        y = RandomSignedFraction();
         radiusSquared = x * x + y * y;
     } while (radiusSquared > 1.0f || radiusSquared == 0.0f);
     f32 value = mean + deviation * y * Fpu::Sqrt(Logarithm(radiusSquared) * -2.0f / radiusSquared);

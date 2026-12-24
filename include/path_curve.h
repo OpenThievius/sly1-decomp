@@ -13,7 +13,7 @@ struct PathCurve;
 struct BufferedStream;
 struct Mat4A;
 struct Camera;
-struct Rgba;
+struct GsColor;
 struct VectorConstraint;   // collider.h
 
 // The kinds CreatePathCurve makes, as the level stream numbers them.
@@ -30,7 +30,7 @@ enum PathCurveKind {
 typedef void (*PathCurveFn)(PathCurve* self);
 typedef void (*PathCurveReadFn)(PathCurve* self, BufferedStream* stream);
 typedef void (*PathCurveSampleFn)(PathCurve* self, f32 at, Vec4* outPos, Vec4* outDir);
-typedef void (*PathCurveDrawFn)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, const Rgba* color,
+typedef void (*PathCurveDrawFn)(PathCurve* self, s32 idx, Mat4A* matrix, Camera* camera, GsColor color,
                                 s32 depthTest);
 typedef void (*PathCurveTransformFn)(PathCurve* self, Mat4A* from, Mat4A* to);
 typedef f32 (*PathCurveConvertFn)(PathCurve* self, f32 at);

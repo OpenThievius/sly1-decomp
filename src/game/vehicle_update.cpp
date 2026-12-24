@@ -524,8 +524,7 @@ void LocateVehicleOnPath(Vehicle* self)
         Vec4 nearest;
         Vec4 tangent;
         Vec4 side;
-        PathCurve* curve = self->path->curve;
-        FIND_NEAREST_CURVE_POINT_NEAR_TIME(curve, &self->pos, self->pathTime, NULL, &nearest, &tangent,
+        FIND_NEAREST_CURVE_POINT_NEAR_TIME(self->path->curve, &self->pos, self->pathTime, NULL, &nearest, &tangent,
                                            &self->pathTime, NULL);
         Vu0::Q(side) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
         self->pathDistance = self->path->curve->vt->lengthAtTime(self->path->curve, self->pathTime);
@@ -584,16 +583,14 @@ static inline void LocateLapMarker(Vehicle* self, PathMarker* marker, ZoneShape*
 {
     Vec4 markerPos;
     GetObjectWorldPosition(item, &markerPos);
-    PathCurve* curve = self->path->curve;
-    FIND_NEAREST_CURVE_POINT(curve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
+    FIND_NEAREST_CURVE_POINT(self->path->curve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
 }
 
 // Gives the vehicle a path, and finds its own place and that of every lap marker on it.
 void SetVehiclePath(Vehicle* self, PathCurveObject* path)
 {
     self->path = path;
-    PathCurve* curve = path->curve;
-    FIND_NEAREST_CURVE_POINT(curve, &self->pos, NULL, NULL, NULL, &self->pathTime, NULL);
+    FIND_NEAREST_CURVE_POINT(path->curve, &self->pos, NULL, NULL, NULL, &self->pathTime, NULL);
     LocateVehicleOnPath(self);
     self->sideTarget = self->sideOffset;
     self->pathLength = self->path->curve->vt->endLength(self->path->curve);
@@ -610,8 +607,7 @@ void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path)
 {
     Vec4 nearest;
     self->racingLine = path;
-    PathCurve* curve = path->curve;
-    FIND_NEAREST_CURVE_POINT(curve, &self->pos, NULL, &nearest, NULL, &self->racingLineTime, NULL);
+    FIND_NEAREST_CURVE_POINT(path->curve, &self->pos, NULL, &nearest, NULL, &self->racingLineTime, NULL);
 }
 
 // Adds an object as a lap marker, in the ring of markers the vehicle passes in order.

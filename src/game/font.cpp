@@ -676,15 +676,13 @@ static inline void UseInlineFont(GameTextReader* self)
     self->inlineFont.sx *= ratio;
     self->inlineFont.sy *= ratio;
     self->font = &self->inlineFont;
-    Rgba color = self->inlineFontColor;
-    color.a = self->color.a;
-    self->color = color;
+    self->color = GsColor(self->inlineFontColor, self->color.a);
 }
 
 // Sets the color a text begins with and "~." goes back to.
-void SetTextDefaultColor(GameTextReader* self, const Rgba* color)
+void SetTextDefaultColor(GameTextReader* self, GsColor color)
 {
-    self->defaultColor = *color;
+    self->defaultColor = color;
     self->color = self->defaultColor;
 }
 
@@ -1000,7 +998,8 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
         f32 charWidth = self->font->Width(ch);
         if (IsWideCharSpace(ch)) {
             if (ch == '\n') {
-            newline:
+            endLine:
+                // End the line at pos: at a newline, or at the break chosen below for a line that is too wide
                 if (line >= end) {
                     break;
                 }
@@ -1031,6 +1030,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
         if (lines->count >= ARRAY_COUNT(lines->lines)) {
             break;
         }
+        // From here on charWidth is the line's width up to the place tried.
         charWidth = width - charWidth;
         f32 fitting = charWidth;
         s32 back = -1;
@@ -1046,7 +1046,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
                 trailing = IsWideCharSpace(previous) ? (f32)self->font->spaceWidth * self->font->sx : 0.0f;
                 AdvanceTextReader(self, back);
                 pos = GetTextReaderOffset(self);
-                goto newline;
+                goto endLine;
             }
             back--;
             charWidth -= self->font->Width(previous);
@@ -1058,7 +1058,7 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
         AdvanceTextReader(self, -1);
         width = fitting;
         pos = GetTextReaderOffset(self);
-        goto newline;
+        goto endLine;
     }
     if (line < end) {
         if (width != 0.0f && trailing != 0.0f) {
@@ -1104,8 +1104,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* c
         f32 textHeight = (f32)lineCount * GetFontLineHeight(self->defaultFont);
         penY = GetEndOrCenteredTop(layout, textHeight);
     }
-    Rgba color = layout->color;
-    SetTextDefaultColor(self, &color);
+    SetTextDefaultColor(self, layout->color);
     Font* started = NULL;
     s32 alignEnd = TEXT_ALIGN_END;
     RewindTextReader(self);
@@ -1244,8 +1243,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
         f32 textHeight = (f32)(lastLine + 1) * GetFontLineHeight(self->defaultFont);
         penY = GetEndOrCenteredTop(layout, textHeight);
     }
-    Rgba color = layout->color;
-    SetTextDefaultColor(self, &color);
+    SetTextDefaultColor(self, layout->color);
     Font* started = NULL;
     RewindTextReader(self);
     s32 lineIndex = 0;

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The parts of floats and doubles, for the math library (src/libm/). C.
+// The parts of floats and doubles, and the conversions between a float and its bits. The math library (src/libm/),
+// which is C, uses the macros FLOAT_TO_BITS and BITS_TO_FLOAT; the game uses GetFloatBits and MakeFloatFromBits.
 #ifndef FLOAT_BITS_H
 #define FLOAT_BITS_H
 
@@ -38,6 +39,22 @@ typedef union FloatBits {
     f32 f;
     s32 i;
 } FloatBits;
+
+// Returns the bits of a float.
+static inline s32 GetFloatBits(f32 value)
+{
+    FloatBits bits;
+    bits.f = value;
+    return bits.i;
+}
+
+// Returns the float that has these bits: BITS_TO_FLOAT as a value.
+static inline f32 MakeFloatFromBits(s32 bits)
+{
+    FloatBits value;
+    value.i = bits;
+    return value.f;
+}
 
 // bits = value's bits
 #define FLOAT_TO_BITS(bits, value) \

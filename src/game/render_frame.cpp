@@ -70,10 +70,9 @@ static inline u32 PackColor(Vu1Color color)
 // strip's colors to its cache (LightCaptureRecord) and lets the packet go on.
 s32 CaptureStaticLighting(s32 cause)
 {
-    LightCaptureRecord* record = g_drawLightCaptures;
-    Vu1LitVertex* begin = record->begin;
-    Vu1LitVertex* end = record->end;
-    StripDrawCache* cache = record->cache;
+    Vu1LitVertex* begin = g_drawLightCaptures->begin;
+    Vu1LitVertex* end = g_drawLightCaptures->end;
+    StripDrawCache* cache = g_drawLightCaptures->cache;
     Vu1LitVertex* vertex;
     u32* dst = cache->baseColors;
     for (vertex = begin; vertex < end; vertex++) {

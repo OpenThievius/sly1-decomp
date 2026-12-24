@@ -11,6 +11,7 @@
 #include "player_state.h"
 #include "game_progress.h"
 #include "player.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "pose_source.h"
 #include "hit_request.h"
@@ -23,6 +24,7 @@
 #include "deferred_request.h"
 #include "object_finder.h"
 #include "camera.h"
+#include "heading_direction.h"
 #include "functions/material.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -50,6 +52,7 @@
 #include "functions/render_frame.h"
 #include "libm.h"
 #include "scalar_math.h"
+#include "vector_tests.h"
 #include "level_data_ids.h"
 
 // The parts of Sly a ring goes around, and how far around each it reaches.
@@ -475,13 +478,6 @@ struct __attribute__((aligned(16))) RingEntry {
 
 #define RING_ENTRY_CAPACITY 256
 
-static inline void SwapRingEntries(RingEntry* a, RingEntry* b)
-{
-    RingEntry swap = *a;
-    *a = *b;
-    *b = swap;
-}
-
 // Orders ring entries by their angle, for SortElements.
 s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
 {
@@ -489,6 +485,43 @@ s32 CompareRingEntryAngles(RingEntry* a, RingEntry* b)
         return -1;
     }
     return 1;
+}
+
+// The place in the world of an outline's point around an anchor, in the plane across the camera's view.
+static inline Vu0::Vec GetOutlinePoint(const RingAnchor* anchor, const Point2* offset)
+{
+    Vu0::Vec base = Vu0::Vec::Of(anchor->obj->worldPos);
+    Vu0::Vec alongLeft = Vu0::Vec::Scalar(offset->x * anchor->scale);
+    Vu0::Vec cameraLeft = Vu0::Vec::Of(g_camera->rotationMatrix.r[1]);
+    Vu0::Vec alongUp = Vu0::Vec::Scalar(offset->y * anchor->scale);
+    Vu0::Vec cameraUp = Vu0::Vec::Of(g_camera->rotationMatrix.r[2]);
+    return Vu0::MulAddX2(base, cameraLeft, alongLeft, cameraUp, alongUp);
+}
+
+// Sets the texture's u at an angle of the ring.
+static inline void SetRingTexCoordU(const RingParams* params, f32 angle, f32 scroll, Point2* texCoord)
+{
+    switch (params->mode) {
+    case RING_TEXTURE_AROUND:
+    default:
+        texCoord->x = scroll + params->uScale * angle * (1.0f / TWO_PI);
+        break;
+    case RING_TEXTURE_FROM_TOP:
+        texCoord->x = scroll + params->uScale * fabsf(WrapAngle(angle - HALF_PI)) * (1.0f / TWO_PI);
+        break;
+    }
+}
+
+// Finds the point of a row of the ring, in the world. center and fromCenter, the way from there to the outline, are in
+// the space of ProjectPointToCamera. radius is the row's shape scaled to the center's depth.
+static inline void PlaceRingPoint(const Vec4& center, const Vec4& fromCenter, const RingRadius& radius, const RingRow& row,
+                                  Vec4* point)
+{
+    f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(fromCenter)));
+    Vu0::Vec radiusScale = Vu0::Vec::Scalar(radius.Eval(distance) / distance);
+    Vu0::V(*point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter), radiusScale,
+                                   Vu0::Vec::Of(g_unitZVector), Vu0::Vec::LoadScalar(row.lift));
+    UnprojectCameraPoint(g_camera, point, point);
 }
 
 // Draws a ring around a set of parts as the camera sees them: the convex hull of the outline around
@@ -510,13 +543,7 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     for (s32 j = 0; j < anchorCount; j++) {
         RingAnchor* anchor = &anchors[j];
         for (s32 k = 0; k < outlineCount; k++) {
-            Point2* offset = &outline[k];
-            Vu0::Vec base = Vu0::Vec::Of(anchor->obj->worldPos);
-            Vu0::Vec alongLeft = Vu0::Vec::Scalar(offset->x * anchor->scale);
-            Vu0::Vec cameraLeft = Vu0::Vec::Of(g_camera->rotationMatrix.r[1]);
-            Vu0::Vec alongUp = Vu0::Vec::Scalar(offset->y * anchor->scale);
-            Vu0::Vec cameraUp = Vu0::Vec::Of(g_camera->rotationMatrix.r[2]);
-            Vu0::V(point) = Vu0::MulAddX2(base, cameraLeft, alongLeft, cameraUp, alongUp);
+            Vu0::V(point) = GetOutlinePoint(anchor, &outline[k]);
             entry = &entries[count++];
             ProjectPointToCamera(g_camera, &point, &entry->pos);
             entry->pos.z = center.z;
@@ -527,23 +554,16 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
         }
     }
     // The convex hull (a Graham scan): from the lowest point, the others by their angle about it.
-    SwapRingEntries(lowestEntry, &entries[0]);
+    Swap(*lowestEntry, entries[0]);
     for (s32 j = 1; j < count; j++) {
-        Vec4 fromLowest;
         entry = &entries[j];
-        Vu0::V(fromLowest) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(entries[0].pos));
-        entry->angle = ArctangentOfRatio(fromLowest.y, fromLowest.x);
+        entry->angle = GetHeadingBetween(entries[0].pos, entry->pos);
     }
     SortElements(&entries[1], count - 1, sizeof(RingEntry), (ElementCompareFn)CompareRingEntryAngles);
     RingEntry* top = &entries[0];
     for (i = 0; i < count; i++) {
         entry = &entries[i];
-        while (top >= &entries[2]) {
-            Vu0::Vec edgeNormal = Vu0::Cross(Vu0::Sub(Vu0::Vec::Of(top[-1].pos), Vu0::Vec::Of(top[-2].pos)),
-                                             Vu0::Vec::Of(g_unitZVector));
-            if (Vu0::ToFloat(Vu0::Dot(Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(top[-2].pos)), edgeNormal)) < 0.0f) {
-                break;
-            }
+        while (top >= &entries[2] && !(GetSideOfLine(top[-2].pos, top[-1].pos, entry->pos) < 0.0f)) {
             top--;
         }
         *top = *entry;
@@ -574,30 +594,26 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
     }
     // All of them by their angle about the center, and the wide gaps filled along the hull's edges.
     for (i = count - 1; i >= 0; i--) {
-        Vec4 fromCenter;
         entry = &entries[i];
-        Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(entry->pos), Vu0::Vec::Of(center));
-        entry->angle = WrapAngle(ArctangentOfRatio(fromCenter.y, fromCenter.x));
+        entry->angle = WrapAngle(GetHeadingBetween(center, entry->pos));
     }
     SortElements(entries, count, sizeof(RingEntry), (ElementCompareFn)CompareRingEntryAngles);
     entries[count] = entries[0];
-    Vu0::Vec prev = Vu0::Vec::Of(entry[count].pos);     // entry is the first of entries here
-    f32 prevAngle = entry[count].angle;
+    Vu0::Vec corner = Vu0::Vec::Of(entry[count].pos);   // entry is the first of entries here
+    f32 cornerAngle = entry[count].angle;
     for (i = count - 1; i >= 0; i--) {
-        Vu0::Vec from;
-        Vu0::Vec to;
-        from = prev;
-        to = Vu0::Vec::Of(entries[i].pos);
-        prev = to;
-        f32 fromAngle = prevAngle;
-        prevAngle = entries[i].angle;
-        s32 steps = (s32)(fabsf(WrapAngle(fromAngle - prevAngle)) / g_ringFillAngleStep);
+        // From the corner before to this one.
+        Vu0::Vec from(corner);
+        corner = Vu0::Vec::Of(entries[i].pos);
+        f32 fromAngle = cornerAngle;
+        cornerAngle = entries[i].angle;
+        s32 steps = (s32)(fabsf(WrapAngle(fromAngle - cornerAngle)) / g_ringFillAngleStep);
         if (steps > 0) {
             for (s32 j = 0; j < steps; j++) {
                 f32 fraction = (f32)(j + 1) / (f32)(steps + 1);
                 Vec4 fromCenter;
                 RingEntry* added = &entries[count++];
-                Vu0::V(added->pos) = Vu0::MulXSum(to, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
+                Vu0::V(added->pos) = Vu0::MulXSum(corner, Vu0::Vec::Scalar(1.0f - fraction), from, Vu0::Vec::Scalar(fraction));
                 Vu0::V(fromCenter) = Vu0::Sub(Vu0::Vec::Of(added->pos), Vu0::Vec::Of(center));
                 added->angle = ArctangentOfRatio(fromCenter.y, fromCenter.x);
             }
@@ -633,26 +649,12 @@ void DrawRingAroundAnchors(Vec4* middle, s32 outlineCount, Point2* outline, s32 
                 angle += TWO_PI;
             }
             lastAngle = angle;
-            switch (params->mode) {
-            case RING_TEXTURE_AROUND:
-            default:
-                texCoord.x = scroll + params->uScale * angle * (1.0f / TWO_PI);
-                break;
-            case RING_TEXTURE_FROM_TOP:
-                texCoord.x = scroll + params->uScale * fabsf(WrapAngle(angle - HALF_PI)) * (1.0f / TWO_PI);
-                break;
-            }
+            SetRingTexCoordU(params, angle, scroll, &texCoord);
             for (row = strip; row <= strip + 1; row++) {
                 texCoord.y = params->rows[row].v;
-                f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vu0::Vec::Of(fromCenter)));
-                Vu0::Vec radiusScale = Vu0::Vec::Scalar(radii[row].Eval(distance) / distance);
-                Vu0::V(point) = Vu0::MulAddX2(Vu0::Vec::Of(center), Vu0::Vec::Of(fromCenter),
-                                              radiusScale, Vu0::Vec::Of(g_unitZVector),
-                                              Vu0::Vec::LoadScalar(params->rows[row].lift));
-                UnprojectCameraPoint(g_camera, &point, &point);
+                PlaceRingPoint(center, fromCenter, radii[row], params->rows[row], &point);
                 SetVertexTexCoord(&batch, &texCoord);
-                RingColor color = params->rows[row].color;
-                SetVertexColor(&batch, (const Rgba*)&color);
+                SetVertexColor(&batch, params->rows[row].color);
                 SetVertexPosition(&batch, &point);
                 AddVertex(&batch, 0);
             }
@@ -669,9 +671,9 @@ void DrawPlayerShockRing(DeferredRequest* request)
     static RingParams params = {
         RING_TEXTURE_AROUND, 5.0f, 1.0f,
         {
-            { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, RingColor(0x00000000) },
-            { { 0.0f, 1.0f, 0.0f }, 0.5f, -100.0f, RingColor(0xFFFFFFFF) },
-            { { 75.0f, 1.0f, 0.0f }, 1.0f, 0.0f, RingColor(0xFFFFFFFF) },
+            { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, WordColor(0x00000000) },
+            { { 0.0f, 1.0f, 0.0f }, 0.5f, -100.0f, WordColor(0xFFFFFFFF) },
+            { { 75.0f, 1.0f, 0.0f }, 1.0f, 0.0f, WordColor(0xFFFFFFFF) },
         },
     };
     params.textures[0] = NULL;
@@ -687,9 +689,9 @@ void DrawPlayerBurnRing(DeferredRequest* request)
     static RingParams params = {
         RING_TEXTURE_FROM_TOP, 5.0f, 0.5f,
         {
-            { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, RingColor(0x80FFFFFF) },
-            { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, RingColor(0x80FFFFFF) },
-            { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
+            { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, WordColor(0x80FFFFFF) },
+            { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, WordColor(0x80FFFFFF) },
+            { { 75.0f, 1.0f, 0.0f }, 1.0f, -100.0f, WordColor(0x80FFFFFF) },
         },
     };
     params.textures[0] = params.textures[1] = FindMaterial(RING_TEXTURE_FIRE);
@@ -704,9 +706,9 @@ void DrawPlayerElectricRollRing(DeferredRequest* request)
     static RingParams params = {
         RING_TEXTURE_AROUND, 5.0f, 1.0f,
         {
-            { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, RingColor(0x00000000) },
-            { { 0.0f, 1.0f, 0.0f }, 0.5f, -100.0f, RingColor(0xFFFFFFFF) },
-            { { 25.0f, 1.0f, 0.0f }, 1.0f, 0.0f, RingColor(0xFFFFFFFF) },
+            { { 0.0f, 0.0f, 0.0f }, 0.0f, 0.0f, WordColor(0x00000000) },
+            { { 0.0f, 1.0f, 0.0f }, 0.5f, -100.0f, WordColor(0xFFFFFFFF) },
+            { { 25.0f, 1.0f, 0.0f }, 1.0f, 0.0f, WordColor(0xFFFFFFFF) },
         },
     };
     RingAnchor anchor;

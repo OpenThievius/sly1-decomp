@@ -48,7 +48,7 @@ enum MemoryCardResult {
     MEMORY_CARD_BAD_CHECKSUM = 27,
     MEMORY_CARD_BAD_SAVE = 28,              // a slot file of the wrong size or format
     MEMORY_CARD_PENDING = 29,               // the call runs: SyncMemoryCardResult waits for it
-    MEMORY_CARD_IMMEDIATE = 30,             // the call returned a result at once; also an error of call 21, which is never made
+    MEMORY_CARD_IMMEDIATE = 30,             // the call returned a result at once (also an error of call 21, not made)
     MEMORY_CARD_ERROR = 31,
     MEMORY_CARD_SYNC_RUNNING = 32,          // the call, or the background job, still runs
     MEMORY_CARD_SYNC_DONE = 33,             // the call has ended

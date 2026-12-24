@@ -83,7 +83,5 @@ extern f32 g_binocucomArrowPulseRate;
 extern RampProfileHead g_binocucomArrowGlowRamp;
 extern f32 g_binocucomMarkerInterval;
 extern f32 g_binocucomCompassLabelWidth;
-extern const RampProfileHead g_binocucomAimActiveRamp;
-extern const RampProfileHead g_binocucomAimIdleRamp;
 
 #endif

@@ -220,10 +220,9 @@ static inline s32 ScoreSprint()
     f32 timeLeft = g_timerElement.time;
     s32 page;
     if (timeLeft > 0.0f) {
-        LevelProgress* level = g_currentLevel;
-        if (level->flags & LEVEL_FLAG_SPRINT) {
-            if (level->sprintBestTimeLeft < timeLeft) {
-                level->sprintBestTimeLeft = timeLeft;
+        if (g_currentLevel->flags & LEVEL_FLAG_SPRINT) {
+            if (g_currentLevel->sprintBestTimeLeft < timeLeft) {
+                g_currentLevel->sprintBestTimeLeft = timeLeft;
                 page = PAUSE_MENU_PAGE_SPRINT_NEW_BEST;
                 StartMemoryCardSave(&g_memoryCard);
             } else {
@@ -231,8 +230,8 @@ static inline s32 ScoreSprint()
             }
         } else {
             page = PAUSE_MENU_PAGE_SPRINT_BEATEN;
-            level->flags |= LEVEL_FLAG_SPRINT;
-            level->sprintBestTimeLeft = g_timerElement.time;
+            g_currentLevel->flags |= LEVEL_FLAG_SPRINT;
+            g_currentLevel->sprintBestTimeLeft = g_timerElement.time;
             g_currentEpisode->sprintsBeaten++;
             if (ComputeCompletedGoals() & LEVEL_FLAG_SPRINT) {
                 UnlockGoalRewards(LEVEL_FLAG_SPRINT);

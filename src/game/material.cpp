@@ -113,10 +113,9 @@ MaterialCursor* g_lastPendingCursor = NULL;
 // The TEX0 value of a texture set's image with the palette of a pass, when it has one.
 u64 GetTextureTex0(TextureSet* textures, s32 frame, s32 pass)
 {
-    ImageRecord* image = textures->images[frame];
     s32 palettesPerImage = (textures->material->kind == MATERIAL_KIND_LIT) ? LIT_MATERIAL_PASS_COUNT : 1;
     PaletteRecord* palette = textures->palettes[frame * palettesPerImage + pass];
-    u64 bits = image->texWord;
+    u64 bits = textures->images[frame]->texWord;
     if (palette) {
         bits |= palette->texWord;
     }

@@ -25,6 +25,7 @@
 #include "mul_rotation.h"
 #include "libm.h"
 #include "normalize.h"
+#include "scalar_math.h"
 
 // The elements of a Mat3 by row and column.
 struct __attribute__((aligned(16))) Matrix3x4 {
@@ -156,7 +157,6 @@ void AddMatrices(const Mat4A* a, const Mat4A* b, Mat4A* out)
 // rows' w stay as they are.
 void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)
 {
-    const f32* axis = &unitAxis->x;
     Matrix3x4& m = *(Matrix3x4*)out;
     f32 s;
     f32 c;
@@ -169,19 +169,19 @@ void BuildAxisAngleMatrix(const Vec4* unitAxis, f32 angle, Mat3* out)
     f32 t = 1.0f - c;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            m.f[i][j] = t * axis[i] * axis[j];
+            m.f[i][j] = t * (*unitAxis)[i] * (*unitAxis)[j];
         }
     }
     for (i = 0; i < 3; i++) {
         m.f[i][i] += c;
     }
-    t = s * axis[2];
+    t = s * unitAxis->z;
     m.f[0][1] += t;
     m.f[1][0] -= t;
-    t = s * axis[1];
+    t = s * unitAxis->y;
     m.f[0][2] -= t;
     m.f[2][0] += t;
-    t = s * axis[0];
+    t = s * unitAxis->x;
     m.f[1][2] += t;
     m.f[2][1] -= t;
 }
@@ -248,11 +248,11 @@ void BuildScaledTransformMatrix(const Vec4* pos, const Mat3* rot, const Vec4* sc
     s32 i;
     for (i = 0; i < 3; i++) {
         for (s32 j = 0; j < 3; j++) {
-            out->m[i][j] = rotation->f[i][j] * (&scale->x)[i];
+            out->m[i][j] = rotation->f[i][j] * (*scale)[i];
         }
     }
     for (i = 0; i < 3; i++) {
-        out->m[3][i] = (&pos->x)[i];
+        out->m[3][i] = (*pos)[i];
     }
     for (i = 0; i < 3; i++) {
         out->m[i][3] = 0.0f;
@@ -454,12 +454,8 @@ s32 InvertSquareMatrix(s32 n, f32* matrix, f32* inverse)
         }
         if (pivot != i) {
             for (k = 0; k < n; k++) {
-                f32 swapM = m[k * n + i];
-                m[k * n + i] = m[k * n + pivot];
-                m[k * n + pivot] = swapM;
-                f32 swapB = inverse[k * n + i];
-                inverse[k * n + i] = inverse[k * n + pivot];
-                inverse[k * n + pivot] = swapB;
+                Swap(m[k * n + i], m[k * n + pivot]);
+                Swap(inverse[k * n + i], inverse[k * n + pivot]);
             }
         }
         for (j = i + 1; j < n; j++) {
@@ -493,6 +489,14 @@ done:
     return ok;
 }
 
+// Swap for the elements in two columns of a row.
+static inline void SwapInRow(Matrix3x4* m, s32 row, s32 a, s32 b)
+{
+    f32 swap = m->f[row][a];
+    m->f[row][a] = m->f[row][b];
+    m->f[row][b] = swap;
+}
+
 // InvertSquareMatrix for a 3x3 matrix.
 s32 InvertMatrix3x3(const Mat3* matrix, Mat3* inverse)
 {
@@ -504,7 +508,7 @@ s32 InvertMatrix3x3(const Mat3* matrix, Mat3* inverse)
     s32 k;
     f32 value;
     *inverse = g_identityMatrix;
-    // Forward elimination: pick the largest pivot of each row, swap columns, clear the entries
+    // Forward elimination: pick the largest pivot of each row (in column j), swap columns, clear the entries
     // right of the diagonal
     for (i = 0; i < 3; i++) {
         j = i;
@@ -521,12 +525,8 @@ s32 InvertMatrix3x3(const Mat3* matrix, Mat3* inverse)
         }
         if (j != i) {
             for (k = 0; k < 3; k++) {
-                f32 swapM = m.f[k][i];
-                m.f[k][i] = m.f[k][j];
-                m.f[k][j] = swapM;
-                f32 swapOut = out->f[k][i];
-                out->f[k][i] = out->f[k][j];
-                out->f[k][j] = swapOut;
+                SwapInRow(&m, k, i, j);
+                SwapInRow(out, k, i, j);
             }
         }
         for (j = i + 1; j < 3; j++) {
@@ -684,7 +684,7 @@ void BuildRotationBetweenVectors(Vec4* from, Vec4* to, Mat3* out)
     s32 j;
     for (i = 0; i < 3; i++) {
         for (j = 0; j < 3; j++) {
-            rot.f[i][j] = t * (&axis.x)[i] * (&axis.x)[j];
+            rot.f[i][j] = t * axis[i] * axis[j];
         }
     }
     for (i = 0; i < 3; i++) {

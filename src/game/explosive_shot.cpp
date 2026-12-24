@@ -244,7 +244,8 @@ void MoveHomingShot(SteeredShot* self, f32 dt, s32 parentMoved)
     if (self->facesVelocity != 0 && !IsVectorNegligible(Vu0::Q(self->velocity), 0.0001f)) {
         Vec4 facing;
         Vec4 upHint;
-        Vu0::Set(facing, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector))); // not used
+        // Not used: the split below is along the facing of the step before
+        Vu0::Set(facing, Vu0::NormalizeOr(Vu0::Q(self->velocity), Vu0::Q(g_unitXVector)));
         SplitVectorAlongAxis(&accel, &self->rot.r[0], NULL, &upHint);
         u128 gravityWeight = Vu0::Scalar(-1.0f);
         u128 gravity = Vu0::Q(g_currentWorld->gravity);

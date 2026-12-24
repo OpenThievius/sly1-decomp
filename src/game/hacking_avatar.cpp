@@ -2,6 +2,7 @@
 // The avatar Bentley drives through the computer in Bentley Comes Through (HackingAvatar): it collects
 // the security codes and shoots what is in its way.
 #include "common.h"
+#include "gs_color.h"
 #include "game_clock.h"
 #include "hit_kind.h"
 #include "button_code.h"
@@ -161,10 +162,8 @@ static inline void UpdateHackingAvatarHitEffects(HackingAvatar* self)
 // quarter over HACKING_AVATAR_RECOVER_DURATION.
 static inline void ColorHackingAvatarOutlines(HackingAvatar* self)
 {
-    AlignedRgba color;
-    AlignedRgba hitColor;
-    color.word = HACKING_AVATAR_COLOR_NORMAL;
-    hitColor.word = HACKING_AVATAR_COLOR_HIT;
+    GsColor color(HACKING_AVATAR_COLOR_NORMAL);
+    GsColor hitColor(HACKING_AVATAR_COLOR_HIT);
     if (self->recovering) {
         // How far the recovery has got, from 0 to 1.
         f32 fade = self->state != HACKING_AVATAR_STATE_SAVED

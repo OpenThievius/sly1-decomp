@@ -23,6 +23,7 @@
 #include "placed_object.h"
 #include "ramp_profile.h"
 #include "binocucom.h"
+#include "scalar_math.h"
 #include "screen_element.h"
 #include "warp_page.h"
 #include "screen_fade.h"
@@ -399,14 +400,13 @@ static inline void StartNewEpisode(Hideout* self)
 void ConfirmHideoutChoice(Hideout* self)
 {
     s32 walkToConfirmed = 1;
-    s32 choice = self->choice;
-    if (choice != CHOICE_MOVIES && !IsEpisodeEntered(choice)) {
-        if (choice != self->murrayChoice) {
+    if (self->choice != CHOICE_MOVIES && !IsEpisodeEntered(self->choice)) {
+        if (self->choice != self->murrayChoice) {
             StartNewEpisode(self);
         } else {
             walkToConfirmed = 0;
             if (self->murray.walker) {
-                SetStateWalkerTarget(self->murray.walker, g_hideoutChoiceKeys[choice].confirmKey);
+                SetStateWalkerTarget(self->murray.walker, g_hideoutChoiceKeys[self->choice].confirmKey);
             }
         }
     }
@@ -459,16 +459,15 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
             g_hideoutCaptionText.voicePlaying = HasStreamVoice();
         }
     }
-    StateWalker* walker = self->camera.walker;
-    if (walker) {
+    if (self->camera.walker) {
         if (self->choice == CHOICE_NONE) {
             // The first choice after loading: the camera comes back from the confirmed state.
             if (choice != CHOICE_MOVIES) {
-                TeleportStateWalker(walker, g_hideoutChoiceKeys[choice].confirmKey);
+                TeleportStateWalker(self->camera.walker, g_hideoutChoiceKeys[choice].confirmKey);
                 SetStateWalkerTarget(self->camera.walker, g_hideoutChoiceKeys[choice].browseKey);
             }
         } else {
-            SetStateWalkerTarget(walker, g_hideoutChoiceKeys[choice].keys[keyIndex]);
+            SetStateWalkerTarget(self->camera.walker, g_hideoutChoiceKeys[choice].keys[keyIndex]);
         }
     }
     self->choice = choice;
@@ -620,7 +619,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     DrawFadedElementFrame(self, &layout);
     // The text pulses between 0.9 and 1 of its scale.
     f32 pulse = GetMenuPulse();
-    f32 scale = self->scale * ((1.0f - pulse) * 0.9f + pulse);
+    f32 scale = self->scale * Lerp(pulse, 0.9f, 1.0f);
     PushUniformFontScale(self->font, scale);
     GameTextReader reader(self->text, self->font);
     DrawMenuText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -638,7 +637,7 @@ void InitMovieSelector(MovieSelector* self)
     f32 height = MOVIE_SELECTOR_MARGIN_HEIGHT;
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     self->font = self->font->Clone(1.0f, 1.0f);
-    SetElementColor(self, TEXT_COLOR_TRANSLUCENT);
+    self->color.word = TEXT_COLOR_TRANSLUCENT;
     height += GetFontLineHeight(self->font);
     Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
@@ -788,8 +787,7 @@ void DrawMovieSelector(MovieSelector* self)
     }
     PopFontScale(cellFont);
     s32 lineY = ScreenToGs::Y(self->y + GetFontLineHeight(self->font) + MOVIE_TITLE_LINE_OFFSET);
-    Rgba lineColor = g_movieSelectorStyle.color;
-    DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
+    DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, g_movieSelectorStyle.color, 0);
 }
 
 // An episode display's souvenirs, by level index.

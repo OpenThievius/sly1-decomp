@@ -6,10 +6,10 @@
 
 #include "common.h"
 
+struct GsColor;
 struct LoadProgress;
-struct Rgba;
 
-LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor, const Rgba* stalledColor, const Rgba* longStalledColor);
+LoadProgress* InitLoadProgress(LoadProgress* self, GsColor barColor, GsColor restColor, GsColor stalledColor, GsColor longStalledColor);
 void BeginLoadProgress(LoadProgress* self);
 void UpdateLoadProgress(LoadProgress* self, s32 remaining);
 void EndLoadProgress(LoadProgress* self);

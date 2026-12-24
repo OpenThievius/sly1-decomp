@@ -2,6 +2,7 @@
 // Sly's leaps to a target: the arc of a leap, the choice of a landing, and the safe places he stood on, where
 // he is tossed back to when no other landing will do.
 #include "common.h"
+#include "heading_direction.h"
 #include "target_hit.h"
 #include "class_id.h"
 #include "game_clock.h"
@@ -29,7 +30,6 @@
 #include "functions/world.h"
 #include "pose_source.h"
 #include "functions/sort.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
@@ -106,8 +106,7 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
             endOffset = g_hookArcEndOffset;
         } else if (IsObjectOfKind(target->obj, CLASS_CLIMBABLE)) {
             Climbable* climbable = (Climbable*)target->obj;
-            PathCurve* curve = climbable->curve;
-            SAMPLE_CURVE_AT_LENGTH(curve, target->curveDistance, &endPos, NULL);
+            SAMPLE_CURVE_AT_LENGTH(climbable->curve, target->curveDistance, &endPos, NULL);
             Mat3 frame;
             ComputeClimbFrameAt(self, climbable, &frame, target->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::LoadScalar(g_climbableArcBackOffset));
@@ -390,6 +389,24 @@ void ChooseBestTargetCandidate(Player* self, s32 itemCount, BaseObject** items, 
     PopBackMemoryMark();
 }
 
+// Moves one of the safe places up to second; those between move down.
+static inline void MoveSafePlaceToSecond(Player* self, s32 i)
+{
+    TargetHit saved = self->safePlaces[i];
+    MoveMemory(&self->safePlaces[2], &self->safePlaces[1], (i - 1) * sizeof(TargetHit));
+    self->safePlaces[1] = saved;
+}
+
+// Makes room for a new place at the head of the list and clears it; when the list is full the last one goes.
+static inline void MakeRoomForSafePlace(Player* self)
+{
+    if (self->safePlaceCount < ARRAY_COUNT(self->safePlaces)) {
+        self->safePlaceCount++;
+    }
+    MoveMemory(&self->safePlaces[1], &self->safePlaces[0], self->safePlaceCount * sizeof(TargetHit) - sizeof(TargetHit));
+    FillMemory(&self->safePlaces[0], 0, sizeof(TargetHit));
+}
+
 // Keeps the safe places Sly stood on last, the current one first: a point on the ground, or a place on what he
 // swings, climbs, slides, balances or sneaks on. Nothing is kept while he is in the air, hurt, on a ledge, at the
 // vault or moved by a script, or on what the level marks as unsafe.
@@ -399,13 +416,12 @@ void RecordPlayerSafePlace(Player* self)
     BaseObject* obj = NULL;
     f32 curveDistance = 0.0f;
     switch (self->state) {
-    case PLAYER_STATE_SWING: {
+    case PLAYER_STATE_SWING:
         if (self->swingHook->isUnsafePlace) {
             return;
         }
         obj = self->swingHook;
         break;
-    }
     case PLAYER_STATE_CONTEXT:
         switch (self->contextMode) {
         case PLAYER_CONTEXT_MODE_RAIL: {
@@ -434,16 +450,13 @@ void RecordPlayerSafePlace(Player* self)
                 obj = curve;
                 curveDistance = self->sneakCurvePos;
             } else {
-                SneakPoint* point = self->sneakPoint;
-                if (point->isUnsafePlace) {
+                if (self->sneakPoint->isUnsafePlace) {
                     return;
                 }
-                obj = point;
+                obj = self->sneakPoint;
                 Vec4 center;
-                Vec4 fromCenter;
-                ConvertPositionToWorld(point, &center);
-                Vu0::Q(fromCenter) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(center));
-                curveDistance = ArctangentOfRatio(fromCenter.y, fromCenter.x) * self->sneakPoint->circleRadius;
+                ConvertPositionToWorld(self->sneakPoint, &center);
+                curveDistance = GetHeadingBetween(center, self->worldPos) * self->sneakPoint->circleRadius;
             }
             break;
         }
@@ -499,19 +512,13 @@ void RecordPlayerSafePlace(Player* self)
             && fabsf(curveDistance - place->curveDistance) < SAFE_PLACE_RADIUS;
         if (isSamePlace) {
             if (i != 1) {
-                TargetHit saved = *place;
-                MoveMemory(&self->safePlaces[2], &self->safePlaces[1], (i - 1) * sizeof(TargetHit));
-                self->safePlaces[1] = saved;
+                MoveSafePlaceToSecond(self, i);
             }
             break;
         }
     }
     if (i >= self->safePlaceCount) {
-        if (self->safePlaceCount < ARRAY_COUNT(self->safePlaces)) {
-            self->safePlaceCount++;
-        }
-        MoveMemory(&self->safePlaces[1], &self->safePlaces[0], self->safePlaceCount * sizeof(TargetHit) - sizeof(TargetHit));
-        FillMemory(&self->safePlaces[0], 0, sizeof(TargetHit));
+        MakeRoomForSafePlace(self);
     }
     self->safePlaces[0].obj = obj;
     self->safePlaces[0].point = pos;

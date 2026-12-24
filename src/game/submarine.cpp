@@ -112,8 +112,6 @@ void StartSubmarine(Submarine* self)
     }
 }
 
-extern const RampProfile g_submarineGunTurnRamp = { { 30.0f, 0.0f, 0.2f }, 0.0f };
-
 // Drives the submarine from the pad: the left stick sets its velocity, the right one the way its
 // gun turns.
 void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
@@ -126,9 +124,9 @@ void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
     }
     ReadSubmarineInput(self, pad);
     ComputePolarOffset(&self->moveVelocity, self->heading, self->moveStickLength * self->topSpeed, 0.0f);
-    RampProfileHead ramp = g_submarineGunTurnRamp.ramp;
+    RampProfileHead gunTurnRamp = { 30.0f, 0.0f, 0.2f };
     f32 yaw = GetRotationHeading(self->gun->worldRot);
-    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &ramp, NULL);
+    yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &gunTurnRamp, NULL);
     BuildYawPitchMatrix(yaw, 0.0f, &rot);
     TransformRotationBetweenFrames(NULL, self, &rot, &rot);
     self->gun->descriptor()->setRotation(self->gun, &rot);
@@ -370,13 +368,10 @@ void StepSubmarine(Submarine* self, f32 dt)
 void ResolveSubmarineContact(Submarine* self, BodyContact* contact, s32 index)
 {
     if (!HasSelfDrivenPoseSource(self)) {
-        Vec4* velocity = &contact->end[index].velocity;
+        ContactEnd* end = &contact->end[index];
         Vec4 drive;
-        Vu0::Vec oldVelocity = Vu0::Vec::Of(*velocity);
-        Vu0::Q(drive) = Vu0::Sub(Vu0::Q(self->moveVelocity),
-                                 Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(self->moveVelocity),
-                                                                             Vu0::Q(contact->normal))));
-        Vu0::Q(*velocity) = Vu0::Sub(oldVelocity.q, Vu0::Q(drive));
+        Vu0::Q(drive) = Vu0::PartAcross(Vu0::Q(self->moveVelocity), Vu0::Q(contact->normal));
+        Vu0::V(end->velocity) = Vu0::Sub(Vu0::Vec::Of(end->velocity), Vu0::Vec::Of(drive));
     }
 }
 

@@ -184,15 +184,17 @@ static inline void OpenMapForFade(ScreenFade* self)
     }
 }
 
-// Closes the map page over the new level, or turns to the cut style without one.
-static inline void CloseMapAfterFade(ScreenFade* self)
+// Hands the fade's request, if it has one, to the world loader and drops a waiting skip. The fade stays at its fullest.
+static inline void HandRequestToLoader(ScreenFade* self)
 {
-    if (g_warpMenu.current) {
-        g_warpMenu.current->openKind = WARP_OPEN_FROM_FADE;
-        SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSING);
-    } else {
-        self->style = SCREEN_FADE_STYLE_CUT;
+    if (self->active.kind != FADE_REQUEST_KIND_NONE) {
+        FadeRequest* request = &self->active;
+        QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalPointId, request->arrivalScopeId,
+                       request->flags);
     }
+    self->active.kind = FADE_REQUEST_KIND_NONE;
+    self->opacity = 1.0f;
+    self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
 }
 
 // Switches the fade to a mode and does the mode's set-up. Leaving LOADING closes the map page the
@@ -210,17 +212,9 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
         self->opacity = 0.0f;
         break;
 
-    // Hand the request to the world loader; the fade stays at its fullest.
     case SCREEN_FADE_MODE_LOADING:
     loading:
-        if (self->active.kind != FADE_REQUEST_KIND_NONE) {
-            FadeRequest* request = &self->active;
-            QueueWorldLoad(&g_worldLoadRequest, request->key, request->arrivalPointId, request->arrivalScopeId,
-                           request->flags);
-        }
-        self->active.kind = FADE_REQUEST_KIND_NONE;
-        self->opacity = 1.0f;
-        self->skipRequest.kind = FADE_REQUEST_KIND_NONE;
+        HandRequestToLoader(self);
         break;
 
     case SCREEN_FADE_MODE_FADING_OUT:
@@ -229,6 +223,7 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
             OpenMapForFade(self);
             break;
         case SCREEN_FADE_STYLE_CUT:
+            // A cut does not fade out: it loads at once.
             mode = SCREEN_FADE_MODE_LOADING;
             goto loading;
         }
@@ -241,11 +236,17 @@ void SetScreenFadeMode(ScreenFade* self, s32 mode)
     case SCREEN_FADE_MODE_FADING_IN:
         switch (self->style) {
         case SCREEN_FADE_STYLE_MAP:
-            // The hideout has no page of its own: the page to close there is that of the episode just left.
+            // Close the map page over the new level, or turn to the cut style without one. The hideout has no page of
+            // its own: the page to close there is that of the episode just left.
             if (g_elementStack.resumeState == ELEMENT_STACK_HIDEOUT && g_previousEpisodeIndex != EPISODE_NONE) {
                 g_warpMenu.current = g_warpMenu.pages[g_previousEpisodeIndex];
             }
-            CloseMapAfterFade(self);
+            if (g_warpMenu.current) {
+                g_warpMenu.current->openKind = WARP_OPEN_FROM_FADE;
+                SetWarpPageMode(g_warpMenu.current, WARP_PAGE_CLOSING);
+            } else {
+                self->style = SCREEN_FADE_STYLE_CUT;
+            }
             break;
         case SCREEN_FADE_STYLE_CUT:
             FadeScreenToBlack(0.25f);

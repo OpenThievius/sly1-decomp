@@ -5,6 +5,7 @@
 #include "class_id.h"
 #include "game_clock.h"
 #include "attack_kind.h"
+#include "leap_landing.h"
 #include "player_state.h"
 #include "pad_record.h"
 #include "point_object.h"
@@ -131,6 +132,18 @@ ValueRange g_doubleJumpRiseRange = { -F32_MAX, 682.0f };
 // The share of a target's radius within which a fall that gets no nearer still counts.
 #define LEAP_FALLING_RADIUS_SCALE 0.25f
 
+// Has the step's force brake a fall that is faster than his top speed. After a launch he falls freely.
+static inline void LimitFallSpeed(Player* self, Vec4* force)
+{
+    if (self->subState == PLAYER_SUBSTATE_LAUNCHED) {
+        return;
+    }
+    f32 gravityScale = self->gravityScale;
+    if (self->velocity.z < g_airFallSpeedLimit * Fpu::Sqrt(gravityScale)) {
+        force->z = (g_airFallSpeedLimit * Fpu::Sqrt(gravityScale) - self->velocity.z) * g_airFallLimitGain;
+    }
+}
+
 // Steers the player in the air each frame, by sub-state.
 void StepPlayerInAir(Player* self)
 {
@@ -201,12 +214,7 @@ void StepPlayerInAir(Player* self)
         force.x = alongGain * (wanted.x - len);
         force.y = sideGain * wanted.y;
         force.z = 0.0f;
-        if (self->subState != PLAYER_SUBSTATE_LAUNCHED) {   // always true here
-            f32 gravityScale = self->gravityScale;
-            if (self->velocity.z < g_airFallSpeedLimit * Fpu::Sqrt(gravityScale)) {
-                force.z = (g_airFallSpeedLimit * Fpu::Sqrt(gravityScale) - self->velocity.z) * g_airFallLimitGain;
-            }
-        }
+        LimitFallSpeed(self, &force);
         Vu0::Q(worldForce) = Vu0::Rotate(basis, Vu0::Q(force));
         AddColliderForce(self, &worldForce);
         break;
@@ -218,11 +226,22 @@ void StepPlayerInAir(Player* self)
 // as gravity has made him by then.
 static inline void StartPlayerLeap(Player* player, f32 flightTime, const Vec4& landPoint, const Vec4& landVel)
 {
-    player->landingPoseSource->endTime = g_gameClock.time + flightTime;
-    player->landingPoseSource->pos = landPoint;
-    player->landingPoseSource->pos.z += PLAYER_FOOT_DEPTH;
-    player->landingPoseSource->velocity = landVel;
+    SetLeapLanding(player, flightTime, landPoint, landVel);
     player->landingPoseSource->velocity.z = player->velocity.z + flightTime * player->gravity.z;
+}
+
+// Works out again what the barrel he leaps to can touch, and the one he had before, when that is another.
+// Bug: self->barrel still names the old barrel here, so that one goes on ignoring Sly. The new one is worked out again
+// once self->barrel names it (SetPlayerState).
+static inline void RefreshBarrelContacts(Player* self, Barrel* next)
+{
+    Barrel* previous = self->barrel;
+    if (previous != next) {
+        InitContactPairFlags(self->world, next);
+        if (previous) {
+            InitContactPairFlags(self->world, previous);
+        }
+    }
 }
 
 // The player's control in the air: the stick's steering, and the leaps he makes by himself.
@@ -349,13 +368,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
             bestCost = cost;
         }
         if (bestBarrel && (self->state != PLAYER_STATE_AIR || self->subState != PLAYER_SUBSTATE_BARREL_EXIT)) {
-            Barrel* previous = self->barrel;
-            if (previous != bestBarrel) {
-                InitContactPairFlags(self->world, bestBarrel);
-                if (previous) {
-                    InitContactPairFlags(self->world, previous);
-                }
-            }
+            RefreshBarrelContacts(self, bestBarrel);
             StartPlayerLeap(self, bestTime, bestLandPoint, bestLandVel);
             self->barrel = bestBarrel;
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_LEAP_INTO_BARREL);
@@ -904,6 +917,33 @@ static inline void FollowLeapTarget(Player* self, BaseObject* target, Vec4* targ
     RetargetPlayerLeap(self, *targetPos, targetVel);
 }
 
+// Has the player stand or run where he has come down.
+static inline void LandPlayer(Player* self)
+{
+    SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
+}
+
+// Lands a Dive Collection, unless its clip is past the landing: hits everything near the ground, and goes on with the
+// clip from its landing.
+static inline void LandDive(Player* self)
+{
+    f32 markerTime = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_LIFT);
+    if (self->stateAnimPlayer->time < markerTime) {
+        SendDiveLandingEvents(self);
+        SeekAnimationPlayer(self->stateAnimPlayer, ANIM_SEEK_ABSOLUTE, markerTime, self->stateAnimPlayer->speed);
+    }
+}
+
+// Keeps the leap in flight aimed at the barrel, which may move.
+static inline void FollowLeapBarrel(Player* self)
+{
+    Vec4 targetPos;
+    Vec4 targetVel;
+    ComputeObjectFrameAhead(self->barrel, NULL, self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL,
+                            &targetVel, NULL);
+    RetargetPlayerLeap(self, targetPos, targetVel);
+}
+
 // Updates the player in the air: his facing, a ledge to grab, and how each sub-state ends.
 void UpdatePlayerInAir(Player* self)
 {
@@ -943,45 +983,36 @@ void UpdatePlayerInAir(Player* self)
     case PLAYER_SUBSTATE_JUMP_RISE:
     case PLAYER_SUBSTATE_BARREL_EXIT:
         if (self->groundContact != 0 && g_gameClock.time - self->stateStartTime > AIR_LAND_DELAY) {
-            SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
+            LandPlayer(self);
         } else if (self->velocity.z < 0.0f) {
             SetPlayerState(self, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
         }
         break;
     case PLAYER_SUBSTATE_LAUNCHED:
         if (self->groundContact != 0 && g_gameClock.time - self->stateStartTime > AIR_LAND_DELAY) {
-            SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
+            LandPlayer(self);
         }
         break;
     case PLAYER_SUBSTATE_FALL:
         if (self->groundContact != 0) {
-            SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
+            LandPlayer(self);
         }
         break;
-    case PLAYER_SUBSTATE_LEAP_INTO_BARREL: {
+    case PLAYER_SUBSTATE_LEAP_INTO_BARREL:
         if (g_gameClock.time > self->landingPoseSource->endTime) {
             StartPlayerContextMode(self, PLAYER_CONTEXT_MODE_BARREL);
             break;
         }
-        Vec4 targetPos;
-        Vec4 targetVel;
-        ComputeObjectFrameAhead(self->barrel, NULL, self->landingPoseSource->endTime - g_gameClock.time, &targetPos, NULL,
-                                &targetVel, NULL);
-        RetargetPlayerLeap(self, targetPos, targetVel);
+        FollowLeapBarrel(self);
         break;
-    }
     case PLAYER_SUBSTATE_JUMP_ATTACK:
         if (self->groundContact != 0 && g_gameClock.time - self->subStateStartTime > g_jumpAttackLandDelay) {
-            SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
+            LandPlayer(self);
         }
         break;
     case PLAYER_SUBSTATE_DIVE_COLLECTION:
         if (self->groundContact != 0 && g_diveLandingDelay < g_gameClock.time - self->subStateStartTime) {
-            f32 markerTime = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_LIFT);
-            if (self->stateAnimPlayer->time < markerTime) {
-                SendDiveLandingEvents(self);
-                SeekAnimationPlayer(self->stateAnimPlayer, ANIM_SEEK_ABSOLUTE, markerTime, self->stateAnimPlayer->speed);
-            }
+            LandDive(self);
         }
         break;
     case PLAYER_SUBSTATE_LEAP_TO_TARGET: {
@@ -1008,8 +1039,7 @@ void UpdatePlayerInAir(Player* self)
             break;
         }
         Vec4 targetPos;
-        PathCurve* curve = self->rail->curve;
-        SAMPLE_CURVE_AT_TIME(curve, self->railTime, &targetPos, NULL);
+        SAMPLE_CURVE_AT_TIME(self->rail->curve, self->railTime, &targetPos, NULL);
         TransformStateAhead(self->rail->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time,
                              &targetPos, NULL, NULL, NULL);
         self->landingPoseSource->pos = targetPos;
@@ -1055,7 +1085,7 @@ void UpdatePlayerInAir(Player* self)
         break;
     case PLAYER_SUBSTATE_DOUBLE_JUMP:
         if (self->groundContact != 0) {
-            SetPlayerState(self, ChoosePlayerGroundState(self), PLAYER_SUBSTATE_NONE);
+            LandPlayer(self);
         }
         break;
     }

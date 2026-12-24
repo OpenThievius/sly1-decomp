@@ -2,6 +2,7 @@
 // Inspector Carmelita Fox (Carmelita), chasing Sly from perch to perch, with the attack patterns
 // (CarmelitaAttackPattern) and the zones (CarmelitaPerchZone) that direct her.
 #include "common.h"
+#include "heading_direction.h"
 #include "object_motion.h"
 #include "player.h"
 #include "carmelita_attack_pattern.h"
@@ -15,6 +16,7 @@
 #include "placed_object.h"
 #include "transform_object.h"
 #include "object_pool.h"
+#include "value_range.h"
 #include "world.h"
 #include "shapes.h"
 #include "vu0.h"
@@ -36,7 +38,6 @@
 #include "functions/vector_math.h"
 #include "functions/controllable.h"
 #include "functions/world.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/carmelita.h"
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
@@ -128,9 +129,7 @@ void StartCarmelita(Carmelita* self)
 // Sets the heading she turns to: toward a point in the world.
 static inline void TurnCarmelitaToward(Carmelita* self, const Vec4& point)
 {
-    Vec4 toPoint;
-    Vu0::Q(toPoint) = Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos));
-    self->heading = ArctangentOfRatio(toPoint.y, toPoint.x);
+    self->heading = GetHeadingBetween(self->worldPos, point);
 }
 
 // Puts her on a zone's perch at once.
@@ -295,10 +294,9 @@ void FireCarmelitaShot(Carmelita* self)
     Vec4 launchPos;
     Mat3 launchRot;
     GetObjectWorldPosition(self->shotTarget, &targetPos);
-    ObjectPool* pool = self->shotPool;
-    SteeredShot* shot = (SteeredShot*)pool->chosenObject;
-    ObjectPoolLaunch* launch = &pool->launch;
-    ObjectPoolTarget* poolTarget = &pool->target;
+    SteeredShot* shot = (SteeredShot*)self->shotPool->chosenObject;
+    ObjectPoolLaunch* launch = &self->shotPool->launch;
+    ObjectPoolTarget* poolTarget = &self->shotPool->target;
     if (!shot) {
         return;
     }
@@ -493,7 +491,7 @@ void SetCarmelitaMode(Carmelita* self, s32 mode)
     case CARMELITA_MODE_ATTACK:
         switch (self->perchZone->attackPattern->shotKind) {
         case CARMELITA_SHOT_STRAIGHT:
-            key = RandomFloatInRange(0.0f, 1.0f) < 0.5f ? CARMELITA_KEY_ATTACK : CARMELITA_KEY_ATTACK_STRAIGHT;
+            key = RandomFraction() < 0.5f ? CARMELITA_KEY_ATTACK : CARMELITA_KEY_ATTACK_STRAIGHT;
             break;
         case CARMELITA_SHOT_LOBBED:
             key = CARMELITA_KEY_ATTACK_LOBBED;

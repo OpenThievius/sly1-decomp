@@ -5,6 +5,7 @@
 #include "material.h"
 #include "packet_writer.h"
 #include "vertex_batch.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "camera.h"
 #include "light.h"
@@ -75,10 +76,9 @@ VertexBatch::VertexBatch()
 {
     FillMemory(&current, 0, sizeof(BatchVertex));
     FillMemory(this, 0, offsetof(VertexBatch, staticLightCount));
-    Camera* camera = g_camera;
     cullBackfaces = 1;
     alphaScale = 1.0f;
-    fogTerms = camera->fogTermBytes;
+    fogTerms = g_camera->fogTermBytes;
     staticLightCount = 0;
     lightCount = 0;
     lightingMode = LIGHTING_MODE_UNLIT;
@@ -127,9 +127,7 @@ void SetVertexBatchMaterial(VertexBatch* batch, Material* material)
 {
     FlushVertexBatch(batch);
     batch->material = material;
-    Rgba white;
-    white.word = 0xFFFFFFFF;
-    SetVertexColor(batch, &white);
+    SetVertexColor(batch, GsColor(0xFFFFFFFF));
 }
 
 // Returns the product of two color levels of 0 to 255, rounded: 255 by 255 gives 128 (full).
@@ -143,6 +141,18 @@ static inline s32 GetMaterialFrame(Material* material)
 {
     MaterialAnimator* animator = material->animator;
     return animator ? animator->cursor.frame : 0;
+}
+
+// Writes the GIF tags of a material's pass for the current frame of its animator, with the vertex count filled in.
+static inline void WritePassGifTags(VertexBatch* batch, MaterialPass* pass, s32 address)
+{
+    s32 copySize;
+    PassGifTags* tags;
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, pass->frameQuadwords, address, &copySize, &tags);
+    s32 frame = GetMaterialFrame(batch->material);
+    CopyMemory(tags, pass->frames + frame * pass->frameQuadwords, copySize);
+    tags->firstTag |= GIF_TAG_EOP | batch->vertexCount;
+    tags->secondTag |= GIF_TAG_EOP;
 }
 
 // Writes the packet of an unlit batch to the VIF writer: the header, the vertices' texture
@@ -193,16 +203,10 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         }
         colors += 4;
     }
-    // The material's GIF tags for the current frame of its animator, with the vertex count filled in.
+    // The GIF tags of the material's passes.
     for (s32 passIndex = 0; passIndex < batch->material->passCount; passIndex++) {
         MaterialPass* pass = &batch->material->passes[passIndex];
-        s32 copySize;
-        PassGifTags* tags;
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, pass->frameQuadwords, address, &copySize, &tags);
-        s32 frame = GetMaterialFrame(batch->material);
-        CopyMemory(tags, pass->frames + frame * pass->frameQuadwords, copySize);
-        tags->firstTag |= GIF_TAG_EOP | batch->vertexCount;
-        tags->secondTag |= GIF_TAG_EOP;
+        WritePassGifTags(batch, pass, address);
         header->frameOffsets[passIndex] = address;
         address += pass->frameQuadwords;
     }
@@ -294,17 +298,11 @@ void BuildLitVertexPacket(VertexBatch* batch)
         texCoords->z = 1.0f;
         texCoords++;
     }
-    // The material's GIF tags for the current frame of its animator, with the vertex count filled in.
+    // The GIF tags of the material's passes.
     s32 slot = 0;
     for (s32 passIndex = 0; passIndex < batch->material->passCount; passIndex++) {
         MaterialPass* pass = &batch->material->passes[passIndex];
-        s32 copySize;
-        PassGifTags* tags;
-        ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, pass->frameQuadwords, address, &copySize, &tags);
-        s32 frame = GetMaterialFrame(batch->material);
-        CopyMemory(tags, pass->frames + frame * pass->frameQuadwords, copySize);
-        tags->firstTag |= GIF_TAG_EOP | batch->vertexCount;
-        tags->secondTag |= GIF_TAG_EOP;
+        WritePassGifTags(batch, pass, address);
         header->frameOffsets[slot++] = address;
         address += pass->frameQuadwords;
     }
@@ -353,9 +351,9 @@ void SetVertexPosition(VertexBatch* batch, const Vec4* position)
     batch->current.pos.z = position->z;
 }
 
-void SetVertexColor(VertexBatch* batch, const Rgba* color)
+void SetVertexColor(VertexBatch* batch, GsColor color)
 {
-    batch->current.color = *color;
+    batch->current.color = color;
 }
 
 void SetVertexTexCoord(VertexBatch* batch, Point2* texCoord)

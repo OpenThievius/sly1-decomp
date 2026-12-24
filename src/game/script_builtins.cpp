@@ -265,6 +265,16 @@ static inline ScriptCell* GetRestOperands(ScriptValue* args)
     return rest->list;
 }
 
+// Sets the result of arithmetic on numbers: an int when every operand was one.
+static inline void SetScriptValueNumber(ScriptValue* result, f32 number, s32 isInt)
+{
+    if (isInt) {
+        SetScriptValueInt(result, (s32)number);
+    } else {
+        SetScriptValueFloat(result, number);
+    }
+}
+
 // (+ a b...): adds numbers, vectors or matrices, all operands of the first one's kind. The sum of
 // numbers is an int only when every operand is.
 ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
@@ -292,11 +302,7 @@ ScriptValue AddScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
                 sum += operand->value.f;
             }
         }
-        if (allInts) {
-            SetScriptValueInt(&result, (s32)sum);
-        } else {
-            SetScriptValueFloat(&result, sum);
-        }
+        SetScriptValueNumber(&result, sum, allInts);
         break;
     }
     case SCRIPT_TAG_VECTOR: {
@@ -347,11 +353,7 @@ ScriptValue SubtractScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
                 difference -= operand->value.f;
             }
         }
-        if (allInts) {
-            SetScriptValueInt(&result, (s32)difference);
-        } else {
-            SetScriptValueFloat(&result, difference);
-        }
+        SetScriptValueNumber(&result, difference, allInts);
         break;
     }
     case SCRIPT_TAG_VECTOR: {
@@ -397,11 +399,34 @@ static inline ScriptMatrix ScaledMatrix(const ScriptMatrix* matrix, u128 scale)
     return (const ScriptMatrix&)result;
 }
 
-// Scales both floats of a pair.
-static inline void ScalePair(ScriptFloatPair* pair, f32 scale)
+// Scales a vector, a quadratic or both floats of a pair.
+static inline void ScaleBy(Vec4* vector, f32 scale)
+{
+    Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::LoadScalar(scale));
+}
+
+static inline void ScaleBy(PaddedQuadratic* quadratic, f32 scale)
+{
+    StoreScaledQuadword(quadratic, scale, quadratic);
+}
+
+static inline void ScaleBy(ScriptFloatPair* pair, f32 scale)
 {
     pair->v[0] *= scale;
     pair->v[1] *= scale;
+}
+
+// Multiplies a vector, a quadratic or a pair by an operand that is an int or a float; any other changes nothing.
+template <class T> static inline void ScaleByNumber(T* value, const ScriptValue* operand)
+{
+    switch (operand->tag) {
+    case SCRIPT_TAG_INT:
+        ScaleBy(value, (f32)operand->i);
+        break;
+    case SCRIPT_TAG_FLOAT:
+        ScaleBy(value, operand->f);
+        break;
+    }
 }
 
 // (* a b...): multiplies the operands from left to right. A number scales a vector, a quadratic, a
@@ -488,14 +513,7 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
             }
             break;
         case SCRIPT_TAG_VECTOR:
-            switch (operand->value.tag) {
-            case SCRIPT_TAG_INT:
-                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::Scalar((f32)operand->value.i));
-                break;
-            case SCRIPT_TAG_FLOAT:
-                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::LoadScalar(operand->value.f));
-                break;
-            }
+            ScaleByNumber(vector, &operand->value);
             break;
         case SCRIPT_TAG_MATRIX:
             switch (operand->value.tag) {
@@ -519,34 +537,16 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
             }
             break;
         case SCRIPT_TAG_QUADRATIC:
-            switch (operand->value.tag) {
-            case SCRIPT_TAG_INT:
-                StoreScaledQuadword(quadratic, (f32)operand->value.i, quadratic);
-                break;
-            case SCRIPT_TAG_FLOAT:
-                StoreScaledQuadword(quadratic, operand->value.f, quadratic);
-                break;
-            }
+            ScaleByNumber(quadratic, &operand->value);
             break;
         case SCRIPT_TAG_FLOAT_PAIR:
-            switch (operand->value.tag) {
-            case SCRIPT_TAG_INT:
-                ScalePair(pair, (f32)operand->value.i);
-                break;
-            case SCRIPT_TAG_FLOAT:
-                ScalePair(pair, operand->value.f);
-                break;
-            }
+            ScaleByNumber(pair, &operand->value);
             break;
         }
     }
     switch (tag) {
     case SCRIPT_TAG_FLOAT:
-        if (isInt) {
-            SetScriptValueInt(&result, (s32)number);
-        } else {
-            SetScriptValueFloat(&result, number);
-        }
+        SetScriptValueNumber(&result, number, isInt);
         break;
     case SCRIPT_TAG_VECTOR:
         SetScriptValueVector(&result, vector);
@@ -566,6 +566,19 @@ ScriptValue MultiplyScriptValues(s32 count, ScriptValue* args, ScriptScope* scop
         break;
     }
     return result;
+}
+
+// Divides a vector, a quadratic or a pair by an operand that is an int or a float; any other changes nothing.
+template <class T> static inline void DivideByNumber(T* value, const ScriptValue* operand)
+{
+    switch (operand->tag) {
+    case SCRIPT_TAG_INT:
+        ScaleBy(value, 1.0f / (f32)operand->i);
+        break;
+    case SCRIPT_TAG_FLOAT:
+        ScaleBy(value, 1.0f / operand->f);
+        break;
+    }
 }
 
 // (/ a b...): divides a number, vector, quadratic, matrix or pair by each further operand, all
@@ -621,14 +634,7 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
             }
             break;
         case SCRIPT_TAG_VECTOR:
-            switch (operand->value.tag) {
-            case SCRIPT_TAG_INT:
-                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::Scalar(1.0f / (f32)operand->value.i));
-                break;
-            case SCRIPT_TAG_FLOAT:
-                Vu0::Q(*vector) = Vu0::MulX(Vu0::Q(*vector), Vu0::Scalar(1.0f / operand->value.f));
-                break;
-            }
+            DivideByNumber(vector, &operand->value);
             break;
         case SCRIPT_TAG_MATRIX:
             switch (operand->value.tag) {
@@ -641,34 +647,16 @@ ScriptValue DivideScriptValues(s32 count, ScriptValue* args, ScriptScope* scope)
             }
             break;
         case SCRIPT_TAG_QUADRATIC:
-            switch (operand->value.tag) {
-            case SCRIPT_TAG_INT:
-                StoreScaledQuadword(quadratic, 1.0f / (f32)operand->value.i, quadratic);
-                break;
-            case SCRIPT_TAG_FLOAT:
-                StoreScaledQuadword(quadratic, 1.0f / operand->value.f, quadratic);
-                break;
-            }
+            DivideByNumber(quadratic, &operand->value);
             break;
         case SCRIPT_TAG_FLOAT_PAIR:
-            switch (operand->value.tag) {
-            case SCRIPT_TAG_INT:
-                ScalePair(pair, 1.0f / (f32)operand->value.i);
-                break;
-            case SCRIPT_TAG_FLOAT:
-                ScalePair(pair, 1.0f / operand->value.f);
-                break;
-            }
+            DivideByNumber(pair, &operand->value);
             break;
         }
     }
     switch (tag) {
     case SCRIPT_TAG_FLOAT:
-        if (isInt) {
-            SetScriptValueInt(&result, (s32)number);
-        } else {
-            SetScriptValueFloat(&result, number);
-        }
+        SetScriptValueNumber(&result, number, isInt);
         break;
     case SCRIPT_TAG_VECTOR:
         SetScriptValueVector(&result, vector);
@@ -1330,10 +1318,9 @@ ScriptValue MakeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     Vec4* vector = AcquireVectorPayload();
-    f32* components = &vector->x;
     for (s32 i = 0; i < 3; i++) {
         result = ConvertScriptValueToFloat(&args[i]);
-        components[i] = result.f;
+        (*vector)[i] = result.f;
     }
     SetScriptValueVector(&result, vector);
     return result;
@@ -1641,9 +1628,7 @@ ScriptValue ProjectScriptVector(s32 count, ScriptValue* args, ScriptScope* scope
 {
     ScriptValue result;
     Vec4* projection = AcquireVectorPayload();
-    u128 vector = Vu0::Q(*args[0].vector);
-    u128 axis = Vu0::Q(*args[1].vector);
-    Vu0::Q(*projection) = Vu0::MulX(axis, Vu0::Dot(vector, axis));
+    Vu0::Q(*projection) = Vu0::PartAlong(Vu0::Q(*args[0].vector), Vu0::Q(*args[1].vector));
     SetScriptValueVector(&result, projection);
     return result;
 }
@@ -1653,9 +1638,7 @@ ScriptValue RemoveScriptVectorComponent(s32 count, ScriptValue* args, ScriptScop
 {
     ScriptValue result;
     Vec4* rest = AcquireVectorPayload();
-    u128 vector = Vu0::Q(*args[0].vector);
-    u128 axis = Vu0::Q(*args[1].vector);
-    Vu0::Q(*rest) = Vu0::Sub(vector, Vu0::MulX(axis, Vu0::Dot(vector, axis)));
+    Vu0::Q(*rest) = Vu0::PartAcross(Vu0::Q(*args[0].vector), Vu0::Q(*args[1].vector));
     SetScriptValueVector(&result, rest);
     return result;
 }
@@ -2369,9 +2352,8 @@ ScriptValue GetScriptPointAheadOfCamera(s32 count, ScriptValue* args, ScriptScop
     ScriptValue result;
     Vec4 offset;
     Vec4* point = AcquireVectorPayload();
-    Camera* camera = g_camera;
-    Vu0::Q(offset) = Vu0::MulX(Vu0::Q(camera->forward), Vu0::LoadScalar(camera->nearDistance));
-    Vu0::Q(*point) = Vu0::Add(Vu0::Q(camera->position), Vu0::Q(offset));
+    Vu0::Q(offset) = Vu0::MulX(Vu0::Q(g_camera->forward), Vu0::LoadScalar(g_camera->nearDistance));
+    Vu0::Q(*point) = Vu0::Add(Vu0::Q(g_camera->position), Vu0::Q(offset));
     SetScriptValueVector(&result, point);
     return result;
 }

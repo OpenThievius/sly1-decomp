@@ -497,13 +497,9 @@
 #define g_bankLoadFromIopFailedMessage              D_00249738
 #define g_bankLoadFromIopCbInProgressMessage        D_00249778
 #define g_bankLoadFromIopCbCdBusyMessage            D_002497B0
-#define g_binocucomAimActiveRamp                    D_00249D00
-#define g_binocucomAimIdleRamp                      D_00249D10
 #define g_baseReaderMethods                         D_00249D80
 #define g_memoryReaderMethods                       D_00249D98
-#define g_slidePointStartDistance                   D_00249DD0
 #define g_unusedSpanLimit                           D_00249E48
-#define g_defaultChickenHuntTuning                  D_00249F00
 #define g_packetWriterVtable                        D_0024A0E0
 #define g_fontMethods                               D_0024A220
 #define g_levelNameSplash                           D_0024A2D0
@@ -555,7 +551,6 @@
 #define g_gifPacketMethods                          D_0024A6F8
 #define g_unusedChainLowestFloat0                   D_0024A7E0
 #define g_unusedChainLowestFloat1                   D_0024A7E4
-#define g_passwordMessageFormat                     D_0024A848
 #define g_unitWVector                               D_0024B260
 #define g_cardRootPath                              D_0024B340
 #define g_saveDirectoryPath                         D_0024B348
@@ -566,8 +561,6 @@
 #define g_saveSlotBaseName                          D_0024B3C8
 #define g_dmaStreamSinkMethods                      D_0024B598
 #define g_ringStreamSinkMethods                     D_0024B5B8
-#define g_submarineGunTurnRamp                      D_0024C9C0
-#define g_defaultChestHuntTuning                    D_0024C9D0
 #define g_unusedKanjiTag                            D_0024D278
 #define g_levelCreditsAStealthyApproach             D_0024DCB0
 #define g_levelCreditsHighClassHeist                D_0024DCC8
@@ -2130,7 +2123,6 @@
 #define g_mmdLoadByLocCdBusyMessage                 D_eu_0024BFF0
 #define g_mmdLoadByLocCbInProgressMessage           D_eu_0024C010
 #define g_mmdLoadByLocCbCdBusyMessage               D_eu_0024C040
-#define g_systemLanguageCodes                       D_eu_0024CB00
 #define g_daysPerMonth                              D_eu_002512B0
 #define g_iopDebugPrintsOff                         D_eu_0025D6B8
 #define g_fontEscapeWideKeys                        D_eu_00263558

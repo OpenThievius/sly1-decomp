@@ -161,7 +161,7 @@ void EnterRaleighBossState(RaleighBoss* self, s32 previousState, Animation* clip
             SetRaleighPlatforms(self);
         }
         if (self->phase != RALEIGH_KEY_PHASE_3
-            && Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(self->initialPos)))) < RALEIGH_START_RADIUS) {
+            && Vu0::DistanceXY(self->pos, self->initialPos) < RALEIGH_START_RADIUS) {
             self->bouncesLeft = RALEIGH_BOUNCES_FROM_START;
         } else {
             self->bouncesLeft = RALEIGH_BOUNCES;
@@ -305,9 +305,8 @@ void ShowRaleighBossGauge(RaleighBoss* self)
 // Never ignores the platforms he stands on.
 s32 TestRaleighBossIgnoresContact(RaleighBoss* self, Collider* other)
 {
-    PlacedObject* otherRoot = other->root;
     for (u32 i = 0; i < RALEIGH_PLATFORM_COUNT; i++) {
-        if (otherRoot == self->platforms[i]) {
+        if (other->root == self->platforms[i]) {
             return 0;
         }
     }

@@ -64,7 +64,7 @@ inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y, f32 w
 {
     layout->Pos(x, y);
     layout->Size(w, h);
-    ConstructedRgba color = colorWord;
+    WordColor color = colorWord;
     layout->Color(&color);
 #ifdef VERSION_EU
     layout->SetLines(NULL);

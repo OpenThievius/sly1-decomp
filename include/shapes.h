@@ -53,13 +53,14 @@ struct __attribute__((packed)) Rgba {
 struct __attribute__((aligned(4))) AlignedRgba : Rgba {
 };
 
-// A color built from its word at startup.
-struct ConstructedRgba : AlignedRgba {
-    ConstructedRgba(u32 rgba) { word = rgba; }
+// A color made from its word and copied as one word, as in the rows of a ring. GsColor (gs_color.h) is the one to pass
+// to a function or to build from channels.
+struct WordColor : AlignedRgba {
+    WordColor(u32 rgba) { word = rgba; }
 };
 
 // The outlines' color unless a model has its own (placed_object_model.cpp).
-extern ConstructedRgba g_defaultOutlineColor;
+extern WordColor g_defaultOutlineColor;
 
 // Opaque and untinted: every channel at the GS's 1.0, so that a texture keeps its own colors.
 #define COLOR_UNTINTED 0x80808080
@@ -109,7 +110,7 @@ typedef char check_Quad16[sizeof(Quad16) == 0x10 && __alignof__(Quad16) == 16 ? 
 typedef char check_Quad4[sizeof(Quad4) == 0x10 && __alignof__(Quad4) == 4 ? 1 : -1];
 typedef char check_Rgba[sizeof(Rgba) == 4 && __alignof__(Rgba) == 1 ? 1 : -1];
 typedef char check_AlignedRgba[sizeof(AlignedRgba) == 4 && __alignof__(AlignedRgba) == 4 ? 1 : -1];
-typedef char check_ConstructedRgba[sizeof(ConstructedRgba) == 4 && __alignof__(ConstructedRgba) == 4 ? 1 : -1];
+typedef char check_WordColor[sizeof(WordColor) == 4 && __alignof__(WordColor) == 4 ? 1 : -1];
 typedef char check_Vec3[sizeof(Vec3) == 0xC ? 1 : -1];
 typedef char check_Vec4U[sizeof(Vec4U) == 0x10 && __alignof__(Vec4U) == 4 ? 1 : -1];
 typedef char check_Mat3U[sizeof(Mat3U) == 0x30 && __alignof__(Mat3U) == 4 ? 1 : -1];

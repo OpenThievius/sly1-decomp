@@ -190,12 +190,10 @@ void WritePortraitWindowShape(PortraitWindow* self, GifWriter* packet, s32 depth
     if (g_binocucomScreen.state == BINOCUCOM_STATE_CUTSCENE_CAPTION) {
         f32 top = self->shownY;
         f32 left = self->shownX;
-        s32 gsLeft = ScreenToGs::X(left);
-        s32 gsTop = ScreenToGs::Y(top);
-        AddGifXyzfNoDrawEntry(packet, gsLeft, gsTop, depth, 0);
-        AddGifXyzfNoDrawEntry(packet, gsLeft, ScreenToGs::Y(top + self->h), depth, 0);
-        AddGifXyzfEntry(packet, ScreenToGs::X(left + self->w), gsTop, depth, 0);
-        AddGifXyzfEntry(packet, ScreenToGs::X(left + self->w), ScreenToGs::Y(top + self->h), depth, 0);
+        AddScreenVertexNoDraw(packet, left, top, depth);
+        AddScreenVertexNoDraw(packet, left, top + self->h, depth);
+        AddScreenVertex(packet, left + self->w, top, depth);
+        AddScreenVertex(packet, left + self->w, top + self->h, depth);
     } else {
         s32 first, last;
         GetPortraitVisibleLines(self, &first, &last);
@@ -205,16 +203,35 @@ void WritePortraitWindowShape(PortraitWindow* self, GifWriter* packet, s32 depth
             f32 centerX = self->x + self->centerOffsetX;
             f32 x = centerX + self->lines[first].topX * PORTRAIT_RADIUS;
             f32 y = centerY + self->lines[first].topY * PORTRAIT_RADIUS;
-            AddGifXyzfNoDrawEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(y), depth, 0);
-            AddGifXyzfNoDrawEntry(packet, ScreenToGs::X(x), ScreenToGs::Y(y), depth, 0);
+            AddScreenVertexNoDraw(packet, edgeX, y, depth);
+            AddScreenVertexNoDraw(packet, x, y, depth);
             for (s32 i = first; i < last; i++) {
                 PortraitScanLine* line = &self->lines[i];
                 x = centerX + line->bottomX * PORTRAIT_RADIUS;
                 y = centerY + line->bottomY * PORTRAIT_RADIUS;
-                AddGifXyzfEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(y), depth, 0);
-                AddGifXyzfEntry(packet, ScreenToGs::X(x), ScreenToGs::Y(y), depth, 0);
+                AddScreenVertex(packet, edgeX, y, depth);
+                AddScreenVertex(packet, x, y, depth);
             }
         }
+    }
+}
+
+// Writes count dots at random places on a scan line.
+static inline void WriteScanLineDots(GifWriter* packet, PortraitScanLine* line, s32 count, f32 centerX, f32 centerY, f32 edgeX)
+{
+    if (count == 0) {
+        return;
+    }
+    f32 topX = centerX + line->topX * PORTRAIT_RADIUS;
+    f32 bottomX = centerX + line->bottomX * PORTRAIT_RADIUS;
+    f32 left = bottomX <? (edgeX < topX ? edgeX : topX);
+    f32 right = bottomX >? (topX < edgeX ? edgeX : topX);
+    f32 topY = centerY + line->topY * PORTRAIT_RADIUS;
+    f32 bottomY = centerY + line->bottomY * PORTRAIT_RADIUS;
+    for (s32 i = 0; i < count; i++) {
+        f32 x = RandomFloatInRange(left, right);
+        f32 y = RandomFloatInRange(topY, bottomY);
+        AddScreenVertex(packet, x, y);
     }
 }
 
@@ -254,21 +271,7 @@ void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet)
     for (s32 i = first; i < last; i++) {
         PortraitScanLine* line = &self->lines[i];
         s32 dots = (s32)(line->brightness * SCAN_LINE_EXTRA_DOTS) + SCAN_LINE_MIN_DOTS;
-        // Never true: every line has at least SCAN_LINE_MIN_DOTS.
-        if (dots == 0) {
-            continue;
-        }
-        f32 topX = centerX + line->topX * PORTRAIT_RADIUS;
-        f32 bottomX = centerX + line->bottomX * PORTRAIT_RADIUS;
-        f32 left = bottomX <? (edgeX < topX ? edgeX : topX);
-        f32 right = bottomX >? (topX < edgeX ? edgeX : topX);
-        f32 topY = centerY + line->topY * PORTRAIT_RADIUS;
-        f32 bottomY = centerY + line->bottomY * PORTRAIT_RADIUS;
-        for (s32 j = 0; j < dots; j++) {
-            f32 x = RandomFloatInRange(left, right);
-            f32 y = RandomFloatInRange(topY, bottomY);
-            AddGifXyzfEntry(packet, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-        }
+        WriteScanLineDots(packet, line, dots, centerX, centerY, edgeX);
     }
 }
 
@@ -296,15 +299,14 @@ void WritePortraitRim(PortraitWindow* self, GifWriter* packet)
     GetPortraitVisibleLines(self, &first, &last);
     // Along the top, from the straight edge to the first line's end
     PortraitScanLine* line = &self->lines[first];
-    f32 rimWidth = self->rimWidth;
     f32 innerX = centerX + line->topX * PORTRAIT_RADIUS;
-    f32 outerX = centerX + (rimWidth + PORTRAIT_RADIUS) * line->topX;
+    f32 outerX = centerX + (self->rimWidth + PORTRAIT_RADIUS) * line->topX;
     f32 innerY = centerY + line->topY * PORTRAIT_RADIUS;
-    f32 outerY = innerY - rimWidth;
-    AddGifXyzfEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(innerY), 0, 0);
-    AddGifXyzfEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(outerY), 0, 0);
-    AddGifXyzfEntry(packet, ScreenToGs::X(innerX), ScreenToGs::Y(innerY), 0, 0);
-    AddGifXyzfEntry(packet, ScreenToGs::X(outerX), ScreenToGs::Y(outerY), 0, 0);
+    f32 outerY = innerY - self->rimWidth;
+    AddScreenVertex(packet, edgeX, innerY);
+    AddScreenVertex(packet, edgeX, outerY);
+    AddScreenVertex(packet, innerX, innerY);
+    AddScreenVertex(packet, outerX, outerY);
     // Down the round edge
     for (s32 i = first; i < last; i++) {
         line = &self->lines[i];
@@ -312,18 +314,18 @@ void WritePortraitRim(PortraitWindow* self, GifWriter* packet)
         innerY = centerY + line->topY * PORTRAIT_RADIUS;
         outerX = centerX + (self->rimWidth + PORTRAIT_RADIUS) * line->topX;
         outerY = centerY + (self->rimWidth + PORTRAIT_RADIUS) * line->topY;
-        AddGifXyzfEntry(packet, ScreenToGs::X(innerX), ScreenToGs::Y(innerY), 0, 0);
-        AddGifXyzfEntry(packet, ScreenToGs::X(outerX), ScreenToGs::Y(outerY), 0, 0);
+        AddScreenVertex(packet, innerX, innerY);
+        AddScreenVertex(packet, outerX, outerY);
     }
     // Along the bottom, back to the straight edge
     innerX = centerX + line->bottomX * PORTRAIT_RADIUS;
     innerY = centerY + line->bottomY * PORTRAIT_RADIUS;
     outerY = innerY + self->rimWidth;
     outerX = centerX + (self->rimWidth + PORTRAIT_RADIUS) * line->bottomX;
-    AddGifXyzfEntry(packet, ScreenToGs::X(innerX), ScreenToGs::Y(innerY), 0, 0);
-    AddGifXyzfEntry(packet, ScreenToGs::X(outerX), ScreenToGs::Y(outerY), 0, 0);
-    AddGifXyzfEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(innerY), 0, 0);
-    AddGifXyzfEntry(packet, ScreenToGs::X(edgeX), ScreenToGs::Y(outerY), 0, 0);
+    AddScreenVertex(packet, innerX, innerY);
+    AddScreenVertex(packet, outerX, outerY);
+    AddScreenVertex(packet, edgeX, innerY);
+    AddScreenVertex(packet, edgeX, outerY);
 }
 
 // Draws the window's static and rim over the talking head, except in a cutscene caption, in Sly's own look through
@@ -543,11 +545,10 @@ static inline void PlaceSpeakerInWindow(PortraitWindow* self, SpeakerPose* pose)
 // Stands the speaker at its point in the world, turned to one beside and above the camera.
 static inline void FaceBesideCamera(SpeakerPose* pose, f32 side, f32 height)
 {
-    Camera* camera = g_camera;
-    Vu0::Q(pose->aim) = Vu0::Add(Vu0::Vec::Of(camera->position).q, Vu0::MulX(Vu0::Q(camera->up), Vu0::Scalar(height)));
-    Vu0::Q(pose->aim) = Vu0::Add(Vu0::Q(pose->aim), Vu0::MulX(Vu0::Q(camera->left), Vu0::Scalar(side)));
+    Vu0::Q(pose->aim) = Vu0::Add(Vu0::Vec::Of(g_camera->position).q, Vu0::MulX(Vu0::Q(g_camera->up), Vu0::Scalar(height)));
+    Vu0::Q(pose->aim) = Vu0::Add(Vu0::Q(pose->aim), Vu0::MulX(Vu0::Q(g_camera->left), Vu0::Scalar(side)));
     Vu0::Q(pose->dir) = Vu0::Sub(Vu0::Q(pose->aim), Vu0::Q(pose->world));
-    BuildBasisFromXAndZHint(&pose->dir, &camera->up, &pose->basis);
+    BuildBasisFromXAndZHint(&pose->dir, &g_camera->up, &pose->basis);
     BuildMatrixFromRotationAndTranslation(&pose->world, &pose->basis, &pose->place.matrix);
 }
 
@@ -707,8 +708,8 @@ void BeginPortraitMask(DeferredRequest* request)
     AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST_DRAW_ALL);
     AddGifRegisterWrite(&packet, GS_ALPHA_1, PORTRAIT_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&packet, 0);
-    AddGifXyzfEntry(&packet, ScreenToGs::X(left), ScreenToGs::Y(top), GS_DEPTH_NEAREST, 0);
-    AddGifXyzfEntry(&packet, ScreenToGs::X(right), ScreenToGs::Y(bottom), GS_DEPTH_NEAREST, 0);
+    AddScreenVertex(&packet, left, top, GS_DEPTH_NEAREST);
+    AddScreenVertex(&packet, right, bottom, GS_DEPTH_NEAREST);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_DEPTH_ONLY);
     BeginGifTag(&packet, GS_PRIM_TRIANGLE_STRIP, 1, GIF_REG_XYZF2);

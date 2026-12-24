@@ -62,9 +62,8 @@ void ResetAssistForLevel(AssistController* self)
     self->bonusCoinsMax = 6;
     self->coinsMin = 1;
     self->coinsMax = 3;
-    GameProgress* progress = g_saveData;
-    if (progress->episodeIndex == EPISODE_PROLOGUE || progress->episodeIndex == EPISODE_LAST
-        || progress->levelIndex == LEVEL_INDEX_HUB) {
+    if (g_saveData->episodeIndex == EPISODE_PROLOGUE || g_saveData->episodeIndex == EPISODE_LAST
+        || g_saveData->levelIndex == LEVEL_INDEX_HUB) {
         self->tuning = &g_assistTuningNoCarryOver;
     } else if (!(g_currentLevel->flags & LEVEL_FLAG_KEY)) {
         self->tuning = g_assistTuningNormal;
@@ -156,10 +155,9 @@ void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
 void ResetAssist(AssistController* self)
 {
     SetAssistLevel(self, 0.0f);
-    LevelProgress* level = g_currentLevel;
-    level->extraLifeMeter = 0.0f;
-    level->progressMarkCount = 0;
-    FillMemory(level->progressMarks, 0, 1);
+    g_currentLevel->extraLifeMeter = 0.0f;
+    g_currentLevel->progressMarkCount = 0;
+    FillMemory(g_currentLevel->progressMarks, 0, 1);
 }
 
 // Shortens the countdown to the next extra life as the meter fills: the first interval whose threshold it has reached

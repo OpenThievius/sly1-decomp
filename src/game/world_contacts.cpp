@@ -102,11 +102,11 @@ void AddColliderToSweepAxes(World* self, Collider* body)
 {
     for (s32 axis = 0; axis < SWEEP_AXIS_COUNT; axis++) {
         SweepEntry* entry = &self->sweepAxes[axis].entries[self->bodyCount * 2];
-        entry->bound = &(&body->boundsMin.x)[axis];
+        entry->bound = &body->boundsMin[axis];
         entry->end = 0;
         entry->body = body;
         entry++;
-        entry->bound = &(&body->boundsMax.x)[axis];
+        entry->bound = &body->boundsMax[axis];
         entry->body = body;
         entry->end = 1;
     }

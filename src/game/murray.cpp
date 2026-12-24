@@ -2,6 +2,7 @@
 // Murray on foot (Murray, an agent), whom Sly covers from a turret.
 #include "common.h"
 #include "agent_facing.h"
+#include "heading_direction.h"
 #include "vu0.h"
 #include "object_message.h"
 #include "class_id.h"
@@ -24,7 +25,6 @@
 #include "functions/world_builtins.h"
 #include "functions/agent.h"
 #include "functions/guard_squad.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/camera.h"
 #include "object_event.h"
 #include "agent_state.h"
@@ -178,9 +178,7 @@ void UpdateMurrayState(Murray* self)
         if (self->hitByTurretShot == 0) {
             break;
         }
-        Vec4 away;
-        Vu0::Q(away) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->turret->worldPos));
-        f32 angle = ArctangentOfRatio(away.y, away.x);
+        f32 angle = GetHeadingBetween(self->turret->worldPos, self->worldPos);
         if (self->state == AGENT_STATE_HURT) {
             angle = WrapAngle(angle + MURRAY_SHOT_HURT_TURN);
         } else {

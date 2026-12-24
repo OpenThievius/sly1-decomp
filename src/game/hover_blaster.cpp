@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: CC0-1.0
 // The hover blaster Sly rides in A Ghastly Voyage and Rapid Fire Assault (HoverBlaster).
 #include "common.h"
+#include "gs_color.h"
 #include "collider.h"
+#include "knockback.h"
 #include "level_data_ids.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -15,7 +17,6 @@
 #include "hit_request.h"
 #include "state_walker.h"
 #include "pad_record.h"
-#include "player_state.h"
 #include "camera.h"
 #include "heading_direction.h"
 #include "functions/camera.h"
@@ -36,7 +37,6 @@
 #include "functions/vector_math.h"
 #include "functions/world_builtins.h"
 #include "functions/world_contacts.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/cosine.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
@@ -243,18 +243,18 @@ void ControlHoverBlaster(HoverBlaster* self, PadRecord* pad, f32 dt)
     Mat3 turn;
     BuildAxisAngleMatrix(&axis, g_hoverBlasterLeanAngle * leanAmount, &tilt);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &turn);
-    u128 forward = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[0]));
-    Vu0::Q(self->headingMatrix.r[1]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[1]));
-    Vu0::Q(self->headingMatrix.r[2]) = Vu0::RotateXyz(tilt, Vu0::Q(turn.r[2]));
-    Vu0::Q(self->headingMatrix.r[0]) = forward;
-    // The first values of lean and riderRot are not used: both are set again below.
-    Mat3 lean = self->headingMatrix;
-    Vu0::Q(self->headingVelocity) = Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(passingVelocity));
-    Mat3 riderRot = lean;
+    {
+        Mat3 heading;
+        MulRotationThenSet(&heading, tilt, turn);
+        self->headingMatrix = heading;
+    }
+    Vu0::Q(self->headingVelocity) = Vu0::RotateTransposedVecRows(self->headingMatrix, Vu0::Q(passingVelocity));
     // Bug: the rider leans by the blaster's amount, not by its own. The two curves are the same, so it does not show.
     f32 riderLeanAmount = g_unitRange.Limit(g_hoverBlasterRiderLeanCurve.Eval(pad->leftStick.magnitude));
+    Mat3 lean;
     BuildAxisAngleMatrix(&axis, g_hoverBlasterRiderLeanAngle * leanAmount, &lean);
     const Mat3& frame = self->riderTorso->parent->worldRot;
+    Mat3 riderRot;
     riderRot = ComputeRotationInFrame(frame, MulRotationByRow(lean, frame));
     self->riderTorsoPose->rot = riderRot;
     self->riderHeadPose->rot = riderRot;
@@ -283,11 +283,10 @@ void HandleHoverBlasterActivation(HoverBlaster* self, s32 active)
 void DrawHoverBlasterTree(HoverBlaster* self, Camera* camera, FadedTransform* transform)
 {
     Rgba color;
-    Rgba hitColor;
     if (self->flags & PLACED_FLAG_HIDDEN) {
         return;
     }
-    hitColor.word = OUTLINE_PULSE_COLOR;
+    GsColor hitColor(OUTLINE_PULSE_COLOR);
     if (self->recovering != 0) {
         f32 stateAge;
         if (self->state != HOVER_BLASTER_STATE_HIT) {
@@ -336,10 +335,7 @@ void ThrowPlayerFromHoverBlaster(HoverBlaster* self, Player* player)
     Vu0::Q(launch) = Vu0::MulX(Vu0::NormalizeOr(Vu0::Q(launch), Vu0::Q(g_unitXVector)),
                                Vu0::LoadScalar(g_hoverBlasterLaunchSpeed));
     launch.z = g_hoverBlasterLaunchLift;
-    player->descriptor()->setVelocity(player, &launch);
-    player->heading = WrapAngle(ArctangentOfRatio(launch.y, launch.x) + PI);
-    TurnCharacterTowardHeading(player);
-    SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
+    ThrowPlayerBackward(player, &launch);
 }
 
 // Puts Sly back in the world where his model sits, hands him the control and gives him the hit that throws him off.

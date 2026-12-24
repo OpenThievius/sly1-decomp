@@ -279,11 +279,10 @@ void ComputeOscillatorMaxDisplacement(Oscillator* self, Vec4* out)
         OscillatorEntry* wave = &self->entries[i];
         switch (wave->kind) {
         case OSC_ENTRY_KIND_WAVE: {
-            f32* axisAmplitude = &amplitude.x;
             const Vec4& cosine = wave->positionCosine;
             const Vec4& sine = wave->positionSine;
             for (s32 axis = 0; axis < 3; axis++) {
-                axisAmplitude[axis] = Fpu::Sqrt(cosine[axis] * cosine[axis] + sine[axis] * sine[axis]);
+                amplitude[axis] = Fpu::Sqrt(cosine[axis] * cosine[axis] + sine[axis] * sine[axis]);
             }
             Vu0::Q(sum) = Vu0::Add(Vu0::Q(sum), Vu0::Q(amplitude));
             break;

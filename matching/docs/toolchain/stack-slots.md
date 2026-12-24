@@ -40,6 +40,14 @@ and in the else arm is one pseudo across all three lives, which global-alloc giv
 the else arm's row pointer, took v1 in local-alloc first). Retail's v1 in the first arm and
 a0 in the else arm are two variables: the else arm declares its own `parent`.
 
+### Two free slots are no room for a helper of three vectors (func_0019ED58)
+
+HandleEffectContact's search for the touching vertex has three Vec4 locals at 0, 0x10 and 0x20. As a helper that returns
+the vertex, its code is retail's but the frame is 16 bytes bigger and the slots move: the helper's frame is one block of 48
+bytes, the free slots before it (the liquid helper's 32 bytes) are too small for it, and it goes to 0x20. Declared in the
+caller the three are allocated one by one, the first two in the free slots. The reverse holds too: locals that fill a
+gap smaller than their sum were declared in the function itself.
+
 ### A by-value inline passed to a call: the call's return slot comes first (func_001DEBE8)
 
 From calls.c and integrate.c of GCC 2.95.3 and the frames of func_001DEBE8 (2026-11-10):
@@ -57,6 +65,51 @@ From calls.c and integrate.c of GCC 2.95.3 and the frames of func_001DEBE8 (2026
   expression (an inline returning by value), not a local.
 - The call's slot is freed at the end of the statement, so a later Vec4 (the velocity at
   0xE0) and its Scalar slots (0xF0) reuse it.
+
+### A block that fills freed slots piece by piece is no helper (func_001C57C8)
+
+CollectCharacterContacts has a search loop whose block takes 0 and 16, then a loop whose block has three
+Vec4 at 0, 16 and 32 and a Scalar's slot at 48. Declared in the function, each takes the best free slot in
+turn, so the first two reuse the search's. As an inline helper the block is one 64-byte temporary, which
+the 32 free bytes cannot hold: it goes to 32, and the frame grows by 32 bytes with nothing else changed
+(18 forms). So a block whose slots begin inside those of an earlier, smaller block was written in the
+function itself, or its first locals were.
+
+The search cannot be a helper either, for another reason: both loops walk the same variable `row`. As one
+variable it conflicts in the search with the value that has s2, and is s3 in both loops as in retail. With a
+`row` of its own the second loop has no such conflict: that one takes s2, and the hoisted constant 1 gets s3.
+
+### A helper's vector gives its slot to the next local (AimVehicleAlongPath)
+
+The heading from one point to another is GetHeadingBetween (heading_direction.h) at most places, whose Vec4 is freed
+at the end of the statement. AimVehicleAlongPath declares a Vec4 in a block after it: with the helper that local
+takes the freed slot, and the frame is 128 bytes where retail has 144. So the difference was a local of
+the function there, and so it is wherever retail's frame has a slot of its own for it before a later local.
+
+### A local's dead first value can be an inline's frame in the same slot (func_001DEBE8)
+
+Found 2026-12-24. ControlHoverBlaster stores the product of the tilt and the turn three times: into
+headingMatrix (rows 1, 2, 0), into the 48 bytes at 0x80 and, behind the transposed rotation that
+follows, into the 48 bytes at 0xB0. Both frame copies are written again before anything reads
+them, the second as the rider's rotation. The source said so: `Mat3 lean = self->headingMatrix; ...
+Mat3 riderRot = lean;` with a note that neither value is used.
+
+- **Neither is a statement.** A block of its own, `{ Mat3 heading; MulRotationThenSet(&heading, tilt, turn);
+  self->headingMatrix = heading; }`, makes the first copy (and the order of the rows in self: a struct
+  copy whose first row CSE forwards); `Mat3 lean`, declared after the block, takes its slot. The second is
+  MulRotationThenSet's own frame, the three
+  `(s128)` temporaries of its rows. That frame is freed at the end of the statement ("An inline
+  function's frame is one temporary of its saved size"), and `Mat3 riderRot`, declared later, takes it.
+- **The dead stores sink.** Nothing reads them, so sched1 issues them last, among the next
+  statement's instructions, where they look like a copy made by that statement. How far they sink depends
+  on what that statement's loads wait for: with RotateTransposed they stay with the first copy (5
+  instructions off), with RotateTransposedVecRows, whose rows are structure members, the code
+  is retail's.
+- **Spot it:** a local set to a value that is never read and set again later, of the size of a product's rows (48
+  bytes) or of a Scalar's slot (16), stored after a call of an inline whose temporaries have that size.
+  Delete the dead value, declare the local at its first real use, and try the inline's variants
+  (mul_rotation.h) with both readings of the rows. A dead *computation* (an asm whose result goes
+  nowhere else) is not of this kind: explosive_shot.cpp's facing and player_swing.cpp's place are real.
 
 ### A local's size is the frame (func_00203FD0)
 
@@ -256,6 +309,26 @@ the `-dr -ds` dumps of UpdateChestHuntKeyHolder (src/game/chest_hunt.cpp, 2026-1
   too. Spot it: in a record filled with constants, a zero store frame-relative among stores
   through the record's address register means an inline call's arguments.
 
+### A context struct filled by its constructor (func_001CF158)
+
+ChoosePlayerLeapTarget fills six small structs on the stack and passes each to a search
+(2026-12-24, `passes.py` dumps). A constructor with an initializer list, called where the struct
+is declared, has the code of the assignments written out, under these rules:
+
+- **Read the members of an argument inside.** `GrabLeapScoreContext(Player* p, AimSpot* hook) :
+  player(p), frame(hook->parent), point(hook->pos) {}` is retail's. With `spot->parent` as an
+  argument by value, its load comes before the store of the first member (13 words). A
+  `T* const&` parameter is exact too, being read at its use.
+- **The same for a vector.** `velocity(player->velocity)` from the player is retail's, and
+  `const Vec4&` fits a local (its address is a frame address, which the inliner writes in place).
+- **The place of the declaration is the slot.** The struct has to be declared, and so built, in its
+  place among the block's vectors.
+- **Not a brace initializer.** `LandingScoreContext search = { self, rail, launchVel };` clears
+  a temporary with memset, fills it and copies it, since the values are not constants.
+- **Not a constructor that also samples a curve into the struct** (4 lines). The inliner writes
+  the vector's address into the call's argument, where retail's has a register of its own (gotos.md,
+  "Helpers that keep a register").
+
 ### One layout helper for three layouts, and what each difference was (func_001366A0)
 
 DrawBinocucomScreen (src/game/binocucom.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
@@ -403,6 +476,11 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   (2026-12-22). The source keeps the `goto`, since the casts say nothing to a reader. A `const
   u128&`, a Vu0::Vec or an s128 local read through Vu0::Q gets its slot from purge_addressof
   instead, after the out-parameters.
+- **No block, arm or helper keeps the slots.** expand_start_bindings (stmt.c) opens a level of temporaries
+  (push_temp_slots) for every `{`, for the arms of an `if` with or without braces and for each inlined
+  body, and expand_end_bindings frees that level. So with the profiles in an inline helper that returns 0
+  early, its frame is free again at the tail too (measured: the weight at 0, a frame of 176 bytes). Slots that
+  outlive the part some path skips are declared at the tail's own level, and what skips them is a jump.
 - **Two copies of one address: an argument read first.** Retail's `addu a0,s3,s2; move a1,a0`
   (loads through a0, the store through a1) is the address expanded inside each memory reference
   (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].point);` at the
@@ -610,3 +688,12 @@ routine. US and PAL are EXACT.
 What this gives other functions: an untouched hole below a slot aligned to 4, 8 or 16 bytes
 that no declared record explains may be a one-byte object of this kind; a u128 or record slot
 after it starts at the next 16, so it reads as an untouched 16-byte slot.
+
+### Which case of a switch can be a helper: read the holes (func_001CFFD0)
+
+ControlPlayerInContext's two long cases cannot be inline helpers (2026-12-24). The sneak case has
+its vectors at 0x00 to 0x50 and a Scalar's copy at 0x60. The rail case, after it, has 0x00 to
+0x50, then 0x70: its seventh vector passes over 0x60, which is free but TImode. With the sneak
+case as a helper, all of 0x00 to 0x6F is one BLKmode slot and the vector takes 0x60. With the rail
+case as one, its frame is a single slot, larger than the free 0x60 bytes, and starts at 0x70.
+Both were compiled and do so.

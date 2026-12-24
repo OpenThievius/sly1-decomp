@@ -703,12 +703,6 @@ void ComputeSoundVolumeAndPan(f32 distance, const Vec4* pos, f32* volume, f32* p
     *pan = 0.0f;
 }
 
-// The part of a vector along an axis of length 1.
-static inline u128 GetPartAlong(const Vec4& v, const Vec4& axis)
-{
-    return Vu0::MulX(Vu0::Q(axis), Vu0::Dot(Vu0::Q(v), Vu0::Q(axis)));
-}
-
 // Returns the distance from the listener to a position as heard through the camera: the part along the
 // camera's axis is divided by 1 at no zoom up to 10 at full zoom, so that a zoomed-in view hears things
 // along its axis as nearer.
@@ -717,12 +711,10 @@ f32 MeasureCameraWeightedDistance(const Vec4* listener, const Vec4* position)
     Vec4 offset;
     Vec4 weighted;
     Vec4 alongScale;
-    Camera* camera = g_camera;
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*position), Vu0::Q(*listener));
-    f32 zoom = camera->targetController.zoomFraction;
-    u128 side = Vu0::Sub(Vu0::Q(offset), GetPartAlong(offset, camera->forward));
-    Vu0::Q(alongScale) = Vu0::FromFloat(1.0f / Lerp(zoom, 1.0f, 10.0f));
-    u128 along = GetPartAlong(offset, camera->forward);
+    u128 side = Vu0::PartAcross(Vu0::Q(offset), Vu0::Q(g_camera->forward));
+    Vu0::Q(alongScale) = Vu0::FromFloat(1.0f / Lerp(g_camera->targetController.zoomFraction, 1.0f, 10.0f));
+    u128 along = Vu0::PartAlong(Vu0::Q(offset), Vu0::Q(g_camera->forward));
     Vu0::Q(weighted) = Vu0::Add(side, Vu0::MulX(along, Vu0::Q(alongScale)));
     return Vu0::ToFloat(Vu0::Length(Vu0::Q(weighted)));
 }

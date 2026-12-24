@@ -250,7 +250,6 @@ void UpdateGroupsNearCamera(World* world)
         // The first member that decides ends the search; member is left null when the cluster is to be inactive
         if (member) {
             do {
-                Camera* camera = g_camera;
                 s32 mode = member->groupMode;
                 if (mode == PLACED_GROUP_MODE_FORCE_ON) {
                     break;
@@ -259,9 +258,9 @@ void UpdateGroupsNearCamera(World* world)
                     member = NULL;
                     break;
                 }
-                if ((member->visibilityMask & camera->areaMask) == camera->areaMask) {
+                if ((member->visibilityMask & g_camera->areaMask) == g_camera->areaMask) {
                     f32 reach = member->outerFadeDistance + member->boundRadius;
-                    u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(camera->position));
+                    u128 offset = Vu0::Sub(Vu0::Q(member->worldPos), Vu0::Q(g_camera->position));
                     f32 distanceSquared = Vu0::ToFpuFloat(Vu0::Dot(offset, offset));
                     if (!(reach * reach < distanceSquared)) {
                         break;

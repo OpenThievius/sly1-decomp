@@ -495,7 +495,7 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   f44, which retail stores first; compiled, 32 lines differ).
 - **The color only has to be a call.** Compiled: a POD color with a constant initializer makes
   the whole initializer constant and the record static data (no guard, no init block); a color
-  with a constructor (include/ring_params.h's RingColor, the form landed: the reader copies the
+  with a constructor (WordColor, include/shapes.h, the form landed: the reader copies the
   color as four unaligned bytes and the initializer stores it as one word) and a POD color
   returned by an inline function are both EXACT, since either makes the initializer run at run
   time and stores its zero. The union may likewise have other members than the one written; only
@@ -553,7 +553,9 @@ cp/semantics.c and cp/decl.c read; `-dr -dN -dS -dR -fsched-verbose-6` dumps):
   on priority and weight but come out in ready order, ahead of constant loads that outrank
   them, have a CLOBBER between them and the next group. Which of the two angles is the union's
   member cannot be told (both are EXACT; include/effect_spawner.h keeps 0x44: the ring span
-  SpawnMotion::ringSpan is a ParticleRange, whose first float is a union's member); a union
+  SpawnMotion::ringSpan is a ValueRange, whose first float is a union's member. All the game's
+  ranges are of that one type: with the union in it both builds match, and without it InitSpawnSettings,
+  SpawnLiquidSplashes and ConstructControllableDefaults differ); a union
   over the whole group at 0x40 is ruled out (79 lines).
 - **Where the guard puts the data.** The compiler writes a static's guard out with its function,
   so a file's globals that retail has after the guard are defined after the function

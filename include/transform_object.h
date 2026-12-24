@@ -7,6 +7,7 @@
 #include "placed_object.h"
 #include "shapes.h"
 #include "walker_target.h"
+#include "functions/placed_object.h"
 
 struct Animation;
 struct FaceTreeNode;    // collider.h
@@ -18,6 +19,12 @@ struct TransformObject : BaseObject {
     Vec4 pos;
     Mat3 rot;
 };
+
+// Stores the position of an object in another's frame. ConvertPositionToWorld stores the one in the world.
+static inline void GetPositionInFrame(const TransformObject* object, PlacedObject* frame, Vec4* pos)
+{
+    TransformPointBetweenFrames(object->parent, frame, &object->pos, pos);
+}
 
 // A zone (CLASS_ZONE_SHAPE): a volume whose face tree tells what is inside it (IsPointInsideZoneShape).
 struct ZoneShape : TransformObject {

@@ -3,6 +3,8 @@
 // collider that stands in for Sly while he answers her notes (MzRubyDodgeCollider) and the timelines
 // that lay the notes out on her beat (MzRubyTimeline).
 #include "common.h"
+#include "heading_direction.h"
+#include "knockback.h"
 #include "sound_effect.h"
 #include "agent_facing.h"
 #include "sound_effect_id.h"
@@ -10,7 +12,6 @@
 #include "agent_state.h"
 #include "hit_kind.h"
 #include "hit_request.h"
-#include "player_state.h"
 #include "camera.h"
 #include "world.h"
 #include "mz_ruby_boss.h"
@@ -58,12 +59,10 @@
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/mz_ruby_boss.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/memory_set.h"
 #include "functions/player_hurt.h"
-#include "math_constants.h"
 #include "libm.h"
 #include "scaled_quadword.h"
 #include "level_data_ids.h"
@@ -175,10 +174,7 @@ void KnockBackFromMissedNote(PlacedObject* dodgeCollider, Player* player)
     Vec4 push;
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(dodgeCollider->worldRot.r[0]), Vu0::Scalar(-g_mzRubyKnockbackSpeed),
                                 Vu0::Q(dodgeCollider->worldRot.r[2]), Vu0::LoadScalar(g_mzRubyKnockbackLift));
-    player->descriptor()->setVelocity(player, &push);
-    player->heading = WrapAngle(ArctangentOfRatio(push.y, push.x) + PI);
-    TurnCharacterTowardHeading(player);
-    SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
+    ThrowPlayerBackward(player, &push);
 }
 
 // Goes on to the next expected press; past the last the list is emptied.
@@ -261,12 +257,11 @@ static inline void ThrowPlayerForMissedNote(MzRubyDodgeCollider* self)
 static inline void SpendCharmOnMissedNote(MzRubyDodgeCollider* self)
 {
     self->descriptor()->finishHit(self);
-    Player* player = g_player;
     self->charmSpent = 1;
-    player->pulseActive = 1;
-    player->pulseStartTime = player->pulseFadeStart = g_gameClock.time;
+    g_player->pulseActive = 1;
+    g_player->pulseStartTime = g_player->pulseFadeStart = g_gameClock.time;
     MzRubyTimeline* timeline = self->boss->timeline;
-    player->pulseFadeDuration = 2.0f;
+    g_player->pulseFadeDuration = 2.0f;
     if (timeline) {
         s32 i = timeline->nextEntry;
         while (i < timeline->entryCount) {
@@ -500,9 +495,9 @@ void DrawMzRubyBossBurnRing(DeferredRequest* request)
     static RingParams defaults = {
         RING_TEXTURE_FROM_TOP, 10.0f, 0.25f,
         {
-            { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, RingColor(0x80FFFFFF) },
-            { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, RingColor(0x80FFFFFF) },
-            { { 500.0f, 1.0f, 0.0f }, 1.0f, -100.0f, RingColor(0x80FFFFFF) },
+            { { 0.0f, 0.0f, 0.0f }, 0.0f, 100.0f, WordColor(0x80FFFFFF) },
+            { { 0.0f, 0.5f, 0.0f }, 0.0f, 50.0f, WordColor(0x80FFFFFF) },
+            { { 500.0f, 1.0f, 0.0f }, 1.0f, -100.0f, WordColor(0x80FFFFFF) },
         },
     };
     if (self->objectFade) {
@@ -966,9 +961,7 @@ void UpdateMzRubyBossState(MzRubyBoss* self)
         case AGENT_STATE_FACE_TARGET:
         case AGENT_STATE_ATTACK:
             Controllable* target = GetActiveControllable();
-            Vec4 toFace;
-            Vu0::Q(toFace) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
-            SetAgentFacingAngles(self, ArctangentOfRatio(toFace.y, toFace.x), 0.0f);
+            SetAgentFacingAngles(self, GetHeadingBetween(target->worldPos, self->worldPos), 0.0f);
             return;
         }
         break;

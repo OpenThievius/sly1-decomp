@@ -727,10 +727,20 @@ struct Vu0 {
         return ToFloat(a.q);
     }
 
+    // The part of v along an axis of length 1.
+    static u128 PartAlong(u128 v, u128 axis) { return MulX(axis, Dot(v, axis)); }
+    static Vec PartAlong(Vec v, Vec axis) { return MulX(axis, Dot(v, axis)); }
+
+    // What is left of v without that part, at right angles to the axis.
+    static u128 PartAcross(u128 v, u128 axis) { return Sub(v, MulX(axis, Dot(v, axis))); }
+    static Vec PartAcross(Vec v, Vec axis) { return Sub(v, MulX(axis, Dot(v, axis))); }
+
     // The distance between two points.
     template <class T> static f32 Distance(const T& a, const T& b)
     {
-        return ToFloat(Length(Sub(Vec::Of(a), Vec::Of(b))));
+        Vec pointA = Vec::Of(a);
+        Vec pointB = Vec::Of(b);
+        return ToFloat(Length(Sub(pointA, pointB)));
     }
 
     // The distance between two points in the xy plane, the ground.
@@ -750,6 +760,12 @@ struct Vu0 {
     template <class T> static bool IsWithinDistance(const T& a, const T& b, f32 distance)
     {
         return DistanceSquared(a, b) < distance * distance;
+    }
+
+    // Whether two points are farther from each other than a distance.
+    template <class T> static bool IsBeyondDistance(const T& a, const T& b, f32 distance)
+    {
+        return distance * distance < DistanceSquared(a, b);
     }
 
     // The square of the distance between two points in the xy plane.

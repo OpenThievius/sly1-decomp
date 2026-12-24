@@ -97,17 +97,15 @@ void StartCharacter(Character* self)
     } else {
         self->rightFoot = self->rightAnkle;
     }
-    Mat3* headingMatrix = &self->headingMatrix;
-    *headingMatrix = g_identityMatrix;
+    CopyMat3(&self->headingMatrix, &g_identityMatrix);
 }
 
 // Whether the arms' chains keep the hands within their reach (SolveTwoBoneChain pulls a hand back when
 // it is too far from the shoulder) or let the hands go where they are put, as on a hook.
 void SetCharacterArmReachLimit(Character* self, s32 limit)
 {
-    PlacedObject* rightHand = self->rightHand;
-    if (rightHand) {
-        LinkRecord* record = rightHand->linkRecord;
+    if (self->rightHand) {
+        LinkRecord* record = self->rightHand->linkRecord;
         if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN)) {
             if (limit != 0) {
                 record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
@@ -116,9 +114,8 @@ void SetCharacterArmReachLimit(Character* self, s32 limit)
             }
         }
     }
-    PlacedObject* leftHand = self->leftHand;
-    if (leftHand) {
-        LinkRecord* record = leftHand->linkRecord;
+    if (self->leftHand) {
+        LinkRecord* record = self->leftHand->linkRecord;
         if (record && (record->flags & LINK_TWO_SEGMENT_CHAIN)) {
             if (limit != 0) {
                 record->chainFlags |= LINK_CHAIN_LIMIT_REACH;
@@ -195,10 +192,10 @@ void PlaceFootAtProbeHit(Character*, PlacedObject* pivot, PlacedObject* foot, Fo
     // Cancel the motion into the surface
     Vec4 vel;
     ComputeObjectMotionInFrame(foot, NULL, &pivot->worldPos, &vel, NULL, NULL, NULL);
-    f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.normal[0])));
-    if (depth < 0.0f) {
+    f32 normalSpeed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(vel), Vu0::Q(probe->span.normal[0])));
+    if (normalSpeed < 0.0f) {
         TransformDirectionBetweenFrames(NULL, foot->parent, &probe->span.normal[0], &dir);
-        Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(foot->velocity), Vu0::Q(dir), Vu0::Scalar(-depth));
+        Vu0::Q(vel) = Vu0::MulAddX(Vu0::Q(foot->velocity), Vu0::Q(dir), Vu0::Scalar(-normalSpeed));
         foot->descriptor()->setVelocity(foot, &vel);
     }
 }
@@ -265,16 +262,16 @@ void TrackTargetShapeVertexVelocities(Character* self)
         Vec4 localGoal;
         Vu0::Q(localGoal) = Vu0::Add(Vu0::Q(other->pos), Vu0::Rotate(other->rot, Vu0::Q(*goal)));
         for (s32 axis = 0; axis < 3; axis++) {
-            f32 approached = ApproachValueWithRamp((&vert->x)[axis], (&localGoal.x)[axis], g_gameClock.dt,
+            f32 approached = ApproachValueWithRamp((*vert)[axis], localGoal[axis], g_gameClock.dt,
                                                    &g_characterShapeRamp, NULL);
-            (&vel->x)[axis] = (approached - (&vert->x)[axis]) / g_gameClock.dt;
+            (*vel)[axis] = (approached - (*vert)[axis]) / g_gameClock.dt;
         }
     }
 }
 
 // Makes the mesh of other the shape the character takes (none for null). Vertices of the new shape that
 // lie inside the present one are taken over at once, or every vertex if all is set; the others are moved
-// there over the next frames. The two meshes are taken to have as many faces.
+// there over the next frames. The two meshes are assumed to have the same number of faces.
 void SetCharacterTargetShape(Character* self, Collider* other, s32 all)
 {
     if (other == self->targetShape) {
@@ -284,24 +281,24 @@ void SetCharacterTargetShape(Character* self, Collider* other, s32 all)
     if (!other) {
         changed = 1;
     } else {
-        Vec4* vel = self->meshMotion->velocity;
-        Vec4* out = self->mesh.verts;
-        Vec4* in = other->mesh.verts;
+        Vec4* velocities = self->meshMotion->velocity;
+        Vec4* verts = self->mesh.verts;
+        const Vec4* goals = other->mesh.verts;
         changed = 0;
         for (s32 i = 0; i < other->mesh.vertCount; i++) {
-            Vu0::Vec point = Vu0::Add(Vu0::Vec::Of(other->pos), Vu0::Rotate(other->rot, Vu0::Vec::Of(in[i])));
-            // Up to one unit outside a face still counts as inside
-            if (all == 0) {
+            Vu0::Vec goal = Vu0::Add(Vu0::Vec::Of(other->pos), Vu0::Rotate(other->rot, Vu0::Vec::Of(goals[i])));
+            if (!all) {
+                // Up to one unit in front of a face still counts as inside
                 for (s32 j = 0; j < other->mesh.faceCount; j++) {
                     const MeshFace* face = &self->mesh.faces[j];
-                    if (Vu0::ToFloat(Vu0::Dot(point, Vu0::Vec::Of(face->normal))) - face->dist > 1.0f) {
+                    if (Vu0::ToFloat(Vu0::Dot(goal, Vu0::Vec::Of(face->normal))) - face->dist > 1.0f) {
                         goto nextVertex;
                     }
                 }
             }
             changed = 1;
-            Vu0::Q(out[i]) = point.q;
-            vel[i] = g_zeroVector;
+            Vu0::V(verts[i]) = goal;
+            velocities[i] = g_zeroVector;
         nextVertex:;
         }
     }
@@ -461,25 +458,33 @@ void RecomputeCharacterFrame(Character* self)
     self->headingWeight = g_unitRange.Limit(self->headingWeightCurve.Eval(offset));
 }
 
-// Removes from v its part along the unit vector n.
-static inline u128 RemoveAlong(u128 v, u128 n)
+// Adds to the character's end of a contact the velocity it walks with, against which friction moves the body:
+// headingVelocity along the surface, as much of it as headingWeight says, and push against the up axis, so that the
+// contact lifts the body at that speed.
+static inline void AddWalkVelocity(Character* self, BodyContact* contact, s32 side, f32 push)
 {
-    return Vu0::Sub(v, Vu0::MulX(n, Vu0::Dot(v, n)));
+    ContactEnd* end = &contact->end[side];
+    Vu0::Q(end->velocity) =
+        Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
+                                 Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::LoadScalar(self->headingWeight),
+                                 Vu0::PartAcross(Vu0::RotateVecRows(self->headingMatrix,
+                                                                    Vu0::Vec::Of(self->headingVelocity).q),
+                                                 Vu0::Vec::Of(contact->normal).q));
 }
 
-// Walks on the ground: adds to the character's end of the contact a velocity of its own, against which
-// friction moves the body: headingVelocity along the surface, and along the up axis the speed that brings the
-// probe vertex back to the surface.
+// Walks on the ground: gives the character's end of the contact the velocity it walks with, and has the contact lift
+// the body at the speed that brings the probe vertex back to the surface.
 void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 side)
 {
     Vec4 offset;
-    Vec4 closing;
+    Vec4 relativeVelocity;
     f32 push;
     f32 slope;
     f32 height;
     if (!self->targetShape || self->probeDepth == 0.0f) {
+        // No probe to hold it at a height: it only walks
         push = 0.0f;
-        goto apply;
+        goto walk;
     }
     slope = Vu0::ToFloat(Vu0::Dot(Vu0::Q(contact->normal), Vu0::Q(self->worldRot.r[2]))) * g_contactSideSigns[side];
     // A probe deep in the ground is first raised to one unit deep, but at most to 10 below the body's origin
@@ -494,9 +499,9 @@ void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 si
     // The speed the ends part at, no slower than the sink ramp asks for, then eased toward the speed
     // of the rest ramp
     Vu0::Q(offset) = Vu0::Sub(Vu0::Q(*self->probeVertex), Vu0::Q(contact->end[side].point));
-    Vu0::Q(closing) = Vu0::Sub(Vu0::Q(contact->end[0].velocity), Vu0::Q(contact->end[1].velocity));
+    Vu0::Q(relativeVelocity) = Vu0::Sub(Vu0::Q(contact->end[0].velocity), Vu0::Q(contact->end[1].velocity));
     height = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(offset), Vu0::Q(self->worldRot.r[2])));
-    push = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(closing), Vu0::Q(contact->normal))) / slope;
+    push = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(relativeVelocity), Vu0::Q(contact->normal))) / slope;
     RampProfileHead restRamp;
     RampProfileHead sinkRamp;
     restRamp = self->restRamp;
@@ -511,45 +516,59 @@ void ResolveCharacterGroundContact(Character* self, BodyContact* contact, s32 si
         push = sinkSpeed;
     }
     push += ClampToMagnitude(restSpeed - push, g_gameClock.dt * (sinkRamp.maxSpeed - sinkRamp.endSpeed) / sinkRamp.rampTime);
-apply:
-    ContactEnd* end = &contact->end[side];
-    Vu0::Q(end->velocity) =
-        Vu0::MulAddX2WeightFirst(Vu0::Vec::Of(end->velocity).q, Vu0::Scalar(-push),
-                                 Vu0::Vec::Of(self->worldRot.r[2]).q, Vu0::LoadScalar(self->headingWeight),
-                                 RemoveAlong(Vu0::RotateVecRows(self->headingMatrix,
-                                                                Vu0::Vec::Of(self->headingVelocity).q),
-                                             Vu0::Vec::Of(contact->normal).q));
+walk:
+    AddWalkVelocity(self, contact, side, push);
 }
 
+// Returns a contact's normal or its opposite, whichever way the contact pushes end[side].
+static inline Vu0::Vec GetContactPushDirection(const BodyContact* contact, s32 side)
+{
+    Vu0::Vec sign = Vu0::Vec::LoadScalar(g_contactSideSigns[side]);
+    return Vu0::MulX(Vu0::Vec::Of(contact->normal), sign);
+}
+
+// Records a contact as the ground the character stands on. The character is its end[side].
+static inline void StandOnContact(Character* self, BodyContact* contact, s32 side)
+{
+    self->groundContact = 1;
+    self->groundContactTime = g_gameClock.time;
+    self->groundContactPoint = contact->end[1 - side].point;
+    Vu0::V(self->groundContactNormal) = GetContactPushDirection(contact, side);
+    self->groundContactPart = contact->end[1 - side].part;
+}
+
+// Whether this vertex of a mesh made the contact, on a face or on a sphere. A macro: its arguments are evaluated more
+// than once.
+#define IS_CONTACT_OF_VERTEX(contact, meshVertex) \
+    (((contact)->kind == CONTACT_KIND_VERTEX_FACE && (contact)->featureEnd0.vertex == (meshVertex)) \
+     || ((contact)->kind == CONTACT_KIND_SPHERE_VERTEX && (contact)->featureEnd1.vertex == (meshVertex)))
+
 // Finds the ground among the character's contacts, the highest if there are several, and leaves the
-// feet standing on that alone: other contacts at the lowest vertex or the probe are dropped, and a
-// slope the body leans against also gets a contact that pushes level, so that it is not climbed.
+// feet standing on that alone: other contacts at the lowest vertex or the probe are dropped. An edge, a corner or a
+// sphere that the body leans on and that pushes it up also gets a contact that pushes level, so that it is not climbed.
 void CollectCharacterContacts(Character* self)
 {
     BodyContact* freed = NULL;
-    // The ground: the highest of the contacts it can stand on
-    BodyContact* best = NULL;
-    f32 bestHeight = F32_MAX;
+    // The ground is the highest of the contacts it can stand on, the one the body is the least height above. The
+    // lists are those of the contact table's rows, and last the extra contacts
+    BodyContact* ground = NULL;
+    f32 leastHeight = F32_MAX;
     self->groundContact = 0;
     ContactRow* row = self->contacts->head;
     for (;;) {
         BodyContact* contact = row ? row->head : self->extraContacts;
         for (; contact; contact = contact->next) {
             s32 side = self != contact->end[0].body;
-            if (self->descriptor()->isGroundContact(self, contact, side)) {
-                Vec4 arm;
-                Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - side].point));
-                f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
-                if (height < bestHeight) {
-                    self->groundContact = 1;
-                    bestHeight = height;
-                    self->groundContactTime = g_gameClock.time;
-                    self->groundContactPoint = contact->end[1 - side].point;
-                    Vu0::Q(self->groundContactNormal) = Vu0::MulX(Vu0::Q(contact->normal),
-                                                                  Vu0::LoadScalar(g_contactSideSigns[side]));
-                    self->groundContactPart = contact->end[1 - side].part;
-                    best = contact;
-                }
+            if (!self->descriptor()->isGroundContact(self, contact, side)) {
+                continue;
+            }
+            Vec4 arm;
+            Vu0::Q(arm) = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(contact->end[1 - side].point));
+            f32 height = Vu0::ToFloat(Vu0::Dot(Vu0::Q(arm), Vu0::Q(self->worldRot.r[2])));
+            if (height < leastHeight) {
+                leastHeight = height;
+                StandOnContact(self, contact, side);
+                ground = contact;
             }
         }
         if (!row) {
@@ -571,46 +590,35 @@ void CollectCharacterContacts(Character* self)
                 link = &contact->next;
                 continue;
             }
-            s32 kind = contact->kind;
-            if ((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->lowestVertex)
-                || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->lowestVertex)) {
-                if (self->groundContact != 0) {
+            if (IS_CONTACT_OF_VERTEX(contact, self->lowestVertex)) {
+                if (self->groundContact) {
                     goto drop;
                 }
-            } else {
-                if (((kind == CONTACT_KIND_VERTEX_FACE && contact->featureEnd0.vertex == self->probeVertex)
-                     || (kind == CONTACT_KIND_SPHERE_VERTEX && contact->featureEnd1.vertex == self->probeVertex)
-                     || (kind == CONTACT_KIND_ONE_SIDED && contact->featureEnd0.vertex == self->probeVertex))
-                    && contact != best) {
-                    goto drop;
-                }
-                if (kind == CONTACT_KIND_EDGE_EDGE
-                    || (side == 1 && (kind == CONTACT_KIND_VERTEX_FACE || kind == CONTACT_KIND_SPHERE_VERTEX
-                                   || kind == CONTACT_KIND_SPHERE_EDGE || kind == CONTACT_KIND_SPHERE_FACE))) {
-                    f32 sign = g_contactSideSigns[side];
-                    if (sign * contact->normal.z > 0.0f) {
-                        Vec4 sideNormal;
-                        Vec4 separation;
-                        Vec4 sidePoint;
-                        Vu0::Vec signVec = Vu0::Vec::Scalar(sign);
-                        Vu0::Q(sideNormal) = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec).q;
-                        FlattenDirection(sideNormal, g_unitXVector);
-                        Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[side].point),
-                                                      Vu0::Vec::Of(contact->end[1 - side].point)).q;
-                        f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal)));
-                        Vu0::V(sidePoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - side].point),
-                                                         Vu0::Vec::Of(sideNormal), Vu0::Vec::Scalar(depth));
-                        CreatePooledContact(self, contact->end[1 - side].part, &sidePoint, &sideNormal, depth,
-                                            CONTACT_KIND_ONE_SIDED, NULL, NULL, &contact->next);
-                    }
-                }
+            } else if ((IS_CONTACT_OF_VERTEX(contact, self->probeVertex)
+                        || (contact->kind == CONTACT_KIND_ONE_SIDED && contact->featureEnd0.vertex == self->probeVertex))
+                       && contact != ground) {
+                goto drop;
+            } else if ((contact->kind == CONTACT_KIND_EDGE_EDGE
+                        || (side == 1 && (contact->kind == CONTACT_KIND_VERTEX_FACE || contact->kind == CONTACT_KIND_SPHERE_VERTEX
+                                       || contact->kind == CONTACT_KIND_SPHERE_EDGE || contact->kind == CONTACT_KIND_SPHERE_FACE)))
+                       && g_contactSideSigns[side] * contact->normal.z > 0.0f) {
+                // The body leans on an edge, a corner or a sphere that pushes it up as well: push it level there too
+                Vec4 levelNormal;
+                Vec4 separation;
+                Vec4 levelPoint;
+                Vu0::V(levelNormal) = GetContactPushDirection(contact, side);
+                FlattenDirection(levelNormal, g_unitXVector);
+                Vu0::V(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[side].point), Vu0::Vec::Of(contact->end[1 - side].point));
+                f32 depth = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(levelNormal)));
+                Vu0::V(levelPoint) = Vu0::MulAddX(Vu0::Vec::Of(contact->end[1 - side].point), Vu0::Vec::Of(levelNormal),
+                                                  Vu0::Vec::Scalar(depth));
+                CreatePooledContact(self, contact->end[1 - side].part, &levelPoint, &levelNormal, depth,
+                                    CONTACT_KIND_ONE_SIDED, NULL, NULL, &contact->next);
             }
             link = &contact->next;
             continue;
         drop:
-            *link = contact->next;
-            contact->next = freed;
-            freed = contact;
+            MoveContact(contact, link, &freed);
         }
         if (!row) {
             break;

@@ -3,6 +3,7 @@
 #include "common.h"
 #include "binocucom.h"
 #include "element_stack.h"
+#include "gs_color.h"
 #include "shapes.h"
 #include "world.h"
 #include "packet_writer.h"
@@ -22,21 +23,14 @@
 #include "gs_display.h"
 #include "scalar_math.h"
 
-struct ScreenFillPacket {
-    u8 buf[SCREEN_CLEAR_PACKET_QWORDS * 16];
-    AlignedRgba color;
-};
-
 // The deferred draw of a screen flash: fills the screen with the request's color.
 void DrawScreenFill(DeferredRequest* request)
 {
-    ScreenFillPacket packet;
-    packet.color = request->color;
-    BuildScreenClearPacket(packet.buf, &packet.color, 0);
-    VifWriter* writer = &g_vifPacketWriter;
-    BeginDmaTag(writer);
-    WriteVifDirect(writer, SCREEN_CLEAR_PACKET_QWORDS, packet.buf, 0);
-    CloseDmaTag(writer);
+    u8 packet[SCREEN_CLEAR_PACKET_QWORDS * 16];
+    BuildScreenClearPacket(packet, request->color.word, 0);
+    BeginDmaTag(&g_vifPacketWriter);
+    WriteVifDirect(&g_vifPacketWriter, SCREEN_CLEAR_PACKET_QWORDS, packet, 0);
+    CloseDmaTag(&g_vifPacketWriter);
 }
 
 // Steps a screen flash: from its start color to its hold color, held, then on to its end color, where it

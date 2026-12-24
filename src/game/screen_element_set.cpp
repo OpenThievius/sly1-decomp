@@ -22,6 +22,7 @@
 #include "functions/pad_input.h"
 #include "functions/screen_element_set.h"
 
+// Gives an element the methods of its kind.
 static inline void InstallMethods(ScreenElement* element, const ScreenElementMethods* methods)
 {
     element->vt = methods;

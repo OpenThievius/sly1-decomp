@@ -116,15 +116,6 @@ extern const char g_levelNameBentleyComesThrough[] = "Bentley Comes Through";
 extern const char g_levelNameATemporaryTruce[] = "A Temporary Truce";
 extern const char g_levelNameSinkingPeril[] = "Sinking Peril";
 extern const char g_levelNameAStrangeReunion[] = "A Strange Reunion";
-#else
-// The console's language setting (SystemLanguage) for each of the game's language ids.
-struct PalSystemLanguageCodes {
-    s32 codes[PAL_LANGUAGE_ID_COUNT];
-};
-extern const PalSystemLanguageCodes g_systemLanguageCodes = { {
-    SYSTEM_LANGUAGE_ENGLISH, SYSTEM_LANGUAGE_FRENCH, SYSTEM_LANGUAGE_ITALIAN, SYSTEM_LANGUAGE_GERMAN,
-    SYSTEM_LANGUAGE_SPANISH, SYSTEM_LANGUAGE_JAPANESE, SYSTEM_LANGUAGE_NONE
-} };
 #endif
 
 // Starts the first game session. PAL first picks the language of the console's setting, or English
@@ -142,9 +133,13 @@ void InitGameSession()
 // Selects the offered language of a console language setting (SystemLanguage), if there is one.
 void SelectLanguageFromSystem(s32 systemLanguage)
 {
-    PalSystemLanguageCodes systemLanguages = g_systemLanguageCodes;
+    // The console's setting for each of the game's language ids.
+    s32 systemLanguages[PAL_LANGUAGE_ID_COUNT] = {
+        SYSTEM_LANGUAGE_ENGLISH, SYSTEM_LANGUAGE_FRENCH, SYSTEM_LANGUAGE_ITALIAN, SYSTEM_LANGUAGE_GERMAN,
+        SYSTEM_LANGUAGE_SPANISH, SYSTEM_LANGUAGE_JAPANESE, SYSTEM_LANGUAGE_NONE
+    };
     for (u32 i = 0; i < PAL_LANGUAGE_COUNT; i++) {
-        if (systemLanguage == systemLanguages.codes[g_languageIds[i]]) {
+        if (systemLanguage == systemLanguages[g_languageIds[i]]) {
             g_languageIndex = i;
             break;
         }

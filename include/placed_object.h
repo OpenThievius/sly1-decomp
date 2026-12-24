@@ -34,6 +34,7 @@ struct __attribute__((aligned(16))) Vec4 {
     f32 x, y, z, w;
 
     // The component along an axis, 0 to 2 for x to z.
+    f32& operator[](s32 axis) { return (&x)[axis]; }
     const f32& operator[](s32 axis) const { return (&x)[axis]; }
 };
 

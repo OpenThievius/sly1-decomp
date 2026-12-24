@@ -264,8 +264,7 @@ void UpdateBee(Bee* self, f32 dt)
     if (self->stateEnd <= g_gameClock.time) {
         EndBeeState(self);
     }
-    s32 state = self->state;
-    switch (state) {
+    switch (self->state) {
     case BEE_STATE_FLY:
     case BEE_STATE_APPEAR:
     case BEE_STATE_LAND: {
@@ -277,7 +276,7 @@ void UpdateBee(Bee* self, f32 dt)
             self->frame = (self->frame + 1) % self->flyFrameCount;
             break;
         case BEE_MODE_PERCH:
-            if (state == BEE_STATE_FLY && self->nextLandingCheckTime <= g_gameClock.time) {
+            if (self->state == BEE_STATE_FLY && self->nextLandingCheckTime <= g_gameClock.time) {
                 TryBeeLanding(self);
             }
             StepBeeFlyFrame(self);
@@ -415,15 +414,11 @@ void SetBeeState(Bee* self, s32 state)
         }
         // The arc's time, from its start and end positions and velocities along each axis.
         f32 curves[3][4];
-        f32* startPos = &self->pos.x;
-        f32* startVel = &self->velocity.x;
-        f32* endPos = &self->targetPos.x;
-        f32* endVel = &self->targetVelocity.x;
         for (s32 i = 0; i < 3; i++) {
-            curves[i][0] = startPos[i];
-            curves[i][1] = startVel[i];
-            curves[i][2] = endPos[i];
-            curves[i][3] = endVel[i];
+            curves[i][0] = self->pos[i];
+            curves[i][1] = self->velocity[i];
+            curves[i][2] = self->targetPos[i];
+            curves[i][3] = self->targetVelocity[i];
         }
         f32 duration;
         FindShortestHermiteDuration(3, curves[0], BEE_MAX_ARC_ACCEL, curves[1], BEE_MAX_ARC_ACCEL, curves[2],
@@ -490,8 +485,7 @@ s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint)
         Vec4 from;
         Vec4 nearest;
         TransformPointBetweenFrames(NULL, entry->parent, &self->worldPos, &from);
-        PathCurve* curve = entry->curve;
-        FIND_NEAREST_CURVE_POINT(curve, &from, NULL, &nearest, NULL, NULL, NULL);
+        FIND_NEAREST_CURVE_POINT(entry->curve, &from, NULL, &nearest, NULL, NULL, NULL);
         f32 distance = Vu0::Distance(from, nearest);
         if (distance < best) {
             best = distance;

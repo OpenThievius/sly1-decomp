@@ -2,6 +2,7 @@
 // The stack of screen elements the menus push and pop (g_elementStack), its handling of the pad by
 // state, and the tests of whether the menus and the fade are closed.
 #include "common.h"
+#include "scalar_math.h"
 #include "sound_volume_channel.h"
 #include "pause_menu_page.h"
 #include "warp_page.h"
@@ -328,7 +329,7 @@ void SetElementStackState(ElementStack* self, s32 state)
 void ApplyStackTimeScale(ElementStack* self, f32 scale)
 {
     if (g_gameClock.time > 0.0f) {
-        f32 volume = (1.0f - scale) * STOPPED_VOLUME + scale;
+        f32 volume = Lerp(scale, STOPPED_VOLUME, 1.0f);
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_MUSIC, volume);
         SetVolumeChannelFactor(VOLUME_ROW_TIME_SCALE, VOLUME_CHANNEL_EFFECTS, volume);
     }

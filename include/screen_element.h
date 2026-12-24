@@ -142,7 +142,7 @@ struct TitleElement;
 struct TitlePromptElement;
 struct WarpMenu;             // warp_page.h
 
-// The elements (screen_element.cpp).
+// The elements, in the order of ScreenElementIndex. screen_element.cpp defines them.
 extern LetterboxElement g_letterboxElement;
 extern BinocucomScreen g_binocucomScreen;
 extern AimReticle g_aimReticle;
@@ -390,7 +390,8 @@ struct TitlePromptElement : ScreenElement {
 // The font the boxes around the captions and the menus are cut from.
 #define SCREEN_ELEMENT_FRAME_FONT FONT_ID_COUNTER
 
-// The height of each of the letterbox's bars, which the captions and the saving icon at the bottom of the screen move by.
+// The height of each of the letterbox's bars, which the captions and the saving icon at the bottom of the screen
+// move by.
 #ifdef VERSION_EU
 #define LETTERBOX_HEIGHT 54.305084f
 #else

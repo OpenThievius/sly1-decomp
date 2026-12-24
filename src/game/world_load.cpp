@@ -2,6 +2,7 @@
 // The world load (world_load_request.h): asking for another level, replacing the world with it between two
 // frames, and starting the current level again.
 #include "common.h"
+#include "gs_color.h"
 #include "sound_volume_channel.h"
 #include "class_id.h"
 #include "screen_fade.h"
@@ -82,18 +83,13 @@ void RunPendingWorldLoad(WorldLoadRequest* self)
         DiscFileRange file;
         DiscFileKey requested = *self->key;
         LoadProgress progress;
-        Rgba barColor, restColor, stalledColor, longStalledColor;
         self->key = NULL;
         if (!LocateDiscFile(&file, &requested)) {
             goto end;
         }
         s32 isNewLevel = !IsSameDiscFile(&requested, &self->current);
         // The bar would be green on gray, the gray turning yellow and then red while the count stalls.
-        barColor.word = 0x3F00;
-        restColor.word = 0x3F3F3F;
-        stalledColor.word = 0x3F3F;
-        longStalledColor.word = 0x3F;
-        InitLoadProgress(&progress, &barColor, &restColor, &stalledColor, &longStalledColor);
+        InitLoadProgress(&progress, GsColor(0x3F00), GsColor(0x3F3F3F), GsColor(0x3F3F), GsColor(0x3F));
         BufferedStream stream(sizeof(g_sharedBuffers.levelStream), g_sharedBuffers.levelStream,
                               BUFFERED_STREAM_FLAG_LOW_LEVEL_DISC | BUFFERED_STREAM_FLAG_PACKED);
         stream.SetProgress(&progress);

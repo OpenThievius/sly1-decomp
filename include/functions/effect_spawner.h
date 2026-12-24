@@ -13,7 +13,6 @@ struct EffectSpawner;
 struct EffectSystem;
 struct LiquidVolume;
 struct Mat4A;
-struct ParticleRange;
 struct PlacedObject;
 struct SpawnEffectParams;
 struct SpawnMesh;
@@ -24,6 +23,7 @@ struct SpawnRing;
 struct SpawnSettings;
 struct SpawnShape;
 struct SpawnSystems;
+struct ValueRange;
 struct Vec4;
 struct VelocityStep;
 
@@ -61,8 +61,8 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
 void SpawnSmokePuff(Vec4* point, f32 percent);
 void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis);
 void ConvertSpawnToWorld(SpawnShape* self, Vec4* pos, Vec4* velocity);
-void InitSpawnRing(s32 ringSize, ParticleRange* span, s32 spawnCount, SpawnRing* out);
-void ComputeSpawnRingVelocity(SpawnRing* ring, ParticleRange* speed, Vec4* axis, s32 index, Vec4* velocity, f32 jitter, f32 flatten);
+void InitSpawnRing(s32 ringSize, ValueRange* span, s32 spawnCount, SpawnRing* out);
+void ComputeSpawnRingVelocity(SpawnRing* ring, ValueRange* speed, Vec4* axis, s32 index, Vec4* velocity, f32 jitter, f32 flatten);
 void ChooseSpawnVelocityAndLifetime(SpawnMotion* self, SpawnRing* ring, SpawnShape* shape, s32 index, Vec4* pos, Vec4* axis, Vec4* velocity, f32* start, f32* end);
 void SpawnEffects(SpawnSettings* settings, SpawnSystems* systems, s32 count, Vec4* positions, Vec4* velocities, f32* starts, f32* ends);
 void SpawnParticles(SpawnSettings* settings, SpawnSystems* systems, s32 count, Vec4* positions, Vec4* velocities, f32* starts, f32* ends, Vec4* secondPositions, Vec4* secondVelocities);

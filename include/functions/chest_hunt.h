@@ -81,7 +81,6 @@ void UpdateChestHuntKeyHolder(ChestHuntKeyHolder* self, f32 dt);
 void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state);
 s32 ChooseChestHuntKeyHolderState(ChestHuntKeyHolder* self);
 
-#include <chest_hunt_manager.h>
 #include <object_link.h>
 #include <ramp_profile.h>
 
@@ -93,6 +92,5 @@ extern s32 g_treasureChestStateKeys[];
 extern ObjectLink g_spawnPointLinks[];
 extern s32 g_spawnPointStateKeys[];
 extern ObjectLink g_chestHuntKeyHolderLinks[];
-extern const ChestHuntTuning g_defaultChestHuntTuning;
 
 #endif

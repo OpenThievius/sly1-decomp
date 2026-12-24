@@ -127,6 +127,33 @@ func_001F0AE0):
   into its own local (T = 99). Read the size from `-dG` ("hash table (N buckets", the
   expression table is the second): the `.addressof` count was up to 5 short of it here.
 
+### A helper that misses only by its spill slots (MovePickup)
+
+Taking the animation's motion out of MovePickup as an inline helper gave retail's code but for the slots
+of four addresses PRE hoists in the orbit's case, far from the helper (2026-12-24). The inliner writes the
+helper's stack addresses at their uses, which is 5 insns fewer at gcse: 440 for 445, T = 221 for 223.
+
+- **T from the count.** Over the forms measured here T = (n / 2 + 1) | 1, n the insns of the
+  `.addressof` dump: 442 to 445 give 223, 446 to 449 give 225.
+- **Which T are right** follows from the slots: the four hashes, 13387, 13291 and 13339 for the frame
+  addresses at 128, 32 and 80 and 13258 + 116 + 864 for `&self->spinAxis`, must come in that order mod T.
+  From 201 to 279 only 219 and 223 do it. So the form needed 2 to 5 insns more, and nothing in the
+  helper could give them: its Vec forms add 8, 9 or 13.
+- **Where they came from.** `g_gameClock.time` read in place of a `const f32& now` adds 1, and each
+  parameter of a call named in a local first (`f32 angle = self->motionPos.x;`) adds 1. The reference had
+  been there for the count alone. Three named parameters and the plain read are 444, and exact.
+- **So before giving a split up,** look whether only `sp` offsets differ. If so, count the insns, work
+  out T, and change plain statements anywhere in the function. matching/tools/tsearch.py finds them
+  with `name-arg` (its `arguments` rewrite).
+
+### A copy that stood in for one plain read (ControlJetpack, func_00179A68)
+
+The tilt's axis was written through a `Vu0::Vec` local (`side.q = FromFloats(...); V(axis) = side;`) because the plain
+`Vu0::Set(axis, Vu0::Vec::Of(Vu0::FromFloats(...)))` moved spill slots only (2026-12-24). It has 759 insns for
+755. The speed just above read the velocity as `Vu0::Vec::Of`; read with `Vu0::Q` it is 4 insns fewer, and the
+plain axis is EXACT. Of 2,400 combinations of Vec and u128 in the function's vector statements and of named arguments, many are
+EXACT: when a form misses by its slots, toggle the neighboring statements before giving it up.
+
 ### Sony's compiler: the same bucket order, and what it hashes (func_00211618)
 
 The libraries' compiler (2.9-ee-991111) has the same PRE and the same tie. In the MPEG bit
@@ -768,6 +795,23 @@ everything reads vf2. One instruction short.
 - **Spot it:** a value kept in two registers by arm, where the arm that keeps the copy is the
   fall-through one and the other arm's last statement computes into the copy's register. Read
   the head's order: asm, another live insn, copy, store.
+
+### A vector and its copy, one for each arm (func_001CB3D0, not settled)
+
+Tried 2026-12-24 with about 2,400 forms. IsPlayerHiddenFromAgent takes the player's offset once, copies it (`vmove
+vf3,vf2`), stores the copy in a slot nothing reads, and uses the copy in the first sneaking case and the offset itself in the
+second. The source has `Vu0::Copy` and the store for it.
+
+- **The copy needs no asm.** `u128 d = Sub(..); u128 q = d; Q(stored) = q;` with one of the two in each
+  case gives the compiler's own `vmove.xyzw`, but the store is made from d and the copy sinks into the branch's delay slot
+  (1 instruction, 4 words off).
+- **With d a Vu0::Vec** (`Vu0::Vec d = Sub(Vec::Of(..), Vec::Of(..)); u128 q = d.q;`), d in the first case and q
+  in the second, the code is retail's but for vf2 and vf3 changed over (0 instructions, 5 words): the store
+  takes the copy, and the copy serves the *second* case. With the cases the other way round it is the form above again.
+- **Why.** The rule of the section before: the copy is canonical at the store only when its last use comes after the
+  original's. Retail's copy is used in the first case and the original in the second, so the copy must be
+  named once more behind the second case's use; nothing in the code shows where. The offset taken again in
+  a case, one variable for both, and a reused variable for the dot product are all further off.
 
 ### Two passes of copy propagation, one step each: a copy that outlives gcse (func_00191AC8)
 

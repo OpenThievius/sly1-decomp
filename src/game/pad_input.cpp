@@ -90,8 +90,6 @@ typedef u8 PasswordLetter;
 typedef char PasswordLetter;
 #endif
 
-extern const char g_passwordMessageFormat[] = "The password is: %s";
-
 // The directions a stick's widest reach is tracked along.
 f32 g_stickDirectionAxes[STICK_DIRECTION_COUNT][2] = {
     { 1.0f, 0.0f },
@@ -258,6 +256,12 @@ static inline s32 MapPadMotors(PadRecord* self, s32 count)
     return RequestPadActuatorMap(self->port, self->slot, actuators);
 }
 
+// GetPadActuatorInfo for one motor of this pad; kind is a PadActuatorInfo.
+static inline s32 GetPadMotorInfo(PadRecord* self, s32 motor, s32 kind)
+{
+    return GetPadActuatorInfo(self->port, self->slot, motor, kind);
+}
+
 // Runs the pad's connection once a frame. Searching, it identifies the controller and, one step at a
 // time, locks its analog mode, sets up its vibration motors and turns on its pressure-sensitive
 // buttons, waiting on each request; ready, it reads the pad and plays the vibration pattern. It starts
@@ -311,12 +315,12 @@ void UpdatePadConnection(PadRecord* self)
         case PAD_STEP_ANALOG: {
             s32 count = GetPadActuatorInfo(self->port, self->slot, -1, PAD_ACTUATOR_COUNT);
             if (count != DUALSHOCK_MOTOR_COUNT
-                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_FUNCTION) != PAD_ACTUATOR_FUNCTION_VIBRATE
-                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_SUBFUNCTION) != PAD_ACTUATOR_SMALL_MOTOR
-                || GetPadActuatorInfo(self->port, self->slot, 0, PAD_ACTUATOR_DATA_SIZE) != 0
-                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_FUNCTION) != PAD_ACTUATOR_FUNCTION_VIBRATE
-                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_SUBFUNCTION) != PAD_ACTUATOR_LARGE_MOTOR
-                || GetPadActuatorInfo(self->port, self->slot, 1, PAD_ACTUATOR_DATA_SIZE) != 1) {
+                || GetPadMotorInfo(self, 0, PAD_ACTUATOR_FUNCTION) != PAD_ACTUATOR_FUNCTION_VIBRATE
+                || GetPadMotorInfo(self, 0, PAD_ACTUATOR_SUBFUNCTION) != PAD_ACTUATOR_SMALL_MOTOR
+                || GetPadMotorInfo(self, 0, PAD_ACTUATOR_DATA_SIZE) != 0
+                || GetPadMotorInfo(self, 1, PAD_ACTUATOR_FUNCTION) != PAD_ACTUATOR_FUNCTION_VIBRATE
+                || GetPadMotorInfo(self, 1, PAD_ACTUATOR_SUBFUNCTION) != PAD_ACTUATOR_LARGE_MOTOR
+                || GetPadMotorInfo(self, 1, PAD_ACTUATOR_DATA_SIZE) != 1) {
                 mode = PAD_MODE_READY;
                 break;
             }
@@ -810,7 +814,7 @@ void ShowPasswordMessage(s32)
         for (PasswordLetter* letter = password; *letter != 0; letter++) {
             *letter ^= PASSWORD_SCRAMBLE;
         }
-        FormatToString(text, g_passwordMessageFormat, password);
+        FormatToString(text, "The password is: %s", password);
 #ifdef VERSION_EU
         SetScreenElementByteText(&g_buttonHintElement, text);
 #else

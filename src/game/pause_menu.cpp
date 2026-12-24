@@ -1132,6 +1132,17 @@ static inline void ShowSaveFailed(PauseMenu* self)
     SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_SAVE_FAILED);
 }
 
+// Asks whether to erase the save slot under the cursor, unless it is empty.
+static inline void AskToEraseSlot(PauseMenu* self, MenuPage* menu)
+{
+    // Bug: with the cursor on Back this reads past the three slots, and may ask to erase what is there.
+    CardSlot* slot = &g_memoryCard.slots[menu->items[self->cursor] - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
+    if (!IS_CARD_SLOT_EMPTY(slot)) {
+        g_memoryCard.pickedSlot = slot;
+        SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_ERASE);
+    }
+}
+
 #define PAUSE_MENU_BUTTON_DELAY 0.1f        // how long a page is up before it takes the buttons, in seconds
 
 // The pause menu's pad handler, each frame it is on top of the element stack: shows the counters, moves the
@@ -1177,12 +1188,7 @@ void HandlePauseMenuInput(PauseMenu* self, PadRecord* input)
     if (pad->pressed & PAD_BUTTON_SQUARE) {
         ClearPadPressedBits(&g_padRecord, PAD_BUTTON_SQUARE);
         if (self->page == PAUSE_MENU_PAGE_SAVE_GAME || self->page == PAUSE_MENU_PAGE_NEW_GAME) {
-            // Bug: with the cursor on Back this reads past the three slots, and may ask to erase what is there.
-            CardSlot* slot = &g_memoryCard.slots[menu->items[self->cursor] - PAUSE_MENU_CHOICE_SAVE_SLOT_0];
-            if (!IS_CARD_SLOT_EMPTY(slot)) {
-                g_memoryCard.pickedSlot = slot;
-                SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_CONFIRM_ERASE);
-            }
+            AskToEraseSlot(self, menu);
         }
         return;
     }
@@ -1414,18 +1420,14 @@ void DrawPauseMenu(PauseMenu* self)
     self->fade = ApproachValueWithRamp(self->fade, targetFade, g_gameClock.step, &g_fadeRampProfile.ramp, NULL);
     u8 alpha = (u8)(self->fade * 255.0f);
     if (self->frame) {
-        s32 boxColor = TEXT_COLOR_NO_TINT;
-        MenuLayout layout(boxX, boxY, boxWidth, boxHeight, boxColor, TEXT_ALIGN_START, TEXT_ALIGN_START);
+        LayoutBuilder layout;
+        SetPlacedLayout(&layout, boxX, boxY, boxWidth, boxHeight, TEXT_COLOR_NO_TINT);
         Rgba savedColor = self->frame->color;
-        {
-            Rgba faded = savedColor;
-            faded.a = alpha;
-            self->frame->color = faded;
-        }
+        self->frame->color = GsColor(savedColor, alpha);
         // A page without choices waits for something: its box pulses.
         if (menu->count == 0) {
             GsColor waitGray(PAUSE_MENU_WAIT_GRAY, PAUSE_MENU_WAIT_GRAY, PAUSE_MENU_WAIT_GRAY, alpha);
-            self->frame->color = BlendColors(self->frame->color, waitGray, pulse * pulse);
+            self->frame->color = GsColor::Blend(self->frame->color, waitGray, pulse * pulse);
         }
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         self->frame->color = savedColor;
@@ -1485,8 +1487,9 @@ void DrawPauseMenu(PauseMenu* self)
         GameTextReader reader(label, self->font);
         f32 grownWidth = SumTextWidth(&reader);
         f32 grownHeight = GetFontLineHeight(self->font);
-        MenuLayout layout(itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f,
-                          boxWidth, grownHeight, itemColor.word, TEXT_ALIGN_START, TEXT_ALIGN_START);
+        LayoutBuilder layout;
+        SetPlacedLayout(&layout, itemX + (width - grownWidth) * 0.5f, boxY + (lineHeight - grownHeight) * 0.5f,
+                        boxWidth, grownHeight, itemColor.word);
         DrawMenuText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
         if (menu->vertical != 0) {
@@ -1497,10 +1500,8 @@ void DrawPauseMenu(PauseMenu* self)
     }
     PopFontScale(self->font);
     if (menu->title != MENU_PAGE_NO_TITLE && menu->count != 0) {
-        Rgba ruleColor = g_pauseMenuStyle.color;
-        ruleColor.a = alpha;
         DrawLineSegment(ScreenToGs::X(boxX), ScreenToGs::Y(ruleY), 0, ScreenToGs::X(boxX + boxWidth), ScreenToGs::Y(ruleY), 0,
-                        &ruleColor, 0);
+                        GsColor(g_pauseMenuStyle.color, alpha), 0);
     }
 }
 
@@ -1740,6 +1741,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
 #endif
     case PAUSE_MENU_PAGE_CONFIRM_OVERWRITE:
         if (choice == PAUSE_MENU_CHOICE_YES) {
+            // Goes on as for a free slot on the save page.
             goto saveToPickedSlot;
         }
         SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_CARD_DIALOG, PAUSE_MENU_PAGE_NONE);

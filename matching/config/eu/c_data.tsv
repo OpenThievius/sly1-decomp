@@ -70,7 +70,7 @@ D_0024DD40	0024DD40	84	.rodata	src/game/vault.cpp
 D_0024DD94	0024DD94	4	.rodata	src/game/rail.cpp
 D_0024DDA0	0024DDA0	84	.rodata	src/game/rat.cpp
 D_0024DE00	0024DE00	144	.rodata	src/game/effect.cpp
-D_0024DE90	0024DE90	16	.rodata	src/game/submarine.cpp
+D_0024DE90	0024DE90	12	.rodata	src/game/submarine.cpp
 D_0024DEA0	0024DEA0	480	.rodata	src/game/chest_hunt.cpp
 D_0024E080	0024E080	20	.rodata	src/game/pad_pattern.cpp
 D_0024E094	0024E094	4	.rodata	src/game/object_pool.cpp

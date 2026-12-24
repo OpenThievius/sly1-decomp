@@ -134,8 +134,8 @@ void BuildContactItemRows(ActiveSetSolver* self, s32 passFlags, ActiveSetItem* i
 // itself comes to rest, or after ACTIVE_SET_MAX_PIVOTS rounds.
 void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
 {
-    ActiveSetItem* rowItem;
-    ActiveSetItem* columnItem;
+    ActiveSetItem* activeItem;
+    ActiveSetItem* otherItem;
     f32* solved;
     s32 i;
     if (entering) {
@@ -144,25 +144,26 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         self->activeCount++;
     }
     for (s32 pivots = 0; pivots < ACTIVE_SET_MAX_PIVOTS; pivots++) {
+        // The matrix of the active items: a row for each, with what a unit of its x does to the residuals of them all
         f32* cell = self->matrix;
-        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-            for (columnItem = (ActiveSetItem*)self->active.head; columnItem; columnItem = columnItem->next) {
-                *cell++ = rowItem->row[columnItem - self->items];
+        for (activeItem = (ActiveSetItem*)self->active.head; activeItem; activeItem = activeItem->next) {
+            for (otherItem = (ActiveSetItem*)self->active.head; otherItem; otherItem = otherItem->next) {
+                *cell++ = activeItem->row[otherItem - self->items];
             }
         }
         FactorMatrixLU(self->activeCount, self->matrix, self->factor);
         // Solve for the change of each active item's value that brings its residual to 0
         f32* rhs = self->rhs;
-        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-            *rhs++ = -rowItem->residual;
+        for (activeItem = (ActiveSetItem*)self->active.head; activeItem; activeItem = activeItem->next) {
+            *rhs++ = -activeItem->residual;
         }
         SolveTransposedLU(self->activeCount, self->factor, self->rhs, self->solution);
         // Each item's residual rate along that change
         for (i = 0; i < self->count; i++) {
             f32 sum = 0.0f;
             solved = self->solution;
-            for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-                sum += *solved++ * rowItem->row[i];
+            for (activeItem = (ActiveSetItem*)self->active.head; activeItem; activeItem = activeItem->next) {
+                sum += *solved++ * activeItem->row[i];
             }
             self->items[i].rate = sum;
         }
@@ -173,25 +174,26 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
         f32 bestStep = 1.0f;
         s32 stop = ACTIVE_SET_STOP_NONE;
         solved = self->solution;
-        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
+        for (activeItem = (ActiveSetItem*)self->active.head; activeItem; activeItem = activeItem->next) {
             f32 change = *solved++;
-            if (rowItem->kind != ACTIVE_SET_KIND_EQUALITY) {
-                if (change > ACTIVE_SET_EPSILON) {
-                    if (rowItem->bounded) {
-                        f32 step = (rowItem->limit - rowItem->x) / change;
-                        if (step < bestStep) {
-                            bestStep = step;
-                            best = rowItem;
-                            stop = ACTIVE_SET_STOP_ACTIVE_AT_LIMIT;
-                        }
-                    }
-                } else if (change < -ACTIVE_SET_EPSILON) {
-                    f32 step = -rowItem->x / change;
+            if (activeItem->kind == ACTIVE_SET_KIND_EQUALITY) {
+                continue;
+            }
+            if (change > ACTIVE_SET_EPSILON) {
+                if (activeItem->bounded) {
+                    f32 step = (activeItem->limit - activeItem->x) / change;
                     if (step < bestStep) {
                         bestStep = step;
-                        best = rowItem;
-                        stop = ACTIVE_SET_STOP_ACTIVE_AT_ZERO;
+                        best = activeItem;
+                        stop = ACTIVE_SET_STOP_ACTIVE_AT_LIMIT;
                     }
+                }
+            } else if (change < -ACTIVE_SET_EPSILON) {
+                f32 step = -activeItem->x / change;
+                if (step < bestStep) {
+                    bestStep = step;
+                    best = activeItem;
+                    stop = ACTIVE_SET_STOP_ACTIVE_AT_ZERO;
                 }
             }
         }
@@ -225,8 +227,8 @@ void PivotActiveSet(ActiveSetSolver* self, ActiveSetItem* entering)
             item->residual += bestStep * item->rate;
         }
         solved = self->solution;
-        for (rowItem = (ActiveSetItem*)self->active.head; rowItem; rowItem = rowItem->next) {
-            rowItem->x += bestStep * *solved++;
+        for (activeItem = (ActiveSetItem*)self->active.head; activeItem; activeItem = activeItem->next) {
+            activeItem->x += bestStep * *solved++;
         }
         // Move the item that cut the step short between the lists; a full step ends the pivot
         switch (stop) {
@@ -334,8 +336,7 @@ void AddFrictionItemsAndSolve(ActiveSetSolver* self, s32 passFlags, s32 contactC
                 }
             }
             // Its part along the surface (the normal component removed)
-            Vu0::Q(velocity) = Vu0::Sub(Vu0::Q(velocity),
-                                        Vu0::MulX(Vu0::Q(contact->normal), Vu0::Dot(Vu0::Q(velocity), Vu0::Q(contact->normal))));
+            Vu0::Q(velocity) = Vu0::PartAcross(Vu0::Q(velocity), Vu0::Q(contact->normal));
             f32 slideSq = Vu0::ToFloat(Vu0::Dot(Vu0::Q(velocity), Vu0::Q(velocity)));
             if (bestSlideSq < slideSq) {
                 bestVelocity = velocity;

@@ -82,9 +82,7 @@ void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
                 list->color.channel[k] = HalveColorLevel(list->color.channel[k]);
             }
         } else {
-            GsColor gray;
-            gray.word = COLOR_UNTINTED;
-            list->color = gray;
+            list->color = GsColor(COLOR_UNTINTED);
         }
         list->count = ReadStreamU16(reader);
         list->triangles = (LogoTriangle*)AllocateFrontMemory(list->count * sizeof(LogoTriangle));
@@ -106,11 +104,11 @@ static inline void SetUpLogoDrawing()
 }
 
 // Puts a point of the logo through the matrix that places it on the screen, and adds it to the triangles being drawn.
-// projected takes its place on the screen, in pixels.
+// projected takes its place on the screen, in layout units.
 static inline void AddProjectedLogoPoint(const Mat4A& matrix, const LogoPoint& point, LogoPoint& projected)
 {
     projected.v = TransformVector4(&matrix, point.v);
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(projected.x), ScreenToGs::Y(projected.y), 0, 0);
+    AddScreenVertex(&g_gsPacketWriter, projected.x, projected.y);
 }
 
 // Draws the logo at a place on the screen: the mask and the nose in blue, the eyes and the muzzle in gray,
@@ -142,12 +140,6 @@ void DrawRaccoonLogo(RaccoonLogo* self, f32 screenX, f32 screenY, f32 scale, f32
     }
 }
 
-// Adds a point of the screen, in pixels, to the primitive being drawn.
-static inline void AddScreenPoint(f32 x, f32 y)
-{
-    AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(x), ScreenToGs::Y(y), 0, 0);
-}
-
 // Fills the screen around the logo's bounds, and at the very end of the wipe the bounds too.
 static inline void FillAroundLogo(RaccoonLogo* self, const Mat4A& matrix, const GsColor& color, f32 progress)
 {
@@ -157,16 +149,16 @@ static inline void FillAroundLogo(RaccoonLogo* self, const Mat4A& matrix, const 
     BeginGifTag(&g_gsPacketWriter, GetTrianglePrim(GS_PRIM_TRIANGLE_STRIP, color.a), FRAME_STRIP_REGISTER_COUNT,
                 FRAME_STRIP_REGISTERS);
     AddGifRgbaEntry(&g_gsPacketWriter, color.word);
-    AddScreenPoint(0.0f, 0.0f);
-    AddScreenPoint(boundsMin.x, boundsMin.y);
-    AddScreenPoint(SCREEN_WIDTH, 0.0f);
-    AddScreenPoint(boundsMax.x, boundsMin.y);
-    AddScreenPoint(SCREEN_WIDTH, SCREEN_HEIGHT);
-    AddScreenPoint(boundsMax.x, boundsMax.y);
-    AddScreenPoint(0.0f, SCREEN_HEIGHT);
-    AddScreenPoint(boundsMin.x, boundsMax.y);
-    AddScreenPoint(0.0f, 0.0f);
-    AddScreenPoint(boundsMin.x, boundsMin.y);
+    AddScreenVertex(&g_gsPacketWriter, 0.0f, 0.0f);
+    AddScreenVertex(&g_gsPacketWriter, boundsMin.x, boundsMin.y);
+    AddScreenVertex(&g_gsPacketWriter, SCREEN_WIDTH, 0.0f);
+    AddScreenVertex(&g_gsPacketWriter, boundsMax.x, boundsMin.y);
+    AddScreenVertex(&g_gsPacketWriter, SCREEN_WIDTH, SCREEN_HEIGHT);
+    AddScreenVertex(&g_gsPacketWriter, boundsMax.x, boundsMax.y);
+    AddScreenVertex(&g_gsPacketWriter, 0.0f, SCREEN_HEIGHT);
+    AddScreenVertex(&g_gsPacketWriter, boundsMin.x, boundsMax.y);
+    AddScreenVertex(&g_gsPacketWriter, 0.0f, 0.0f);
+    AddScreenVertex(&g_gsPacketWriter, boundsMin.x, boundsMin.y);
     f32 remaining = 1.0f - progress;
     if (remaining <= LOGO_WIPE_CLOSING_SHARE) {
         GsColor fade = color;
@@ -174,10 +166,10 @@ static inline void FillAroundLogo(RaccoonLogo* self, const Mat4A& matrix, const 
         BeginGifTag(&g_gsPacketWriter, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_BLEND, 5,
                     GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRgbaEntry(&g_gsPacketWriter, fade.word);
-        AddScreenPoint(boundsMin.x, boundsMin.y);
-        AddScreenPoint(boundsMax.x, boundsMin.y);
-        AddScreenPoint(boundsMin.x, boundsMax.y);
-        AddScreenPoint(boundsMax.x, boundsMax.y);
+        AddScreenVertex(&g_gsPacketWriter, boundsMin.x, boundsMin.y);
+        AddScreenVertex(&g_gsPacketWriter, boundsMax.x, boundsMin.y);
+        AddScreenVertex(&g_gsPacketWriter, boundsMin.x, boundsMax.y);
+        AddScreenVertex(&g_gsPacketWriter, boundsMax.x, boundsMax.y);
     }
 }
 

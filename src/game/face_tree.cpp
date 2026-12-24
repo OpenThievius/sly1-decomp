@@ -130,6 +130,38 @@ s32 CollectFaceTreeSpans(FaceTreeNode* root, Vec4* segStart, Vec4* segEnd, s32* 
     }
 }
 
+// Writes the next node of a cut tree, for a face the sphere cuts. A side the sphere cuts too gets the node written for
+// it (below or above, not used otherwise). For a side wholly inside or outside: behind the face null means inside, in
+// front of it null means outside, and the other case gets its stand-in node.
+static inline void WriteCutNode(FaceTreeNode** output, MeshFace* face, s32 belowSide, FaceTreeNode* below, s32 aboveSide,
+                                FaceTreeNode* above)
+{
+    (*output)->face = face;
+    switch (belowSide) {
+    case FACE_TREE_INSIDE:
+        (*output)->back = NULL;
+        break;
+    case FACE_TREE_OUTSIDE:
+        (*output)->back = &g_faceTreeOutsideNode;
+        break;
+    case FACE_TREE_CUT:
+        (*output)->back = below;
+        break;
+    }
+    switch (aboveSide) {
+    case FACE_TREE_INSIDE:
+        (*output)->front = &g_faceTreeInsideNode;
+        break;
+    case FACE_TREE_OUTSIDE:
+        (*output)->front = NULL;
+        break;
+    case FACE_TREE_CUT:
+        (*output)->front = above;
+        break;
+    }
+    (*output)++;
+}
+
 // Returns the side of a face tree a sphere is on (FaceTreeSide). A node the sphere cuts, unless both its sides
 // are outside or both inside, is copied to *output with its children replaced by the cut parts of the two sides,
 // so that the nodes written form the part of the tree the sphere touches and the last one is its root.
@@ -138,8 +170,7 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceT
     f32 distance;
     s32 answer;
     while (node) {
-        MeshFace* face = node->face;
-        distance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*center), Vu0::Q(face->normal))) - face->dist;
+        distance = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(*center), Vu0::Q(node->face->normal))) - node->face->dist;
         if (radius < distance) {
             node = node->front;
             continue;
@@ -167,31 +198,8 @@ s32 ClassifySphereInFaceTree(FaceTreeNode* node, Vec4* center, f32 radius, FaceT
         if (belowAnswer == aboveAnswer && aboveAnswer != FACE_TREE_CUT) {
             answer = aboveAnswer;
         } else {
-            (*output)->face = node->face;
-            switch (belowAnswer) {
-            case FACE_TREE_INSIDE:
-                (*output)->back = NULL;
-                break;
-            case FACE_TREE_OUTSIDE:
-                (*output)->back = &g_faceTreeOutsideNode;
-                break;
-            case FACE_TREE_CUT:
-                (*output)->back = belowCut;
-                break;
-            }
-            switch (aboveAnswer) {
-            case FACE_TREE_INSIDE:
-                (*output)->front = &g_faceTreeInsideNode;
-                break;
-            case FACE_TREE_OUTSIDE:
-                (*output)->front = NULL;
-                break;
-            case FACE_TREE_CUT:
-                (*output)->front = aboveCut;
-                break;
-            }
+            WriteCutNode(output, node->face, belowAnswer, belowCut, aboveAnswer, aboveCut);
             answer = FACE_TREE_CUT;
-            (*output)++;
         }
         goto done;
     }

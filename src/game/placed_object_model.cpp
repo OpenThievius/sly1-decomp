@@ -99,7 +99,7 @@ static inline void FixCopiedOscillation(ModelStrip* strip, s32 packet, u8* start
 }
 
 // A near-black.
-ConstructedRgba g_defaultOutlineColor(0x80101010);
+WordColor g_defaultOutlineColor(0x80101010);
 s32 g_unusedOutlineWord = 1; // unused
 
 // The room a packet is built in before it is copied, in quadwords.
@@ -217,7 +217,7 @@ static inline void ReadPartOptions(BufferedStream* stream, s32 flags, PlacedObje
     }
 }
 
-// Reads an array of a strip's morph targets into back memory.
+// Reads an array of morph target data into back memory.
 template <class T>
 static inline void ReadMorphArray(BufferedStream* stream, s32 count, T** items)
 {
@@ -276,6 +276,25 @@ static inline void KeepOutlinePacket(ModelOutline* outline, VifWriter* packet, s
     outline->unpack = (OutlineUnpackHeader*)((u8*)outline->unpack + (outline->packet - start));
 }
 
+// Asks a part's animator, if it has one, where to keep the points of a strip (StripOutputs).
+static inline void GetStripOutputs(PlacedObjectModel* self, ModelPart* part, ModelStrip* strip, StripOutputs* outputs)
+{
+    MaterialAnimator* anim = part->animator;
+    if (anim && anim->methods->getOutputs) {
+        anim->methods->getOutputs(anim, outputs, self, part, strip);
+    }
+}
+
+// Reads the bones a strip or an outline is skinned to.
+template <class T>
+static inline void ReadMeshBones(BufferedStream* stream, T* mesh)
+{
+    mesh->boneCount = ReadStreamU8(stream);
+    for (s32 n = 0; n < mesh->boneCount; n++) {
+        mesh->bones[n] = ReadStreamU8(stream);
+    }
+}
+
 // Reads an object's model from the level stream and builds its packets. A part starts with
 // ModelPartReadFlag bits, which say what else is there; a part may be a copy of an earlier one at
 // another place.
@@ -322,10 +341,6 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 Vec3* normals;
                 u8 (*tints)[4];
                 MeshUv* uvs;
-                s32 vertexCount;
-                VertexRefs* refs;
-                MorphTargetIndices* morphTargets;
-                Vec3* morphPositions;
                 PushBackMemoryMark();
                 ReadStreamVector3(stream, &strip->pos);
                 strip->radius = ReadStreamFloat(stream);
@@ -333,7 +348,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 s32 normalCount = ReadStreamU8(stream);
                 s32 tintCount = ReadStreamU8(stream);
                 s32 uvCount = ReadStreamU8(stream);
-                vertexCount = ReadStreamU8(stream);
+                s32 vertexCount = ReadStreamU8(stream);
                 AlignStreamPosition(stream, 4);
                 positions = (Vec3*)AllocateBackMemory(positionCount * sizeof(Vec3));
                 ReadStreamBytes(stream, positionCount * sizeof(Vec3), positions);
@@ -343,18 +358,17 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                 ReadStreamBytes(stream, tintCount * sizeof(*tints), tints);
                 uvs = (MeshUv*)AllocateBackMemory(uvCount * sizeof(MeshUv));
                 ReadStreamBytes(stream, uvCount * sizeof(MeshUv), uvs);
-                refs = (VertexRefs*)AllocateBackMemory(vertexCount * sizeof(VertexRefs));
+                VertexRefs* refs = (VertexRefs*)AllocateBackMemory(vertexCount * sizeof(VertexRefs));
                 ReadStreamBytes(stream, vertexCount * sizeof(VertexRefs), refs);
                 Material* material = &g_materials[ReadStreamU16(stream)];
                 strip->material = material;
                 strip->litScale = ReadStreamU8(stream);
-                strip->boneCount = ReadStreamU8(stream);
-                for (s32 n = 0; n < strip->boneCount; n++) {
-                    strip->bones[n] = ReadStreamU8(stream);
-                }
+                ReadMeshBones(stream, strip);
                 s32 size = strip->boneCount * positionCount * sizeof(f32);
                 f32* weights = (f32*)AllocateBackMemory(size);
                 ReadStreamBytes(stream, size, weights);
+                MorphTargetIndices* morphTargets;
+                Vec3* morphPositions;
                 Vec3* morphNormals;
                 if (self->morphWeightCount) {
                     s32 morphPositionCount = ReadStreamU16(stream);
@@ -373,10 +387,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                     AllocateBackPacketBuffer(&packets[n], MODEL_PACKET_SCRATCH_QWORDS);
                 }
                 StripOutputs outputs;
-                MaterialAnimator* anim = part->animator;
-                if (anim && anim->methods->getOutputs) {
-                    anim->methods->getOutputs(anim, &outputs, self, part, strip);
-                }
+                GetStripOutputs(self, part, strip, &outputs);
                 switch (material->kind) {
                 case MATERIAL_KIND_UNLIT:
                 case MATERIAL_KIND_VOLUME:
@@ -418,31 +429,26 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
             part->outlines = (ModelOutline*)AllocateZeroedFrontMemory(part->outlineCount * sizeof(ModelOutline));
             for (s32 outlineIndex = 0; outlineIndex < part->outlineCount; outlineIndex++) {
                 ModelOutline* outline = &part->outlines[outlineIndex];
-                Vec3* positions;
-                MorphTargetIndices* morphTargets;
-                Vec3* morphPositions;
                 PushBackMemoryMark();
                 s32 positionCount = ReadStreamU8(stream);
-                positions = (Vec3*)AllocateBackMemory(positionCount * sizeof(Vec3));
+                Vec3* positions = (Vec3*)AllocateBackMemory(positionCount * sizeof(Vec3));
                 ReadStreamBytes(stream, positionCount * sizeof(Vec3), positions);
                 s32 edgeCount = ReadStreamU8(stream);
                 OutlineEdge* edges = (OutlineEdge*)AllocateBackMemory(edgeCount * sizeof(OutlineEdge));
                 ReadStreamBytes(stream, edgeCount * sizeof(OutlineEdge), edges);
-                outline->boneCount = ReadStreamU8(stream);
-                for (s32 n = 0; n < outline->boneCount; n++) {
-                    outline->bones[n] = ReadStreamU8(stream);
-                }
+                ReadMeshBones(stream, outline);
                 s32 size = outline->boneCount * positionCount * sizeof(f32);
                 f32* weights = (f32*)AllocateBackMemory(size);
                 ReadStreamBytes(stream, size, weights);
+                MorphTargetIndices* morphTargets;
+                Vec3* morphPositions;
                 if (self->morphWeightCount) {
                     s32 morphPositionCount = ReadStreamU16(stream);
                     morphPositions = (Vec3*)AllocateBackMemory(morphPositionCount * sizeof(Vec3));
                     ReadStreamBytes(stream, morphPositionCount * sizeof(Vec3), morphPositions);
                     morphTargets = (MorphTargetIndices*)AllocateBackMemory(self->morphWeightCount * sizeof(MorphTargetIndices));
                     for (s32 weight = 0; weight < self->morphWeightCount; weight++) {
-                        morphTargets[weight].pos = (u16*)AllocateBackMemory(positionCount * sizeof(u16));
-                        ReadStreamBytes(stream, positionCount * sizeof(u16), morphTargets[weight].pos);
+                        ReadMorphArray(stream, positionCount, &morphTargets[weight].pos);
                         morphTargets[weight].nrm = NULL;
                     }
                 }
@@ -1230,8 +1236,8 @@ static inline MaterialPass* FindCopiedPass(ModelStrip* strip, PacketCopy* copy)
     return found;
 }
 
-// Adds again, once each, the packet copies that write into a strip's old packet (begin to end), of the copiesBefore there
-// were before the part was copied. RebasePacketCopies then points them at the new packet.
+// Adds again, once each, the packet copies that write into a strip's old packet (begin to end), of the copiesBefore
+// there were before the part was copied. RebasePacketCopies then points them at the new packet.
 static inline void AddOwnPacketCopies(ModelStrip* strip, s32 copiesBefore, u8* begin, u8* end)
 {
     for (s32 i = 0; i < copiesBefore; i++) {
@@ -1313,8 +1319,9 @@ void UpdateLinkConstraint(PlacedObject* self)
     }
 }
 
-// The updateBoneMatrices method: works out each bone's matrix from the pose the model was bound in to where its object
-// is now, in the model's space. A bone with a draw matrix of its own is measured against transform (null: the object's).
+// The updateBoneMatrices method: works out each bone's matrix from the pose the model was bound in to where its
+// object is now, in the model's space. A bone with a draw matrix of its own is measured against transform (null: the
+// object's).
 void UpdateModelBoneMatrices(PlacedObject* self, FadedTransform* transform)
 {
     Mat4A toObject;
@@ -1558,6 +1565,21 @@ static inline s32 CollectPartLights(ModelPartRequest* self, ModelPart* part, s32
                                   lightCount, lights);
 }
 
+// Draws a part by its prebuilt chain. There is one for each VU1 buffer the batch before can have gone in; the part's
+// first batch takes the other.
+static inline void SendPartChain(ModelPart* part, ModelPartState* state, PartBatchHeader* header)
+{
+    s32 lastInSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
+    u32* tag = OpenPartBatch(1, header);
+    VifPacketWriter::Pad(&g_vifPacketWriter);
+    VifPacketWriter::Close(&g_vifPacketWriter, tag);
+    VifPacketWriter::Call(&g_vifPacketWriter, state->chain[lastInSecondBuffer]);
+    // The chain switched buffers with each batch but its first.
+    if (((part->stripCount + part->outlineCount) & 1) == 0) {
+        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
+    }
+}
+
 // The deferred draw of a model part: its header, then its strips, each with its bones, weights and
 // lights and followed by the projectors that reach it, then its outlines.
 void DrawModelPart(ModelPartRequest* self)
@@ -1650,16 +1672,7 @@ void DrawModelPart(ModelPartRequest* self)
                 }
             }
         }
-        s32 inSecondBuffer = g_vu1BufferBase != VU1_BUFFER_FIRST_BASE;
-        u32* tag = OpenPartBatch(1, &header);
-        VifPacketWriter::Pad(&g_vifPacketWriter);
-        VifPacketWriter::Close(&g_vifPacketWriter, tag);
-        VifPacketWriter::Call(&g_vifPacketWriter, state->chain[inSecondBuffer]);
-        // The chain switched buffers with each batch but its first.
-        if ((part->stripCount + part->outlineCount) & 1) {
-            return;
-        }
-        g_vu1BufferBase = VU1_BUFFER_BASE_SUM - g_vu1BufferBase;
+        SendPartChain(part, state, &header);
         return;
     }
 drawStrips:

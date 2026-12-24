@@ -14,9 +14,9 @@ struct BufferedStream;
 struct Camera;
 struct Collider;
 struct ColliderAttachment;
+struct GsColor;
 struct PlacedObject;
 struct QueuedCall;
-struct Rgba;
 struct TouchedPartLink;
 struct Vec4;
 struct World;
@@ -61,8 +61,8 @@ void SkipDebugStrings(BufferedStream* stream);
 void FillPickupDropPool(World* self);
 void LoadWorld(World* self, BufferedStream* stream);
 s32 ClipSegmentToPlanes(Vec4* ends);
-void DrawProjectedLine(Vec4* from, Vec4* to, const Rgba* color, Camera* camera, s32 depthTest);
-void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, const Rgba* color, Camera* camera, s32 unused, f32 duration);
+void DrawProjectedLine(Vec4* from, Vec4* to, GsColor color, Camera* camera, s32 depthTest);
+void DrawProjectedCurve(Vec4* start, Vec4* startTangent, Vec4* end, Vec4* endTangent, GsColor color, Camera* camera, s32 unused, f32 duration);
 
 #include <light.h>
 #include <placed_object.h>

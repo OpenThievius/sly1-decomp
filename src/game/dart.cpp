@@ -2,6 +2,7 @@
 // The dart (Dart, dart.h) and the dart shooter that fires it (DartShooter, breakable.h).
 #include "barrel.h"
 #include "common.h"
+#include "knockback.h"
 #include "object_motion.h"
 #include "game_clock.h"
 #include "hit_kind.h"
@@ -157,10 +158,7 @@ void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
     Vec4 push;
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_dartKnockbackSpeed),
                                 Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_dartKnockbackLift));
-    receiver->descriptor()->setVelocity(receiver, &push);
-    if (IsObjectOfKind(receiver, CLASS_PLAYER)) {
-        SetPlayerState((Player*)receiver, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
-    }
+    KnockBackObject(receiver, &push);
 }
 
 // Sticks the dart in a barrel.

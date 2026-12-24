@@ -248,8 +248,19 @@ void TeleportStateWalker(StateWalker* self, s32 key)
     StartNextStateWalkerEdge(self);
 }
 
+// Plays an animation, if there is one, on the walker's object; its end sends the walker on.
+static inline void PlayStateWalkerAnimation(StateWalker* self, Animation* anim, f32 startTime, f32 rate)
+{
+    if (anim) {
+        CreateAnimationPlayerForObject(anim, self->object, startTime, rate, self->playFlags, &self->animationPlayer);
+        if (self->animationPlayer) {
+            AddAnimationPlayerCallback(self->animationPlayer, (NotificationFn)HandleStateWalkerAnimationEnd, self);
+        }
+    }
+}
+
 // Puts the walker on an edge from the state current and plays its animation on the walker's object, backwards when the
-// edge is walked from its end. The animation of the edge before stops.
+// edge is walked from its end. The edge has an animation. The animation of the edge before stops.
 static inline void PlayStateWalkerEdge(StateWalker* self, StateEdge* edge, s32 current)
 {
     f32 startTime;
@@ -266,12 +277,7 @@ static inline void PlayStateWalkerEdge(StateWalker* self, StateEdge* edge, s32 c
     AnimationPlayer* oldPlayer = self->animationPlayer;
     self->edge = edge;
     self->animationPlayer = NULL;
-    if (edge->anim) {  // always set here
-        CreateAnimationPlayerForObject(edge->anim, self->object, startTime, rate, self->playFlags, &self->animationPlayer);
-        if (self->animationPlayer) {
-            AddAnimationPlayerCallback(self->animationPlayer, (NotificationFn)HandleStateWalkerAnimationEnd, self);
-        }
-    }
+    PlayStateWalkerAnimation(self, edge->anim, startTime, rate);
     if (oldPlayer) {
         ApplyAnimationPlayerPoseSources(oldPlayer, 0);
         StopAnimationPlayer(oldPlayer);
@@ -304,7 +310,8 @@ void StartNextStateWalkerEdge(StateWalker* self)
     s32 target = self->targetState;
     if (target != STATE_WALKER_STATE_NONE) {
         // Breadth-first: number each state with its distance in steps from the current one, -1 for not reached, until
-        // the target is. An edge from the current state to itself counts as one step.
+        // the target is. An edge from the current state to itself counts as one step. level is the number being given,
+        // here and in the second numbering below.
         s32 current = self->currentState;
         s32* distance = (s32*)AllocateBackMemory(graph->stateCount * sizeof(s32));
         s32 j;

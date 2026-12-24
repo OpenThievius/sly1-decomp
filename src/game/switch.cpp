@@ -527,14 +527,11 @@ s32 PassesSwitchFilters(Switch* self, BaseObject* object)
     return 1;
 }
 
-// The distance FindNearestSwitchSlidePoint starts from (its x), farther than any point.
-extern const Vec4 g_slidePointStartDistance = { F32_MAX, 0.0f, 0.0f, 0.0f };
-
 // Returns the index of the slider's point nearest its position, or 0 when it has no points. Stores the distance to
 // it when distance is not null.
 s32 FindNearestSwitchSlidePoint(Switch* self, f32* distance)
 {
-    f32 best = g_slidePointStartDistance.x;
+    f32 best = F32_MAX;
     s32 nearest;
     if (self->slidePointCount == 0) {
         return 0;
@@ -669,8 +666,7 @@ void RebuildSwitchLimitContacts(Switch* self)
 // Resets a done switch after its duration, counted from when Sly lets go of its hook.
 static inline void ResetDoneSwitch(Switch* self)
 {
-    Player* player = g_player;
-    if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
+    if (g_player && g_player->state == PLAYER_STATE_SWING && g_player->swingHook == self->hook) {
         self->trigger.modeStartTime = g_gameClock.time;
     }
     f32 duration = self->trigger.duration;
@@ -716,14 +712,12 @@ static inline void ChooseSwitchMode(Switch* self)
     switch (kind) {
     case SWITCH_KIND_STRUCK:
         break;
-    case SWITCH_KIND_HOOK: {
-        Player* player = g_player;
+    case SWITCH_KIND_HOOK:
         nextMode = TRIGGER_MODE_OFF;
-        if (player && player->state == PLAYER_STATE_SWING && player->swingHook == self->hook) {
+        if (g_player && g_player->state == PLAYER_STATE_SWING && g_player->swingHook == self->hook) {
             nextMode = TRIGGER_MODE_ON;
         }
         break;
-    }
     case SWITCH_KIND_PRESSURE_PLATE: {
         Collider* root = self->body();
         nextMode = TRIGGER_MODE_OFF;

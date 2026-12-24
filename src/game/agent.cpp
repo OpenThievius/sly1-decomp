@@ -7,6 +7,7 @@
 #include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
+#include "knockback.h"
 #include "object_event.h"
 #include "attack_kind.h"
 #include "hit_kind.h"
@@ -14,6 +15,7 @@
 #include "agent_state.h"
 #include "game_progress.h"
 #include "shapes.h"
+#include "value_range.h"
 #include "vu0.h"
 #include "mul_rotation.h"
 #include "object_message.h"
@@ -351,9 +353,7 @@ f32 ComputeAgentTargetBearing(Agent* self)
     if (!target) {
         return 0.0f;
     }
-    Vec4 offset;
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->worldPos));
-    return WrapAngle(ArctangentOfRatio(offset.y, offset.x) - GetRotationHeading(self->worldRot));
+    return WrapAngle(GetHeadingBetween(self->worldPos, target->worldPos) - GetRotationHeading(self->worldRot));
 }
 
 // Turns the agent toward the heading, and toward the pitch if it flies.
@@ -492,6 +492,15 @@ void UpdateAgent(Agent* self, f32 dt)
     self->usesStartPhase = 0;
 }
 
+// Returns the state to be in: later once the time has passed, now until then.
+static inline s32 StateAfterTime(f32 time, s32 later, s32 now)
+{
+    if (time < g_gameClock.time) {
+        return later;
+    }
+    return now;
+}
+
 // The state the agent should be in, from the one it is in and its squad's: with a calm squad it goes back to
 // its patrol, with a searching one to its search spot, and with an alerted one it notices the target and
 // chases it. In most states it reacts to a change of its squad only after a delay of its own.
@@ -531,14 +540,10 @@ s32 ChooseAgentState(Agent* self)
                 }
                 break;
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
@@ -550,14 +555,10 @@ s32 ChooseAgentState(Agent* self)
                 }
                 break;
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
@@ -566,14 +567,10 @@ s32 ChooseAgentState(Agent* self)
             case GUARD_SQUAD_STATE_CALM:
                 break;
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
@@ -595,9 +592,7 @@ s32 ChooseAgentState(Agent* self)
         case AGENT_STATE_SEARCH:
             switch (squadState) {
             case GUARD_SQUAD_STATE_CALM:
-                if (self->searchEndTime < g_gameClock.time) {
-                    next = AGENT_STATE_GIVE_UP_SEARCH;
-                }
+                next = StateAfterTime(self->searchEndTime, AGENT_STATE_GIVE_UP_SEARCH, next);
                 break;
             case GUARD_SQUAD_STATE_SEARCHING:
                 if (!self->pathValid) {
@@ -617,14 +612,10 @@ s32 ChooseAgentState(Agent* self)
                 }
                 break;
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
@@ -639,9 +630,7 @@ s32 ChooseAgentState(Agent* self)
                 next = AGENT_STATE_GO_TO_SEARCH;
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
@@ -656,9 +645,7 @@ s32 ChooseAgentState(Agent* self)
             switch (squadState) {
             case GUARD_SQUAD_STATE_CALM:
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->loseTargetTime < g_gameClock.time) {
-                    next = AGENT_STATE_LOSE_TARGET;
-                }
+                next = StateAfterTime(self->loseTargetTime, AGENT_STATE_LOSE_TARGET, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
                 if (!self->statePlayer) {
@@ -675,9 +662,7 @@ s32 ChooseAgentState(Agent* self)
             switch (squadState) {
             case GUARD_SQUAD_STATE_CALM:
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->loseTargetTime < g_gameClock.time) {
-                    next = AGENT_STATE_LOSE_TARGET;
-                }
+                next = StateAfterTime(self->loseTargetTime, AGENT_STATE_LOSE_TARGET, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
                 if (self->stateClips[AGENT_STATE_ATTACK].obj && self->descriptor()->canAttackTarget(self)) {
@@ -692,9 +677,7 @@ s32 ChooseAgentState(Agent* self)
             switch (squadState) {
             case GUARD_SQUAD_STATE_CALM:
             case GUARD_SQUAD_STATE_SEARCHING:
-                if (self->loseTargetTime < g_gameClock.time) {
-                    next = AGENT_STATE_LOSE_TARGET;
-                }
+                next = StateAfterTime(self->loseTargetTime, AGENT_STATE_LOSE_TARGET, next);
                 break;
             case GUARD_SQUAD_STATE_ALERTED:
                 if (!self->statePlayer) {
@@ -713,18 +696,6 @@ s32 ChooseAgentState(Agent* self)
     return next;
 }
 
-// Whether two points are less than a distance apart in the ground plane (x and y).
-static inline s32 IsNearerOnGround(Vu0::Vec a, Vu0::Vec b, f32 distance)
-{
-    return Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(a, b))) < distance;
-}
-
-// Whether two points are farther apart than a distance in the ground plane.
-static inline s32 IsFartherOnGround(Vu0::Vec a, Vu0::Vec b, f32 distance)
-{
-    return Vu0::ToFloat(Vu0::LengthXY(Vu0::Sub(a, b))) > distance;
-}
-
 // Sets the point the agent heads for. A path it has stays good until the goal has moved more than
 // g_agentGoalReplanDistance from the path's end.
 void SetAgentGoalPoint(Agent* self, Vec4* point)
@@ -735,7 +706,7 @@ void SetAgentGoalPoint(Agent* self, Vec4* point)
         SnapPointToPointGraphObject(self->pathGraph, &snapped, &snapped);
     }
     if (self->pathValid
-        && IsFartherOnGround(Vu0::Vec::Of(self->snappedGoal), Vu0::Vec::Of(snapped), g_agentGoalReplanDistance)) {
+        && Vu0::DistanceXY(Vu0::Vec::Of(self->snappedGoal), Vu0::Vec::Of(snapped)) > g_agentGoalReplanDistance) {
         self->pathValid = 0;
     }
     if (!self->pathValid) {
@@ -785,7 +756,7 @@ void BuildAgentPath(Agent* self)
         u128 start = Vu0::Q(self->worldPos);
         f32 leapLength = fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
-        f32 goalDistance = Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Sub(goal, start)));
+        f32 goalDistance = Vu0::DistanceXY(goal, start);
         Vec4 leapEnd;
         if (leapLength < goalDistance) {
             f32 fraction = leapLength / goalDistance;
@@ -801,13 +772,13 @@ void BuildAgentPath(Agent* self)
         }
         f32 reach = MinF(leapLength, goalDistance) * 0.5f;
         Vec4 landing = snappedEnd;
-        while (IsNearerOnGround(Vu0::Vec::Of(landing), Vu0::Vec::Of(self->worldPos), reach)) {
+        while (Vu0::DistanceXY(Vu0::Vec::Of(landing), Vu0::Vec::Of(self->worldPos)) < reach) {
             leapLength = MinF(leapLength + AGENT_LEAP_LENGTH_STEP, goalDistance);
             f32 fraction = leapLength / goalDistance;
             Vu0::Q(landing) = Vu0::PointBetweenEndFirst(self->worldPos, self->snappedGoal, fraction);
             SnapPointToPointGraphObject(self->pathGraph, &landing, &landing);
         }
-        // The floor there, as high as the agent then stands
+        // Find the floor there, and raise the landing point to where the agent's origin is as it stands on it
         PushBackMemoryMark();
         Vec4 probeBelow;
         Vec4 probeAbove;
@@ -849,9 +820,11 @@ void FaceAgentAlongPath(Agent* self)
 {
     self->descriptor()->buildPath(self);
 
-    while (self->pathIndex < self->pathCount
-           && !IsFartherOnGround(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->pathPoints[self->pathIndex]),
-                             g_agentPathPointReachDistance)) {
+    while (self->pathIndex < self->pathCount) {
+        if (Vu0::DistanceXY(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->pathPoints[self->pathIndex]))
+            > g_agentPathPointReachDistance) {
+            break;
+        }
         self->pathIndex++;
     }
     Vec4 dir;
@@ -1121,7 +1094,7 @@ static inline f32 ChooseClipStartPhase(Agent* self, Animation* clip)
 {
     f32 phase;
     if (self->state == AGENT_STATE_IDLE && self->usesStartPhase) {
-        phase = self->startPhase >= 0.0f ? self->startPhase : RandomFloatInRange(0.0f, 1.0f);
+        phase = self->startPhase >= 0.0f ? self->startPhase : RandomFraction();
     } else if (!self->lastClip) {
         phase = 0.0f;
     } else if (clip == self->lastClip) {
@@ -1172,8 +1145,8 @@ static inline void PlayAgentStateClip(Agent* self, Animation* clip, s32 previous
     self->lastClipPhase = 0.0f;
 }
 
-// Defeats the agent: it drops its reward, leaves its patrol stops and its target, and fades out once clip,
-// which may be null, has ended.
+// Defeats the agent: it drops its reward, leaves its patrol stops and its target, and, if it fades out, does so from
+// now on, to be gone fadeDelay seconds after the end of clip, which may be null.
 static inline void DefeatAgent(Agent* self, Animation* clip)
 {
     Vec4 dropPoint;
@@ -1511,6 +1484,37 @@ static inline void StopAgentAtPatrolStop(Agent* self, PatrolStop* reachedStop)
     SetPatrolStopState(self->patrolStop, state);
 }
 
+// Has the agent move as its clip's own motion does at a time: sets its heading velocity to that motion reversed, and
+// its velocity to the motion turned to its heading.
+static inline void TakeRootMotionVelocity(Agent* self, PositionCurve* curve, f32 time, f32 speed)
+{
+    Vec4 trackVel;
+    curve->vt->evaluate(curve, self, time, speed, 0, NULL, &trackVel);
+    Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::Q(trackVel));
+    Vu0::Q(trackVel) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(trackVel));
+    self->descriptor()->setVelocity(self, &trackVel);
+}
+
+// Launches the next object of the agent's projectile pool, at the agent's target when the pool has none of its own.
+static inline void FireAgentProjectile(Agent* self)
+{
+    ObjectPool* pool = self->projectilePool;
+    if (pool) {
+        if (pool->targetId == OBJECT_ID_NONE) {
+            pool->target.frameObject = self->descriptor()->selectTarget(self);
+        }
+        LaunchChosenPoolObject(self->projectilePool, 1);
+    }
+}
+
+// Sends the clip of a leap back to the start of its loop in the air, or holds it at the marker where it has none.
+static inline void LoopClipInAir(Agent* self, Animation* anim, ObjectNotice* notice)
+{
+    AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
+    f32 seekTime = loopStart ? loopStart->time.f : notice->time;
+    SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, seekTime, loopStart ? 1.0f : 0.0f);
+}
+
 void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
 {
     HandleControllableNotification(self, kind, notice);
@@ -1558,15 +1562,9 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
             if (!anim->rootMotionTrack) {
                 break;
             }
-        rootMotion: {
-            Vec4 trackVel;
-            PositionCurve* curve = anim->rootMotionTrack->pos;
-            curve->vt->evaluate(curve, self, notice->time, player->speed, 0, NULL, &trackVel);
-            Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::Q(trackVel));
-            Vu0::Q(trackVel) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(trackVel));
-            self->descriptor()->setVelocity(self, &trackVel);
+        rootMotion:
+            TakeRootMotionVelocity(self, anim->rootMotionTrack->pos, notice->time, player->speed);
             break;
-        }
         // It then keeps to it, up to the OFF marker
         case ANIMATION_MARKER_FOLLOW_MOTION_ON:
             if (!FindAnimationMarkerEvent(anim, ANIMATION_MARKER_FOLLOW_MOTION_OFF)) {
@@ -1576,6 +1574,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
                 break;
             }
             self->followsClipMotion = 1;
+            // The first velocity is taken at once, as at a ROOT_MOTION marker.
             goto rootMotion;
         case ANIMATION_MARKER_FOLLOW_MOTION_OFF:
             self->followsClipMotion = 0;
@@ -1615,9 +1614,7 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
             break;
         case ANIMATION_MARKER_LANDING:
             if (self->loopsUntilLanding) {
-                AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
-                f32 seekTime = loopStart ? loopStart->time.f : notice->time;
-                SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, seekTime, loopStart ? 1.0f : 0.0f);
+                LoopClipInAir(self, anim, notice);
             }
             break;
         case ANIMATION_MARKER_STATE_LOCK_ON:
@@ -1638,16 +1635,9 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
         case ANIMATION_MARKER_HIT_IMMUNE_OFF:
             self->immuneToHits = 0;
             break;
-        case ANIMATION_MARKER_FIRE_PROJECTILE: {
-            ObjectPool* pool = self->projectilePool;
-            if (pool) {
-                if (pool->targetId == OBJECT_ID_NONE) {
-                    pool->target.frameObject = self->descriptor()->selectTarget(self);
-                }
-                LaunchChosenPoolObject(self->projectilePool, 1);
-            }
+        case ANIMATION_MARKER_FIRE_PROJECTILE:
+            FireAgentProjectile(self);
             break;
-        }
         }
         break;
     }
@@ -2004,10 +1994,7 @@ void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTre
 // HitRequest::onHit of an attack that throws its target.
 void LaunchObjectHitByAgent(Agent* self, PlacedObject* other)
 {
-    other->descriptor()->setVelocity(other, &self->launchVelocity);
-    if (IsObjectOfKind(other, CLASS_PLAYER)) {
-        SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
-    }
+    KnockBackObject(other, &self->launchVelocity);
 }
 
 // The event of an agent's attack on something that takes no hit requests.

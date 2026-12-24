@@ -2,6 +2,7 @@
 // The loading bar (load_progress.h): the loads report how much is left to it, and it would draw that at the
 // bottom of the screen. It is never shown.
 #include "common.h"
+#include "gs_color.h"
 #include "load_progress.h"
 #include "packet_writer.h"
 #include "screen_to_gs.h"
@@ -35,13 +36,13 @@ static inline void ClearLoadProgress(LoadProgress* self)
 }
 
 // Sets the bar's colors and clears its count.
-LoadProgress* InitLoadProgress(LoadProgress* self, const Rgba* barColor, const Rgba* restColor,
-                               const Rgba* stalledColor, const Rgba* longStalledColor)
+LoadProgress* InitLoadProgress(LoadProgress* self, GsColor barColor, GsColor restColor, GsColor stalledColor,
+                               GsColor longStalledColor)
 {
-    self->barColor = *barColor;
-    self->restColor = *restColor;
-    self->stalledColor = *stalledColor;
-    self->longStalledColor = *longStalledColor;
+    self->barColor = barColor;
+    self->restColor = restColor;
+    self->stalledColor = stalledColor;
+    self->longStalledColor = longStalledColor;
     ClearLoadProgress(self);
     return self;
 }
