@@ -262,7 +262,7 @@ def sdk_assembly(funcs):
         path = next((t / "ee" / "lib" / archive for t in trees if (t / "ee" / "lib" / archive).exists()), None)
         if path is None:
             raise SystemExit("error: no tree of the toolchain holds ee/lib/%s, which the tables rest on: add the "
-                             "SDK's ee/gcc folder to SLY1_TOOLCHAIN, after the others (docs/TOOLCHAIN.md)" % archive)
+                             "SDK's ee/gcc folder to SLY1_TOOLCHAIN, after the others (matching/README.md, \"Setup\")" % archive)
         with tempfile.TemporaryDirectory(prefix="sly1-sdk-") as tmp:
             subprocess.run([build.tool("ar"), "x", str(path)], cwd=tmp, check=True)
             for member in sorted(Path(tmp).glob("*.o")):

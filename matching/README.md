@@ -133,6 +133,10 @@ the disassembly; splat writes it with the n32 register names they read.
    venv/bin/python matching/tools/setup_asm.py --version eu    # PAL only
    ```
 
+`matching/tools/classify_asm.py` also needs the SDK's library archives (`ee/lib/libc.a`, `libm.a`) in one
+of the toolchain's trees: add the SDK's `ee/gcc` folder to `SLY1_TOOLCHAIN` after the others. No build
+reads them.
+
 ## Verify
 
 ```sh
