@@ -24,7 +24,9 @@ SECTIONS
     .bss ALIGN(128) (NOLOAD) :
     {
         _bss_start = .;
-        *(.sbss) *(.bss) *(COMMON)
+        /* .scommon: ld's own section for the small common symbols, which would otherwise go after
+           .bss, where the stack is. */
+        *(.sbss) *(.bss) *(.scommon) *(COMMON)
     } :image
     /DISCARD/ : { *(.reginfo) *(.mdebug*) *(.pdr) *(.comment) *(.gnu.attributes) *(.MIPS.abiflags) }
 }
