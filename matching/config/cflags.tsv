@@ -18,7 +18,6 @@ src/game/draw_requests.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/heap.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/iop_commands.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/memory_card.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
-src/game/movie_player.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/mz_ruby_boss.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/object_list.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/placed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
