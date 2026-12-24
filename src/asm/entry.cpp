@@ -7,24 +7,25 @@
 //   1. $gp gets the program's global pointer (g_globalPointer), and $sp a boot stack, the
 //      BOOT_STACK_SIZE bytes above _end: memory past the program that nothing uses yet (the
 //      heap starts there, and is set up later). No stack of the program's own exists yet: the
-//      main thread's lies in .bss, which is cleared next.
+//      main thread's lies right after .bss and is cleared with it next.
 //   2. SetUpMainThread (C, on the boot stack) clears .bss and makes the main thread, and
 //      returns the stack pointer the kernel gives it.
 //   3. $sp takes that stack pointer, and the prologue jumps to RunProgram (C), which does all
 //      the rest and never returns.
-// The order of step 2 is the kernel's: the main thread's stack and the block the kernel writes
-// the program's arguments into (g_programArguments) both lie in .bss, so .bss is cleared before
-// the kernel makes the thread, not after [inference: the kernel fills the block as it makes the
-// thread; the entry only reads it afterwards].
+// The order of step 2 is the kernel's: the main thread's stack is part of what is cleared, so the
+// clear comes before the kernel makes the thread, not after. The block the kernel writes the
+// program's arguments into (g_programArguments) is not: this compiler puts it in .data, as zeros
+// the executable holds [inference: the kernel fills the block as it makes the thread; the entry
+// only reads it afterwards].
 //
 // The kernel calls without a stub in src/sdk/system_calls.cpp (system calls 0x3C, 0x3D and
 // 0x23) have stubs of the same form here, at file scope: C cannot issue `syscall`.
 //
 // Symbols the linker script defines:
 //   _bss_start   start of .bss, 16-byte aligned
-//   _stack       lowest address of the main thread's stack, inside .bss
+//   _stack       lowest address of the main thread's stack, right after .bss
 //   _stack_size  the stack's size, an absolute symbol
-//   _end         _stack + _stack_size: the end of .bss and the start of the heap
+//   _end         _stack + _stack_size: the end of the stack and the start of the heap
 //
 // Registers are written by number: $2 is
 // $v0, $3 $v1, $28 $gp, $29 $sp and $31 $ra.
@@ -107,8 +108,8 @@ static void ZeroRange(u8* start, u8* end)
         *at = 0;
 }
 
-// EnterProgram's first part, on the boot stack: clears .bss (the main thread's stack and the
-// argument block with it), then makes the main thread and returns its stack pointer.
+// EnterProgram's first part, on the boot stack: clears .bss and the main thread's stack after it,
+// then makes the main thread and returns its stack pointer.
 extern "C" u8* SetUpMainThread(void)
 {
     ZeroRange(_bss_start, _end);
