@@ -109,6 +109,9 @@ class FromDisc:
 
     from_disc = True
 
+    def replaced(self):
+        return []  # every shared file is the original's
+
     def hand_written(self):
         return []  # the original assembly comes from the disassembly
 
@@ -271,9 +274,9 @@ class RetailAsm(c_layout.Flow):
     def __init__(self, files):
         super().__init__(ROOT, paths.BUILD / "game")
         self.files = {(ROOT / f).resolve() for f in files}
-        replaced = {shared.resolve() for _, shared in super().hand_written()}
+        completed = {shared.resolve() for _, shared in super().hand_written()}
         for f in files:
-            if (ROOT / f).resolve() not in replaced:
+            if (ROOT / f).resolve() not in completed:
                 raise build.BuildError("no file of src/asm/ replaces assembly of %s "
                                        "(matching/config/asm_files.tsv, the column `shared`)" % f)
 
@@ -288,8 +291,16 @@ class RetailAsm(c_layout.Flow):
         else:
             super().compile(src, obj, **kw)
 
+    def replaced(self):
+        return [s for s in super().replaced() if s.resolve() not in self.files]
+
     def hand_written(self):
         return [r for r in super().hand_written() if r[1].resolve() not in self.files]
+
+    def retail_data(self, kind, name):
+        """The original assembly's data (a patch for the kernel), which the files' matching objects
+        name and no file of src/asm/ defines now."""
+        return next((lines for label, _, lines in split_data("us", kind)[1] if label == name), None)
 
     def own_original_asm(self, src):
         return src.resolve() in self.files

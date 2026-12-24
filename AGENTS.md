@@ -42,7 +42,7 @@ Paths are relative to the repository's root.
 | `src/libm/<name>.c` | the math library, compiled with Sony's Linux 2.9-ee-991111-01 (docs/TOOLCHAIN.md) | you |
 | `src/game/`, `src/sdk/` under `VERSION_EU` | PAL's code, in the shared file at the smallest unit that differs: a few lines of a body, a whole definition (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`), what only one version has (`#ifdef`/`#ifndef VERSION_EU` where that version has it); types and constants that differ are defined per version in their headers or at the file's top (matching/docs/VERSIONS.md, "PAL's own C") | you |
 | `src/eu/only/` | whole files only PAL links | you |
-| `src/asm/<file>.{c,cpp,s}` | the build's definitions of the functions the original wrote in assembly, written from what they do (docs/BUILDING.md) | you |
+|`src/asm/<file>.{c,cpp,s}`|the build's definitions of the functions the original wrote in assembly, written from what they do, its own patches for the console's kernel, and `launch_patch.cpp`, which stands in for a file the build leaves out (docs/BUILDING.md)|you|
 | `src/vu/*.vsm` | the build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
 | `tools/`, `tests/` | the build's tools, the checks of the source, and their unit tests | by hand |
 | `docs/` | building, porting, the game's structure and data, the VU microcode, naming, plans | by hand |

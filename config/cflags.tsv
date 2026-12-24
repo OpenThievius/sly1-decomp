@@ -108,6 +108,7 @@ src/sdk/iop_module_loader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/iop_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/global_constructors.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/asm/launch_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_copy.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_move.c	-O2 -G0 -fno-exceptions	2.9-ee-991111

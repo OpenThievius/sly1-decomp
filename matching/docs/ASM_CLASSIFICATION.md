@@ -31,23 +31,26 @@ cannot emit VU micro instructions. Its bytes still come from the disassembly. De
 maintainer on 2026-11-11; `matching/tests/test_matching_tools.py` checks that each row is a whole
 data unit, or a whole label of one, with no C global inside it.
 
-The other rows are machine code for the kernel, the same bytes in both versions:
+The other rows are machine code for the kernel, which this program holds as bytes and never runs
+where it is linked. They are the same bytes in both versions:
 
 | Global | Bytes | US | PAL | Copied to | By |
 |---|---|---|---|---|---|
 | `g_alarmPatchCode` | 1856 | 0x276980 | 0x2800E0 | 0x80076000 | InstallAlarmPatch |
 | `g_alarmHandlerCallerCode` | 40 | 0x2770C0 | 0x280820 | 0x82000 | InstallAlarmPatch |
+| `g_launchPatchCode` | 1960 | 0x2771F0 | 0x280950 | 0x80074000 | InstallLaunchPatch |
 | `g_tlbPatchCode` | 880 | 0x2779C0 | 0x281120 | 0x80075000 | InstallTlbPatch |
 
-The two patches were linked there, not in the program (their call tables hold addresses of the
-copies). All three use what no compiler makes: the TLB's instructions, moves to and from COP0, `ei` and
-`eret`, and in `g_alarmHandlerCallerCode` a `$sp` set outright and `syscall`. Until 2026-12-24
-src/sdk/alarm_patch.cpp and tlb_patch.cpp held their words as C arrays, which is retail's code in
-the source. Now this build takes them from the disassembly, and the game's build has its own
-(src/asm/alarm_patch.s and tlb_patch.s). The arrays begin their files' `.data` in retail, so the
-files' rows in `files.tsv` start their data at the next global, `g_alarmPatchCalls` and
-`g_tlbPatchCalls`: the labels before it, which no C covers, come from the disassembly like any
-other. launch_patch.cpp holds one more such patch as an array still.
+The three patches are programs of their own, linked there (their call tables hold addresses of the
+copies). Parts are assembly, for the TLB's instructions, COP0, `ei` and `eret`; the rest, and most of
+the launch patch, reads as compiled C [inference]. But no C of this program can give their bytes other
+than as numbers, which is retail's code in the source: until 2026-12-24 src/sdk/alarm_patch.cpp,
+launch_patch.cpp and tlb_patch.cpp held them so, as arrays. Now this build takes them from the
+disassembly, and the game's build has its own alarm and TLB patches (src/asm/alarm_patch.s and
+tlb_patch.s) and no launch patch (src/asm/launch_patch.cpp). The arrays begin their files' `.data` in
+retail, so the files' rows in `files.tsv` start their data at the next global, `g_alarmPatchCalls`,
+`g_launchPatchCalls` and `g_tlbPatchCalls`: the labels before it, which no C covers, come from the
+disassembly like any other.
 
 **Changing what the report counts is a policy change and needs the maintainers' review.** The
 exact C count is kept visible so that nothing is hidden by it.

@@ -172,7 +172,7 @@ def source_names():
                              text=True, check=True).stdout.split()
     names = {r["symbol"] for r in name_tables.read_tables() if ADDRESS_NAME.fullmatch(r["symbol"])}
     for f in tracked:
-        if f.endswith(SOURCE_SUFFIXES):
+        if f.endswith(SOURCE_SUFFIXES) and (ROOT / f).exists():     # not one deleted since the last commit
             names |= set(ADDRESS_NAME.findall(markers.text(ROOT / f)))
     us = layout_tables.layout_dir("us")
     for name in ("generated.tsv", "statics.tsv", "libcalls.tsv", "checksums.tsv"):

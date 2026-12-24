@@ -134,7 +134,7 @@ address	size	align	before
 0027F3A8	8	16	src/game/math_helpers.cpp .data
 0027FDDC	4	8	src/sdk/library_state.c .data
 00280934	4	8	src/sdk/iop_reset.cpp .data
-0028094C	4	8	src/sdk/launch_patch.cpp .data
+0028094C	4	8	D_00280950, original data
 0028111C	4	8	D_00281120, original data
 00282B4C	52	64	src/sdk/cdvd.c .data
 00284634	4	8	src/eu/only/sdk/system_configuration.c .data

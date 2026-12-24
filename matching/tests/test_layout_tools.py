@@ -46,6 +46,10 @@ class VersionsTest(unittest.TestCase):
             table.write_text("file\tshared\nsrc/asm/a.s\tsrc/game/a.cpp\n")
             with mock.patch.object(versions, "ROOT", root), mock.patch.object(versions, "ASM_FILES", table):
                 self.assertEqual(versions.asm_files(), [(asm / "a.s", game / "a.cpp")])
+                self.assertEqual(versions.replaced_files(), [])
+                table.write_text("file\tshared\twhole\nsrc/asm/a.s\tsrc/game/a.cpp\twhole\n")
+                self.assertEqual(versions.asm_files(), [(asm / "a.s", game / "a.cpp")])
+                self.assertEqual(versions.replaced_files(), [game / "a.cpp"])
                 (asm / "b.cpp").write_text("")
                 with self.assertRaisesRegex(ValueError, r"has no row for src/asm/b\.cpp$"):
                     versions.asm_files()

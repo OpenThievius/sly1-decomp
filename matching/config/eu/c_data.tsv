@@ -294,7 +294,7 @@ D_00280894	00280894	4	.data	src/sdk/remote_call.cpp
 D_00280898	00280898	148	.data	src/sdk/iop_file_client.cpp
 D_0028092C	0028092C	8	.data	src/sdk/iop_module_loader.cpp
 D_00280938	00280938	20	.data	src/sdk/iop_reset.cpp
-D_00280950	00280950	1984	.data	src/sdk/launch_patch.cpp
+D_002810F8	002810F8	24	.data	src/sdk/launch_patch.cpp
 D_00281110	00281110	12	.data	src/sdk/command_channel.cpp
 D_00281490	00281490	64	.data	src/sdk/tlb_patch.cpp
 D_002814D0	002814D0	656	.data	src/sdk/tlb.cpp

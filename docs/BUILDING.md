@@ -48,7 +48,8 @@ The Makefile's variables:
   `src/vu/section.vsm` last. Lines starting with `#` are comments (the Makefile skips every line
   that starts with punctuation). PAL's list leaves out the one file PAL does not link
   (`src/sdk/substring.cpp`) and adds the files only PAL links
-  (`src/eu/only/`).
+  (`src/eu/only/`). Neither lists `src/sdk/launch_patch.cpp`: `src/asm/launch_patch.cpp` stands in
+  for it (below).
 - **Compiling.** `tools/compile.py SRC OUT` compiles each C or C++ file with its compiler and
   flags from `config/cflags.tsv` ([TOOLCHAIN.md](TOOLCHAIN.md)): the preprocessor, `cc1` or
   `cc1plus`, the compiler's assembler, then objcopy. For PAL the Makefile adds `-D VERSION_EU`.
@@ -109,7 +110,8 @@ Sony's manuals, which are confidential.
 | command_channel.cpp | WriteBackDataCacheRange | C around a one-instruction `cache` helper, eight lines between each pair of `sync`s |
 | global_constructors.cpp | ResumeFromSavedContext, RunConstructorList | an exception return: a saved context in our own layout (a C struct), restored by a file-scope asm block generated from a register list, with its handler entry kept at +0x40 (where the kernel patch installs it); the constructor walk in C |
 | iop_reset.s | two kernel calls | assembly |
-| system_calls.s, alarm_patch.s, launch_patch.s, tlb_patch.s, tlb.s | the kernel call stubs | assembly |
+| system_calls.s, alarm_patch.s, tlb_patch.s, tlb.s | the kernel call stubs | assembly |
+| launch_patch.cpp | InstallLaunchPatch, in place of the whole of src/sdk/launch_patch.cpp | does nothing. Retail patches the kernel of the oldest consoles (those that do not keep a field of their settings, as BIOS 1.00) to end the running program's threads and handlers before it starts another. The game starts no other program, and on its way out the kernel ends them itself: in PCSX2 with BIOS 1.00 the game comes back to the console's menu without the patch too |
 | alarm_patch.s | the patch src/sdk/alarm_patch.cpp copies into the kernel's memory (`g_alarmPatchCode`): the handlers of the four system calls on alarms, of timer 3's interrupt and of the call that ends an alarm's function, and the one that finds them; and the code that runs an alarm's function in user mode (`g_alarmHandlerCallerCode`) | assembly, for COP0's registers, `ei` and `eret`: a slot for each alarm's number and a list of the numbers in the order they are due, where retail moves whole records. It shares no run of four instructions with retail's, nops aside |
 | tlb_patch.s | the patch src/sdk/tlb_patch.cpp copies into the kernel's memory (`g_tlbPatchCode`): the handlers of the five system calls on the TLB, and the one that finds them | assembly, for the TLB's instructions and COP0's registers: a table of handlers indexed by the call's number, and handlers that use no stack and call nothing. The longest runs it shares with retail's are two of nine instructions, in the two calls that write an entry: the moves of the arguments to COP0, the write between its two `sync.p` and what follows it |
 | entry.cpp | EnterProgram, EndMainThread, ExitProgram | C, but for a six-instruction prologue that sets `$gp` and a boot stack (no C can run before it): the C clears `.bss` and the stack, creates the main thread and the heap with kernel calls, then runs the game |
@@ -123,9 +125,10 @@ Apart from `src/asm/` and the VU section, the game's build compiles the same sou
 matching build, so its functions must be retail's code at other addresses (AGENTS.md, "Rules").
 `matching/tools/address_check.py` compares each with retail's, relocations aside, whatever its
 size, and fails on any whose words differ unless `matching/config/other_code.tsv` gives the
-reason. None does now. (`-fconserve-space`, which keeps a file's large zeroed buffers out of the
-executable's data, is not given to a file that constructs a global: with it, GCC 2.95 guards the
-construction with a sentry retail does not have.)
+reason. None does now. The three functions of `src/sdk/launch_patch.cpp` are not in the build at
+all. (`-fconserve-space`, which keeps a file's large zeroed buffers out of the executable's data,
+is not given to a file that constructs a global: with it, GCC 2.95 guards the construction with a
+sentry retail does not have.)
 
 Retail's globals are not always each its own memory. The game's largest buffers are one block
 that loading a level, drawing the game and playing a movie take in turn (`g_sharedBuffers`,

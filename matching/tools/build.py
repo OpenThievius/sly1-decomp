@@ -144,7 +144,7 @@ def check_hand_written(objects, flow):
     handwritten, Flow.original_asm) and every function named by address outside the disassembly's
     labels (matching/layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
     The hand-written files of src/asm/ define them, or a shared file whose own object does
-    (Flow.own_original_asm)."""
+    (Flow.own_original_asm); those of a file the flow leaves out (Flow.replaced) nothing calls."""
     import c_layout
     hand = {src for src, _ in flow.hand_written()}
     owners = {}
@@ -154,7 +154,7 @@ def check_hand_written(objects, flow):
         for s in elf_file.Elf(obj.read_bytes()).symbols:
             if s["name"] and s["bind"] in (1, 2) and s["shndx"] not in (elf_file.SHN_UNDEF, 0xFFF1):
                 owners.setdefault(s["name"], []).append(src.relative_to(ROOT))
-    need = {n for n, kind in flow.original_asm().items() if kind == "handwritten"}
+    need = {n for n, kind in flow.original_asm().items() if kind == "handwritten"} - c_layout.replaced_functions(flow)
     need |= {l.split("=")[0].strip() for l in layout_tables.symbols_text("func").splitlines() if "=" in l}
     missing = sorted(n for n in need if n not in owners)
     twice = sorted(n for n, srcs in owners.items() if len(srcs) > 1)

@@ -3,7 +3,9 @@
 # there. One row per file; the build fails if a file of src/asm/ has no row, if a row's files
 # do not exist, or if the files leave out an original assembly function or define one twice.
 # The rows are in link order: their sections go after the last of their kind, in this order.
-file	shared
+# `whole` in the third column: the file stands in for the whole shared file, C and data too, which
+# the game's build does not link (src/asm/launch_patch.cpp says why for its own).
+file	shared	whole
 src/asm/command_channel.cpp	src/sdk/command_channel.cpp
 src/asm/global_constructors.cpp	src/sdk/global_constructors.cpp
 src/asm/iop_reset.s	src/sdk/iop_reset.cpp
@@ -13,7 +15,7 @@ src/asm/memory_move.c	src/sdk/memory_move.cpp
 src/asm/memory_set.c	src/sdk/memory_set.cpp
 src/asm/mpeg_motion_compensation.c	src/sdk/mpeg_motion_compensation.cpp
 src/asm/alarm_patch.s	src/sdk/alarm_patch.cpp
-src/asm/launch_patch.s	src/sdk/launch_patch.cpp
+src/asm/launch_patch.cpp	src/sdk/launch_patch.cpp	whole
 src/asm/tlb_patch.s	src/sdk/tlb_patch.cpp
 src/asm/string_compare.c	src/sdk/string_compare.cpp
 src/asm/strncpy.c	src/sdk/strncpy.c

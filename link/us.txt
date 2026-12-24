@@ -213,8 +213,7 @@ src/sdk/iop_file_client.cpp
 src/sdk/iop_module_loader.cpp
 src/sdk/iop_reset.cpp
 src/asm/iop_reset.s
-src/sdk/launch_patch.cpp
-src/asm/launch_patch.s
+src/asm/launch_patch.cpp
 src/sdk/command_channel.cpp
 src/asm/command_channel.cpp
 src/sdk/tlb_patch.cpp

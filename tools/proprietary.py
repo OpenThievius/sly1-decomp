@@ -86,9 +86,6 @@ KNOWN_DATA = {
     # Public constants: the table of CRC-32, and the bits of 2/pi and the multiples of pi/2.
     "src/game/global_tables.cpp": 1024,
     "src/libm/reduce_by_half_pi.c": 198,
-    # Retail's launch patch of the PS2's kernel, machine code the source holds as words. It was here
-    # before this check saw words, and whether it stays is still to be decided.
-    "src/sdk/launch_patch.cpp": 1960,
 }
 
 

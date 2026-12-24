@@ -29,7 +29,9 @@ is pinned but the program's start: each section follows the one before it at its
 alignment, and the sections of `src/asm/` go after the last code. A data label that no C global
 covers is defined as zeros of its size. One that holds anything else has to be data that a file of
 `src/asm/` defines (a patch for the kernel, matching/docs/ASM_CLASSIFICATION.md), which goes after
-the last `.data`; else the build fails. Each such label keeps the alignment of its retail address
+the last `.data`, or data nothing in the build names, which is left out; else the build fails. A
+shared file that one of `src/asm/` stands in for (`whole` in `matching/config/asm_files.tsv`:
+src/sdk/launch_patch.cpp) has no place. Each label of zeros keeps the alignment of its retail address
 (up to the section's 128 bytes) wherever the build moves it: a run of these labels starts on its
 address's alignment, and a new run starts at each label aligned further than that.
 

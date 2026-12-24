@@ -67,9 +67,19 @@ class Flow:
     def __init__(self, base=ROOT, out=ROOT / "matching" / "build" / "layout" / "us"):
         self.base, self.out = Path(base), Path(out)
 
+    def replaced(self):
+        """The shared files a file of src/asm/ stands in for whole (versions.replaced_files): not
+        compiled, and what they define has no place."""
+        return versions.replaced_files()
+
     def sources(self):
         """The C and C++ files the flow compiles (the hand-written ones aside)."""
-        return versions.sources()
+        replaced = self.replaced()
+        return [s for s in versions.sources() if s not in replaced]
+
+    def retail_data(self, kind, name):
+        """The lines of a label of retail's data that no file defines, from a disc: none here."""
+        return None
 
     def deps(self, src):
         """What a source's object depends on besides the file itself, the flags and the headers."""
@@ -184,7 +194,8 @@ class VersionFlow(Flow):
 
     def sources(self):
         import version_units
-        return version_units.linked_sources(self.key) + version_units.only_sources(self.key)
+        replaced = self.replaced()
+        return [s for s in version_units.linked_sources(self.key) if s not in replaced] + version_units.only_sources(self.key)
 
     def hand_written(self):
         return [row for row in super().hand_written() if self.linked(row[1])]
@@ -660,14 +671,39 @@ def label_size(lines):
     return sizes[0] if len(sizes) == 1 and not any(l.startswith(RETAIL_DATA) for l in lines) else None
 
 
-def data_entries(data_placed, script, kind, flow, own=()):
+def replaced_functions(flow):
+    """The retail functions of the files the flow leaves out (Flow.replaced)."""
+    wholes = layout_tables.whole_files()
+    spans = [(w["text"], w["end"]) for w in (wholes[str(src.relative_to(ROOT))] for src in flow.replaced())]
+    return {n for n, (addr, _, _) in layout_tables.functions().items() if any(lo <= addr < hi for lo, hi in spans)}
+
+
+def held_data(chunks, kind, flow, own, named):
+    """The labels of retail's data with each that holds more than zeros settled: left out where a
+    file of src/asm/ defines it (own), or where nothing the build links names an address in it
+    (named: the data of a file the build leaves out); else as the flow has it from a disc
+    (Flow.retail_data), or as it is, which data_entries refuses."""
+    ends = [c[1] for c in chunks[1:]] + [None]
+    out = []
+    for chunk, end in zip(chunks, ends):
+        name, addr, lines = chunk
+        if RETAIL_DATA + name in lines:
+            if name in own or not any(addr <= a and (end is None or a < end) for a in named):
+                continue
+            chunk = (name, addr, flow.retail_data(kind, name) or lines)
+        out.append(chunk)
+    return out
+
+
+def data_entries(data_placed, script, kind, flow, own=(), named=()):
     """The linker-script lines for .rodata, .data or .bss with the C globals placed, the run
     sources, and the labels a C global covers ({name: retail address}). The kind's first entry
     starts on SECTION_ALIGN, where retail's output section of that kind starts. The labels and
     the runs between the C's globals come from the flow (Flow.data). own: the names src/asm/
-    defines; a label of retail's data among them is left out, for the object's own."""
+    defines; named: the addresses the objects name (held_data)."""
     header, chunks = flow.data(kind)
-    chunks = [c for c in chunks if not (c[0] in own and RETAIL_DATA + c[0] in c[2])]
+    placed = {d[0] for d in data_placed}
+    chunks = held_data(chunks, kind, flow, own, placed | set(named))
     ends = [r[3] for r in layout_tables.regions() if r[0] == "data" and r[1] == kind]
     plan, covered = data_plan(chunks, data_placed, ends[0] if ends else None)
     data_dir = flow.out / kind
@@ -925,7 +961,10 @@ def layout(ld_script, objects, flow, vutext=None):
     # A whole file's .text goes in one piece where its range starts; its functions, edited or
     # not, are the file's own. Retail functions outside every file are runs of disassembly.
     done = set()
+    replaced = replaced_functions(flow)
     for name, (addr, size, kind) in order:
+        if name in replaced:
+            continue
         i = bisect.bisect_right(text_starts, addr) - 1
         if i >= 0 and addr < texts[i][1]:
             flush()
@@ -972,11 +1011,12 @@ def layout(ld_script, objects, flow, vutext=None):
     # The names the script sets: (name, retail address or expression, PROVIDE or outright).
     assigns = []
     own = defined_symbols(objects[src] for src, _ in flow.hand_written())
+    named = set(address_names(objects).values())
     for kind in ("rodata", "data", "bss"):
         mine = [d for d in data_placed if d[3].split(".")[1] == kind]
         if not mine:
             continue
-        data_lines, data_runs, covered = data_entries(mine, script, kind, flow, own)
+        data_lines, data_runs, covered = data_entries(mine, script, kind, flow, own, named)
         dmarker = re.compile(r"^\s*%s\(\.%s\);$" % (re.escape(skeleton_object("asm/%%(key)s/data/%s.%s.s.o" % (kind, kind))), kind), re.M)
         if not dmarker.search(text):
             raise LayoutError("%s has no %s.%s.s object to replace" % (ld_script.relative_to(ROOT), kind, kind))

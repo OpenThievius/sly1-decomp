@@ -12,7 +12,6 @@ void InstallLaunchPatch(void);
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_launchPatchCode[];
 extern SyscallPatchSlot g_launchPatchCalls[];
 
 #endif
