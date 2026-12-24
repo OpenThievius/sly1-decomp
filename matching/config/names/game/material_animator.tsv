@@ -9,11 +9,11 @@ func_001B4B08	ClaimAnimatorStep	returns 1 and stores g_gameClock.time into lastS
 func_001B4B38	GetAnimatorZeroProgress	returns 0.0f; the getProgress method in the tables of types 3, 4, 8 and 5
 func_001B4B48	FindAnimatorCursor	returns the animator's cursor when the material's key equals its materialKey, else 0; the findCursor method of seven tables
 func_001B4B68	LoadFrameRunAnimator	the load method in g_frameRunAnimatorMethods: LoadMaterialAnimator then copies runTimeMin, runTimeMax, waitMin, waitMax and startFrame (into framePosition) from the params
-func_001B4BC8	BindFrameRunAnimator	the bind method in g_frameRunAnimatorMethods: binds the material, then, if there is one, calls ChooseFrameRun, which draws a duration and a wait and sets rate = frameCount / duration
+func_001B4BC8	BindFrameRunAnimator	the bind method in g_frameRunAnimatorMethods: binds the material, then, if there is one, calls ChooseFrameCycleRun, which draws a duration and a wait and sets rate = frameCount / duration
 func_001B4C30	StepFrameRunAnimator	the step method in g_frameRunAnimatorMethods: waits out waitLeft, then advances framePosition by rate*dt, wraps it at frameCount and sets the cursor's frame
 func_001B4D18	GetFrameRunProgress	the getProgress method in g_frameRunAnimatorMethods: returns the fraction of the run plus drawnWait that framePosition has covered
 func_001B4D48	LoadFramePingPongAnimator	the load method in g_framePingPongAnimatorMethods: LoadMaterialAnimator then copies runTimeMin, runTimeMax, waitMin, waitMax and startFrame (into framePosition) from the params
-func_001B4DA8	BindFramePingPongAnimator	the bind method in g_framePingPongAnimatorMethods: binds the material, then has ChoosePingPongRun set rate = 2 * frameCount / duration
+func_001B4DA8	BindFramePingPongAnimator	the bind method in g_framePingPongAnimatorMethods: binds the material, then has ChooseFrameCycleRun set rate = 2 * frameCount / duration
 func_001B4E18	StepFramePingPongAnimator	the step method in g_framePingPongAnimatorMethods: advances framePosition, negates rate at frameCount and draws the next run at zero, so the frame goes forward then back
 func_001B4F18	GetFramePingPongProgress	the getProgress method in g_framePingPongAnimatorMethods: returns the fraction of the 2*frameCount cycle plus drawnWait that framePosition has covered
 func_001B4F80	LoadRandomJumpAnimator	the load method in g_randomJumpAnimatorMethods: LoadMaterialAnimator then copies the wait range from the params (jumpWaitMin and jumpWaitMax into waitMin and waitMax)

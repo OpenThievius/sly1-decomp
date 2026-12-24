@@ -71,7 +71,7 @@ as retail does.
 
 **The answer (w51-f, 2026-11-13): a value computed and never used, whose computation holds a
 test.** One statement stands before the third BuildAxisAngleMatrix call:
-`f32 lean2 = g_unitRange.Limit(Quadratic(D_00275820, pad->stickMagnitude));`, the second tuning curve's
+`f32 lean2 = g_unitRange.Limit(Quadratic(D_00275820, pad->leftStick.magnitude));`, the second tuning curve's
 amount, which nothing reads (the call takes the first curve's `lean`). It leaves no
 instruction and is every wall this section and the near miss's header describe:
 
@@ -95,7 +95,7 @@ instruction and is every wall this section and the near miss's header describe:
   the chain's loads wait for the stores and follow them. Those two are the insns the
   local-alloc replay asked for between the tilt loads and the last product (lives of 9 and
   25).
-- *Wall (a), pad's register and the s1/s3 pair.* The chain reads `pad->stickMagnitude` and
+- *Wall (a), pad's register and the s1/s3 pair.* The chain reads `pad->leftStick.magnitude` and
   `g_unitRange` (its address and its first word), and recompute_reg_usage counts what is in
   the stream before local-alloc: pad has 12 references over 344 insns (between &tgt's 3 over
   28 and &cur's 3 over 29) and the hoisted `%hi(g_unitRange)` 6 over 316 (W23's
@@ -2308,7 +2308,7 @@ func_0017ECE8), as if retail had insns that left no code. Read from GCC 2.95.3's
   there without changing code: the then-arm's call ends in its jump over the else, the teleport
   arm's nop (insn 1340) follows the last key read where both are dead, the region has no
   inline's result, and every argument loads straight into its register (combine's merge).
-  Written as an inline predicate (`StickPushed(pad)` returning `0.7f < pad->secondStickMagnitude`, used by both
+  Written as an inline predicate (`StickPushed(pad)` returning `0.7f < pad->rightStick.magnitude`, used by both
   stick tests), the test keeps a store-flag (`li v0,1; move v0,zero; beqz`): 1724 bytes.
   func_00142278's side conversion, func_001DEBE8's (b) and func_0017ECE8's load need a longer
   chain inside one block, where only an argument copy could be invisible, and none of those
