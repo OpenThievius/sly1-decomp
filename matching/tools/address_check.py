@@ -22,9 +22,11 @@ function.
 
 A function of our own (src/asm/) has no retail place to compare with: one with no retail name,
 and an original-assembly one written again whose code is not retail's word for word. `--own`
-lists the addresses they use. Every other function must be retail's code (AGENTS.md, "Rules"):
-one that is not, whatever its size, is a problem unless matching/config/other_code.tsv gives
-the reason. The check passes when it reports nothing (`0 problems`).
+lists the addresses they use. The data src/asm/ defines in place of original assembly
+(original_data.tsv, the patch for the kernel) is our own too. Every other function must be
+retail's code (AGENTS.md, "Rules"): one that is not, whatever its size, is a problem unless
+matching/config/other_code.tsv gives the reason. The check passes when it reports nothing
+(`0 problems`).
 
 Needs the version's disc (matching/baserom/) and the compiler.
 """
@@ -43,6 +45,7 @@ import paths  # noqa: E402
 import build  # noqa: E402
 import elf  # noqa: E402
 import layout_tables  # noqa: E402
+import progress  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -552,6 +555,8 @@ def check(key, limit, show_own=False):
         if sec is None or sec["type"] == elf.SHT_NOBITS:
             continue
         checks = {c[2] for c in layout_tables.checksums()} if secname != ".text" else set()
+        if secname != ".text":
+            checks |= {a for start, size in progress.original_data(key) for a in range(start, start + size, 4)}
         upper, func = {}, None
         for p in range(sec["addr"], sec["addr"] + sec["size"] - 3, 4):
             if p in covered:

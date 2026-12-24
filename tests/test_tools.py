@@ -171,7 +171,7 @@ class ProprietaryTest(unittest.TestCase):
         self.assertTrue(self.check("src/code.s", b"\t.word 0x27BDFFF0 # x\n".replace(b" # x", b" /* x */") * 32))
 
     def test_known_data_may_not_grow(self):
-        path, size = "src/sdk/tlb_patch.cpp", proprietary.KNOWN_DATA["src/sdk/tlb_patch.cpp"]
+        path, size = "src/game/global_tables.cpp", proprietary.KNOWN_DATA["src/game/global_tables.cpp"]
         self.assertEqual(self.check(path, b"0x00000000, " * (size // 4)), [])
         self.assertTrue(self.check(path, b"0x00000000, " * (size // 4 + 1)))
 

@@ -16,8 +16,8 @@ asks where retail has them: Flow.link_aligns.) A name the script must define (a 
 function or a global, a runtime routine, a common symbol, an address past
 the image such as the stack) is set relative to what holds it. A label of
 retail's data that no C global covers is defined as zeros of its size
-(matching/layout/us/labels.tsv); the build fails if one that holds anything else
-would need it.
+(matching/layout/us/labels.tsv); one that holds anything else has to be data
+src/asm/ defines, which goes after the last .data, or the build fails.
 
 Source that no longer has retail's shape links the same way: a whole file's
 sections still go where its retail ones went in the order, whatever their
@@ -660,12 +660,14 @@ def label_size(lines):
     return sizes[0] if len(sizes) == 1 and not any(l.startswith(RETAIL_DATA) for l in lines) else None
 
 
-def data_entries(data_placed, script, kind, flow):
+def data_entries(data_placed, script, kind, flow, own=()):
     """The linker-script lines for .rodata, .data or .bss with the C globals placed, the run
     sources, and the labels a C global covers ({name: retail address}). The kind's first entry
     starts on SECTION_ALIGN, where retail's output section of that kind starts. The labels and
-    the runs between the C's globals come from the flow (Flow.data)."""
+    the runs between the C's globals come from the flow (Flow.data). own: the names src/asm/
+    defines; a label of retail's data among them is left out, for the object's own."""
     header, chunks = flow.data(kind)
+    chunks = [c for c in chunks if not (c[0] in own and RETAIL_DATA + c[0] in c[2])]
     ends = [r[3] for r in layout_tables.regions() if r[0] == "data" and r[1] == kind]
     plan, covered = data_plan(chunks, data_placed, ends[0] if ends else None)
     data_dir = flow.out / kind
@@ -969,11 +971,12 @@ def layout(ld_script, objects, flow, vutext=None):
             raise LayoutError("the C refers to %s, which the VU section source does not export" % ", ".join(missing))
     # The names the script sets: (name, retail address or expression, PROVIDE or outright).
     assigns = []
+    own = defined_symbols(objects[src] for src, _ in flow.hand_written())
     for kind in ("rodata", "data", "bss"):
         mine = [d for d in data_placed if d[3].split(".")[1] == kind]
         if not mine:
             continue
-        data_lines, data_runs, covered = data_entries(mine, script, kind, flow)
+        data_lines, data_runs, covered = data_entries(mine, script, kind, flow, own)
         dmarker = re.compile(r"^\s*%s\(\.%s\);$" % (re.escape(skeleton_object("asm/%%(key)s/data/%s.%s.s.o" % (kind, kind))), kind), re.M)
         if not dmarker.search(text):
             raise LayoutError("%s has no %s.%s.s object to replace" % (ld_script.relative_to(ROOT), kind, kind))

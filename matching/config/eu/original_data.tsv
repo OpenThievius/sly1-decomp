@@ -1,2 +1,3 @@
-name	address	size	kind	why
-vutext	002132D0	21840	vu-microcode	the .vutext section (flags AX in the section header): VU microprograms, made by the VU assembler; cc1plus cannot emit VU micro instructions
+name	address	size	kind	why	align
+vutext	002132D0	21840	vu-microcode	the .vutext section (flags AX in the section header): VU microprograms, made by the VU assembler; cc1plus cannot emit VU micro instructions	-
+D_00281120	00281120	880	kernel-patch	US's D_002779C0, the same bytes	8

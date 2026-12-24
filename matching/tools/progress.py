@@ -30,10 +30,10 @@ Data units are the sections with bytes (data/<section>): they measure data, whic
 the disassembly until C can place it (docs/ROADMAP.md). Each version's matched data is the
 globals its matching build links from C (matching/config/<version>/c_data.tsv, written by
 matching/tools/verify.py on MATCH), and it is complete data, since that build is retail's. Data
-that is original assembly counts as matched too, as original-assembly functions do: the sections
+that is original assembly counts as matched too, as original-assembly functions do: the data
 no compiler made (matching/config/<version>/original_data.tsv, by hand; the .vutext section of VU
-microprograms). So does the alignment padding between the data a build credits: zeros the
-assembler or the linker put before a C section or global up to its alignment
+microprograms and the patch for the kernel). So does the alignment padding between the data a
+build credits: zeros the assembler or the linker put before a section or global up to its alignment
 (matching/config/<version>/padding.tsv, from matching/tools/padding.py, which says the rule).
 Each unit is in one category, game, lib or data, and every category has its
 own measures.

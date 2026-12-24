@@ -23,13 +23,23 @@ A PAL function is original assembly when its US counterpart (`matching/layout/eu
 same source, built for the other region.
 
 Data can be original assembly too. `matching/config/<version>/original_data.tsv` (by hand) lists the
-data units no compiler made, and the reports count their bytes as matched data, as they count
-original-assembly functions as matched code. Its one row in each version is the `.vutext`
+data no compiler made, and the reports count its bytes as matched data, as they count
+original-assembly functions as matched code. The first row in each version is the `.vutext`
 section (0x5550 bytes; US 0x211E10, PAL 0x2132D0): the VU microprograms, an executable section
 (flags `AX` in both executables' section headers) made by the VU assembler, since cc1plus
 cannot emit VU micro instructions. Its bytes still come from the disassembly. Decided by the
 maintainer on 2026-11-11; `matching/tests/test_matching_tools.py` checks that each row is a whole
-data unit with no C global inside it.
+data unit, or a whole label of one, with no C global inside it.
+
+The second row is `g_tlbPatchCode` (880 bytes; US 0x2779C0, PAL 0x281120, the same bytes): machine code
+for the kernel, which InstallTlbPatch copies to 0x80075000. It was linked there, not in the
+program (its call table holds 0x80075038 to 0x800751A8), and is made of the TLB's instructions and
+moves to COP0. Until 2026-12-24 src/sdk/tlb_patch.cpp held its words as a C array, which is
+retail's code in the source. Now this build takes it from the disassembly, and the game's build has
+its own (src/asm/tlb_patch.s). The array begins its file's `.data` in retail, so the file's row in
+`files.tsv` starts its data at the next global, `g_tlbPatchCalls`: the label before it, which no C
+covers, comes from the disassembly like any other. alarm_patch.cpp and launch_patch.cpp hold two
+more such patches as arrays still.
 
 **Changing what the report counts is a policy change and needs the maintainers' review.** The
 exact C count is kept visible so that nothing is hidden by it.

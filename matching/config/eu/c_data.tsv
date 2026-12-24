@@ -296,7 +296,7 @@ D_0028092C	0028092C	8	.data	src/sdk/iop_module_loader.cpp
 D_00280938	00280938	20	.data	src/sdk/iop_reset.cpp
 D_00280950	00280950	1984	.data	src/sdk/launch_patch.cpp
 D_00281110	00281110	12	.data	src/sdk/command_channel.cpp
-D_00281120	00281120	944	.data	src/sdk/tlb_patch.cpp
+D_00281490	00281490	64	.data	src/sdk/tlb_patch.cpp
 D_002814D0	002814D0	656	.data	src/sdk/tlb.cpp
 D_00281760	00281760	72	.data	src/sdk/allocate.cpp
 D_002817A8	002817A8	1528	.data	src/sdk/throw.c

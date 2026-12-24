@@ -211,7 +211,7 @@ src/sdk/iop_module_loader.cpp	001FAA20	001FAE68	0024FE50	0028092C	00632380	-
 src/sdk/iop_reset.cpp	001FAE68	001FB278	0024FE60	00280938	006325C0	-
 src/sdk/launch_patch.cpp	001FB278	001FB3F8	-	00280950	-	-
 src/sdk/command_channel.cpp	001FB3F8	001FBC20	-	00281110	00632A40	-
-src/sdk/tlb_patch.cpp	001FBC20	001FBD40	-	00281120	-	-
+src/sdk/tlb_patch.cpp	001FBC20	001FBD40	-	00281490	-	-
 src/sdk/tlb.cpp	001FBD40	001FBFC0	0024FF00	002814D0	-	-
 src/sdk/global_constructors.cpp	001FBFC0	001FC1F8	-	-	00633CC0	-
 src/sdk/divide.c	001FC1F8	001FC8E8	0024FF80	-	-	-

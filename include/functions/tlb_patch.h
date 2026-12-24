@@ -11,7 +11,6 @@ void InstallTlbPatch();
 
 #include <syscall_patch_slot.h>
 
-extern u32 g_tlbPatchCode[];
 extern SyscallPatchSlot g_tlbPatchCalls[];
 
 #endif

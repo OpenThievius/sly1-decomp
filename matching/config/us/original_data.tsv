@@ -1,2 +1,3 @@
-name	address	size	kind	why
-vutext	00211E10	21840	vu-microcode	the .vutext section (flags AX in the section header): VU microprograms, made by the VU assembler; cc1plus cannot emit VU micro instructions
+name	address	size	kind	why	align
+vutext	00211E10	21840	vu-microcode	the .vutext section (flags AX in the section header): VU microprograms, made by the VU assembler; cc1plus cannot emit VU micro instructions	-
+D_002779C0	002779C0	880	kernel-patch	machine code for the kernel, linked at 0x80075000, which InstallTlbPatch (src/sdk/tlb_patch.cpp) copies there: the call table at its end holds addresses of that copy, and its TLB and COP0 instructions no compiler makes	8

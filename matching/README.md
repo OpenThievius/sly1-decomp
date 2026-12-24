@@ -221,8 +221,12 @@ replacements make 0x4B4 bytes longer, and `.vutext`, our own microprograms.
 Each function of `src/asm/` was checked against retail's: the computing ones by running retail's
 instructions in a simulator and the new code side by side on thousands of random and edge-case
 inputs (equal in every case), the system ones by a written comparison of what each instruction
-does. The microprograms of `src/vu/` were run side by side with retail's in the VU simulator
-([VU_RETAIL.md](docs/VU_RETAIL.md)).
+does. The patch of the TLB's system calls (`g_tlbPatchCode`, 2026-12-24) was run side by side with
+retail's on a model of the TLB and COP0's registers: 60,000 calls with random entries, wired counts
+and arguments, the refused ones among them, gave the same result, the same 48 entries, the same COP0
+registers and the same stores, and every number from 0 to 0xFF finds a handler in both or in
+neither. It has not run on a console or in an emulator. The microprograms of `src/vu/` were run
+side by side with retail's in the VU simulator ([VU_RETAIL.md](docs/VU_RETAIL.md)).
 
 Speed was measured the same way, side by side. For the EE's C, by a cost model run on the
 instructions each executes: two-way in-order issue (at most one load or store, one branch and one

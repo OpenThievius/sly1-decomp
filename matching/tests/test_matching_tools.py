@@ -634,12 +634,16 @@ class ProgressCountTest(unittest.TestCase):
         self.assertLessEqual(len(pal), len(progress.original_asm("us")))
 
     def test_original_data_is_whole_data_units_apart_from_c(self):
-        # Data that is original assembly (the .vutext microprograms) counts as matched data: each
-        # row is a whole data unit of the layout, and no global C defines lies inside it.
+        # Data that is original assembly (the .vutext microprograms, the patch for the kernel)
+        # counts as matched data: each row is a whole data unit of the layout or a whole label of
+        # one, and no global C defines lies inside it.
         for key in ("us", "eu"):
             rows = progress.original_data(key)
             self.assertTrue(rows)
             units = {(s, e) for kind, _n, s, e, _c, _f in todo.layout(key) if kind == "data"}
+            labels = sorted(int(line.split("\t")[2], 16)
+                            for line in paths.table(key, "labels.tsv").read_text().splitlines()[1:])
+            units |= set(zip(labels, labels[1:]))
             for addr, size in rows:
                 self.assertIn((addr, addr + size), units)
                 self.assertFalse([a for a, _s in progress.c_data(key) if addr <= a < addr + size])

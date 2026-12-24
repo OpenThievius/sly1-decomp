@@ -90,7 +90,6 @@ KNOWN_DATA = {
     # before this check saw words, and whether they stay is still to be decided.
     "src/sdk/alarm_patch.cpp": 1856,
     "src/sdk/launch_patch.cpp": 1960,
-    "src/sdk/tlb_patch.cpp": 880,
 }
 
 
