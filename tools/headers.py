@@ -771,10 +771,15 @@ def cmd_write(_):
     print("wrote %d headers in %s" % (len(texts), OUT.relative_to(ROOT)))
 
 
+def stale(texts):
+    """The headers that differ from the generated `texts`, and those no source generates."""
+    bad = [p for p, t in texts.items() if not p.exists() or p.read_text() != t]
+    return bad + [p for p in OUT.glob("*.h") if p not in texts]
+
+
 def cmd_check(_):
     texts, _ = generate()
-    bad = [p for p, t in texts.items() if not p.exists() or p.read_text() != t]
-    bad += [p for p in OUT.glob("*.h") if p not in texts]
+    bad = stale(texts)
     for p in bad:
         print("stale: %s (run tools/headers.py write)" % p.relative_to(ROOT))
     if bad:

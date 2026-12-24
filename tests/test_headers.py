@@ -92,8 +92,14 @@ class VersionPrototypeTest(unittest.TestCase):
 class CommittedHeadersTest(unittest.TestCase):
     def test_the_headers_agree_with_the_definitions(self):
         texts, _ = headers.generate()
-        stale = [p.name for p, t in texts.items() if not p.exists() or p.read_text() != t]
-        self.assertEqual(stale, [], "run python3 tools/headers.py write")
+        self.assertEqual([p.name for p in headers.stale(texts)], [], "run python3 tools/headers.py write")
+
+    def test_a_header_no_source_generates_is_stale(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(headers, "OUT", Path(tmp)):
+            kept, left = Path(tmp) / "kept.h", Path(tmp) / "left.h"
+            kept.write_text("x")
+            left.write_text("y")
+            self.assertEqual(headers.stale({kept: "x"}), [left])
 
 
 if __name__ == "__main__":
