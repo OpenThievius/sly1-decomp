@@ -18,6 +18,7 @@
 #include "screen_fade.h"
 #include "player.h"
 #include "vu0.h"
+#include "level_keys.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
@@ -40,17 +41,14 @@
 #include "functions/world.h"
 #include "functions/world_builtins.h"
 
-// The most objects of a class looked at in a level (GatherObjectsOfClass).
-#define GATHER_CAPACITY 64
-
 LevelExit* FindDefaultLevelExit(void)
 {
-    LevelExit* exits[GATHER_CAPACITY];
+    LevelExit* exits[LEVEL_PLACE_CAPACITY];
     LevelExit* found = NULL;
-    // Bug: as in FindArrivalPoint (arrival_point.cpp), more than GATHER_CAPACITY exits are written past the array's end.
+    // Bug: as in FindArrivalPoint (arrival_point.cpp), more than LEVEL_PLACE_CAPACITY exits are written past the array's end.
     s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT, NULL,
                                      sizeof(exits), exits);
-    count = MinInt(count, GATHER_CAPACITY);
+    count = MinInt(count, LEVEL_PLACE_CAPACITY);
     for (s32 i = 0; i < count; i++) {
         if (exits[i]->isDefaultExit != 0) {
             found = exits[i];
@@ -69,11 +67,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
     if (progress->episodeIndex == EPISODE_LAST
         || (progress->levelIndex == LEVEL_INDEX_INTRO
             && (g_currentEpisode->levels[LEVEL_INDEX_HUB].flags & LEVEL_FLAG_VISITED) == 0)) {
-#ifdef VERSION_EU
-        StartLevelFade(&g_hideoutLevelKey[g_languageIndex], OBJECT_ID_NONE, fadeStyle);
-#else
-        StartLevelFade(&g_hideoutLevelKey, OBJECT_ID_NONE, fadeStyle);
-#endif
+        StartLevelFade(GetHideoutLevelKey(), OBJECT_ID_NONE, fadeStyle);
     } else if (progress->levelIndex == LEVEL_INDEX_INTRO) {
         const DiscFileKey* hubKey = GetLevelFileKey(LEVEL_ID(progress->episodeIndex, LEVEL_INDEX_HUB));
         StartLevelFade(hubKey, HUB_ARRIVAL_FROM_INTRO, fadeStyle);
@@ -86,10 +80,7 @@ void BeginLevelExit(s32 skipAnimations, s32 fadeStyle)
             TakeLevelExit(defaultExit);
         } else {
             FadeRequest reload;
-            reload.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-            reload.key = &g_worldLoadRequest.current;
-            reload.arrivalPointId = OBJECT_ID_NONE;
-            reload.arrivalScopeId = OBJECT_ID_NONE;
+            SetLevelLoadRequest(&reload, &g_worldLoadRequest.current, OBJECT_ID_NONE, OBJECT_ID_NONE);
             reload.flags = 0;
             StartScreenFade(&g_screenFade, &reload, fadeStyle);
         }
@@ -148,7 +139,7 @@ void SetLevelExitState(LevelExit* self, s32 state)
     }
     if (state == LEVEL_EXIT_STATE_LEAVING) {
         // Keep it running, and the controls from the player, until the level is gone.
-        self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+        ForceGroupOn(self);
         AcquirePadSelectFlag(self->world);
     }
     self->state = state;

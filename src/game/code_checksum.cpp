@@ -22,18 +22,7 @@ void InitCodeChecksum(CodeChecksum* self)
     self->cursor = (u32*)CODE_CHECKSUM_START;
     self->remaining = (s32)g_codeChecksumLength;
     self->crc = CRC32_INITIAL;
-    // The table entry of each byte value: its CRC after eight shifts
-    for (s32 byte = 0; byte < CODE_CHECKSUM_TABLE_COUNT; byte++) {
-        u32 crc = byte;
-        for (s32 bit = 0; bit < 8; bit++) {
-            if (crc & 1) {
-                crc = (crc >> 1) ^ CRC32_POLYNOMIAL;
-            } else {
-                crc >>= 1;
-            }
-        }
-        self->table[byte] = crc;
-    }
+    BuildCrc32Table((u8*)self->table);
 }
 
 // Adds the next words of the game's code to the checksum, once a frame. The range ends on the word that

@@ -208,8 +208,8 @@ void AimTurret(Turret* self)
 
     // The ray from the camera through the reticle
     GetBinocucomReticleCenter(&g_binocucomScreen, &centerX, &centerY);
-    f32 rayX = centerX * SCREEN_TO_PROJECTION_X - 1.0f;
-    f32 rayY = 1.0f - centerY * SCREEN_TO_PROJECTION_Y;
+    f32 rayX = ScreenToProjectionX(centerX);
+    f32 rayY = ScreenToProjectionY(centerY);
     Vu0::Set(nearScreen, Vu0::FromFloats(rayX, rayY, 10.0f));
     Vu0::Set(farScreen, Vu0::FromFloats(rayX, rayY, 80000.0f));
     UnprojectCameraPoint(g_camera, &nearScreen.x, &rayStart);

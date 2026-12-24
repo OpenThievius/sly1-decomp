@@ -91,7 +91,7 @@ PatrolStopGroup* CreatePatrolStopGroup(void)
 
 void AddPatrolStopToGroup(PatrolStopGroup* self, PatrolStop* stop)
 {
-    if ((u32)self->count < PATROL_STOP_GROUP_CAPACITY) {
+    if (self->count < ARRAY_COUNT(self->stops)) {
         self->stops[self->count++] = stop;
     }
 }

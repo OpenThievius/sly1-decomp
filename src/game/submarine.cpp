@@ -12,6 +12,7 @@
 #include "object_message.h"
 #include "pad_record.h"
 #include "animation.h"
+#include "heading_direction.h"
 #include "pose_source.h"
 #include "ramp_profile.h"
 #include "object_finder.h"
@@ -118,7 +119,7 @@ void ControlSubmarine(Submarine* self, PadRecord* pad, f32 dt)
     ReadSubmarineInput(self, pad);
     ComputePolarOffset(&self->moveVelocity, self->heading, self->moveStickLength * self->topSpeed, 0.0f);
     RampProfileHead ramp = g_submarineGunTurnRamp.ramp;
-    f32 yaw = ArctangentOfRatio(self->gun->worldRot.r[0].y, self->gun->worldRot.r[0].x);
+    f32 yaw = GetRotationHeading(self->gun->worldRot);
     yaw = ApproachAngleWithRamp(yaw, self->aimHeading, g_gameClock.dt, &ramp, NULL);
     BuildYawPitchMatrix(yaw, 0.0f, &rot);
     TransformRotationBetweenFrames(NULL, self, &rot, &rot);
@@ -245,11 +246,7 @@ void SetSubmarineState(Submarine* self, s32 state)
         }
     }
     if (self->stateWalker) {
-        if (oldState == -1) {
-            TeleportStateWalker(self->stateWalker, walkerKey);
-        } else {
-            SetStateWalkerTarget(self->stateWalker, walkerKey);
-        }
+        SendStateWalker(self->stateWalker, walkerKey, oldState);
     }
     if (animation) {
         CreateAnimationPlayerForObject(animation, self, 0.0f, 1.0f, ANIMATION_PLAYER_FOLLOW_CURVES, &self->stateAnimPlayer);
@@ -306,11 +303,7 @@ void SetSubmarineAimState(Submarine* self, s32 state)
         break;
     }
     if (self->aimStateWalker) {
-        if (oldState == -1) {
-            TeleportStateWalker(self->aimStateWalker, walkerKey);
-        } else {
-            SetStateWalkerTarget(self->aimStateWalker, walkerKey);
-        }
+        SendStateWalker(self->aimStateWalker, walkerKey, oldState);
     }
     if (self->gunSound) {
         if (loopSound == self->gunSound->entry) {

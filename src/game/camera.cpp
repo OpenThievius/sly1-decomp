@@ -527,8 +527,8 @@ void BuildCameraFacingFrames(Camera* self)
     Vu0::Q(m.r[1]) = Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(m.r[0]));
     m.r[2] = g_unitZVector;
     self->groundFrame = m;
-    Vu0::Q(m.r[0]) = Vu0::MulX(Vu0::Q(self->forward), Vu0::Scalar(-1.0f));
-    Vu0::Q(m.r[1]) = Vu0::MulX(Vu0::Q(self->left), Vu0::Scalar(-1.0f));
+    Vu0::Q(m.r[0]) = Vu0::Negate(Vu0::Q(self->forward));
+    Vu0::Q(m.r[1]) = Vu0::Negate(Vu0::Q(self->left));
     m.r[2] = self->up;
     self->billboardFrame = m;
 }

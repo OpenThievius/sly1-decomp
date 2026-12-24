@@ -53,6 +53,7 @@
 #include "quadratic_curve.h"
 #include "scalar_math.h"
 #include "agent_state.h"
+#include "heading_direction.h"
 #include "math_constants.h"
 #include "libm.h"
 #include "level_data_ids.h"
@@ -170,10 +171,7 @@ Collider* FindFirstColliderOnSweptSegment(s32 flags, Vec4* start, Vec4* end, s32
     for (s32 i = 0; i < count; i++) {
         Collider* collider = colliders[i];
         s32 hitCount = CollectSweptColliderSpans(collider, start, end, radius, 2, hits);
-        s32 first = 0;
-        if (hitCount > 0 && hits[0].time[0] == 0.0f && (flags & NEAREST_SPAN_SKIP_START)) {
-            first = 1;
-        }
+        s32 first = FindFirstCountedSpan(flags, hitCount, hits);
         if (first < hitCount) {
             ColliderSpan* hit = &hits[first];
             if (hit->time[0] < bestEntry) {
@@ -337,11 +335,7 @@ void ShowMuggshotBossGauge(MuggshotBoss* self)
         visible = AreMenusAndFadeClear();
         break;
     }
-    if (visible) {
-        g_bossGauge.vt->show(&g_bossGauge);
-    } else {
-        g_bossGauge.vt->hide(&g_bossGauge);
-    }
+    SetBossGaugeShown(visible);
 }
 
 // Retreating, he heads for the place the script has set; with none he stays put before the fights and
@@ -378,8 +372,7 @@ void UpdateMuggshotBossGoal(MuggshotBoss* self, s32 onEntry)
 static inline void PlayMuggshotFootfall()
 {
     StartCameraShake(g_camera);
-    StartSoundEffect(SOUND_EFFECT_MUGGSHOT_FOOTFALL, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                     1.0f, 0.0f, 0.0f, NULL, NULL);
+    PlaySoundEffect(SOUND_EFFECT_MUGGSHOT_FOOTFALL);
 }
 
 // Chasing, blends his walk into his run by Sly's distance and shakes the ground at each step.
@@ -404,7 +397,7 @@ void UpdateMuggshotBossState(MuggshotBoss* self)
         } else {
             pace = 1.0f;
         }
-        f32 facing = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
+        f32 facing = GetRotationHeading(self->worldRot);
         f32 turn = fabsf(WrapAngle(facing - self->heading));
         f32 turnScale = g_unitRange.Limit(g_muggshotBossTurnBlendCurve.Eval(turn));
         SetGaitBlendFromStick(self->heading, pace * turnScale, self, self->gaitClips, self->gaitBlend);

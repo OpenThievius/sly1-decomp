@@ -29,7 +29,7 @@ of plain C++; the body of each is one `__asm__` statement of VU0 instructions.
   test microprograms at 0x60 and 0x168). Each is used by one function
   (`StepParticlesVu0`, `CollectLightsForSphere`); a port reimplements the
   microprograms' work in those two functions.
-- A few other helpers serve one function each: `Vu0::LoadScalarInGpr`, `FromGprFloat` and
+- A few other helpers serve one function each: `Vu0::LoadScalarInGpr` and
   `ScalarFromGpr` (conversions of a float to a vector), `SetTlbWired` and
   `CurrentThreadIdFromInterrupt` (include/system.h, system calls of the kernel library), and
   `ResetVu1` and `ReadVpuStat` (include/system.h, VU1's reset and status for the graphics

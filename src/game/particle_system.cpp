@@ -41,6 +41,7 @@
 #include "dma_channel.h"
 #include "gs_registers.h"
 #include "class_id.h"
+#include "gs_color.h"
 #include "math_constants.h"
 #include "functions/camera.h"
 #include "functions/dma.h"
@@ -185,7 +186,7 @@ void InitParticleSystem(ParticleSystem* self)
     SetListLinkOffset(&self->chunks, offsetof(ParticleChunk, next));
     self->fadeCullMode = PLACED_FADE_CULL_WHOLE;
     self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
 }
 
 // The particle system's register method: moves itself from the world's free list to the
@@ -223,7 +224,7 @@ void SetParticleMaterial(ParticleSystem* self, s32 key)
     if (self->colorCount == 0) {
         self->colorCount = 1;
         for (s32 i = 0; i < 4; i++) {
-            self->colors[0].channel[i] = (self->material->color[i] + 1) >> 1;
+            self->colors[0].channel[i] = HalveColorLevel(self->material->color[i]);
         }
     }
     BuildParticleTextureFrames(self);
@@ -278,7 +279,7 @@ void SetParticleSystemLook(ParticleSystem* self, SpawnSettings* settings)
     for (s32 i = 0; i < self->colorCount; i++) {
         s32 colorIndex = self->colorCount - i - 1;
         for (s32 j = 0; j < 4; j++) {
-            self->colors[colorIndex].channel[j] = (settings->output.particles.colors[i].channel[j] + 1) >> 1;
+            self->colors[colorIndex].channel[j] = HalveColorLevel(settings->output.particles.colors[i].channel[j]);
         }
     }
     self->pairedColors = settings->output.particles.pairedColors;
@@ -385,7 +386,7 @@ static inline void FitParticleSystemToBounds(ParticleSystem* self, Quadratic16& 
     if (self->particleCount <= 0) {
         self->desc->removeFromParent(self);
     } else {
-        Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(lo), Vu0::Scalar(0.5f), Vu0::Q(hi), Vu0::Scalar(0.5f));
+        Vu0::Q(center) = Vu0::PointBetween(lo, hi, 0.5f);
         self->descriptor()->setPosition(self, &center);
         self->extentRadius = self->boundRadius = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Vec::Of(center), Vu0::Vec::Of(hi))));
     }

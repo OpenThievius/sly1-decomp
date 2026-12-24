@@ -18,7 +18,7 @@
 StreamReader::StreamReader(u8* memory)
 {
     sector = 0;
-    buffer = (u8*)(((sptr)memory + (STREAM_BUFFER_ALIGNMENT - 1)) & -STREAM_BUFFER_ALIGNMENT);
+    buffer = (u8*)ALIGN_UP((sptr)memory, STREAM_BUFFER_ALIGNMENT);
     fileHandle = -1;
     pendingDest = NULL;
     readyStart = NULL;

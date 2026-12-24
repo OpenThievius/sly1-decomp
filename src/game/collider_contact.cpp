@@ -1044,7 +1044,7 @@ s32 IntersectSegmentWithSphere(Vec4* center, Vec4* start, Vec4* end, f32* outTim
     if (time < 0.0f || time > 1.0f) {
         return 0;
     }
-    Vu0::Q(point) = Vu0::MulXSum(Vu0::Q(*end), Vu0::Scalar(time), Vu0::Q(*start), Vu0::Scalar(1.0f - time));
+    Vu0::Q(point) = Vu0::PointBetweenEndFirst(*start, *end, time);
     Vu0::Q(fromCenter) = Vu0::Sub(Vu0::Q(point), Vu0::Q(*center));
     Vu0::Q(normal) = Vu0::MulX(Vu0::Q(fromCenter), Vu0::Scalar(1.0f / radius));
     if (outTime) {

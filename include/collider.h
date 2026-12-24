@@ -452,6 +452,16 @@ inline s32 GetContactEndOf(const BodyContact* contact, const Collider* body)
     return contact->end[0].body != body;
 }
 
+// Returns the index of the first of a segment's spans inside a collider that counts, or count when none does. With
+// NEAREST_SPAN_SKIP_START, one the segment starts inside of does not.
+inline s32 FindFirstCountedSpan(s32 flags, s32 count, const ColliderSpan* spans)
+{
+    if (count > 0 && spans[0].time[0] == 0.0f && (flags & NEAREST_SPAN_SKIP_START)) {
+        return 1;
+    }
+    return 0;
+}
+
 // Calls of the contact methods on a handler FindContactHandler found.
 inline void CallComputeContactMaterial(Collider* self, BodyContact* contact, s32 end)
 {

@@ -12,6 +12,7 @@
 #include "ramp_profile.h"
 #include "vertex_batch.h"     // FogTermBytes
 #include "vu0.h"
+#include "functions/camera.h"
 
 struct Collider;   // collider.h
 
@@ -149,6 +150,21 @@ struct Camera : BaseObject {
 };
 
 typedef char check_Camera[sizeof(Camera) == 0x590 ? 1 : -1];
+
+// Snaps the current camera to a field of view to draw something at, and gives out the one it had and the one it was
+// moving to, for RestoreFieldOfView.
+static inline void OverrideFieldOfView(f32 fieldOfView, f32* savedFieldOfView, f32* savedGoal)
+{
+    *savedFieldOfView = g_camera->fieldOfView;
+    *savedGoal = g_camera->fieldOfViewGoal;
+    SnapCameraFieldOfView(g_camera, fieldOfView);
+}
+
+static inline void RestoreFieldOfView(f32 savedFieldOfView, f32 savedGoal)
+{
+    SnapCameraFieldOfView(g_camera, savedFieldOfView);
+    g_camera->fieldOfViewGoal = savedGoal;
+}
 
 // Vu0::PlaneSigns of a sphere that reaches the inner side of all four planes.
 #define CAMERA_ALL_PLANES_INSIDE 0xF0

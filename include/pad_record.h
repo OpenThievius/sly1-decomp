@@ -106,6 +106,9 @@ struct PadRecord {
 
 typedef char check_PadRecord[sizeof(PadRecord) == 0xC4 ? 1 : -1];
 
+// Seconds into a level from which a missing pad (PAD_MODE_SEARCHING) counts as a press of Start.
+#define PAD_MISSING_CHECK_START 5.0f
+
 // g_padRouting's bits: who reads the live pad.
 enum PadRouting {
     PAD_ROUTING_CAMERA = 1,   // the camera's own controls

@@ -34,7 +34,6 @@
 #define LIGHT_EPSILON 0.0001f           // below this an angle, a level or a length counts as zero
 #define LIGHT_SPOT_NEAR_DISTANCE 50.0f  // a spot light's near plane
 #define LIGHT_SPOT_MAX_ANGLE 175.0f
-#define LEVEL_255_TO_UNIT 0.003921569f  // 1 / 255
 
 // Where a light's packet puts what its microprogram needs, in the vertex packet's area for the pass:
 // the color, the two quadwords of the tones' lines, then what its kind needs.
@@ -48,7 +47,7 @@
 // Sets up a light: directional, 200 to 2000 far, 60 degrees wide.
 void InitLight(Light* self)
 {
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
     self->kind = LIGHT_KIND_DIRECTIONAL;
     self->direction = g_unitZVector;
     self->upVector = g_unitYVector;
@@ -217,7 +216,7 @@ void RebuildLightPacket(Light* self)
         Vec4 dir;
         Vec4 up;
         TransformDirectionBetweenFrames(self, NULL, &self->direction, &dir);
-        Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(-1.0f));
+        Vu0::Q(dir) = Vu0::Negate(Vu0::Q(dir));
         TransformDirectionBetweenFrames(self, NULL, &self->upVector, &up);
         BuildBasisFromXAndZHint(&dir, &up, &self->basis);
         BuildFrustumSideNormals(&self->basis, self->planes, self->tangentX, self->tangentY);
@@ -266,7 +265,7 @@ void SetLightKind(Light* self, s32 kind)
 {
     self->kind = kind;
     if (kind == LIGHT_KIND_DIRECTIONAL) {
-        self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+        ForceGroupOn(self);
     } else {
         self->flags &= ~PLACED_FLAG_GROUP_MODE_MASK;
     }

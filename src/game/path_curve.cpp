@@ -312,9 +312,7 @@ f32 MeasurePathCurveDistanceToPoint(void* context, f32 time)
 {
     NearestToPointQuery* query = (NearestToPointQuery*)context;
     Vec4 sample;
-    if (query->curve->vt->sampleAtTime) {
-        query->curve->vt->sampleAtTime(query->curve, time, &sample, NULL);
-    }
+    SAMPLE_CURVE_AT_TIME(query->curve, time, &sample, NULL);
     if (query->anchor) {
         Vec4 diff;
         Vu0::Q(diff) = Vu0::Sub(Vu0::Q(sample), Vu0::Q(*query->point));
@@ -344,9 +342,7 @@ f32 MeasurePathCurveDistanceToSegment(void* context, f32 time)
     Vec4 sample;
     f32 segmentParam;
     f32 distance;
-    if (query->curve->vt->sampleAtTime) {
-        query->curve->vt->sampleAtTime(query->curve, time, &sample, NULL);
-    }
+    SAMPLE_CURVE_AT_TIME(query->curve, time, &sample, NULL);
     MeasurePointToSegment(&sample, query->segStart, query->segEnd, &segmentParam, &distance);
     return distance;
 }
@@ -368,8 +364,8 @@ void FindPathCurvePointNearestSegment(PathCurve* self, Vec4* segStart, Vec4* seg
                      (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION,
                      self->wrap ? -F32_MAX : firstTime, self->wrap ? F32_MAX : self->times[self->count - 1],
                      &nearestTime, NULL);
-    if ((outPos || outDir) && self->vt->sampleAtTime) {
-        self->vt->sampleAtTime(self, nearestTime, outPos, outDir);
+    if (outPos || outDir) {
+        SAMPLE_CURVE_AT_TIME(self, nearestTime, outPos, outDir);
     }
     if (outTime) {
         *outTime = nearestTime;
@@ -569,9 +565,7 @@ void SampleSplineAtTime(SplinePathCurve* self, f32 time, Vec4* pos, Vec4* dir)
 void SampleSplineAtLength(SplinePathCurve* self, f32 length, Vec4* pos, Vec4* dir)
 {
     f32 time = self->vt->timeAtLength(self, length);
-    if (self->vt->sampleAtTime) {
-        self->vt->sampleAtTime(self, time, pos, dir);
-    }
+    SAMPLE_CURVE_AT_TIME(self, time, pos, dir);
 }
 
 // Draws the segment from key idx to the next as a curve through matrix; the last key starts no segment, not even
@@ -687,8 +681,8 @@ void FindSplineNearestPointNearTime(SplinePathCurve* self, Vec4* pos, f32 startT
                      (self->times[1] - firstTime) * PATH_CURVE_SEARCH_STEP_FRACTION,
                      self->wrap ? -F32_MAX : firstTime, self->wrap ? F32_MAX : self->times[self->count - 1],
                      &nearestTime, NULL);
-    if ((outPos || outDir) && self->vt->sampleAtTime) {
-        self->vt->sampleAtTime(self, nearestTime, outPos, outDir);
+    if (outPos || outDir) {
+        SAMPLE_CURVE_AT_TIME(self, nearestTime, outPos, outDir);
     }
     if (outTime) {
         *outTime = nearestTime;
@@ -703,7 +697,5 @@ void FindSplineNearestPointNearLength(SplinePathCurve* self, Vec4* pos, f32 leng
                                       Vec4* outPos, Vec4* outDir, f32* outTime, f32* outLength)
 {
     f32 time = self->vt->timeAtLength(self, length);
-    if (self->vt->findNearestNearTime) {
-        self->vt->findNearestNearTime(self, pos, time, anchor, outPos, outDir, outTime, outLength);
-    }
+    FIND_NEAREST_CURVE_POINT_NEAR_TIME(self, pos, time, anchor, outPos, outDir, outTime, outLength);
 }

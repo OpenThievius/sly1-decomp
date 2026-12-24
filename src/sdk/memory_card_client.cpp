@@ -250,7 +250,7 @@ s32 CloseCardFile(s32 fd)
 // transfer buffer to the caller's.
 void CopyCardReadReply(void* transfer)
 {
-    ReadHeadTail* read = (ReadHeadTail*)((u32)transfer | EE_UNCACHED);
+    ReadHeadTail* read = (ReadHeadTail*)UNCACHED(transfer);
     if (read->headSize != 0) {
         u8* dst = read->headDst;
         for (s32 i = 0; i < read->headSize; i++) {
@@ -363,7 +363,7 @@ s32 SyncCardRequest(s32 noWait, s32* outOperation, s32* outResult)
 // The completion handler of CARD_OP_GET_INFO: stores the results GetCardInfo's caller wants.
 void CopyCardInfoReply(void* transfer)
 {
-    const CardInfo* info = (const CardInfo*)((u32)transfer | EE_UNCACHED);
+    const CardInfo* info = (const CardInfo*)UNCACHED(transfer);
     if (g_cardInfoTypeOut) {
         *g_cardInfoTypeOut = info->type;
     }

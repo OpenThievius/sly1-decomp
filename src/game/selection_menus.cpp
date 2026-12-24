@@ -35,6 +35,7 @@
 #include "step_sequence.h"
 #include "object_finder.h"
 #include "gs_color.h"
+#include "element_frame.h"
 #include "functions/object_finder.h"
 #include "functions/element_stack.h"
 #include "functions/font.h"
@@ -74,7 +75,6 @@
 // The world's voice key of the line played once for an episode already entered (GetWorldVoiceKey).
 #define HIDEOUT_CHOICE_LINE_VOICE_KEY 5
 #endif
-#define PAD_IDLE_CLOSE_TIME 5.0f                // level-clock seconds from which a missing pad counts as Start
 #define HIDEOUT_ARRIVE_TIMEOUT 0.3f             // seconds a confirmed choice waits for the camera to arrive
 #define HIDEOUT_CONFIRM_BUTTONS (PAD_BUTTON_SELECT | PAD_BUTTON_CROSS)
 #define MOVIE_SELECTOR_CLOSE_BUTTONS                                                                \
@@ -260,7 +260,7 @@ void SetupHideoutChoices(Hideout* self)
 void StartHideout(Hideout* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
     g_hideoutCaptionText.hideout = self;
     g_elementStack.resumeState = ELEMENT_STACK_HIDEOUT;
     SetElementStackState(&g_elementStack, ELEMENT_STACK_HIDEOUT);
@@ -450,9 +450,8 @@ void SetHideoutChoice(Hideout* self, s32 choice, s32 keyIndex)
 void InitHideoutCaption(HideoutCaption* self)
 {
     SetupScreenElementText(self);
-    if (IsFontLoaded(FONT_ID_COUNTER)) {
-        self->frame = &g_hideoutCaptionStyle;
-        self->frame->font = GetFontById(FONT_ID_COUNTER);
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
+        SetElementFrame(self, &g_hideoutCaptionStyle);
     }
     SetScreenElementHoldTime(self, 0.0f);
     self->hideout = NULL;
@@ -526,7 +525,7 @@ void HandleHideoutCaptionInput(HideoutCaption* self, PadRecord* pad)
         return;
     }
     if ((pad->pressed & PAD_BUTTON_START)
-        || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_IDLE_CLOSE_TIME)) {
+        || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_MISSING_CHECK_START)) {
         ClearPadPressedBits(pad, PAD_BUTTON_START);
         SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_OPTIONS);
     } else if (pad->pressed & HIDEOUT_CONFIRM_BUTTONS) {
@@ -571,14 +570,7 @@ void DrawHideoutCaption(HideoutCaption* self)
     FadeColorAlpha(&boxColor, self->blend);
     MenuLayout layout(self->x, self->y, self->w, self->h, boxColor.word, TEXT_ALIGN_CENTER, TEXT_ALIGN_CENTER);
 
-    // The frame, its color faded for the draw and then put back.
-    FrameStyle* frame = self->frame;
-    if (frame) {
-        Rgba color = frame->color;
-        FadeColorAlpha(&frame->color, self->blend);
-        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
-        self->frame->color = color;
-    }
+    DrawFadedElementFrame(self, &layout);
     // The text pulses between 0.9 and 1 of its scale.
     f32 pulse = Sine(g_gameClock.elapsed * 10.0f) * 0.5f + 0.5f;
     f32 scale = self->scale * ((1.0f - pulse) * 0.9f + pulse);
@@ -593,19 +585,18 @@ void DrawHideoutCaption(HideoutCaption* self)
 void InitMovieSelector(MovieSelector* self)
 {
     SetupScreenElementText(self);
-    if (IsFontLoaded(FONT_ID_COUNTER)) {
-        self->frame = &g_movieSelectorStyle;
-        self->frame->font = GetFontById(FONT_ID_COUNTER);
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
+        SetElementFrame(self, &g_movieSelectorStyle);
     }
     f32 height = MOVIE_SELECTOR_MARGIN_HEIGHT;
     f32 width = MOVIE_SELECTOR_MARGIN_WIDTH;
     self->font = self->font->Clone(1.0f, 1.0f);
     self->color.word = TEXT_COLOR_TRANSLUCENT;
-    height += (f32)self->font->height * self->font->sy;
+    height += GetFontLineHeight(self->font);
     Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushFontScale(cellFont, MOVIE_CELL_SCALE, MOVIE_CELL_SCALE);
     width += cellFont->Width('_') * MOVIE_GRID_SIDE;
-    height += (f32)cellFont->height * cellFont->sy * MOVIE_GRID_SIDE;
+    height += GetFontLineHeight(cellFont) * MOVIE_GRID_SIDE;
     PopFontScale(cellFont);
     SetScreenElementSize(self, width, height);
 }
@@ -627,7 +618,7 @@ u32 IsMovieUnlocked(u32 movie)
 void HandleMovieSelectorInput(MovieSelector* self, PadRecord* pad)
 {
     if ((pad->pressed & MOVIE_SELECTOR_CLOSE_BUTTONS) != 0
-        || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_IDLE_CLOSE_TIME)) {
+        || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_MISSING_CHECK_START)) {
         ClearPadPressedBits(pad, MOVIE_SELECTOR_CLOSE_BUTTONS);
         PopStackElement(&g_elementStack);
         return;
@@ -706,30 +697,8 @@ void DrawMovieSelector(MovieSelector* self)
     Rgba boxColor = self->color;
     FadeColorAlpha(&boxColor, self->blend);
     LayoutBuilder layout;
-    f32 width = self->w;
-    f32 height = self->h;
-    s32 boxColorWord = boxColor.word;
-    layout.Pos(self->x, self->y);
-    layout.Size(width, height);
-    {
-        Rgba layoutColor;
-        layoutColor.word = boxColorWord;
-        Rgba* color = &layoutColor;
-        layout.Color(color);
-#ifdef VERSION_EU
-        layout.SetLines(NULL);
-#endif
-        layout.SetHorizontalAlign(TEXT_ALIGN_CENTER);
-        layout.SetVerticalAlign(TEXT_ALIGN_START);
-    }
-    // The frame, its color faded for the draw and then put back.
-    FrameStyle* frame = self->frame;
-    if (frame) {
-        Rgba color = frame->color;
-        FadeColorAlpha(&frame->color, self->blend);
-        DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
-        self->frame->color = color;
-    }
+    SetPlacedLayout(&layout, self->x, self->y, self->w, self->h, boxColor.word, TEXT_ALIGN_CENTER);
+    DrawFadedElementFrame(self, &layout);
 #ifdef VERSION_EU
     u16* title = GetTextTableEntry(PAL_TEXT_LOCKED_MOVIE_TITLE);
     if (IsMovieUnlocked(self->cursor)) {
@@ -751,11 +720,11 @@ void DrawMovieSelector(MovieSelector* self)
     Font* cellFont = GetFontById(FONT_ID_LEVEL_ICONS);
     PushUniformFontScale(cellFont, MOVIE_CELL_SCALE);
     f32 cellWidth = cellFont->Width('_');
-    f32 cellHeight = (f32)cellFont->height * cellFont->sy;
-    f32 firstRowY = self->y + (f32)self->font->height * self->font->sy + rowGap + cellHeight * 0.5f;
+    f32 cellHeight = GetFontLineHeight(cellFont);
+    f32 firstRowY = self->y + GetFontLineHeight(self->font) + rowGap + cellHeight * 0.5f;
     f32 firstColumnX = self->x + columnGap + cellWidth * 0.5f;
     f32 columnPitch = cellFont->Width('_') + columnGap;
-    f32 rowPitch = (f32)cellFont->height * cellFont->sy + rowGap;
+    f32 rowPitch = GetFontLineHeight(cellFont) + rowGap;
     layout.w = 0;
     layout.h = 0;
     textLayout->horizontalAlign = TEXT_ALIGN_CENTER;
@@ -780,7 +749,7 @@ void DrawMovieSelector(MovieSelector* self)
         }
     }
     PopFontScale(cellFont);
-    s32 lineY = ScreenToGs::Y(self->y + (f32)self->font->height * self->font->sy + -1.0f);
+    s32 lineY = ScreenToGs::Y(self->y + GetFontLineHeight(self->font) + -1.0f);
     Rgba lineColor = g_movieSelectorStyle.color;
     DrawLineSegment(ScreenToGs::X(self->x), lineY, 0, ScreenToGs::X(self->x + self->w), lineY, 0, &lineColor, 0);
 }

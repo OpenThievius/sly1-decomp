@@ -58,13 +58,13 @@ namespace VifPacketWriter {
     // Sends qwc quadwords at an address by reference.
     static inline void Refs(VifWriter* w, s32 qwc, void* addr)
     {
-        *(u64*)w->cur = (s64)(qwc | DMA_TAG_REFS) | ((s64)addr << 32);
+        *(u64*)w->cur = DMA_TAG(DMA_TAG_REFS, qwc, addr);
         w->cur += 16;
     }
     // Sends the chain at an address up to its return tag.
     static inline void Call(VifWriter* w, void* addr)
     {
-        *(u64*)w->cur = ((s64)addr << 32) | DMA_TAG_CALL;
+        *(u64*)w->cur = DMA_TAG(DMA_TAG_CALL, 0, addr);
         w->cur += 16;
     }
     // A quadword of its own that starts a microprogram (mscal is VIF_CODE_MSCAL or _MSCALF),

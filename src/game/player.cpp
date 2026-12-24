@@ -11,7 +11,6 @@
 #include "class_id.h"
 #include "game_clock.h"
 #include "screen_fade.h"
-#include "hit_kind.h"
 #include "power_up.h"
 #include "shapes.h"
 #include "player.h"
@@ -61,6 +60,7 @@
 #include "shadow_caster.h"
 #include "object_finder.h"
 #include "collider_pose.h"
+#include "heading_direction.h"
 #include "mesh_hit_entry.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
@@ -80,7 +80,6 @@
 #include "functions/transform_object.h"
 #include "functions/pad_input.h"
 #include "functions/player_contact.h"
-#include "functions/explosive_hat.h"
 #include "functions/player_aim.h"
 #include "functions/player_swing.h"
 #include "functions/power_up.h"
@@ -475,7 +474,7 @@ void InitPlayer(Player* self)
     self->footstepCues[FOOTSTEP_GAIT_SNEAK_REVERSED] = g_reversedSneakFootstepCues;
     self->caneReachRadius = 15.0f;
     Vu0::Q(self->gravity) = Vu0::FromFloats(0.0f, 0.0f, -1750.0f);
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
     self->ledgeHandOffset = g_ledgeHandOffsetInitial;
     self->trailEnabled = 1;
     self->climbDrive = CLIMB_DRIVE_STICK;
@@ -582,7 +581,8 @@ void StartPlayer(Player* self)
         self->shadowCaster->desc->addToParent(self->shadowCaster);
         BuildShadowPackets(self->shadowCaster, self->projector);
     }
-    self->ownCameraZone = (CameraZone*)CreateObject(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID, OBJECT_ID_NONE);
+    self->ownCameraZone = (CameraZone*)CreateObject(CLASS_CAMERA_ZONE, self->world, NULL, PLAYER_CAMERA_ZONE_ID,
+                                                    SCRIPT_ENTRY_NONE);
     ResetPlayerCameraZone(self);
     CreateStrafeBlend(self, self->strafeClips, &self->strafeBlend);
     ResolvePlayerRingAnchors(self);
@@ -748,7 +748,7 @@ void StepPlayer(Player* self, f32 dt)
         // He floats in place after a quarter second.
         if (g_gameClock.time - self->stateStartTime > 0.25f) {
             Vec4 force;
-            Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
+            Vu0::Q(force) = Vu0::Negate(Vu0::Q(self->gravity));
             AddColliderForce(self, &force);
             SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_keySceneStopGain.gains, dt);
             TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
@@ -843,7 +843,7 @@ void ApplyPendingPlayerStateRequest(Player* self)
 static inline void MoveFromHandsToBody(Player* self, Vec4* pos)
 {
     Mat3 facing;
-    Vu0::Q(facing.r[0]) = Vu0::MulX(Vu0::Q(self->ledgeFacing), Vu0::Scalar(-1.0f));
+    Vu0::Q(facing.r[0]) = Vu0::Negate(Vu0::Q(self->ledgeFacing));
     BuildPerpendicularPair(&facing.r[0], &facing.r[1], &g_unitZVector, &g_unitZVector);
     Vu0::Q(*pos) = Vu0::Sub(Vu0::Q(*pos), Vu0::Rotate(facing, Vu0::Q(self->ledgeHandOffset)));
 }
@@ -985,7 +985,7 @@ static inline void SetVelocityFromRootMotion(Player* self, AnimationPlayer* anim
     Vu0::Q(velocity) = Vu0::Rotate(self->headingMatrix, Vu0::Q(velocity));
     self->descriptor()->setVelocity(self, &velocity);
     if (animPlayer == self->stateAnimPlayer) {
-        Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(-1.0f));
+        Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::Q(velocity));
     }
 }
 
@@ -1217,9 +1217,7 @@ s32 AimPlayerAtTarget(Player* self)
         Vec4 pos;
         Vec4 delta;
         PathCurve* curve = self->climbable->curve;
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, self->climbGrabPos, &localPos, NULL);
-        }
+        SAMPLE_CURVE_AT_LENGTH(curve, self->climbGrabPos, &localPos, NULL);
         TransformPointBetweenFrames(self->climbable->parent, NULL, &localPos, &pos);
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(pos), Vu0::Q(self->worldPos));
         self->heading = ArctangentOfRatio(delta.y, delta.x);
@@ -1232,9 +1230,7 @@ s32 AimPlayerAtTarget(Player* self)
 // The direction in the world of a curve at a length along it.
 static inline void SampleCurveDirection(PathCurve* curve, PlacedObject* frame, f32 length, Vec4* dir)
 {
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, length, NULL, dir);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, length, NULL, dir);
     TransformDirectionBetweenFrames(frame, NULL, dir, dir);
 }
 
@@ -1355,9 +1351,7 @@ void PosePlayerBody(Player* self)
                 Vec4 velocityAhead;
                 PathCurve* curve = self->rail->curve;
                 frame = self->rail->parent;
-                if (curve->vt->sampleAtTime) {
-                    curve->vt->sampleAtTime(curve, self->railTime, &pos, &railDir);
-                }
+                SAMPLE_CURVE_AT_TIME(curve, self->railTime, &pos, &railDir);
                 TransformPointBetweenFrames(frame, NULL, &pos, &pos);
                 contactPoint = &pos;
                 if (self->rail->slides) {
@@ -2002,9 +1996,7 @@ void CapturePlayerPose(Player* self, f32 dt, ColliderPose* pose)
             Vec4 pos;
             Vec4 dir;
             PathCurve* curve = self->climbable->curve;
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, self->climbPos, &pos, &dir);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos, &pos, &dir);
             TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &pos);
             pose->position = pos;
             TransformDirectionBetweenFrames(self->climbable->parent, NULL, &dir, &dir);
@@ -2122,7 +2114,7 @@ static inline f32 ComputeSneakEndPush(Player* self, PathCurve* path)
 // sneaks to, and swings back as he nears an end of the target's curve.
 void FillPlayerSneakPose(Player* self, ColliderPose* pose)
 {
-    pose->heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
+    pose->heading = GetRotationHeading(self->worldRot);
     if (self->forcedCameraZone != self->ownCameraZone) {
         return;
     }
@@ -2134,9 +2126,7 @@ void FillPlayerSneakPose(Player* self, ColliderPose* pose)
             f32 lookLength = ChooseSneakLookLength(self);
             Vec4 point;
             PathCurve* curve = self->sneakCurve->curve;
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, lookLength, &point, NULL);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, lookLength, &point, NULL);
             TransformPointBetweenFrames(self->sneakCurve->parent, NULL, &point, &self->cameraLookPoint);
             self->cameraLookPoint.z += PLAYER_FOCUS_HEIGHT;
         } else {
@@ -2295,7 +2285,7 @@ static inline void SetHeadingVelocityFromRootMotion(Player* self)
             Vec4 velocity;
             PositionCurve* curve = track->pos;
             curve->vt->evaluate(curve, self, animPlayer->time, animPlayer->speed, 0, NULL, &velocity);
-            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(velocity), Vu0::Scalar(-1.0f));
+            Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::Q(velocity));
         }
     }
 }
@@ -2815,25 +2805,6 @@ static inline void CatchHook(Player* self)
     }
 }
 
-// Knocks Sly back if the part that touched him, or the parent it takes its mode from, is one that strikes.
-static inline void TakeHitFromContact(Player* self, BodyContact* contact)
-{
-    Collider* part = contact->end[1 - GetContactEndOf(contact, self)].part;
-    while (part && part->partMode == PART_MODE_NONE) {
-        part = (Collider*)part->parent;
-    }
-    if (part && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
-        HitRequest hit;
-        InitHitRequest(&hit, HIT_KIND_KNOCKBACK, part);
-        for (; part; part = (Collider*)part->parent) {
-            if (part->descriptor()->prepareHit(part, contact, &hit)) {
-                break;
-            }
-        }
-        self->descriptor()->applyHit(self, &hit);
-    }
-}
-
 // Takes the hits of the parts that struck Sly in this step.
 static inline void TakePartHits(Player* self)
 {
@@ -2916,10 +2887,8 @@ void UpdatePlayer(Player* self, f32 dt)
             for (i = 0; i < self->caneReachPointCount; i++) {
                 TransformPointBetweenFrames(NULL, self->climbable->parent, &self->caneReachPoints[i], &reachPoints[i]);
                 PathCurve* curve = self->climbable->curve;
-                if (curve->vt->findNearestNearLength) {
-                    curve->vt->findNearestNearLength(curve, &reachPoints[i], self->climbGrabPos, NULL,
-                                                     &curvePoints[i], NULL, NULL, NULL);
-                }
+                FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(curve, &reachPoints[i], self->climbGrabPos, NULL, &curvePoints[i],
+                                                     NULL, NULL, NULL);
             }
             for (i = 1; i < self->caneReachPointCount; i++) {
                 FindClosestPointsOnSegments(&reachPoints[i - 1], &reachPoints[i], &curvePoints[i - 1],
@@ -3055,11 +3024,9 @@ void SetPlayerPartLayers(Player* self, s32 layers)
 static inline void StopPlayerAnimation(Player* self)
 {
     if (self->stateAnimPlayer) {
-        StopAnimationPlayer(self->stateAnimPlayer);
-        self->stateAnimPlayer = NULL;
-    } else if (self->stateWalker) {
-        DestroyStateWalker(self->stateWalker);
-        self->stateWalker = NULL;
+        StopAndClearAnimationPlayer(&self->stateAnimPlayer);
+    } else {
+        DestroyAndClearStateWalker(&self->stateWalker);
     }
 }
 
@@ -3204,12 +3171,6 @@ static inline void SetBinocucomVolume(s32 lowered)
     SetVolumeChannelFactor(VOLUME_ROW_BINOCUCOM, VOLUME_CHANNEL_MUSIC, factor);
 }
 
-// Plays a sound that follows Sly.
-static inline void PlaySoundOnPlayer(Player* self, s32 effect)
-{
-    StartSoundEffect(effect, NULL, self, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
-}
-
 // Raises the dust of a landing, by what Sly lands on.
 static inline void TriggerLandingEffect(Player* self, s32 nextState)
 {
@@ -3325,7 +3286,7 @@ static inline void LeaveContextMode(Player* self, s32 nextState)
     switch (self->contextMode) {
     case PLAYER_CONTEXT_MODE_BARREL:
         StopPlayerAnimation(self);
-        PlaySoundOnPlayer(self, SOUND_EFFECT_BARREL_EXIT);
+        PlaySoundEffectOn(SOUND_EFFECT_BARREL_EXIT, self);
         SetBarrelOccupied(self->barrel, 0);
         break;
     case PLAYER_CONTEXT_MODE_SPIRE:
@@ -3346,7 +3307,7 @@ static inline void LeaveContextMode(Player* self, s32 nextState)
     case PLAYER_CONTEXT_MODE_VAULT: {
         // He turns to a radian left of the vault's own heading.
         PlacedObject* vault = self->vault;
-        self->heading = WrapAngle(ArctangentOfRatio(vault->worldRot.r[0].y, vault->worldRot.r[0].x) + 1.0f);
+        self->heading = WrapAngle(GetRotationHeading(vault->worldRot) + 1.0f);
         self->vault = NULL;
         break;
     }
@@ -3644,7 +3605,7 @@ static inline void HangFromLedge(Player* self)
 static inline void EnterBarrel(Player* self)
 {
     StopPlayerAnimation(self);
-    PlaySoundOnPlayer(self, SOUND_EFFECT_BARREL_ENTER);
+    PlaySoundEffectOn(SOUND_EFFECT_BARREL_ENTER, self);
     SetBarrelOccupied(self->barrel, 1);
 }
 
@@ -3691,7 +3652,7 @@ static inline void StartJump(Player* self)
     self->jumpStartTime = self->stickFullTime = self->stickReleaseTime = g_gameClock.time;
     self->airSteerSpeed = g_airSteerSpeed * Fpu::Sqrt(self->gravityScale);
     self->groundContact = 0;
-    PlaySoundOnPlayer(self, SOUND_EFFECT_JUMP);
+    PlaySoundEffectOn(SOUND_EFFECT_JUMP, self);
 }
 
 // Throws Sly up out of the barrel.
@@ -3865,12 +3826,8 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 Vec4 ahead;
                 Vec4 behind;
                 // Bug: takes the slope at climbPos, still the place of his last climb, not at climbGrabPos.
-                if (curve->vt->sampleAtLength) {
-                    curve->vt->sampleAtLength(curve, self->climbPos + g_climbProbeDistance, &ahead, NULL);
-                }
-                if (curve->vt->sampleAtLength) {
-                    curve->vt->sampleAtLength(curve, self->climbPos - g_climbProbeDistance, &behind, NULL);
-                }
+                SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos + g_climbProbeDistance, &ahead, NULL);
+                SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos - g_climbProbeDistance, &behind, NULL);
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &ahead, &ahead);
                 TransformPointBetweenFrames(self->climbable->parent, NULL, &behind, &behind);
                 self->climbReversed = IsSteepDescent(behind, ahead);
@@ -3881,9 +3838,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
             Vec4 climbPoint;
             Vec4 handPoint;
             ClampClimbPos(self, curve);
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, self->climbPos, &climbPoint, NULL);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos, &climbPoint, NULL);
             TransformPointBetweenFrames(self->climbable->parent, NULL, &climbPoint, &climbPoint);
             TransformPointBetweenFrames(self, NULL, &self->climbHandPoint, &handPoint);
             Vu0::Q(self->climbPoseOffset) = Vu0::Sub(Vu0::Q(climbPoint), Vu0::Q(handPoint));
@@ -3929,12 +3884,9 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
                 Vec4 dir;
                 Vec4 tangent;
                 PathCurve* curve = rail->curve;
-                if (curve->vt->sampleAtTime) {
-                    curve->vt->sampleAtTime(curve, self->railTime, NULL, &tangent);
-                }
+                SAMPLE_CURVE_AT_TIME(curve, self->railTime, NULL, &tangent);
                 TransformDirectionBetweenFrames(rail->parent, NULL, &tangent, &dir);
-                dir.z = 0.0f;
-                Vu0::V(dir) = Vu0::NormalizeOr(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector));
+                FlattenDirection(dir, g_unitXVector);
                 self->railReversed = Vu0::ToFloat(Vu0::Dot(Vu0::Q(dir), Vu0::Q(self->worldRot.r[0]))) < g_railReverseFacingDot;
                 break;
             }
@@ -4347,13 +4299,13 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
         case PLAYER_SUBSTATE_SINK_SURVIVE:
         case PLAYER_SUBSTATE_DEATH_SINK:
             self->descriptor()->setSpin(self, &g_zeroVector);
-            self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
+            self->heading = self->stickHeading = GetRotationHeading(self->worldRot);
             stateAnim = self->subStateAnims[subState];
             break;
         case PLAYER_SUBSTATE_HURT_SHOCKED:
         case PLAYER_SUBSTATE_HURT_BURNED:
             animFlags = 0;
-            self->heading = self->stickHeading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
+            self->heading = self->stickHeading = GetRotationHeading(self->worldRot);
             stateAnim = self->subStateAnims[subState];
             if (g_freezeShockedAnimation) {
                 animSpeed = 0.0f;
@@ -4406,7 +4358,7 @@ void SetPlayerState(Player* self, s32 state, s32 subState)
     SelectPlayerStateShape(self);
     SetPlayerPartLayers(self, partLayers);
     if (entrySound != SOUND_EFFECT_NONE) {
-        PlaySoundAtPlayer(self, entrySound, 1.0f);
+        PlaySoundEffectAt(entrySound, &self->worldPos);
     }
     if (!keepPlaying) {
         StopPlayerAnimation(self);
@@ -4526,7 +4478,7 @@ static inline void DeliverAttackEvents(Player* self, Collider* volume, s32 attac
             }
             break;
         }
-        if ((u32)self->attackedObjectCount < ARRAY_COUNT(self->attackedObjects)) {
+        if (self->attackedObjectCount < ARRAY_COUNT(self->attackedObjects)) {
             self->attackedObjects[self->attackedObjectCount++] = object;
         }
     }
@@ -4582,7 +4534,7 @@ void ApplyPlayerAttackHits(Player* self)
                     break;
                 }
                 event = &events[count++];
-                FillMemory(event, 0, sizeof(ObjectEvent));
+                event->Clear();
                 ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &event->velocity, NULL, NULL, NULL);
                 // The same again; the result is not used.
                 ComputeObjectMotionInFrame(spot->parent, NULL, &pos, &unusedVelocity, NULL, NULL, NULL);
@@ -4606,7 +4558,7 @@ void ApplyPlayerAttackHits(Player* self)
                 break;
             }
             event = &events[count++];
-            FillMemory(event, 0, sizeof(ObjectEvent));
+            event->Clear();
             event->source = self;
             event->target = contact->end[1 - side].part;
             event->pos = contact->end[1 - side].point;

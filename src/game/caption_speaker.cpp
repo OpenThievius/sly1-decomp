@@ -6,6 +6,8 @@
 #include "shapes.h"
 #include "vu0.h"
 #include "object_finder.h"
+#include "pose_source.h"
+#include "state_walker.h"
 #include "functions/placed_object.h"
 #include "functions/state_walker.h"
 #include "functions/object_finder.h"
@@ -40,15 +42,13 @@ void StartCaptionSpeaker(CaptionSpeaker* self)
 // it; an id that names none leaves it without.
 void SetCaptionSpeakerStateGraph(CaptionSpeaker* self, s32 id)
 {
-    if (self->stateWalker) {
-        DestroyStateWalker(self->stateWalker);
-        self->stateWalker = NULL;
-    }
+    DestroyAndClearStateWalker(&self->stateWalker);
     BaseObject* target = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS,
                                              id, self);
     self->unusedStateGraph = target;
     if (target) {
-        self->stateWalker = CreateStateWalker((StateGraph*)target, self, -1, 1);
+        self->stateWalker = CreateStateWalker((StateGraph*)target, self, STATE_WALKER_KEY_NONE,
+                                              ANIMATION_PLAYER_FOLLOW_CURVES);
     }
     self->stateGraphId = id;
 }

@@ -2,6 +2,7 @@
 // The kernel library's formatted output: a small printf, whose characters go to the serial port or to
 // the debug console.
 #include "common.h"
+#include "ee_registers.h"
 #include "functions/command_channel.h"
 #include "varargs.h"
 #include "functions/formatted_output.h"
@@ -21,7 +22,7 @@ s32 g_outputLineLength = 0;
 // Writes a character to the serial port.
 s32 WriteSerialChar(s32 c)
 {
-    while (*(volatile u32*)SIO_STATUS & SIO_STATUS_BUSY) {
+    while (EE_REGISTER(SIO_STATUS) & SIO_STATUS_BUSY) {
     }
     *(volatile u8*)SIO_TRANSMIT = c;
     return c;

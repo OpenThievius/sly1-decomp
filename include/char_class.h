@@ -4,6 +4,9 @@
 #ifndef CHAR_CLASS_H
 #define CHAR_CLASS_H
 
+#include "common.h"
+#include "functions/char_class_table.h"
+
 enum CharClassFlag {
     CHAR_CLASS_UPPER = 0x01,        // A to Z
     CHAR_CLASS_LOWER = 0x02,        // a to z
@@ -17,5 +20,11 @@ enum CharClassFlag {
 
 // What a letter's lower case and upper case differ by.
 #define CHAR_CASE_OFFSET 0x20
+
+// Returns which of some classes a character (or -1) is of, as their bits: zero for none.
+static inline s32 HasCharClass(s32 ch, s32 classes)
+{
+    return (g_charClassTable + 1)[ch] & classes;
+}
 
 #endif

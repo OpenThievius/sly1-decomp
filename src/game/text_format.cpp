@@ -6,7 +6,6 @@
 #include "functions/heap.h"
 #include "functions/output_buffer.h"
 #include "functions/math_helpers.h"
-#include "functions/char_class_table.h"
 #include "functions/logarithm_base10.h"
 #include "functions/memory_set.h"
 #include "functions/power.h"
@@ -21,7 +20,7 @@
 #define OUTPUT_BUFFER_NO_FILE -1
 
 // Returns whether a character is an upper-case letter.
-static inline s32 IsUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_UPPER; }
+static inline s32 IsUpperChar(s32 ch) { return HasCharClass(ch, CHAR_CLASS_UPPER); }
 
 // Returns a character in lower case.
 static inline s32 ToLowerChar(s32 ch) { return IsUpperChar(ch) ? ch + CHAR_CASE_OFFSET : ch; }

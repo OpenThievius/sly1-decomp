@@ -12,12 +12,14 @@
 #include "world.h"
 #include "object_event.h"
 #include "attack_kind.h"
+#include "bit_array.h"
 #include "screen_fade.h"
 #include "class_id.h"
 #include "flag_table.h"
 #include "vu0.h"
 #include "object_finder.h"
 #include "list_walk.h"
+#include "pad_pattern.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/collider.h"
@@ -46,8 +48,7 @@
 #define FLAG_TABLE_NO_POINT F32_MAX
 // How far Sly must be from the trigger shape he last saved in before an active repeater saves again.
 #define SIGNAL_REPEATER_REACTIVATE_DISTANCE 1000.0f
-// The rumble of a hit on it.
-#define SIGNAL_REPEATER_HIT_PAD_PATTERN 2
+// How long the pad shakes at a hit on it.
 #define SIGNAL_REPEATER_HIT_PAD_SECONDS 0.2f
 
 ObjectLink g_signalRepeaterLinks[] = {
@@ -116,13 +117,13 @@ s32 TakeFlagTableIndex(FlagTable* table)
 // Returns whether an object's flag is set, as a nonzero bit.
 static inline s32 TestFlagBit(const FlagBits* flags, s32 index)
 {
-    return flags->bits[index / 8] & (1 << (index & 7));
+    return TestBit(flags->bits, index);
 }
 
 static inline void SetFlagBit(FlagBits* flags, s32 index)
 {
     if (!TestFlagBit(flags, index)) {
-        flags->bits[index / 8] |= 1 << (index & 7);
+        SetBit(flags->bits, index);
         flags->count++;
     }
 }
@@ -130,7 +131,7 @@ static inline void SetFlagBit(FlagBits* flags, s32 index)
 static inline void ClearFlagBit(FlagBits* flags, s32 index)
 {
     if (TestFlagBit(flags, index)) {
-        flags->bits[index / 8] &= ~(1 << (index & 7));
+        ClearBit(flags->bits, index);
         flags->count--;
     }
 }
@@ -308,7 +309,7 @@ s32 HandleSignalRepeaterObjectEvent(SignalRepeater* self, ObjectEvent* ev)
     Controllable* player = GetActiveControllable();
     if (ev->source == player) {
         if ((ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-            StartPadRecordPattern(&g_padRecord, SIGNAL_REPEATER_HIT_PAD_PATTERN, SIGNAL_REPEATER_HIT_PAD_SECONDS);
+            StartPadRecordPattern(&g_padRecord, PAD_PATTERN_INDEX_REPEATER_HIT, SIGNAL_REPEATER_HIT_PAD_SECONDS);
         }
         ActivateSignalRepeater(self);
         return 1;

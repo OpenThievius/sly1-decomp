@@ -318,10 +318,7 @@ void StartDecoy(Decoy* self)
 void TakeDecoyHit(Decoy* self, PlacedObject* hitter, s32 forced)
 {
     if (forced == 0) {
-        HitNotice notice;
-        notice.source = hitter;
-        notice.receiver = self;
-        self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+        SendHitNotice(self, hitter);
         self->hitsLeft--;
         if (self->hitsLeft > 0) {
             return;

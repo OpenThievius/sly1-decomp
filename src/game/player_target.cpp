@@ -29,6 +29,7 @@
 #include "path_curve_object.h"
 #include "aim_spot.h"
 #include "barrel.h"
+#include "heading_direction.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
 #include "functions/collectible.h"
@@ -182,9 +183,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
          candidateCurve = (SneakCurve*)candidateCurve->link.next) {
         TransformPointBetweenFrames(NULL, candidateCurve->parent, &self->worldPos, &localPos);
         PathCurve* curve = candidateCurve->curve;
-        if (curve->vt->findNearestPoint) {
-            curve->vt->findNearestPoint(curve, &localPos, NULL, &nearest, NULL, NULL, &curveLength);
-        }
+        FIND_NEAREST_CURVE_POINT(curve, &localPos, NULL, &nearest, NULL, NULL, &curveLength);
         f32 distance = Vu0::Distance(localPos, nearest);
         if (distance < best || candidateCurve == target) {
             best = MinF(best, distance);
@@ -231,9 +230,7 @@ s32 ChooseNearbyPlayerTarget(Player* self, BaseObject* target, s32* contextMode)
          candidateClimbable = (Climbable*)candidateClimbable->link.next) {
         TransformPointBetweenFrames(NULL, candidateClimbable->parent, &self->worldPos, &localPos);
         PathCurve* curve = candidateClimbable->curve;
-        if (curve->vt->findNearestPoint) {
-            curve->vt->findNearestPoint(curve, &localPos, NULL, &nearest, NULL, NULL, &grabLength);
-        }
+        FIND_NEAREST_CURVE_POINT(curve, &localPos, NULL, &nearest, NULL, NULL, &grabLength);
         TransformPointBetweenFrames(candidateClimbable->parent, NULL, &nearest, &nearest);
         f32 distance = Vu0::Distance(nearest, self->worldPos) - g_caneReach;
         if (distance < MinF(best, 0.0f) || candidateClimbable == target) {
@@ -396,9 +393,7 @@ void PlaceOnRail(Player* self, Rail* rail, Vec4* outPoint, Vec4* outStep, f32 ti
     f32 lo;
     f32 hi;
     PathCurve* curve = rail->curve;
-    if (curve->vt->sampleAtTime) {
-        curve->vt->sampleAtTime(curve, time, &localPoint, &localDir);
-    }
+    SAMPLE_CURVE_AT_TIME(curve, time, &localPoint, &localDir);
     TransformPointBetweenFrames(rail->parent, NULL, &localPoint, &worldPoint);
     TransformDirectionBetweenFrames(rail->parent, NULL, &localDir, &worldDir);
     // He lands walking the way the stick is pushed, unless the rail ends too soon to stop.
@@ -536,9 +531,7 @@ f32 ScoreClimbableAt(void* context, f32 length)
     f32 cost;
     Climbable* climbable = search->climbable;
     PathCurve* curve = climbable->curve;
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, length, &point, NULL);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, length, &point, NULL);
     args.player = search->player;
     args.frame = climbable->parent;
     args.point = point;
@@ -690,9 +683,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         f32 railStartT;
         f32 railBestT;
         TransformPointBetweenFrames(NULL, rail->parent, self->probeVertex, &targetPos);
-        if (rail->curve->vt->findNearestPoint) {
-            rail->curve->vt->findNearestPoint(rail->curve, &targetPos, NULL, &nearestPos, NULL, &railStartT, NULL);
-        }
+        FIND_NEAREST_CURVE_POINT(rail->curve, &targetPos, NULL, &nearestPos, NULL, &railStartT, NULL);
         TransformPointBetweenFrames(rail->parent, NULL, &nearestPos, &nearestPos);
         if (rail != target && rail->maxHeightAbove < self->pos.z - nearestPos.z) {
             continue;
@@ -777,10 +768,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         f32 climbStartLength;
         f32 climbBestLength;
         TransformPointBetweenFrames(NULL, candidate->parent, &self->worldPos, &targetPos);
-        if (candidate->curve->vt->findNearestPoint) {
-            candidate->curve->vt->findNearestPoint(candidate->curve, &targetPos, NULL, &nearestPos, NULL, NULL,
-                                                   &climbStartLength);
-        }
+        FIND_NEAREST_CURVE_POINT(candidate->curve, &targetPos, NULL, &nearestPos, NULL, NULL, &climbStartLength);
         TransformPointBetweenFrames(candidate->parent, NULL, &nearestPos, &nearestPos);
         if (candidate != target
             && (candidate->maxHeightAbove < self->pos.z - nearestPos.z || IsClimbableOutOfRange(self, nearestPos))) {
@@ -802,9 +790,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         }
         args.player = self;
         args.frame = candidate->parent;
-        if (candidate->curve->vt->sampleAtLength) {
-            candidate->curve->vt->sampleAtLength(candidate->curve, climbBestLength, &args.point, NULL);
-        }
+        SAMPLE_CURVE_AT_LENGTH(candidate->curve, climbBestLength, &args.point, NULL);
         FindLocalMinimum(ScoreGrabLeapTime, &args, LEAP_TIME_GUESS, LEAP_TIME_STEP, LEAP_TIME_MIN,
                          LEAP_TIME_MAX, &leapTime, NULL);
         ScorePlayerGrabLeap(self, args.frame, leapTime, &args.point, NULL, &landPoint, &landVel);
@@ -872,10 +858,7 @@ s32 ChoosePlayerLeapTarget(Player* self, BaseObject* target)
         const f32& costWeight = g_sneakTargetCostWeight;
         const f32& maxCost = g_leapTargetMaxCost;
         TransformPointBetweenFrames(NULL, candidate->parent, self->probeVertex, &targetPos);
-        if (candidate->curve->vt->findNearestPoint) {
-            candidate->curve->vt->findNearestPoint(candidate->curve, &targetPos, NULL, &nearestPos, NULL, NULL,
-                                                   &curveStartLength);
-        }
+        FIND_NEAREST_CURVE_POINT(candidate->curve, &targetPos, NULL, &nearestPos, NULL, NULL, &curveStartLength);
         TransformPointBetweenFrames(candidate->parent, NULL, &nearestPos, &nearestPos);
         if (candidate->maxHeightAbove < self->pos.z - nearestPos.z) {
             continue;
@@ -1010,13 +993,6 @@ static inline s32 StopSneaking(Player* self, f32 sideSpeed)
     return subState;
 }
 
-// Turns a direction level, at unit length; one that points straight up or down becomes the x axis.
-static inline void FlattenDirection(Vec4& dir)
-{
-    dir.z = 0.0f;
-    Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Vec::Of(dir), Vu0::Vec::Of(g_unitXVector)));
-}
-
 // The highest stick level the player may walk along his rail with, so that he stops short of its ends.
 static inline f32 GetRailLevelLimit(Player* self, PathCurve* curve)
 {
@@ -1093,9 +1069,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         // The approach and the sideways move together, as headingVelocity holds them: in the heading's frame, negated.
         Vu0::Q(sideStep) = Vu0::MulX(Vu0::Q(sideDir), Vu0::Scalar(limitedSpeed));
-        u128 drive = Vu0::MulX(Vu0::RotateTransposedVecRows(self->headingMatrix,
-                                                            Vu0::Add(Vu0::Q(approach), Vu0::Q(sideStep))),
-                               Vu0::Scalar(-1.0f));
+        u128 drive = Vu0::Negate(Vu0::RotateTransposedVecRows(self->headingMatrix,
+                                                              Vu0::Add(Vu0::Q(approach), Vu0::Q(sideStep))));
         Vu0::V(self->headingVelocity) = Vu0::V(drive);
         if (g_sneakMoveSpeed < Vu0::ToFloat(Vu0::Length(drive))) {
             subState = PLAYER_SUBSTATE_CONTEXT_SNEAK;
@@ -1106,8 +1081,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         self->heading = heading;
         // Entering goes on until the player faces the heading.
         if (self->subState == PLAYER_SUBSTATE_CONTEXT_ENTER
-            && fabsf(WrapAngle(ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x) - self->heading))
-                > g_contextEnterTurnLimit) {
+            && fabsf(WrapAngle(GetRotationHeading(self->rot) - self->heading)) > g_contextEnterTurnLimit) {
             subState = PLAYER_SUBSTATE_CONTEXT_ENTER;
         }
         break;
@@ -1156,10 +1130,8 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         PlacedObject* frame = rail->parent;
         PathCurve* curve = rail->curve;
         TransformPointBetweenFrames(NULL, frame, self->probeVertex, &localPos);
-        if (curve->vt->findNearestNearTime) {
-            curve->vt->findNearestNearTime(curve, &localPos, self->railTime, NULL, &localNearest, &localDir,
+        FIND_NEAREST_CURVE_POINT_NEAR_TIME(curve, &localPos, self->railTime, NULL, &localNearest, &localDir,
                                            &self->railTime, &self->railDistance);
-        }
         TransformPointBetweenFrames(frame, NULL, &localNearest, &railPos);
         TransformDirectionBetweenFrames(frame, NULL, &localDir, &railDir);
         if (rail->slides && !curve->wrap
@@ -1170,7 +1142,7 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
         }
         // The way to walk: the stick along the rail's direction, or along its steering guide's when it
         // has one.
-        FlattenDirection(railDir);
+        FlattenDirection(railDir, g_unitXVector);
         f32 angle = ArctangentOfRatio(railDir.y, railDir.x);
         ComputePolarOffset(&stickDir, self->stickHeading, 1.0f, 0.0f);
         if (!rail->steerGuide) {
@@ -1181,12 +1153,10 @@ void ControlPlayerInContext(Player* self, PadRecord* pad)
             PlacedObject* guideFrame = rail->steerGuide->parent;
             TransformPointBetweenFrames(NULL, guideFrame, self->probeVertex, &guideProbe);
             PathCurve* guideCurve = rail->steerGuide->curve;
-            if (guideCurve->vt->findNearestPoint) {
-                guideCurve->vt->findNearestPoint(guideCurve, &guideProbe, NULL, NULL, &guideDir, NULL, NULL);
-            }
+            FIND_NEAREST_CURVE_POINT(guideCurve, &guideProbe, NULL, NULL, &guideDir, NULL, NULL);
             TransformDirectionBetweenFrames(guideFrame, NULL, &guideDir, &steerDir);
         }
-        FlattenDirection(steerDir);
+        FlattenDirection(steerDir, g_unitXVector);
         // The part of the stick's direction that way.
         f32 push = Vu0::ToFloat(Vu0::Dot(Vu0::Q(stickDir), Vu0::Q(steerDir)));
         // Bug: a command queue's pad has its stick at rest, so a walk it drives picks no way here: unless he held one
@@ -1252,9 +1222,7 @@ void FitPlayerFootToRail(Player* self, FootProbe* probe, StoredPoseSource* footP
     } else {
         along = ClampBetween(self->railDistance + offset, curve->lengths[0], limit);
     }
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, along, &pos, NULL);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, along, &pos, NULL);
     TransformPointBetweenFrames(frame, self, &pos, &localPoint);
     if (CollectSphereSpans(&probe->hipPoint, &probe->footPoint, &localPoint, probe->legReach, 1, &span) > 0) {
         Vu0::Q(footPart->pos) = Vu0::Sub(Vu0::Q(span.point[1]), Vu0::Q(probe->footPoint));
@@ -1355,10 +1323,8 @@ void PinPlayerToSpireOrRail(Player* self)
         PlacedObject* frame = rail->parent;
         PathCurve* curve = rail->curve;
         TransformPointBetweenFrames(NULL, frame, self->probeVertex, &pos);
-        if (curve->vt->findNearestNearTime) {
-            curve->vt->findNearestNearTime(curve, &pos, self->railTime, NULL, &localPoint, &localDir,
-                                           &self->railTime, &self->railDistance);
-        }
+        FIND_NEAREST_CURVE_POINT_NEAR_TIME(curve, &pos, self->railTime, NULL, &localPoint, &localDir, &self->railTime,
+                                           &self->railDistance);
         TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
         TransformDirectionBetweenFrames(frame, NULL, &localDir, &dir);
         s32 contactAxes = PLAYER_CONTACT_RAIL;
@@ -1369,20 +1335,16 @@ void PinPlayerToSpireOrRail(Player* self)
             f32 side = -Vu0::ToFloat(Vu0::Dot(Vu0::Rotate(self->rot, Vu0::Q(self->headingVelocity)), Vu0::Q(dir)));
             if ((along < -RAIL_END_MOVE_SPEED || side < RAIL_END_MOVE_SPEED)
                 && self->railDistance < curve->lengths[0] + g_railEdgeInset) {
-                if (curve->vt->sampleAtLength) {
-                    curve->vt->sampleAtLength(curve, curve->lengths[0] + g_railEdgeInset, &localPoint, NULL);
-                }
+                SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[0] + g_railEdgeInset, &localPoint, NULL);
                 TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
                 contactAxes = PLAYER_CONTACT_RAIL_END;
             } else if (along > RAIL_END_MOVE_SPEED || side > -RAIL_END_MOVE_SPEED) {
                 f32 endLimit = curve->lengths[curve->count - 1] - g_railEdgeInset;
                 if (self->railDistance > endLimit) {
-                    if (curve->vt->sampleAtLength) {
-                        curve->vt->sampleAtLength(curve, endLimit, &localPoint, NULL);
-                    }
+                    SAMPLE_CURVE_AT_LENGTH(curve, endLimit, &localPoint, NULL);
                     TransformPointBetweenFrames(frame, NULL, &localPoint, &world);
                     // The contact faces back along the rail at its far end.
-                    Vu0::Q(dir) = Vu0::MulX(Vu0::Q(dir), Vu0::Scalar(-1.0f));
+                    Vu0::Q(dir) = Vu0::Negate(Vu0::Q(dir));
                     contactAxes = PLAYER_CONTACT_RAIL_END;
                 }
             }
@@ -1447,9 +1409,7 @@ void StepPlayerInContext(Player* self)
             f32 pushMax;
             f32 pushMin;
             PathCurve* curve = rail->curve;
-            if (curve->vt->sampleAtTime) {
-                curve->vt->sampleAtTime(curve, self->railTime, NULL, &dir);
-            }
+            SAMPLE_CURVE_AT_TIME(curve, self->railTime, NULL, &dir);
             TransformDirectionBetweenFrames(rail->parent, NULL, &dir, &dir);
             // Gravity's pull along the rail, held to what keeps the speed within the limit, less
             // the part of it gravity applies already.

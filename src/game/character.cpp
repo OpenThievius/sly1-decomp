@@ -12,6 +12,7 @@
 #include "pose_source.h"
 #include "pad_record.h"
 #include "game_clock.h"
+#include "heading_direction.h"
 #include "ramp_profile.h"
 #include "mesh_collision.h"
 #include "functions/camera.h"
@@ -25,7 +26,6 @@
 #include "functions/character.h"
 #include "functions/math_helpers.h"
 #include "functions/world_contacts.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
@@ -337,7 +337,7 @@ void ComputeCharacterImpulseResponse(Character* self, s32 flags, BodyContact* co
 void SetCharacterRotation(Character* self, const Mat3* rot)
 {
     SetColliderRotation(self, rot);
-    self->stickHeading = self->heading = ArctangentOfRatio(rot->r[0].y, rot->r[0].x);
+    self->stickHeading = self->heading = GetRotationHeading(*rot);
     self->descriptor()->buildHeadingMatrix(self);
 }
 
@@ -454,7 +454,7 @@ void ResolveCharacterContact(Character* self, BodyContact* contact, s32 side)
 void RecomputeCharacterFrame(Character* self)
 {
     RecomputeColliderFrame(self);
-    f32 offset = fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x)));
+    f32 offset = fabsf(WrapAngle(self->heading - GetRotationHeading(self->rot)));
     self->headingWeight = g_unitRange.Limit(self->headingWeightCurve.Eval(offset));
 }
 
@@ -590,8 +590,7 @@ void CollectCharacterContacts(Character* self)
                         Vec4 sidePoint;
                         Vu0::Vec signVec = Vu0::Vec::Scalar(sign);
                         Vu0::Q(sideNormal) = Vu0::MulX(Vu0::Vec::Of(contact->normal), signVec).q;
-                        sideNormal.z = 0.0f;
-                        Vu0::Q(sideNormal) = Vu0::NormalizeOr(Vu0::Vec::Of(sideNormal), Vu0::Vec::Of(g_unitXVector)).q;
+                        FlattenDirection(sideNormal, g_unitXVector);
                         Vu0::Q(separation) = Vu0::Sub(Vu0::Vec::Of(contact->end[side].point),
                                                       Vu0::Vec::Of(contact->end[1 - side].point)).q;
                         Vu0::Vec dot = Vu0::Dot(Vu0::Vec::Of(separation), Vu0::Vec::Of(sideNormal));
@@ -644,7 +643,7 @@ void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree
             }
             // A sphere: the sphere against the probe vertex, so the normal flips
             case SPAN_KIND_SPHERE: {
-                Vu0::Q(span.normal[0]) = Vu0::MulX(Vu0::Q(span.normal[0]), Vu0::Scalar(-1.0f));
+                Vu0::Q(span.normal[0]) = Vu0::Negate(Vu0::Q(span.normal[0]));
                 f32 depth = -Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(diff), Vu0::Q(span.normal[0])));
                 CreatePooledContact(obj, self, self->probeVertex, &span.normal[0], depth,
                                     CONTACT_KIND_SPHERE_VERTEX, NULL, self->probeVertex, contacts);
@@ -659,7 +658,7 @@ void AddCharacterProbeContact(Character* self, Collider* obj, FaceTreeNode* tree
 void TurnCharacterTowardHeading(Character* self)
 {
     Vec4 spin = self->spin;
-    f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    f32 facing = GetRotationHeading(self->rot);
     ApproachAngleWithRamp(facing, self->heading, 0.0f, &self->turnRamp, &spin.z);
     self->descriptor()->setSpin(self, &spin);
 }
@@ -668,7 +667,7 @@ void TurnCharacterTowardHeading(Character* self)
 void GetCharacterRotationAt(Character* self, Mat3* rot, Vec4* spin, f32 dt)
 {
     f32 turn;
-    f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    f32 facing = GetRotationHeading(self->rot);
     f32 angle = ApproachAngleWithRamp(facing, self->heading, dt, &self->turnRamp, &turn);
     BuildAxisAngleMatrix(&g_unitZVector, angle, rot);
     Vu0::Q(*spin) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::LoadScalar(turn));

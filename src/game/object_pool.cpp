@@ -34,6 +34,7 @@
 #include "functions/memory_set.h"
 #include "functions/object_pool.h"
 #include "collider.h"
+#include "heading_direction.h"
 #include "quadratic_curve.h"
 #include "math_constants.h"
 #include "normalize.h"
@@ -689,10 +690,10 @@ void GetObjectPoolHeadingYaw(ObjectPoolHeading* self, f32* out, PlacedObject* fr
     if (self->frameObject) {
         GetObjectWorldRotation(self->frameObject, &rot);
         TransformRotationBetweenFrames(NULL, frame, &rot, &rot);
-        *out = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
+        *out = GetRotationHeading(rot);
     } else if (self->placedObject) {
         TransformRotationBetweenFrames(NULL, frame, &self->placedObject->worldRot, &rot);
-        *out = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
+        *out = GetRotationHeading(rot);
     } else {
         *out = self->yaw;
     }

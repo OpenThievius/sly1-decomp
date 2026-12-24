@@ -54,4 +54,24 @@ static inline void GetStateWalkerDestinationKey(StateWalker* walker, s32* out)
     }
 }
 
+// Destroys the walker in *walker, if there is one, and clears it.
+static inline void DestroyAndClearStateWalker(StateWalker** walker)
+{
+    if (*walker) {
+        DestroyStateWalker(*walker);
+        *walker = NULL;
+    }
+}
+
+// Has the walker head for the state with a key as its object's own state changes, or puts it there at once when the
+// object had no state yet (previousState -1).
+static inline void SendStateWalker(StateWalker* walker, s32 key, s32 previousState)
+{
+    if (previousState == -1) {
+        TeleportStateWalker(walker, key);
+    } else {
+        SetStateWalkerTarget(walker, key);
+    }
+}
+
 #endif

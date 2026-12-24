@@ -167,10 +167,7 @@ u32 GetGraphStateKey(StateGraph* self, s32 index)
 void DestroyStateWalker(StateWalker* self)
 {
     StateGraph* graph = self->graph;
-    if (self->animationPlayer) {
-        StopAnimationPlayer(self->animationPlayer);
-        self->animationPlayer = NULL;
-    }
+    StopAndClearAnimationPlayer(&self->animationPlayer);
     ReleaseCallRecords(self->graph->world, (QueuedCall*)self->listeners);
     self->listeners = NULL;
     RemoveFromList(&self->graph->walkers, self);

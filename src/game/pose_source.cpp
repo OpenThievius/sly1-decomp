@@ -753,9 +753,9 @@ void InitVelocityAimPoseSource(VelocityAimPoseSource* self, PlacedObject* owner)
 static inline Vu0::Vec GetOppositeOfGravity(PlacedObject* owner)
 {
     if ((owner->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-        return Vu0::MulX(Vu0::Vec::Of(((Collider*)owner)->gravity), Vu0::Vec::Scalar(-1.0f));
+        return Vu0::Negate(Vu0::Vec::Of(((Collider*)owner)->gravity));
     }
-    return Vu0::MulX(Vu0::Vec::Of(owner->world->gravity), Vu0::Vec::Scalar(-1.0f));
+    return Vu0::Negate(Vu0::Vec::Of(owner->world->gravity));
 }
 
 // Turns the owner's x axis along its velocity and its z axis up, against gravity, and tilts it toward the

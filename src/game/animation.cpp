@@ -376,7 +376,7 @@ void PlayAutoStartAnimation(Animation* self)
     if (self->subjectId != OBJECT_ID_NONE) {
         object = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->subjectId, self);
         if (!object) {
-            object = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->subjectId, self);
+            object = FindNearestObjectEvenUnattached(self, self->subjectId);
         }
     } else {
         object = NULL;
@@ -402,7 +402,7 @@ static inline PlacedObject* FindObjectRoot(PlacedObject* object)
 static inline void AddAnimationPlayerRoot(AnimationPlayer* player, PlacedObject* target)
 {
     PlacedObject* root = FindObjectRoot(target);
-    if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && (u32)player->roots.count < ANIMATION_PLAYER_ROOT_CAPACITY) {
+    if (!(root->flags & PLACED_FLAG_ROOT_TAKEN) && player->roots.count < ARRAY_COUNT(player->rootStore)) {
         root->flags |= PLACED_FLAG_ROOT_TAKEN;
         player->roots.objects[player->roots.count++] = root;
     }
@@ -586,10 +586,7 @@ AnimationPlayer* FindOrCreateSeekedAnimationPlayer(Animation* self, BaseObject* 
 // Stops the player in *out, if any, and starts one of anim, if any, in its place.
 void ReplaceAnimationPlayer(Animation* anim, BaseObject* object, s32 flags, AnimationPlayer** out, f32 startTime, f32 speed)
 {
-    if (*out) {
-        StopAnimationPlayer(*out);
-        *out = NULL;
-    }
+    StopAndClearAnimationPlayer(out);
     if (anim) {
         CreateAnimationPlayerForObject(anim, object, startTime, speed, flags, out);
     }
@@ -1005,8 +1002,7 @@ static inline void PlayEventSound(AnimationPlayer* self, World* world, AnimEvent
             target->desc->sendNotification(target, OBJECT_NOTIFY_SOUND_STARTED, self->sound);
         }
     } else {
-        StartSoundEffect(soundId, looping ? &self->sound : NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffectWithHandle(soundId, looping ? &self->sound : NULL);
     }
 }
 

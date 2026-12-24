@@ -27,6 +27,9 @@ typedef u32 uptr;
 #define NULL 0
 #endif
 
+// A size or an address rounded up to a multiple of alignment, a power of two.
+#define ALIGN_UP(value, alignment) (((value) + ((alignment) - 1)) & ~((alignment) - 1))
+
 #define ARRAY_COUNT(array) (sizeof(array) / sizeof((array)[0]))
 
 #endif

@@ -51,9 +51,6 @@ public:
 typedef char check_GifWriter[sizeof(GifWriter) == 0x28 ? 1 : -1];
 typedef char check_VifWriter[sizeof(VifWriter) == 0x24 ? 1 : -1];
 
-// The physical address of a buffer, as the DMA controller takes it: the low 28 bits of the pointer.
-#define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & 0xFFFFFFF))
-
 // The format of an UNPACK's elements: the fields of one and their bits.
 enum VifUnpackFormat {
     VIF_UNPACK_S_32 = 0x0,          // one word

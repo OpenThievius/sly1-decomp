@@ -151,7 +151,7 @@ void FindClosestLineParams(const Vec4* a, const Vec4* b, const Vec4* c, const Ve
         outParams[0] = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Cross(ac, cd), n.q)) / normalSq;
         outParams[1] = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Cross(ac, ab), n.q)) / normalSq;
         if (Vu0::ToFloat(Vu0::Dot(ac, n.q)) < 0.0f) {
-            n.q = Vu0::MulX(n.q, Vu0::Scalar(-1.0f));
+            n.q = Vu0::Negate(n.q);
         }
     }
     n.q = Vu0::NormalizeOr(n.q, Vu0::Q(g_unitZVector));

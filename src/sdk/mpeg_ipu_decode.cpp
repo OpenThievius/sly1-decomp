@@ -1393,7 +1393,7 @@ struct SourceChainTag {
 // transfers each.
 void StartBlockChainToScratchpad(MpegDecoder* self)
 {
-    SourceChainTag* tag = (SourceChainTag*)(((u32)g_blockChainTags & EE_PHYSICAL_MASK) | EE_UNCACHED);
+    SourceChainTag* tag = (SourceChainTag*)UNCACHED((u32)g_blockChainTags & EE_PHYSICAL_MASK);
     s32 blockCount = self->macroblock[self->currentMacroblock].count;
     for (s32 i = 0; i < blockCount; i++) {
         u64 first = (u64)((uptr)self->macroblock[self->currentMacroblock].src0[i] & EE_PHYSICAL_MASK) << 32;

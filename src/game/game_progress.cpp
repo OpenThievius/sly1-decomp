@@ -18,6 +18,7 @@
 #include "object_finder.h"
 #include "element_stack.h"
 #include "trigger_volume.h"
+#include "level_keys.h"
 #include "functions/signal_repeater.h"
 #include "functions/movie_player.h"
 #include "functions/pad_pattern.h"
@@ -371,11 +372,7 @@ void FadeOutToGoalMovie(s32 goal)
     case LEVEL_FLAG_VAULT: movie = MOVIE_THIEVIUS_RACCOONUS; break;
     case LEVEL_FLAG_SPRINT: break;
     }
-#ifdef VERSION_EU
-    StartLevelFade(&g_hideoutLevelKey[g_languageIndex], OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
-#else
-    StartLevelFade(&g_hideoutLevelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
-#endif
+    StartLevelFade(GetHideoutLevelKey(), OBJECT_ID_NONE, SCREEN_FADE_STYLE_SLOW);
     if (movie != MOVIE_NONE) {
         QueueMovieWithSuccessor(movie, MOVIE_CREDITS);
     }
@@ -480,11 +477,7 @@ void ResetLivesAndCharms(void)
 void ResetGameSessionAndFade(void)
 {
     ResetGameSession();
-#ifdef VERSION_EU
-    StartLevelFade(&g_frontEndLevelKey[g_languageIndex], OBJECT_ID_NONE, SCREEN_FADE_STYLE_QUICK);
-#else
-    StartLevelFade(&g_frontEndLevelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_QUICK);
-#endif
+    StartLevelFade(GetFrontEndLevelKey(), OBJECT_ID_NONE, SCREEN_FADE_STYLE_QUICK);
 }
 
 // Goes to the saved level. When the title screen stands in that very level and no time has been
@@ -493,11 +486,7 @@ void ResumeAtSavedLevel(void)
 {
     const DiscFileKey* key = GetLevelFileKey(GetCurrentLevelId());
     if (!key) {
-#ifdef VERSION_EU
-        key = &g_frontEndLevelKey[g_languageIndex];
-#else
-        key = &g_frontEndLevelKey;
-#endif
+        key = GetFrontEndLevelKey();
     }
     ClearCounter(&g_sprintSpeedUpCounter);
     if (g_elementStack.resumeState != ELEMENT_STACK_TITLE || g_saveData->totalTime != 0.0f

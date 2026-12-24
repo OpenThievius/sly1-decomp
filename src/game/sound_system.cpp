@@ -1283,7 +1283,7 @@ static inline void SendIopChannel2Setting(s32 index, s32 value)
 // four and sends it; does nothing when the stack is full.
 void PushIopChannel2Setting(World* self, s32 index, s32 value)
 {
-    if ((u32)self->channel2Count < IOP_CHANNEL2_STACK_MAX) {
+    if (self->channel2Count < ARRAY_COUNT(self->channel2)) {
         SendIopChannel2Setting(index, value);
         self->channel2[self->channel2Count].index = index;
         self->channel2[self->channel2Count].value = value;

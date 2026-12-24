@@ -29,7 +29,7 @@ struct GsTex0 {
 #define GS_MEMORY_BLOCKS 0x4000
 #define TEXTURE_UPLOAD_BLOCK_START 0x1400
 
-// The start of a material pass's packet, as MakePacketCopy marks it: two GIF tags.
+// The start of a material pass's packet: two GIF tags, marked in each copy of it as ending the GS packet.
 struct PassGifTags {
     s32 firstTag;           // its first word
     u8 firstTagRest[12];

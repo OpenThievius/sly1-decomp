@@ -60,6 +60,27 @@ struct PathCurve {
     Vec4* points;
 };
 
+// Calls of the reading, sampling and searching methods. When the curve's kind lacks the method the call does nothing and
+// leaves the outputs alone. These are macros: give a plain variable or field as curve, which is evaluated up to three
+// times.
+#define READ_CURVE(curve, stream) ((curve)->vt->read ? (curve)->vt->read((curve), (stream)) : (void)0)
+#define SAMPLE_CURVE_AT_TIME(curve, time, outPos, outDir) \
+    ((curve)->vt->sampleAtTime ? (curve)->vt->sampleAtTime((curve), (time), (outPos), (outDir)) : (void)0)
+#define SAMPLE_CURVE_AT_LENGTH(curve, length, outPos, outDir) \
+    ((curve)->vt->sampleAtLength ? (curve)->vt->sampleAtLength((curve), (length), (outPos), (outDir)) : (void)0)
+#define FIND_NEAREST_CURVE_POINT(curve, pos, anchor, outPos, outDir, outTime, outLength) \
+    ((curve)->vt->findNearestPoint \
+     ? (curve)->vt->findNearestPoint((curve), (pos), (anchor), (outPos), (outDir), (outTime), (outLength)) \
+     : (void)0)
+#define FIND_NEAREST_CURVE_POINT_NEAR_TIME(curve, pos, time, anchor, outPos, outDir, outTime, outLength) \
+    ((curve)->vt->findNearestNearTime \
+     ? (curve)->vt->findNearestNearTime((curve), (pos), (time), (anchor), (outPos), (outDir), (outTime), (outLength)) \
+     : (void)0)
+#define FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(curve, pos, length, anchor, outPos, outDir, outTime, outLength) \
+    ((curve)->vt->findNearestNearLength \
+     ? (curve)->vt->findNearestNearLength((curve), (pos), (length), (anchor), (outPos), (outDir), (outTime), (outLength)) \
+     : (void)0)
+
 // The spline. Finding a time by arc length samples the segment concerned, and the samples of the last one
 // are kept.
 struct SplinePathCurve : PathCurve {

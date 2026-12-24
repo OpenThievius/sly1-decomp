@@ -5,11 +5,14 @@
 #ifndef EFFECT_SPAWNER_H
 #define EFFECT_SPAWNER_H
 
+#include "class_id.h"
 #include "placed_object.h"
-#include "path_curve.h"
+#include "path_curve_object.h"
+#include "object_finder.h"
 #include "transform_object.h"
 #include "shapes.h"
 #include "functions/memory_set.h"
+#include "functions/object_class.h"
 
 // A moving frame points are spawned in (SpawnShape::frame).
 struct SpawnFrame {
@@ -311,6 +314,36 @@ static inline void ForgetDetachedSystem(Holder* self, s32 kind, BaseObject* othe
             other->desc->removeListener(other, self);
             self->particleSystem = NULL;
         }
+    }
+}
+
+// Looks up the objects an effect spawner or an effect burst names by ids for the effects it spawns.
+template <class Spawner>
+inline void ResolveSpawnEffectLinks(Spawner* self, SpawnSettings* settings)
+{
+    if (self->shownObjectId != OBJECT_ID_NONE) {
+        settings->output.effects.shownObject = FindNearestObjectEvenUnattached(self, self->shownObjectId);
+    }
+    if (self->hitMarkId != OBJECT_ID_NONE) {
+        settings->output.effects.hitMarkObject = FindNearestObjectEvenUnattached(self, self->hitMarkId);
+    }
+    if (self->colliderId != OBJECT_ID_NONE) {
+        BaseObject* collider = FindNearestObjectEvenUnattached(self, self->colliderId);
+        if (IsObjectOfKind(collider, CLASS_COLLIDER)) {
+            settings->output.effects.collider = (Collider*)collider;
+        }
+    }
+}
+
+// Looks up the path curve object an effect spawner or an effect source names by its id. Its curve becomes the shape's, and
+// its parent the shape's target.
+template <class Spawner>
+inline void ResolveSpawnShapeCurve(Spawner* self, SpawnSettings* settings)
+{
+    if (self->pathCurveId != OBJECT_ID_NONE) {
+        PathCurveObject* object = (PathCurveObject*)FindNearestObjectEvenUnattached(self, self->pathCurveId);
+        settings->shape.curve = object->curve;
+        settings->shape.target = object->parent;
     }
 }
 

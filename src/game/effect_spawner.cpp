@@ -26,9 +26,7 @@
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/path_curve.h"
-#include "path_curve_object.h"
 #include "functions/placed_object.h"
-#include "functions/object_class.h"
 #include "functions/object_loading.h"
 #include "functions/sound_system.h"
 #include "functions/particle_system.h"
@@ -195,9 +193,7 @@ void LoadEffectSpawner(EffectSpawner* self, BufferedStream* stream)
     if (curveIndex != -1) {
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->settings->shape.curve = curve;
-        if (curve->vt->read) {
-            curve->vt->read(curve, stream);
-        }
+        READ_CURVE(curve, stream);
     }
     if (self->settings->shape.kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&self->settings->shape.mesh, stream);
@@ -222,12 +218,6 @@ void ReparentEffectSpawnerToTarget(EffectSpawner* self)
     self->desc->reparent(self, self->settings->shape.target);
 }
 
-// Returns the object nearest to the spawner in the tree that has an id.
-static inline BaseObject* FindEffectSpawnerLink(EffectSpawner* self, s32 id)
-{
-    return FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, id, self);
-}
-
 // The effect spawner's post-load method: looks up the objects its ids name.
 void ResolveEffectSpawnerLinks(EffectSpawner* self)
 {
@@ -239,29 +229,14 @@ void ResolveEffectSpawnerLinks(EffectSpawner* self)
             && self->settings->output.particles.endSourceId != OBJECT_ID_NONE)) {
         SpawnSettings* own = GetEffectSpawnerSettings(self, 1);
         if (self->targetId != OBJECT_ID_NONE) {
-            BaseObject* target = FindEffectSpawnerLink(self, self->targetId);
+            BaseObject* target = FindNearestObjectEvenUnattached(self, self->targetId);
             own->shape.target = (PlacedObject*)target;
             if (target) {
                 AppendQueuedCall(self->world, (QueuedCallFn)ReparentEffectSpawnerToTarget, self, 0, 0);
             }
         }
-        if (self->shownObjectId != OBJECT_ID_NONE) {
-            own->output.effects.shownObject = FindEffectSpawnerLink(self, self->shownObjectId);
-        }
-        if (self->hitMarkId != OBJECT_ID_NONE) {
-            own->output.effects.hitMarkObject = FindEffectSpawnerLink(self, self->hitMarkId);
-        }
-        if (self->colliderId != OBJECT_ID_NONE) {
-            BaseObject* collider = FindEffectSpawnerLink(self, self->colliderId);
-            if (IsObjectOfKind(collider, CLASS_COLLIDER)) {
-                own->output.effects.collider = (Collider*)collider;
-            }
-        }
-        if (self->pathCurveId != OBJECT_ID_NONE) {
-            PathCurveObject* object = (PathCurveObject*)FindEffectSpawnerLink(self, self->pathCurveId);
-            own->shape.curve = object->curve;
-            own->shape.target = object->parent;
-        }
+        ResolveSpawnEffectLinks(self, own);
+        ResolveSpawnShapeCurve(self, own);
     }
     ResolveSpawnSettingsLinks(self->settings, self);
 }
@@ -329,7 +304,7 @@ static inline void JoinSharedEffectSpawner(EffectSpawner* self)
 {
     EffectSpawner* copy = (EffectSpawner*)FindDescendantById(self->world, self->sharedId, NULL);
     if (!copy) {
-        copy = (EffectSpawner*)CreateObject(CLASS_EFFECT_SPAWNER, self->world, NULL, self->sharedId, -1);
+        copy = (EffectSpawner*)CreateObject(CLASS_EFFECT_SPAWNER, self->world, NULL, self->sharedId, SCRIPT_ENTRY_NONE);
         copy->settings = (SpawnSettings*)AllocateFrontMemory(sizeof(SpawnSettings));
         *copy->settings = *self->settings;
         copy->settings->shape.target = NULL;
@@ -341,7 +316,8 @@ static inline void JoinSharedEffectSpawner(EffectSpawner* self)
         copy->holdTime = self->holdTime;
         copy->targetCount = self->targetCount;
         copy->triggered = self->triggered;
-        copy->flags = ((copy->flags | PLACED_FLAG_HIDDEN) & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+        copy->flags |= PLACED_FLAG_HIDDEN;
+        ForceGroupOn(copy);
         copy->rot = copy->worldRot = self->rot;
         if (copy->desc->postLoad) {
             copy->desc->postLoad(copy);
@@ -453,7 +429,7 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
         Vu0::Q(hi) = Vu0::Add(Vu0::Q(settings->shape.target->worldPos), margin);
     } else {
         Vu0::Q(hi) = corner;
-        corner = Vu0::MulX(corner, Vu0::Scalar(-1.0f));
+        corner = Vu0::Negate(corner);
         Vu0::Q(lo) = corner;
     }
     Vu0::Q(size) = Vu0::Splat(2.0f * self->wrapMargin);
@@ -956,20 +932,14 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
         f32 t = RandomInRange(lo, lo + step);
         switch (shape->directionMode) {
         default:
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, t, pos, NULL);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, t, pos, NULL);
             break;
         case SPAWN_DIRECTION_ALONG_SHAPE:
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, t, pos, axis);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, t, pos, axis);
             return;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vec4 tangent;
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, t, pos, &tangent);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, t, pos, &tangent);
             Vu0::Set(*axis, Vu0::Cross(Vu0::Vec::Of(tangent), Vu0::Vec::Of(shape->direction)).q);
             return;
         }
@@ -1379,7 +1349,7 @@ void GenerateSpawnEndPoints(s32 count, SpawnSettings* settings, SpawnPoints* fir
                 }
             }
         }
-        Vu0::Q(second->velocities[i]) = Vu0::MulX(Vu0::Vec::Of(second->velocities[i]), Vu0::Vec::Scalar(-1.0f)).q;
+        Vu0::Q(second->velocities[i]) = Vu0::Negate(Vu0::Vec::Of(second->velocities[i])).q;
     }
     source->settings->shape.target = savedTarget;
 }
@@ -1500,17 +1470,14 @@ void ResolveSpawnSettingsLinks(SpawnSettings* settings, BaseObject* owner)
 {
     if (settings->output.effectMode == SPAWN_EFFECT_MODE_PARTICLES && settings->output.particles.endSourceId != OBJECT_ID_NONE) {
         settings->output.particles.endSource =
-            (EffectSource*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                               settings->output.particles.endSourceId, owner);
+            (EffectSource*)FindNearestObjectEvenUnattached(owner, settings->output.particles.endSourceId);
     }
     if (settings->shape.kind == SPAWN_SHAPE_SEGMENTS) {
         f32 total = 0.0f;
         for (s32 i = 0; i < settings->shape.segmentCount; i++) {
             SpawnSegment* segment = &settings->shape.segments[i];
             for (s32 j = 0; j < 2; j++) {
-                segment->objects[j] =
-                    (PlacedObject*)FindFirstObjectById(owner->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                       segment->ids[j], owner);
+                segment->objects[j] = (PlacedObject*)FindNearestObjectEvenUnattached(owner, segment->ids[j]);
             }
             f32 distance = Vu0::Distance(segment->objects[0]->worldPos, segment->objects[1]->worldPos);
             segment->distance = distance;

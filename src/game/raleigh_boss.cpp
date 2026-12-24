@@ -288,11 +288,7 @@ void UpdateRaleighBossState(RaleighBoss* self)
 
 void ShowRaleighBossGauge(RaleighBoss* self)
 {
-    if (AreMenusAndFadeClear()) {
-        g_bossGauge.vt->show(&g_bossGauge);
-    } else {
-        g_bossGauge.vt->hide(&g_bossGauge);
-    }
+    SetBossGaugeShown(AreMenusAndFadeClear());
 }
 
 // Never ignores the platforms he stands on.

@@ -23,6 +23,8 @@
 #include "layout_builder.h"
 #include "font_frame.h"
 #include "text_reader.h"
+#include "element_frame.h"
+#include "menu_text.h"
 #include "functions/game_clock.h"
 #include "functions/game_progress.h"
 #include "functions/memory_card.h"
@@ -127,8 +129,7 @@ void InitSprintCaption(SprintCaption* self)
         }
     }
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
-        self->frame = &g_sprintCaptionStyle;
-        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
+        SetElementFrame(self, &g_sprintCaptionStyle);
     }
     SetScreenElementScale(self, 0.6f);
     u32& color = self->color.word;
@@ -323,29 +324,12 @@ void DrawSprintCaption(SprintCaption* self)
         PushFontScale(self->font, self->scale, self->scale);
         Rgba color = self->color;
         FadeColorAlpha(&color, self->blend);
-#ifdef VERSION_EU
-        LayoutBuilder layout(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT, self->w, self->h,
-                             color.word, &self->lines, TEXT_ALIGN_START, TEXT_ALIGN_START);
-#else
-        LayoutBuilder layout(self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT, self->w, self->h,
-                             color.word, TEXT_ALIGN_START, TEXT_ALIGN_START);
-#endif
-
-        // The frame fades with the caption; its style keeps its own color.
-        FrameStyle* frame = self->frame;
-        if (frame) {
-            Rgba savedColor = frame->color;
-            FadeColorAlpha(&frame->color, self->blend);
-            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
-            self->frame->color = savedColor;
-        }
-#ifdef VERSION_EU
-        PalTextReader reader(self->text, self->font, 0);
-        DrawWrappedAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
-#else
-        TextReader reader(self->text, self->font);
-        DrawAlignedText(&reader, &layout, NULL, &g_gsPacketWriter);
-#endif
+        LayoutBuilder layout;
+        SetElementLayout(self, &layout, self->shownX, self->shownY - g_letterboxElement.blend * LETTERBOX_HEIGHT, self->w,
+                         self->h, color.word);
+        DrawFadedElementFrame(self, &layout);
+        GameTextReader reader(self->text, self->font);
+        DrawMenuText(&reader, &layout, NULL, &g_gsPacketWriter);
         PopFontScale(self->font);
     }
 }

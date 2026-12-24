@@ -42,8 +42,8 @@
 #include "agent_state.h"
 #include "state_walker.h"
 #include "faded_transform.h"
+#include "heading_direction.h"
 #include "functions/sound_system.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/object_finder.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
@@ -77,7 +77,7 @@ void PushVehicleContacts(Vehicle* self)
         return;
     }
     for (BodyContact* contact = self->ramContacts; contact; contact = contact->next) {
-        s32 otherEnd = contact->end[0].body == self;
+        s32 otherEnd = 1 - GetContactEndOf(contact, self);
         Collider* other = contact->end[otherEnd].body;
         s32 i;
         // Skip a body it has pushed already.
@@ -97,7 +97,7 @@ void PushVehicleContacts(Vehicle* self)
                                  Vu0::LoadScalar(g_vehiclePushSpinScale)));
         other->descriptor()->setVelocity(other, &push);
         other->descriptor()->setSpin(other, &spin);
-        if ((u32)self->pushedCount < ARRAY_COUNT(self->pushed)) {
+        if (self->pushedCount < ARRAY_COUNT(self->pushed)) {
             self->pushed[self->pushedCount++] = other;
         }
         if (IsObjectOfKind(other, CLASS_VEHICLE)) {
@@ -158,8 +158,7 @@ static inline void DoVehicleSquareAction(Vehicle* self)
             UseNitro(self);
             StartSoundEffect(SOUND_EFFECT_NITRO_BOOST, NULL, NULL, NULL, 0.0f, 0.0f, 2.0f, -0.25f, 0.0f, NULL, NULL);
         } else {
-            StartSoundEffect(SOUND_EFFECT_TOCK, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                             1.0f, 0.0f, 0.0f, NULL, NULL);
+            PlaySoundEffect(SOUND_EFFECT_TOCK);
         }
         break;
     case VEHICLE_KIND_TALLY:
@@ -240,7 +239,7 @@ void ControlVehicle(Vehicle* self, PadRecord* pad, f32 dt)
         if (pad->stickMagnitude > 0.0f) {
             ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_LEFT, &self->targetHeading);
         } else {
-            self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+            self->targetHeading = GetRotationHeading(self->rot);
         }
     }
     // Driven by the pad: the speed from the stick, cut in a tampered copy of the game, and Square for
@@ -526,10 +525,8 @@ void LocateVehicleOnPath(Vehicle* self)
         Vec4 tangent;
         Vec4 side;
         PathCurve* curve = self->path->curve;
-        if (curve->vt->findNearestNearTime) {
-            curve->vt->findNearestNearTime(curve, &self->pos, self->pathTime, NULL, &nearest, &tangent,
+        FIND_NEAREST_CURVE_POINT_NEAR_TIME(curve, &self->pos, self->pathTime, NULL, &nearest, &tangent,
                                            &self->pathTime, NULL);
-        }
         Vu0::Q(side) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
         self->pathDistance = self->path->curve->vt->lengthAtTime(self->path->curve, self->pathTime);
         Vu0::StoreX(self->sideOffset, Vu0::Dot(Vu0::Sub(Vu0::Q(self->pos), Vu0::Q(nearest)), Vu0::Q(side)));
@@ -588,9 +585,7 @@ static inline void LocateLapMarker(Vehicle* self, PathMarker* marker, ZoneShape*
     Vec4 markerPos;
     GetObjectWorldPosition(item, &markerPos);
     PathCurve* curve = self->path->curve;
-    if (curve->vt->findNearestPoint) {
-        curve->vt->findNearestPoint(curve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
-    }
+    FIND_NEAREST_CURVE_POINT(curve, &markerPos, NULL, NULL, NULL, NULL, &marker->pathLength);
 }
 
 // Gives the vehicle a path, and finds its own place and that of every lap marker on it.
@@ -598,9 +593,7 @@ void SetVehiclePath(Vehicle* self, PathCurveObject* path)
 {
     self->path = path;
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestPoint) {
-        curve->vt->findNearestPoint(curve, &self->pos, NULL, NULL, NULL, &self->pathTime, NULL);
-    }
+    FIND_NEAREST_CURVE_POINT(curve, &self->pos, NULL, NULL, NULL, &self->pathTime, NULL);
     LocateVehicleOnPath(self);
     self->sideTarget = self->sideOffset;
     self->pathLength = self->path->curve->vt->endLength(self->path->curve);
@@ -615,18 +608,16 @@ void SetVehiclePath(Vehicle* self, PathCurveObject* path)
 // Gives the vehicle its racing line, and finds its place on it.
 void SetVehicleRacingLine(Vehicle* self, PathCurveObject* path)
 {
+    Vec4 nearest;
     self->racingLine = path;
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestPoint) {
-        Vec4 nearest;
-        curve->vt->findNearestPoint(curve, &self->pos, NULL, &nearest, NULL, &self->racingLineTime, NULL);
-    }
+    FIND_NEAREST_CURVE_POINT(curve, &self->pos, NULL, &nearest, NULL, &self->racingLineTime, NULL);
 }
 
 // Adds an object as a lap marker, in the ring of markers the vehicle passes in order.
 void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
 {
-    if (!item || (u32)self->markerCount >= VEHICLE_MARKER_CAPACITY) {
+    if (!item || self->markerCount >= ARRAY_COUNT(self->markers)) {
         return;
     }
     PathMarker* marker = &self->markers[self->markerCount++];
@@ -652,7 +643,7 @@ void AddVehicleLapMarker(Vehicle* self, ZoneShape* item)
 void AddVehicleZoneMarker(Vehicle* self, ZoneShape* item, f32 grip, f32 maxSpeed, BaseObject* spinEmitter,
                           BaseObject* trailEmitter)
 {
-    if (item && (u32)self->markerCount < VEHICLE_MARKER_CAPACITY) {
+    if (item && self->markerCount < ARRAY_COUNT(self->markers)) {
         PathMarker* marker = &self->markers[self->markerCount++];
         marker->item = item;
         marker->kind = PATH_MARKER_KIND_ZONE;

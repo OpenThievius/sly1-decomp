@@ -17,6 +17,7 @@
 #include "pad_record.h"
 #include "player_state.h"
 #include "camera.h"
+#include "heading_direction.h"
 #include "functions/camera.h"
 #include "functions/camera_controller.h"
 #include "functions/collider.h"
@@ -102,7 +103,7 @@ PaddedQuadratic g_hoverBlasterGripCurve = { { 0.0f, 2.0f, 0.0f } };
 void InitHoverBlaster(HoverBlaster* self)
 {
     InitCharacter(self);
-    self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    self->heading = GetRotationHeading(self->rot);
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &self->headingMatrix);
     self->state = HOVER_BLASTER_STATE_NONE;
     self->hitTime = -10.0f;
@@ -128,30 +129,6 @@ void StartHoverBlaster(HoverBlaster* self)
     self->collector.pickupReachRadius = HOVER_BLASTER_PICKUP_REACH_RADIUS;
 }
 
-// Takes the hit of a contact with an attacking part. The part, or the nearest one above it that does, prepares the hit.
-static inline void TakeHoverBlasterContactHit(HoverBlaster* self, BodyContact* contact)
-{
-    s32 selfEnd = GetContactEndOf(contact, self);
-    Collider* owner = contact->end[1 - selfEnd].part;
-    while (owner && owner->partMode == PART_MODE_NONE) {
-        owner = (Collider*)owner->parent;
-    }
-    if (owner) {
-        s32 mode = owner->partMode;
-        if (mode == PART_MODE_COPY || mode == PART_MODE_MOVE) {
-            HitRequest hit;
-            InitHitRequest(&hit, HIT_KIND_KNOCKBACK, owner);
-            while (owner) {
-                if (owner->descriptor()->prepareHit(owner, contact, &hit)) {
-                    break;
-                }
-                owner = (Collider*)owner->parent;
-            }
-            self->descriptor()->applyHit(self, &hit);
-        }
-    }
-}
-
 // Takes the hits of the contacts with attacking parts, then lets the rider settle again.
 void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
 {
@@ -161,7 +138,7 @@ void UpdateHoverBlaster(HoverBlaster* self, f32 dt)
     }
     if (self->hitContacts) {
         for (BodyContact* contact = self->hitContacts; contact; contact = contact->next) {
-            TakeHoverBlasterContactHit(self, contact);
+            TakeHitFromContact(self, contact);
         }
         FreePooledContactChain(self->world, self->hitContacts);
         self->hitContacts = NULL;
@@ -217,7 +194,7 @@ static inline void AimHoverBlaster(HoverBlaster* self, PadRecord* pad)
 {
     if (!IsTopCameraController(&g_camera->idleController) && pad->secondStickMagnitude > HOVER_BLASTER_AIM_STICK_THRESHOLD) {
         ComputeCameraRelativeStickHeading(g_camera, pad, CAMERA_RELATIVE_STICK_RIGHT, &self->heading);
-        if (fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x))) < HOVER_BLASTER_FIRE_MAX_ANGLE
+        if (fabsf(WrapAngle(self->heading - GetRotationHeading(self->rot))) < HOVER_BLASTER_FIRE_MAX_ANGLE
             && g_movieChecksumFailed == 0) {
             SetStateWalkerTarget(self->walker, HOVER_BLASTER_KEY_FIRE);
         }
@@ -425,10 +402,7 @@ s32 ApplyHitToHoverBlaster(HoverBlaster* self, HitRequest* request)
     } else {
         KnockPlayerOffHoverBlaster(self);
     }
-    HitNotice notice;
-    notice.receiver = self;
-    notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+    SendHitNotice(self, request->source);
     return 1;
 }
 

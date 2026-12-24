@@ -59,6 +59,17 @@ struct ClassHead {
     s32 id;                 // ClassId
 };
 
+// Whether a class is the class of an id or one derived from it.
+inline s32 IsClassHeadOfKind(const ClassHead* head, s32 classId)
+{
+    for (; head; head = head->parent) {
+        if (head->id == classId) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 // The types of the object slots, each taking the object as BaseObject.
 typedef void (*ObjectFn)(BaseObject* self);
 typedef void (*ObjectPairFn)(BaseObject* self, BaseObject* other);
@@ -123,6 +134,9 @@ struct BaseObject {
     ScriptScope* scriptScope; // the scope of the object's script, with its event handlers; or 0
     ObjectGroupRecord* groupRecord; // the object group it is a member of, or 0
 };
+
+// The index of no script entry (World::scriptEntries): CreateObject gives the object no script scope for it.
+#define SCRIPT_ENTRY_NONE -1
 
 typedef char check_BaseObject[sizeof(BaseObject) == 0x34 ? 1 : -1];
 typedef char check_BaseObjectDescriptor[sizeof(BaseObjectDescriptor) == 0x80 ? 1 : -1];

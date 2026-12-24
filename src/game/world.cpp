@@ -76,6 +76,7 @@
 #include "functions/world.h"
 #include "scalar_math.h"
 #include "level_data_ids.h"
+#include "math_constants.h"
 #include "particle_chunk.h"
 #include "screen_flash.h"
 
@@ -561,6 +562,16 @@ PlacedObject* PopCloneFromBatch(World* self, s32 index)
     return batch->copies[batch->count];
 }
 
+// Whether either of two bodies leaves the other out of its contacts.
+static inline s32 DoBodiesIgnoreContact(Collider* a, Collider* b)
+{
+    s32 ignores = a->descriptor()->ignoresContact(a, b);
+    if (!ignores) {
+        ignores = b->descriptor()->ignoresContact(b, a);
+    }
+    return ignores;
+}
+
 // Collects the parts of the bodies whose bounding boxes touch the box between corner and
 // otherCorner, for the collider skip: neither its own nor those of bodies it does not touch, and only
 // the parts the filter takes, when there is one. The array (*out) is in back memory.
@@ -589,8 +600,7 @@ void GatherCollidersInBox(World* world, Collider* skip, Vec4* corner, Vec4* othe
             if (body->body()->bodyUntouchable) {
                 continue;
             }
-            if (skip && (skip->descriptor()->ignoresContact(skip, body) != 0
-                         || body->descriptor()->ignoresContact(body, skip) != 0)) {
+            if (skip && DoBodiesIgnoreContact(skip, body)) {
                 continue;
             }
             for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
@@ -632,8 +642,7 @@ void GatherCollidersInSphere(World* world, Collider* skip, f32 radius, Vec4* cen
             if (body->body()->bodyUntouchable) {
                 continue;
             }
-            if (skip && (skip->descriptor()->ignoresContact(skip, body) != 0
-                         || body->descriptor()->ignoresContact(body, skip) != 0)) {
+            if (skip && DoBodiesIgnoreContact(skip, body)) {
                 continue;
             }
             for (Collider* part = body->firstPart(); part; part = part->nextPart()) {
@@ -748,19 +757,19 @@ static inline void SetDefaultLightLook(Light* light)
 void CreateDefaultLights(World* self)
 {
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_DIRECTIONAL)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_POINT)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
         SetLightKind(light, LIGHT_KIND_POINT);
         SetDefaultLightLook(light);
         SetLightRange(light, &g_defaultPointLightRange);
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_SQUARE)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
         SetLightKind(light, LIGHT_KIND_SPOT_SQUARE);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
@@ -768,7 +777,7 @@ void CreateDefaultLights(World* self)
         light->descriptor()->setPosition(light, &g_defaultLightPosition);
     }
     if (g_defaultLightKinds & LIGHT_KIND_BIT(LIGHT_KIND_SPOT_ROUND)) {
-        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, -1);
+        Light* light = (Light*)CreateObject(CLASS_LIGHT, self, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
         SetLightKind(light, LIGHT_KIND_SPOT_ROUND);
         SetDefaultLightLook(light);
         SetLightDirection(light, &g_defaultLightDirection);
@@ -854,13 +863,13 @@ void LoadWorld(World* self, BufferedStream* stream)
     LoadTextTable(stream);
 #endif
     // The camera, and the effects' helpers, which wait outside the tree.
-    g_camera = (Camera*)CreateObject(CLASS_CAMERA, self, NULL, CREATED_CAMERA_ID, -1);
+    g_camera = (Camera*)CreateObject(CLASS_CAMERA, self, NULL, CREATED_CAMERA_ID, SCRIPT_ENTRY_NONE);
     for (s32 i = 0; i < POOLED_EFFECT_OWNER_COUNT; i++) {
-        BaseObject* pooled = CreateObject(CLASS_EFFECT_SYSTEM, self, NULL, CREATED_EFFECT_SYSTEM_ID, -1);
+        BaseObject* pooled = CreateObject(CLASS_EFFECT_SYSTEM, self, NULL, CREATED_EFFECT_SYSTEM_ID, SCRIPT_ENTRY_NONE);
         pooled->desc->removeFromParent(pooled);
     }
     for (s32 i = 0; i < POOLED_PARTICLE_SYSTEM_COUNT; i++) {
-        BaseObject* pooled = CreateObject(CLASS_PARTICLE_SYSTEM, self, NULL, CREATED_PARTICLE_SYSTEM_ID, -1);
+        BaseObject* pooled = CreateObject(CLASS_PARTICLE_SYSTEM, self, NULL, CREATED_PARTICLE_SYSTEM_ID, SCRIPT_ENTRY_NONE);
         pooled->desc->removeFromParent(pooled);
     }
     // The level's data.
@@ -893,8 +902,8 @@ void LoadWorld(World* self, BufferedStream* stream)
     self->fillColor.a = 0x80;
     clearColor = self->fillColor;
     BuildScreenClearPacket(g_frameClearPacket, &clearColor, 0);
-    self->ambientDarkLevel *= 1.0f / 255.0f;
-    self->ambientMidLevel *= 1.0f / 255.0f;
+    self->ambientDarkLevel *= LEVEL_255_TO_UNIT;
+    self->ambientMidLevel *= LEVEL_255_TO_UNIT;
     // Bring the objects to life.
     FillPickupDropPool(self);
     RunQueuedCalls(self);

@@ -270,6 +270,18 @@ struct BossGauge : ScreenElement {
     f32 faceY;
 };
 
+extern BossGauge g_bossGauge;
+
+// Shows the bosses' gauge or hides it.
+static inline void SetBossGaugeShown(s32 shown)
+{
+    if (shown) {
+        g_bossGauge.vt->show(&g_bossGauge);
+    } else {
+        g_bossGauge.vt->hide(&g_bossGauge);
+    }
+}
+
 // A caption that fades in and out with its frame: the button hint at the bottom left
 // (g_buttonHintElement: the thief move just selected, a cheat's message, the save pages' buttons) and
 // the lines of the opening credits.

@@ -29,6 +29,7 @@
 #include "vu0.h"
 #include "warp_page.h"
 #include "screen_element.h"
+#include "element_frame.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
 #include "functions/raccoon_logo.h"
@@ -327,7 +328,7 @@ s32 IsWarpEntryReachable(WarpPage* page, s32 entry)
 void StartWarpPage(WarpPage* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
     if (g_saveData->episodeIndex != EPISODE_PROLOGUE) {
         WarpMenu* menu = &g_warpMenu;
         STORE_POINTER(&menu->current, self);
@@ -419,9 +420,7 @@ void AnnouncePendingWarpEntry(WarpPage* self)
         for (s32 i = 0; i < self->closeAnimation->startEventCount; i++) {
             AnimEvent* event = &self->closeAnimation->startEvents[i];
             if (event->kind == ANIM_EVENT_HIDE_OBJECT) {
-                BaseObject* object = FindFirstObjectById(self->world,
-                                                         OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                         event->firstArg.i, self);
+                BaseObject* object = FindNearestObjectEvenUnattached(self, event->firstArg.i);
                 if (object) {
                     object->desc->addToParent(object);
                 }
@@ -439,14 +438,8 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
     UpdatePlacedObject(self, dt);
     switch (self->mode) {
     case WARP_PAGE_CLOSED:
-        if (self->pagePlayer) {
-            StopAnimationPlayer(self->pagePlayer);
-            self->pagePlayer = NULL;
-        }
-        if (self->entryPlayer) {
-            StopAnimationPlayer(self->entryPlayer);
-            self->entryPlayer = NULL;
-        }
+        StopAndClearAnimationPlayer(&self->pagePlayer);
+        StopAndClearAnimationPlayer(&self->entryPlayer);
         if (!self->pagePlayer && !self->entryPlayer) {
             self->desc->removeFromParent(self);
         }
@@ -522,14 +515,12 @@ void UpdateWarpPage(WarpPage* self, f32 dt)
 void DrawWarpPageTree(WarpPage* self, Camera* view, FadedTransform* parent)
 {
     FadedTransform transform;
-    f32 savedFieldOfView = g_camera->fieldOfView;
-    f32 savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
-    SnapCameraFieldOfView(g_camera, UNZOOMED_FIELD_OF_VIEW);
+    f32 savedFieldOfView, savedGoal;
+    OverrideFieldOfView(UNZOOMED_FIELD_OF_VIEW, &savedFieldOfView, &savedGoal);
     BuildPlacedObjectTransform(self, parent, &transform);
     BuildMatrixFromRotationAndTranslation(&view->position, &view->rotationMatrix, &transform.matrix);
     DrawPlacedObjectTree(self, view, &transform);
-    SnapCameraFieldOfView(g_camera, savedFieldOfView);
-    g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
+    RestoreFieldOfView(savedFieldOfView, savedGoal);
 }
 
 // Moves the warp page on when an animation ends (arg is its player): OPENING enters the mode the page was
@@ -637,8 +628,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
             SelectWarpPageEntry(self, self->cursor);
             SetScreenElementHoldTime(&g_locationCaption, 0.0f);
             g_locationCaption.vt->show(&g_locationCaption);
-            StartSoundEffect(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            PlaySoundEffectWithHandle(SOUND_EFFECT_WARP_MAP_OPEN, &self->sound);
             for (s32 i = 0; i < WARP_ENTRY_COUNT; i++) {
                 WarpEntry* entry = &self->entries[i];
                 entry->reachable = IsWarpEntryReachable(self, i);
@@ -660,8 +650,7 @@ void SetWarpPageMode(WarpPage* self, s32 next)
         if (self->warpChosen == 0) {
             g_locationCaption.vt->hide(&g_locationCaption);
             if (self->openKind == WARP_OPEN_FROM_MENU) {
-                StartSoundEffect(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                PlaySoundEffectWithHandle(SOUND_EFFECT_WARP_MAP_CLOSE, &self->sound);
             }
         }
         AnnouncePendingWarpEntry(self);
@@ -771,9 +760,8 @@ void ProjectWarpEntryToScreen(WarpPage* self, s32 entry, s32 useSideAnchor, f32*
         Vu0::Q(point) = Vu0::Rotate(g_camera->rotationMatrix, Vu0::Q(point));
         Vu0::Q(point) = Vu0::Add(Vu0::Q(g_camera->position), Vu0::Q(point));
         ProjectPointToCamera(g_camera, &point, (Vec4*)out);
-        // From -1..1 (y up) to screen units (y down).
-        out[0] = out[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
-        out[1] = out[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
+        out[0] = ProjectionToScreenX(out[0]);
+        out[1] = ProjectionToScreenY(out[1]);
     } else {
         out[0] = SCREEN_CENTER_X;
         out[1] = SCREEN_CENTER_Y;
@@ -805,9 +793,8 @@ void InitWarpMenu(WarpMenu* self)
 {
     SetupScreenElementText(self);
 #ifndef VERSION_EU
-    if (IsFontLoaded(FONT_ID_COUNTER)) {
-        self->frame = &g_warpMenuStyle;
-        self->frame->font = GetFontById(FONT_ID_COUNTER);
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
+        SetElementFrame(self, &g_warpMenuStyle);
     }
 #endif
     SetScreenElementHoldTime(self, 0.0f);
@@ -948,10 +935,8 @@ void DrawColoredCircle(f32 centerX, f32 centerY, f32 radius, f32 angle, s32 segm
                        s32 flags)
 {
     f32 step = TWO_PI / (f32)segments;
-    // Color only, whatever the depth: the alpha test never passes but still writes the frame.
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1,
-                        GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1,
                         (flags & CIRCLE_ADDITIVE)
                             ? GS_ALPHA(GS_BLEND_SOURCE, GS_BLEND_ZERO, GS_BLEND_SOURCE, GS_BLEND_DEST)
@@ -1003,8 +988,8 @@ void DrawWarpMenu(WarpMenu* self)
         Vu0::Q(point) = Vu0::Add(Vu0::Q(g_camera->position), Vu0::Q(point));
         // Bug: the depth it also writes goes past the end of center.
         ProjectPointToCamera(g_camera, &point, (Vec4*)center);
-        center[0] = center[0] * SCREEN_CENTER_X + SCREEN_CENTER_X;
-        center[1] = center[1] * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
+        center[0] = ProjectionToScreenX(center[0]);
+        center[1] = ProjectionToScreenY(center[1]);
         DrawColoredCircle(center[0], center[1], 40.0f, WrapAngle(g_gameClock.elapsed), 12,
                           GsColor(0, 0, 0, (u8)(s32)(fade * 145.0f)), GsColor(0, 0, 0, 0), CIRCLE_CLEAR_ALTERNATE_RIM);
         f32 pulse = Sine(g_gameClock.elapsed * 10.0f);
@@ -1059,6 +1044,5 @@ void DrawWarpMenu(WarpMenu* self)
             }
         }
     }
-    SnapCameraFieldOfView(g_camera, savedFieldOfView);
-    g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
+    RestoreFieldOfView(savedFieldOfView, savedFieldOfViewGoal);
 }

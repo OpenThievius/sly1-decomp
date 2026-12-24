@@ -41,6 +41,7 @@
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "class_id.h"
+#include "heading_direction.h"
 #include "math_constants.h"
 #include "functions/pause_menu.h"
 #include "functions/arctangent_of_ratio.h"
@@ -116,8 +117,8 @@ void StartHackingAvatar(HackingAvatar* self)
     self->baseRadius = self->sphereRadius;
     ResolveObjectLinks(self, ARRAY_COUNT(g_hackingAvatarLinks), g_hackingAvatarLinks);
     self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
-    self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
-    self->aimHeading = ArctangentOfRatio(self->turret->rot.r[0].y, self->turret->rot.r[0].x);
+    self->heading = GetRotationHeading(self->rot);
+    self->aimHeading = GetRotationHeading(self->turret->rot);
     self->exhaustRate = self->exhaustSpawner->rateRange;
     CounterCaption* codeCaption = &g_hackingCodeCaption;
     CounterCaption* hitsCaption = &g_hackingHitsCaption;
@@ -154,10 +155,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
         self->touchedItem = NULL;
     }
     if (self->hitPlayer) {
-        if (self->hitPlayer->speed == 0.0f) {
-            StopAnimationPlayer(self->hitPlayer);
-            self->hitPlayer = NULL;
-        }
+        StopAndClearFinishedAnimationPlayer(&self->hitPlayer);
     } else if (self->hitPending) {
         CreateAnimationPlayerForObject(self->hitClip, self, 0.0f, 1.0f, 0, &self->hitPlayer);
         self->hitsLeft--;
@@ -178,7 +176,7 @@ void UpdateHackingAvatar(HackingAvatar* self, f32 dt)
     if (self->recovering && g_gameClock.time - self->hitEndTime > HACKING_AVATAR_RECOVER_DURATION) {
         self->recovering = 0;
     }
-    f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    f32 heading = GetRotationHeading(self->rot);
     BuildAxisAngleMatrix(&g_unitZVector, self->aimHeading - heading, &aimTurn);
     ApproachRotationWithRamp(&self->turret->rot, &aimTurn, &g_hackingAvatarAimRamp, dt, &aimRotation, NULL);
     self->turret->descriptor()->setRotation(self->turret, &aimRotation);
@@ -334,10 +332,7 @@ s32 ApplyHitToHackingAvatar(HackingAvatar* self, HitRequest* request)
     } else {
         SetHackingAvatarState(self, HACKING_AVATAR_STATE_FAILED);
     }
-    HitNotice notice;
-    notice.receiver = self;
-    notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+    SendHitNotice(self, request->source);
     return 1;
 }
 
@@ -400,7 +395,7 @@ void SetHackingAvatarState(HackingAvatar* self, s32 state)
         self->heading = WrapAngle(ArctangentOfRatio(self->velocity.y, self->velocity.x) + PI);
         self->aimHeading = self->heading;
         spin = g_zeroVector;
-        f32 facing = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+        f32 facing = GetRotationHeading(self->rot);
         ApproachAngleWithRamp(facing, self->heading, 0.0f, &g_hackingAvatarTurnRamp, &spin.z);
         self->descriptor()->setSpin(self, &spin);
         self->hitsLeft = 0;

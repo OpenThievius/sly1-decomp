@@ -6,7 +6,6 @@
 #include "object_message.h"
 #include "class_id.h"
 #include "hit_kind.h"
-#include "button_code.h"
 #include "object_link.h"
 #include "base_object.h"
 #include "placed_object.h"
@@ -27,7 +26,6 @@
 #include "functions/guard_squad.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/camera.h"
-#include "functions/pad_input.h"
 #include "object_event.h"
 #include "agent_state.h"
 #include "pose_source.h"
@@ -199,10 +197,7 @@ void UpdateMurrayState(Murray* self)
 
 s32 IsMurrayImmuneToHit(Murray* self, s32 hitKind)
 {
-    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
-        return 1;
-    }
-    return IsAgentImmuneToHit(self, hitKind);
+    return AreHitsOff(self) ? 1 : IsAgentImmuneToHit(self, hitKind);
 }
 
 s32 ApplyHitToMurray(Murray* self, HitRequest* request)
@@ -229,10 +224,7 @@ s32 HandleMurrayObjectEvent(Murray* self, ObjectEvent* event)
     if (HandleAgentObjectEvent(self, event) == 0) {
         return 0;
     }
-    HitNotice notice;
-    notice.receiver = self;
-    notice.source = event->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+    SendHitNotice(self, event->source);
     return 1;
 }
 
@@ -274,7 +266,7 @@ s32 CanMurrayAttackTarget(Murray* self)
 s32 AddMurrayThreat(Murray* self, Agent* threat)
 {
     if (threat && IsObjectAttached(threat) && (!IsObjectOfKind(threat, CLASS_AGENT) || threat->state != AGENT_STATE_DEFEATED)) {
-        if ((u32)self->threatCount < MURRAY_THREAT_CAPACITY) {
+        if (self->threatCount < ARRAY_COUNT(self->threats)) {
             self->threats[self->threatCount++] = threat;
             return 1;
         }

@@ -4,6 +4,7 @@
 #include "common.h"
 #include "packet_writer.h"
 #include "ee_registers.h"
+#include "word_copy.h"
 #include "functions/packet_writer.h"
 
 // MSCAL's address counts VU micro memory in 8-byte instructions.
@@ -153,28 +154,7 @@ void WriteVifUnpack(VifWriter* self, s32 format, s32 count, const void* data, s3
     s32 size;
     u8* copy;
     ReserveVifUnpack(self, format, count, address, &size, &copy);
-    const u32* src = (const u32*)data;
-    u32* dst = (u32*)copy;
-    s32 words = (size + 3) >> 2;
-    s32 odd = words & 3;
-    s32 rest = words - odd;
-    s32 i;
-    // The odd words first, so the rest goes four at a time.
-    for (i = 0; i < odd; i++) {
-        *dst++ = *src++;
-    }
-    for (i = 0; i < rest; i += 4) {
-        u32 w0 = src[0];
-        u32 w1 = src[1];
-        u32 w2 = src[2];
-        u32 w3 = src[3];
-        dst[0] = w0;
-        dst[1] = w1;
-        dst[2] = w2;
-        dst[3] = w3;
-        src += 4;
-        dst += 4;
-    }
+    CopyWords(copy, data, (size + 3) >> 2);
 }
 
 // Appends a VIF UNPACK code whose data a DMA reference tag sends; does nothing for a count of 0. Sets *outAddress,

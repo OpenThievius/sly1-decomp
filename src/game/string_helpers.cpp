@@ -3,12 +3,11 @@
 #include "common.h"
 #include "glyph_char.h"
 #include "functions/heap.h"
-#include "functions/char_class_table.h"
 #include "functions/string_helpers.h"
 #include "char_class.h"
 
 // Returns a character in upper case.
-static inline s32 ToUpperChar(s32 ch) { return (g_charClassTable + 1)[ch] & CHAR_CLASS_LOWER ? ch - CHAR_CASE_OFFSET : ch; }
+static inline s32 ToUpperChar(s32 ch) { return HasCharClass(ch, CHAR_CLASS_LOWER) ? ch - CHAR_CASE_OFFSET : ch; }
 
 extern "C" s32 GetStringLength(const char* s)
 {
@@ -118,7 +117,7 @@ s32 IsWideCharSpace(s32 wide)
 {
     u16 c = (u16)wide;
     if (c < 0x80) {
-        return (g_charClassTable + 1)[c] & CHAR_CLASS_SPACE;
+        return HasCharClass(c, CHAR_CLASS_SPACE);
     }
     return c == WIDE_IDEOGRAPHIC_SPACE;
 }
@@ -128,7 +127,7 @@ u32 IsWideCharDigit(s32 wide)
 {
     u16 c = (u16)wide;
     if (c < 0x80) {
-        return (g_charClassTable + 1)[c] & CHAR_CLASS_DIGIT;
+        return HasCharClass(c, CHAR_CLASS_DIGIT);
     }
     return (u16)(c - 0xFF10) < 10;
 }

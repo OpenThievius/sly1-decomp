@@ -73,9 +73,7 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
     Vec4 firstDir;
     Vec4 dir;
     f32 endLength = curve->vt->endLength(curve);
-    if (curve->vt->sampleAtTime) {
-        curve->vt->sampleAtTime(curve, curve->times[0], NULL, &startDir);
-    }
+    SAMPLE_CURVE_AT_TIME(curve, curve->times[0], NULL, &startDir);
     Vu0::Q(startDir) = Vu0::NormalizeOr(Vu0::Q(startDir), Vu0::Q(g_unitXVector));
     for (s32 probe = 0;; probe++) {
         f32 step = (probe & 1) ? (f32)(probe + 1) * g_climbFrameProbeStep : (f32)probe * -g_climbFrameProbeStep;
@@ -93,12 +91,8 @@ void ComputeClimbFrameAt(Player* self, Climbable* climbable, Mat3* out, f32 leng
         }
         Vec4 ahead;
         Vec4 behind;
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, probeAt + g_climbProbeDistance, &ahead, NULL);
-        }
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, probeAt - g_climbProbeDistance, &behind, NULL);
-        }
+        SAMPLE_CURVE_AT_LENGTH(curve, probeAt + g_climbProbeDistance, &ahead, NULL);
+        SAMPLE_CURVE_AT_LENGTH(curve, probeAt - g_climbProbeDistance, &behind, NULL);
         Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(ahead), Vu0::Q(behind)), Vu0::Q(g_unitZVector)));
         if (probe == 0) {
             firstDir = dir;
@@ -167,12 +161,8 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         Vu0::Set(self->headingVelocity, Vu0::Zero());
         return;
     }
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->climbPos + g_climbProbeDistance, &aheadPoint, NULL);
-    }
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->climbPos - g_climbProbeDistance, &behindPoint, NULL);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos + g_climbProbeDistance, &aheadPoint, NULL);
+    SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos - g_climbProbeDistance, &behindPoint, NULL);
     TransformPointBetweenFrames(climbable->parent, NULL, &aheadPoint, &aheadPoint);
     TransformPointBetweenFrames(climbable->parent, NULL, &behindPoint, &behindPoint);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Sub(Vu0::Q(aheadPoint), Vu0::Q(behindPoint)), Vu0::Q(g_unitZVector)));
@@ -210,25 +200,18 @@ void ControlPlayerClimbing(Player* self, PadRecord* pad)
         PlacedObject* frame = climbable->steerGuide->parent;
         PathCurve* guide = climbable->steerGuide->curve;
         TransformPointBetweenFrames(NULL, frame, &self->worldPos, &guidePoint);
-        if (guide->vt->findNearestPoint) {
-            guide->vt->findNearestPoint(guide, &guidePoint, NULL, NULL, NULL, NULL, &guideLength);
-        }
+        FIND_NEAREST_CURVE_POINT(guide, &guidePoint, NULL, NULL, NULL, NULL, &guideLength);
         guideLength = ClampBetween(guideLength, g_climbProbeDistance, guide->vt->endLength(guide) - g_climbProbeDistance);
-        if (guide->vt->sampleAtLength) {
-            guide->vt->sampleAtLength(guide, guideLength + g_climbProbeDistance, &guidePoint, NULL);
-        }
+        SAMPLE_CURVE_AT_LENGTH(guide, guideLength + g_climbProbeDistance, &guidePoint, NULL);
         // Bug: both points are projected in the guide's frame; worldPoint is not used.
         TransformPointBetweenFrames(frame, NULL, &guidePoint, &worldPoint);
         ProjectPointToCamera(g_camera, &guidePoint, &aheadOnScreen);
-        if (guide->vt->sampleAtLength) {
-            guide->vt->sampleAtLength(guide, guideLength - g_climbProbeDistance, &guidePoint, NULL);
-        }
+        SAMPLE_CURVE_AT_LENGTH(guide, guideLength - g_climbProbeDistance, &guidePoint, NULL);
         TransformPointBetweenFrames(frame, NULL, &guidePoint, &worldPoint);
         ProjectPointToCamera(g_camera, &guidePoint, &behindOnScreen);
     }
     Vu0::Set(dir, Vu0::Sub(Vu0::Q(aheadOnScreen), Vu0::Q(behindOnScreen)));
-    dir.z = 0.0f;
-    Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitYVector)));
+    FlattenDirection(dir, g_unitYVector);
     // The way to climb and how hard, from 0 for the slow clip's speed to 1 for the fast one's: driven, or by the stick.
     s32 subState;
     f32 amount;
@@ -337,11 +320,7 @@ void PinPlayerToClimbable(Player* self)
     BodyContact** head;
     // The contacts join the row of the climbable's root, or the player's extra contacts.
     if (climbable->parent && (climbable->parent->desc->flags & CLASS_FLAG_COLLIDER) != 0) {
-        ContactRow* row = self->contacts->head;
-        Collider* root = (Collider*)climbable->parent->root;
-        while (row && row->other != root) {
-            row = row->next;
-        }
+        ContactRow* row = FindPlayerContactRow(self, ((Collider*)climbable->parent)->body());
         head = &row->head;
         mirror = row->mirrorHead;
     } else {
@@ -354,9 +333,7 @@ void PinPlayerToClimbable(Player* self)
     Vec4 delta;
     Vec4 perp[2];
     PathCurve* curve = self->climbable->curve;
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->climbPos, &pos, &dir);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, self->climbPos, &pos, &dir);
     TransformPointBetweenFrames(self->climbable->parent, NULL, &pos, &pos);
     TransformDirectionBetweenFrames(self->climbable->parent, NULL, &dir, &dir);
     Vu0::Set(dir, Vu0::NormalizeOr(Vu0::Q(dir), Vu0::Q(g_unitZVector)));
@@ -403,17 +380,13 @@ void GrabClimbable(Player* self, Climbable* climbable)
         self->swingHook = NULL;
         self->aimTarget = NULL;
         TransformPointBetweenFrames(NULL, climbable->parent, &self->worldPos, &pos);
-        if (climbable->curve->vt->findNearestPoint) {
-            climbable->curve->vt->findNearestPoint(climbable->curve, &pos, NULL, NULL, NULL, NULL, &self->climbGrabPos);
-        }
+        FIND_NEAREST_CURVE_POINT(climbable->curve, &pos, NULL, NULL, NULL, NULL, &self->climbGrabPos);
     }
     Mat3 rot;
     ComputeClimbFrameAt(self, climbable, &rot, self->climbGrabPos);
     self->descriptor()->setRotation(self, &rot);
     PathCurve* curve = climbable->curve;
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->climbGrabPos, &pos, NULL);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, self->climbGrabPos, &pos, NULL);
     Vec4 localPoint;
     Vec4 worldPos;
     TransformPointBetweenFrames(climbable->parent, self, &pos, &localPoint);

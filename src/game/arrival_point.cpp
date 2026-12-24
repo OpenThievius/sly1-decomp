@@ -3,6 +3,7 @@
 #include "common.h"
 #include "animation.h"
 #include "class_id.h"
+#include "heading_direction.h"
 #include "level_exit.h"
 #include "object_finder.h"
 #include "scalar_math.h"
@@ -11,7 +12,6 @@
 #include "transform_object.h"
 #include "vu0.h"
 #include "world.h"
-#include "functions/arctangent_of_ratio.h"
 #include "functions/base_object.h"
 #include "functions/buffered_stream.h"
 #include "functions/camera.h"
@@ -30,9 +30,6 @@
 #include "functions/controllable.h"
 #include "functions/world.h"
 
-// The most objects of a class looked at in a level (GatherObjectsOfClass).
-#define GATHER_CAPACITY 64
-
 // Finds the arrival point the player comes to: the object with the id under the one with the scope id, or an
 // arrival point that has it as its arrivalId. Without either it is the level's map arrival when he comes by the
 // map, or its fallback one.
@@ -46,14 +43,14 @@ ArrivalPoint* FindArrivalPoint(s32 id, s32 scopeId)
                                                    scope);
     }
     if (!found) {
-        ArrivalPoint* points[GATHER_CAPACITY];
+        ArrivalPoint* points[LEVEL_PLACE_CAPACITY];
         ArrivalPoint* fallback = NULL;
         ArrivalPoint* mapArrival = NULL;
-        // Bug: the capacity passed is the array's size in bytes, so more than GATHER_CAPACITY arrival points
+        // Bug: the capacity passed is the array's size in bytes, so more than LEVEL_PLACE_CAPACITY arrival points
         // in a level are written past its end.
         s32 count = GatherObjectsOfClass(g_currentWorld, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_ARRIVAL_POINT,
                                          NULL, sizeof(points), points);
-        count = MinInt(count, GATHER_CAPACITY);
+        count = MinInt(count, LEVEL_PLACE_CAPACITY);
         for (s32 i = 0; i < count; i++) {
             ArrivalPoint* point = points[i];
             if (id != OBJECT_ID_NONE && id == point->arrivalId) {
@@ -150,16 +147,15 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
     }
     SendWalkersToTargets(self->world, self->walkerTargetCount, self->walkerTargets, self, 1);
     for (s32 i = 0; i < self->removedObjectCount; i++) {
-        BaseObject* removed = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                                  self->removedObjectIds[i], self);
+        BaseObject* removed = FindNearestObjectEvenUnattached(self, self->removedObjectIds[i]);
         if (removed) {
             removed->desc->removeFromParent(removed);
         }
     }
-    LevelExit* exits[GATHER_CAPACITY];
+    LevelExit* exits[LEVEL_PLACE_CAPACITY];
     s32 exitCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD | OBJECT_SEARCH_TRUE_COUNT, CLASS_LEVEL_EXIT,
-                                         NULL, GATHER_CAPACITY, exits);
-    exitCount = MinInt(exitCount, GATHER_CAPACITY);
+                                         NULL, LEVEL_PLACE_CAPACITY, exits);
+    exitCount = MinInt(exitCount, LEVEL_PLACE_CAPACITY);
     while (--exitCount >= 0) {
         if (exits[exitCount]->state != LEVEL_EXIT_STATE_FINISHED) {
             SetLevelExitState(exits[exitCount], LEVEL_EXIT_STATE_STARTED_INSIDE);
@@ -167,7 +163,7 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
     }
     if (player->isActiveControllable) {
         if (self->hasHeading != 0) {
-            f32 heading = WrapAngle(ArctangentOfRatio(rot.r[0].y, rot.r[0].x) + self->headingOffset);
+            f32 heading = WrapAngle(GetRotationHeading(rot) + self->headingOffset);
             SnapCamera(g_camera, &heading);
         } else {
             SnapCamera(g_camera, NULL);

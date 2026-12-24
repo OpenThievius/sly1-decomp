@@ -109,9 +109,7 @@ void ComputePlaceOnSneakCurve(SneakCurve* self, Vec4* outPos, f32* outHeading, f
     Vec4 pos;
     Vec4 tangent;
     PathCurve* curve = self->curve;
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, length, &pos, &tangent);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, length, &pos, &tangent);
     TransformPointBetweenFrames(self->parent, NULL, &pos, &pos);
     TransformDirectionBetweenFrames(self->parent, NULL, &tangent, &tangent);
     f32 standOff;
@@ -153,9 +151,7 @@ void FindNearestPlaceOnSneakCurve(SneakCurve* self, f32* outLength, Vec4* outPos
     alongGround.mode = ANCHOR_OFF_AXIS;
     TransformPointBetweenFrames(NULL, self->parent, &player->worldPos, &localPos);
     TransformDirectionBetweenFrames(NULL, self->parent, &g_unitZVector, &alongGround.axis);
-    if (curve->vt->findNearestPoint) {
-        curve->vt->findNearestPoint(curve, &localPos, &alongGround, NULL, NULL, NULL, &length);
-    }
+    FIND_NEAREST_CURVE_POINT(curve, &localPos, &alongGround, NULL, NULL, NULL, &length);
     if (curve->wrap == 0) {
         f32 margin = SNEAK_CURVE_END_MARGIN;
         length = ClampBetween(length, margin, self->curve->vt->endLength(self->curve) - margin);

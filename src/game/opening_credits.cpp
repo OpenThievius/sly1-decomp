@@ -102,7 +102,7 @@ void ShowOpeningCredits(OpeningCredits* self, s32 lineCount, f32 x, f32 y)
 #else
     Font* font = self->font;
 #endif
-    SetScreenElementSize(self, self->w, (f32)font->height * font->sy * (f32)lineCount);
+    SetScreenElementSize(self, self->w, GetFontLineHeight(font) * (f32)lineCount);
     self->vt->setMode(self, SCREEN_ELEMENT_MODE_SHOWN);
 }
 
@@ -137,7 +137,7 @@ void PostOpeningCreditsLine(OpeningCredits* self, s32 index, char* text, f32 sho
 #else
     Font* font = self->font;
 #endif
-    SetScreenElementSize(self, width, (f32)font->height * font->sy * (f32)self->lineCount);
+    SetScreenElementSize(self, width, GetFontLineHeight(font) * (f32)self->lineCount);
     if (showTime != 0.0f) {
         // The line holds for what its slides leave of the time.
         line = &self->lineCaptions[index];

@@ -18,6 +18,18 @@ inline void LerpColor(Rgba* out, const Rgba& a, const Rgba& b, f32 t)
     *out = r;
 }
 
+// Halves a color level of 0 to 255, rounding up, for the GS, whose full level is 128.
+inline s32 HalveColorLevel(s32 level)
+{
+    return (level + 1) >> 1;
+}
+
+// Halves an alpha the same way and puts it in its place, the top byte of a color's word.
+inline u32 HalvedAlphaBits(u32 alpha)
+{
+    return ((alpha + 1) & 0x1FE) << 23;
+}
+
 // Fades a color by a blend: scales its alpha.
 inline void FadeColorAlpha(Rgba* color, f32 blend)
 {

@@ -189,7 +189,7 @@ void GetObjectAttached(BaseObject* self, s32* attached)
 // Creates a copy of the object, with the same id, under a parent.
 BaseObject* CreateObjectCopy(BaseObject* self, World* world, PlacedObject* parent)
 {
-    BaseObject* copy = CreateObject(self->desc->head.id, world, parent, self->id, -1);
+    BaseObject* copy = CreateObject(self->desc->head.id, world, parent, self->id, SCRIPT_ENTRY_NONE);
     copy->desc->cloneFrom(copy, self);
     return copy;
 }

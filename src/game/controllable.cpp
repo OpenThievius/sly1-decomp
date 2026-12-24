@@ -279,7 +279,7 @@ void AddToControllableList(Controllable* self)
     if (FindControllableIndex(self) >= 0) {
         return;
     }
-    if ((u32)g_controllableCount < CONTROLLABLE_CAPACITY) {
+    if (g_controllableCount < ARRAY_COUNT(g_controllables)) {
         g_controllables[g_controllableCount++] = self;
     } else if (self->id == PLAYER_OBJECT_ID && !g_player) {
         g_controllables[0] = self;

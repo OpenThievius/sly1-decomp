@@ -12,7 +12,6 @@
 #include "aim_spot.h"
 #include "triggered_effect.h"
 #include "world.h"
-#include "object_message.h"
 #include "object_event.h"
 #include "object_link.h"
 #include "list_walk.h"
@@ -387,11 +386,7 @@ s32 HandleRatObjectEvent(Rat* self, ObjectEvent* event)
     if (self->state != RAT_STATE_CAUGHT) {
         SetRatState(self, RAT_STATE_CAUGHT);
         if (self->catchEffect) {
-            ObjectMessage message;
-            message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-            message.point = event->pos;
-            message.direction = event->velocity;
-            self->catchEffect->desc->receiveMessage(self->catchEffect, &message);
+            TriggerEffectAtPointAlong(self->catchEffect, &event->pos, &event->velocity);
         }
     }
     return 1;
@@ -490,8 +485,7 @@ void SetRatState(Rat* self, s32 state)
         self->frame = 0;
         break;
     case RAT_STATE_CAUGHT:
-        StartSoundEffect(SOUND_EFFECT_CRITTER_HIT, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffectAt(SOUND_EFFECT_CRITTER_HIT, &self->worldPos);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->desc->removeFromParent(self);
         break;

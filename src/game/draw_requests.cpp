@@ -14,6 +14,7 @@
 #include "screen_to_gs.h"
 #include "draw_requests.h"
 #include "deferred_request.h"
+#include "gs_color.h"
 #include "screen_flash.h"
 #include "render_frame.h"
 #include "warp_page.h"
@@ -32,6 +33,7 @@
 #include "functions/screen_element.h"
 #include "functions/world.h"
 #include "shared_buffers.h"
+#include "vif_packet_writer.h"
 #include "vu_programs.h"
 
 // What has been sent so far in the frame being built.
@@ -57,7 +59,7 @@ void QueueDeferredRequest(DeferredRequest* request)
     DeferredRequest* slot = g_deferredQueue.next;
     if ((u32)(slot - g_sharedBuffers.render.deferredRequests) < DEFERRED_REQUEST_CAPACITY) {
         g_deferredQueue.next = slot + 1;
-        *(DeferredRequest*)((u32)slot | EE_UNCACHED) = *request;
+        *(DeferredRequest*)UNCACHED(slot) = *request;
     }
 }
 
@@ -259,18 +261,15 @@ void PrepareUnzoomedGroup(DeferredRequest* marker)
     if (g_warpMenu.current) {
         void* maskUpload = g_warpPageImageUploads[g_warpMenu.current->episode];
         if (maskUpload) {
-            *(u64*)writer->cur = ((u64)(u32)maskUpload << 32) | DMA_TAG_CALL;
-            writer->cur += sizeof(u128);
+            VifPacketWriter::Call(writer, maskUpload);
         }
     }
 
     // Send the camera's matrices at the fixed field of view, then put its own back.
-    f32 savedFieldOfView = g_camera->fieldOfView;
-    f32 savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
-    SnapCameraFieldOfView(g_camera, UNZOOMED_FIELD_OF_VIEW);
+    f32 savedFieldOfView, savedGoal;
+    OverrideFieldOfView(UNZOOMED_FIELD_OF_VIEW, &savedFieldOfView, &savedGoal);
     WriteCameraMatricesPacket(g_camera);
-    SnapCameraFieldOfView(g_camera, savedFieldOfView);
-    g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
+    RestoreFieldOfView(savedFieldOfView, savedGoal);
 }
 
 // Draws the frame's queued requests, group by group, and closes the queue until the next frame's
@@ -303,10 +302,8 @@ void WriteColoredSpritePacket(s32 red, s32 green, s32 blue, s32 alpha, f32 x0, f
 {
     BeginGifTag(writer, alpha < 0xFF ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 5,
                 GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
-    // The GS's alpha runs from 0 to 0x80.
-    u32 color = (((alpha + 1) & 0x1FE) << 23) | (blue << 16) | (green << 8) | red;
-    // No pixel passes the alpha test, and one that fails is still written, but not its depth.
-    AddGifRegisterWrite(writer, GS_TEST_1, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    u32 color = HalvedAlphaBits(alpha) | (blue << 16) | (green << 8) | red;
+    AddGifRegisterWrite(writer, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(writer, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(writer, color);
     AddGifXyzfEntry(writer, ScreenToGs::X(x0), ScreenToGs::Y(y0), 0, 0);

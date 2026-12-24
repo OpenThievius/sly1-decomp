@@ -15,8 +15,6 @@
 #include "varargs.h"
 #include "functions/iop_reset.h"
 
-#define UNCACHED(p) ((void*)((u32)(p) | EE_UNCACHED))
-
 // The IOP's file service, the command its replies come with, and the command that runs the client's
 // callback.
 #define FILE_SERVICE_ID 0x80000001

@@ -15,6 +15,7 @@
 #include "world_load_request.h"
 #include "fpu.h"
 #include "libm.h"
+#include "math_constants.h"
 #include "scalar_math.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
@@ -237,8 +238,7 @@ void InitPadRecord(PadRecord* self, s32 port, s32 slot)
     SetPadConnectionState(self, PAD_MODE_SEARCHING, PAD_STEP_IDENTIFY);
     self->port = port;
     self->slot = slot;
-    u8* buffer = (u8*)(((sptr)ReservePermanentMemory(PAD_BUFFER_SIZE + PAD_BUFFER_ALIGN) + (PAD_BUFFER_ALIGN - 1))
-                       & -PAD_BUFFER_ALIGN);
+    u8* buffer = (u8*)ALIGN_UP((sptr)ReservePermanentMemory(PAD_BUFFER_SIZE + PAD_BUFFER_ALIGN), PAD_BUFFER_ALIGN);
     self->buffer = buffer;
     OpenPadPort(self->port, self->slot, buffer);
     self->patternPlayer = (PadPatternPlayer*)ReservePermanentMemory(sizeof(PadPatternPlayer));
@@ -418,8 +418,8 @@ void ReadAnalogStick(PadRecord* pad, u8 rawX, u8 rawY, f32* outX, f32* outY, f32
     }
     // From -1 to 1, y up.
     if (*active != 0) {
-        stickX = 2.0f * (f32)rawX * (1.0f / 255.0f) + -1.0f;
-        stickY = 1.0f - 2.0f * (f32)rawY * (1.0f / 255.0f);
+        stickX = 2.0f * (f32)rawX * LEVEL_255_TO_UNIT + -1.0f;
+        stickY = 1.0f - 2.0f * (f32)rawY * LEVEL_255_TO_UNIT;
     } else {
         stickX = 0.0f;
         stickY = 0.0f;
@@ -671,7 +671,7 @@ f32 GetPadButtonPressure(PadRecord* self, s32 pressureIndex)
 {
     if (self->buttons & g_padButtonMasks[pressureIndex]) {
         if (self->connectionStep >= PAD_STEP_PRESSURE) {
-            return (f32)MaxInt(1, self->pressure[pressureIndex]) * (1.0f / 255.0f);
+            return (f32)MaxInt(1, self->pressure[pressureIndex]) * LEVEL_255_TO_UNIT;
         }
         return 1.0f;
     }
@@ -750,8 +750,7 @@ void RunCompletedButtonCode(void)
         }
     }
     if (longest) {
-        StartSoundEffect(SOUND_EFFECT_MENU_MOVE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
-                         0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_MENU_MOVE);
         longest->fn(longest->arg);
     }
     ResetButtonCodes();

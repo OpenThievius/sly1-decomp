@@ -489,7 +489,7 @@ static inline Animation* FindStartAnimation(PlacedObject* self, AnimationStart* 
     if (start->anim) {
         return start->anim;
     }
-    return (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, start->key, self);
+    return (Animation*)FindNearestObjectEvenUnattached(self, start->key);
 }
 
 // Starts the animation the object's start record names, from a time given in seconds, as a fraction
@@ -673,7 +673,7 @@ void ComputePlacedObjectWorldFrame(PlacedObject* self)
         // One that throws a light turns with the object: it points down the object's own z axis
         if (self->projector->image && self->projector->image->kind == MATERIAL_KIND_PROJECTED_LIGHT) {
             Vec4 dir;
-            Vu0::Q(dir) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), Vu0::Scalar(-1.0f));
+            Vu0::Q(dir) = Vu0::Negate(Vu0::Q(self->worldRot.r[2]));
             SetTextureProjectorDirection(self->projector, &dir);
             SetTextureProjectorUp(self->projector, &self->worldRot.r[1]);
         }
@@ -1117,12 +1117,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
             continue;
         }
         drawn = 1;
-        // Sorted by a distance of its own, if it has one, or by its squared distance from the camera
-        if (part->sortDepth != MODEL_PART_SORT_BY_DISTANCE) {
-            request.depth = part->sortDepth;
-        } else {
-            request.depth = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
-        }
+        SetModelPartDepth(&request, part, toPart);
         request.group = part->drawGroup;
         request.transform.innerFade *= request.transform.outerFade;
         // A partly faded part is drawn with the translucent ones
@@ -1140,10 +1135,7 @@ void QueuePlacedObjectModelParts(PlacedObject* self, Camera* camera, FadedTransf
                 break;
             }
         }
-        MaterialAnimator* animator = part->animator;
-        if (animator && animator->methods->followObject) {
-            animator->methods->followObject(animator, self, &request);
-        }
+        CallFollowObject(part->animator, self, &request);
         // An extra matrix or a camera-facing turn applies to this request only
         if (part->matrix || part->cameraFacing) {
             Mat4A saved = request.transform.matrix;
@@ -1303,7 +1295,7 @@ void BuildCameraFacingMatrix(PlacedObject* object, Camera* camera, s32 facing, c
     Mat3 rot;
     Mat4A turn;
     Mat4A offset;
-    Vu0::Q(back) = Vu0::MulX(Vu0::Q(camera->forward), Vu0::Scalar(-1.0f));
+    Vu0::Q(back) = Vu0::Negate(Vu0::Q(camera->forward));
     BuildShortestArcRotation((const Vec4*)matrix, &back, &rot);
     offset = *matrix;
     offset.m[3][0] -= pos->x;
@@ -1562,8 +1554,7 @@ void ComputeObjectMotionInFrame(PlacedObject* self, PlacedObject* top, Vec4* poi
     PlacedObject** cursor = chain;
     while (link != top) {
         *cursor++ = link;
-        LinkRecord* rec = link->linkRecord;
-        link = rec && (rec->flags & LINK_FOLLOWS_FRAME) ? rec->followed : link->parent;
+        link = GetFrameObject(link, LINK_FOLLOWS_FRAME);
     }
     PlacedObject* prev = NULL;
     // Down from the top: sum the spins and their accelerations, and add each level's motion of the
@@ -1630,12 +1621,7 @@ void AccumulateFrameChain(PlacedObject* self, PlacedObject* top, s32 depthCount,
     s32 depth = 0;
     while (self != top) {
         chain[depth++] = self;
-        LinkRecord* rec = self->linkRecord;
-        if (rec && (rec->flags & LINK_FOLLOWS_FRAME)) {
-            self = rec->followed;
-        } else {
-            self = self->parent;
-        }
+        self = GetFrameObject(self, LINK_FOLLOWS_FRAME);
     }
     sumPos = g_zeroVector;
     sumRot = g_identityMatrix;
@@ -2735,10 +2721,10 @@ void SetGroupActivityMode(PlacedObject* self, u32 mode)
     self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | ((u64)(mode & 3) << PLACED_FLAG_GROUP_MODE_SHIFT);
 }
 
-// How the object's activation group decides it is active (a PlacedGroupMode).
+// The script property's getter: GetGroupMode.
 void GetGroupActivityMode(PlacedObject* self, u32* out)
 {
-    *out = (u32)(self->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
+    *out = GetGroupMode(self);
 }
 
 // Sets the rest pose source's position mode (creating it if needed) and lets the class choose its
@@ -2937,7 +2923,7 @@ AimSpot* FindOrCreateAimSpot(PlacedObject* self)
 {
     BaseObject* spot = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_CHILDREN, AIM_SPOT_ID, self);
     if (!spot) {
-        spot = CreateObject(CLASS_AIM_SPOT, self->world, self, AIM_SPOT_ID, -1);
+        spot = CreateObject(CLASS_AIM_SPOT, self->world, self, AIM_SPOT_ID, SCRIPT_ENTRY_NONE);
     }
     return (AimSpot*)spot;
 }

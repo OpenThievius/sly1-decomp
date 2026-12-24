@@ -14,9 +14,7 @@
 void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream)
 {
     self->curve = CreatePathCurve(ReadStreamU8(stream));
-    if (self->curve->vt->read) {
-        self->curve->vt->read(self->curve, stream);
-    }
+    READ_CURVE(self->curve, stream);
     ReadPropertyRecords(self, stream);
 }
 

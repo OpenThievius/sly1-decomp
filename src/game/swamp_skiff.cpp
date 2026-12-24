@@ -24,7 +24,6 @@
 #include "functions/signal_repeater.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/oscillator.h"
 #include "functions/chest_hunt.h"
 #include "functions/placed_object.h"
 #include "functions/animation.h"
@@ -50,6 +49,7 @@
 #include "shapes.h"
 #include "camera.h"
 #include "game_progress.h"
+#include "heading_direction.h"
 #include "screen_element.h"
 #include "spawn_point.h"
 #include "pad_record.h"
@@ -72,6 +72,7 @@
 #include "libm.h"
 #include "level_data_ids.h"
 #include "state_walker.h"
+#include "wave_normal.h"
 
 // The buttons that fire the flamethrower.
 #define SWAMP_SKIFF_FIRE_BUTTONS (PAD_BUTTON_CROSS | PAD_BUTTON_SQUARE)
@@ -166,7 +167,7 @@ void StartSwampSkiff(SwampSkiff* self)
     SpawnPoint* spawnPoints[32];
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_swampSkiffStartLinks), g_swampSkiffStartLinks);
-    self->heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    self->heading = GetRotationHeading(self->rot);
     self->flamethrowerWalker = CreateStateWalker(self->flamethrowerGraph, self, STATE_WALKER_KEY_NONE,
                                                  ANIMATION_PLAYER_FOLLOW_CURVES);
 
@@ -236,7 +237,7 @@ void StepSwampSkiff(SwampSkiff* self, f32 dt)
     Mat3 drive;
     BuildAxisAngleMatrix(&g_unitZVector, self->heading, &drive);
     drive = ComputeRotationInFrame(upright, drive);
-    f32 turn = fabsf(WrapAngle(ArctangentOfRatio(uprightRot.r[0].y, uprightRot.r[0].x) - self->heading));
+    f32 turn = fabsf(WrapAngle(GetRotationHeading(uprightRot) - self->heading));
     f32 turnScale = g_unitRange.Limit(g_swampSkiffDriveTurnCurve.Eval(turn));
     f32 coasted = (g_gameClock.time - self->lastGroundTime) / g_swampSkiffCoastTime;
     f32 groundScale = g_unitRange.Limit(g_swampSkiffCoastDriveCurve.Eval(coasted));
@@ -297,13 +298,7 @@ void UpdateSwampSkiff(SwampSkiff* self, f32 dt)
             normal = span.normal[0];
             // The waves turn the surface.
             if (IsObjectOfKind(hit, CLASS_LIQUID_VOLUME) && hit->model.oscillatedParts) {
-                Vec4 offsets[3];    // two offsets along the surface, then the normal
-                offsets[2] = normal;
-                BuildPerpendicularPair(&offsets[2], offsets, &g_unitXVector, &g_unitZVector);
-                ComputeOscillatorDisplacement(hit->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &span.point[0],
-                                              offsets, NULL, offsets, NULL);
-                Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])),
-                                                  Vu0::Q(g_unitZVector)));
+                TurnNormalByWaves(&normal, hit, &span.point[0]);
             }
             // Too steep to lie on: a wall it runs into.
             if (normal.z < FLOOR_MIN_NORMAL_Z) {
@@ -551,12 +546,7 @@ void ApplySwampSkiffLiquidContact(SwampSkiff* self, LiquidVolume* liquid, f32 dt
     SpringGains gains;
     f32 depth = MeasureLiquidImmersion(liquid, self, &point, &normal);
     if (liquid->model.oscillatedParts) {
-        Vec4 offsets[3];    // two offsets along the surface, then the normal
-        offsets[2] = normal;
-        BuildPerpendicularPair(&offsets[2], offsets, &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &point, offsets, NULL,
-                                      offsets, NULL);
-        Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(offsets[0]), Vu0::Q(offsets[1])), Vu0::Q(g_unitZVector)));
+        TurnNormalByWaves(&normal, liquid, &point);
     }
     f32 buoyancy = self->buoyancyFactor * liquid->buoyancyFactor;
     f32 drag = self->dragFactor * liquid->dragFactor;
@@ -663,7 +653,7 @@ void StepPiranha(Piranha* self, f32 dt)
         ApplyCharacterSteering(self);
         Vec4 accel;
         Vec4 targetVel;
-        Vu0::Q(targetVel) = Vu0::RotateVecRows(self->worldRot, Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Scalar(-1.0f)));
+        Vu0::Q(targetVel) = Vu0::RotateVecRows(self->worldRot, Vu0::Negate(Vu0::Q(self->headingVelocity)));
         Vu0::Q(accel) = Vu0::DivX(Vu0::Sub(Vu0::Q(targetVel), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
         f32 turn = fabsf(WrapAngle(self->heading - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x)));
         f32 accelScale = g_unitRange.Limit(g_piranhaAccelTurnCurve.Eval(turn));

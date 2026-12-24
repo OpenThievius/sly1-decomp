@@ -30,7 +30,6 @@
 #include "screen_to_gs.h"
 
 #define RETICLE_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_GOURAUD | GS_PRIM_TEXTURED | GS_PRIM_BLEND)
-#define RETICLE_TEST GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define RETICLE_OPAQUE_WHITE 0x80FFFFFF
 
 RampProfileHead g_turretVanAimRateRamp = { 20.0f, 0.0f, 0.1f };
@@ -114,7 +113,7 @@ void DrawAimReticle(AimReticle* self)
     AppendPacketQuadwords(&g_gsPacketWriter, self->icon->passes->frameQuadwords - 1,
                           self->icon->passes->frames + 1);
     BeginGifTag(&g_gsPacketWriter, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, RETICLE_TEST);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST_DRAW_ALL);
     Rgba color;
     color.word = RETICLE_OPAQUE_WHITE;
     Mat3 spin;
@@ -124,8 +123,8 @@ void DrawAimReticle(AimReticle* self)
     for (u32 i = 0; i < ARRAY_COUNT(g_aimReticleCorners); i++) {
         Vec4 corner;
         Vu0::Q(corner) = Vu0::Rotate(spin, Vu0::Q(g_aimReticleCorners[i]));
-        corner.x += self->aim.x * SCREEN_CENTER_X + SCREEN_CENTER_X;
-        corner.y += self->aim.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y;
+        corner.x += ProjectionToScreenX(self->aim.x);
+        corner.y += ProjectionToScreenY(self->aim.y);
         AddGifStEntry(&g_gsPacketWriter, g_aimReticleTexCoords[i * 2], g_aimReticleTexCoords[i * 2 + 1], 1.0f);
         AddGifRgbaEntry(&g_gsPacketWriter, color.word);
         f32 left = GS_FIELD_LEFT;

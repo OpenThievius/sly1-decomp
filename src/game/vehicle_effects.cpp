@@ -164,27 +164,18 @@ void UseNitro(Vehicle* self)
 // got. The assist level stays as it is when the place is a good one that he had never reached before.
 void RecordLostRace(Vehicle* self)
 {
-    s32 markersPassed = (self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index;
-    f32 progress = ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
+    f32 progress = GetRaceProgress(self);
     // The level's record has a bit for each place reached, counted from the last one
     s32 placeMark = self->placeCount - self->place;
     s32 reachedBefore = 0;
     if (placeMark >= RACE_ASSIST_PLACES) {
-        s32 bit = 1 << (placeMark & 7);
-        reachedBefore = g_currentLevel->progressMarks[placeMark / 8] & bit;
+        reachedBefore = IsProgressMarked(g_currentLevel, placeMark);
     }
     if (placeMark < RACE_ASSIST_PLACES || reachedBefore) {
         RaiseAssistForFailure(&g_assistController, progress);
     }
     for (; placeMark >= 0; placeMark--) {
-        LevelProgress* level = g_currentLevel;
-        u8* marks = level->progressMarks;
-        u8* byte = &marks[placeMark / 8];
-        s32 bit = 1 << (placeMark & 7);
-        if ((*byte & bit) == 0) {
-            *byte |= bit;
-            level->progressMarkCount++;
-        }
+        MarkProgress(g_currentLevel, placeMark);
     }
 }
 

@@ -296,9 +296,7 @@ s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* event)
     }
     Controllable* player = GetActiveControllable();
     if (event->source == player) {
-        HitRequest hit;
-        InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
-        player->descriptor()->applyHit(player, &hit);
+        HitControllable(player, HIT_KIND_KNOCKBACK, self);
     }
     return 1;
 }

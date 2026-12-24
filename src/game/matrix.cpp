@@ -222,7 +222,7 @@ void InvertRigidTransform(const Vec4* position, const Mat3* rotation, Mat4A* out
 {
     *(Vu0::Rows*)out = Vu0::Transpose(*(const Vu0::Rows*)rotation);
     Vu0::Q(out->m[3]) = Vu0::RotateTransposed(*rotation, Vu0::Q(*position));
-    Vu0::Q(out->m[3]) = Vu0::MulX(Vu0::Q(out->m[3]), Vu0::Scalar(-1.0f));
+    Vu0::Q(out->m[3]) = Vu0::Negate(Vu0::Q(out->m[3]));
     out->m[0][3] = 0.0f;
     out->m[1][3] = 0.0f;
     out->m[2][3] = 0.0f;

@@ -22,6 +22,7 @@
 #include "font_frame.h"
 #include "gs_registers.h"
 #include "bump_allocator.h"
+#include "gs_color.h"
 #include "screen_to_gs.h"
 #include "texture_upload_packet.h"
 #include "scalar_math.h"
@@ -48,7 +49,7 @@ struct FontHeader {
 
 // The GS state a glyph is drawn with: over everything, leaving the depth as it was, its texture
 // filtered and clamped.
-#define FONT_DEFAULT_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+#define FONT_DEFAULT_TEST GS_TEST_COLOR_ONLY
 #define FONT_TEX1 GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR)
 #define FONT_CLAMP GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP)
 #define FONT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
@@ -66,7 +67,7 @@ struct FontHeader {
 // Returns a color for the GS: its alpha is halved, rounding up, from 0 to 255 to the GS's 0 to 128.
 static inline u32 FontColorToGs(u32 color)
 {
-    return (color & 0xFFFFFF) | ((((color >> 24) + 1) & 0x1FE) << 23);
+    return (color & 0xFFFFFF) | HalvedAlphaBits(color >> 24);
 }
 
 // Whether a rectangle from (left, top) to (right, bottom) touches the screen.

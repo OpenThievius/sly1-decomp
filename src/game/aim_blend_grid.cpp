@@ -427,9 +427,7 @@ void PoseAimGridAtClimbable(Player* self, AimBlendGrid* grid, PathCurveObject* p
     f32 dist;
     TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, &local);
     PathCurve* curve = path->curve;
-    if (curve->vt->findNearestNearLength) {
-        curve->vt->findNearestNearLength(curve, &local, *curvePos, NULL, &onCurve, NULL, NULL, curvePos);
-    }
+    FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(curve, &local, *curvePos, NULL, &onCurve, NULL, NULL, curvePos);
     TransformPointBetweenFrames(path->parent, self, &onCurve, &targetPoint);
     LimitPointToAimGrid(grid, &targetPoint, &aimPoint, &cell, &dist);
     BlendAimGridCell(grid, cell, &aimPoint);

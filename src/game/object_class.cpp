@@ -10,12 +10,7 @@
 // Whether the object is of the class or of one under it.
 s32 IsObjectOfKind(BaseObject* object, s32 classId)
 {
-    for (const ClassHead* head = &object->desc->head; head; head = head->parent) {
-        if (head->id == classId) {
-            return 1;
-        }
-    }
-    return 0;
+    return IsClassHeadOfKind(&object->desc->head, classId);
 }
 
 // Makes the object's list of custom properties, a root of the script collector, if it has none.

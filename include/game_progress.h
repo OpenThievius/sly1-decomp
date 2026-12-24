@@ -4,6 +4,7 @@
 #ifndef GAME_PROGRESS_H
 #define GAME_PROGRESS_H
 
+#include "bit_array.h"
 #include "common.h"
 
 // The goals a level has (LevelDefinition::goalFlags), and what has been done in it (LevelProgress::flags).
@@ -166,8 +167,23 @@ struct LevelProgress {
     s32 clueBottlesFound;
     u8 clueBottleBits[LEVEL_CLUE_BOTTLE_CAPACITY / 8]; // which, by their numbers
     s32 progressMarkCount;
-    u8 progressMarks[LEVEL_PROGRESS_MARK_CAPACITY / 8]; // which signal repeaters or race laps were reached
+    u8 progressMarks[LEVEL_PROGRESS_MARK_CAPACITY / 8]; // which signal repeaters, or places in the race, were reached
 };
+
+// Whether a progress mark of a level is set: a signal repeater's ordinal, or a race place counted from the last (0).
+inline s32 IsProgressMarked(const LevelProgress* level, s32 ordinal)
+{
+    return TestBit(level->progressMarks, ordinal);
+}
+
+// Sets a progress mark of a level and counts it, once.
+inline void MarkProgress(LevelProgress* level, s32 ordinal)
+{
+    if (!IsProgressMarked(level, ordinal)) {
+        SetBit(level->progressMarks, ordinal);
+        level->progressMarkCount++;
+    }
+}
 
 #define EPISODE_LEVEL_COUNT 9
 #define EPISODE_COUNT 6

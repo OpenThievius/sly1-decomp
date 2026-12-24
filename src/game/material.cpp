@@ -13,6 +13,7 @@
 #include "texture_set.h"
 #include "texture_upload_packet.h"
 #include "bump_allocator.h"
+#include "gs_color.h"
 #include "functions/material.h"
 #include "functions/material_animator.h"
 #include "functions/buffered_stream.h"
@@ -31,6 +32,7 @@
 #include "model_part.h"
 #include "gs_registers.h"
 #include "gs_display.h"
+#include "math_constants.h"
 #include "scalar_math.h"
 
 // The image groups of the warp pages, one for each episode (WarpPage::episode): bits of an image mask
@@ -53,10 +55,6 @@
 
 // The alpha test's reference value in the textured packets' TEST registers.
 #define MATERIAL_ALPHA_REF 0x7E
-
-// RGBAQ's value written whole: the color and the bits of q.
-#define GS_RGBAQ_BITS(r, g, b, a, qBits) \
-    ((u64)(r) | (u64)(g) << 8 | (u64)(b) << 16 | (u64)(a) << 24 | (u64)(qBits) << 32)
 
 // The value of a GS texture register, with the fields of TEX1 and CLAMP that are set here.
 union GifWord {
@@ -524,10 +522,10 @@ void BuildMaterialPackets(s32 mask)
                 AddGifRegisterWrite(&packet, GS_FOGCOL, g_camera->fogColor.word);
                 AddGifStEntry(&packet, 0.0f, 0.0f, 1.0f);
                 Rgba halfColor;
-                halfColor.r = (material->volumeColor[0] + 1) >> 1;
-                halfColor.g = (material->volumeColor[1] + 1) >> 1;
-                halfColor.b = (material->volumeColor[2] + 1) >> 1;
-                halfColor.a = (material->volumeColor[3] + 1) >> 1;
+                halfColor.r = HalveColorLevel(material->volumeColor[0]);
+                halfColor.g = HalveColorLevel(material->volumeColor[1]);
+                halfColor.b = HalveColorLevel(material->volumeColor[2]);
+                halfColor.a = HalveColorLevel(material->volumeColor[3]);
                 AddGifRgbaEntry(&packet, halfColor.word);
                 pass++;
                 StartNextFramePacket(&packet, pass, frame);
@@ -620,8 +618,7 @@ void BuildMaterialPackets(s32 mask)
                 StartFramePacket(&packet, pass, frame);
                 ReserveGifPackedData(&packet, FRAME_STRIP | GS_PRIM_CONTEXT2, 0, 3, TEXTURED_VERTEX, NULL);
                 BeginGifTag(&packet, 0, 1, GIF_REG_AD);
-                AddGifRegisterWrite(&packet, GS_TEST_2,
-                                    GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+                AddGifRegisterWrite(&packet, GS_TEST_2, GS_TEST_COLOR_ONLY);
                 AddGifRegisterWrite(&packet, GS_ALPHA_2, GS_ALPHA_NORMAL);
                 AddTextureRegisters(material->textureSets, frame, 0, material->kind, &packet);
                 CloseDmaTag(&packet);
@@ -746,8 +743,8 @@ void ConvertHsvToRgb(Vec4* hsv, Vec4* rgb)
 void ConvertHsv255ToRgb255(Vec4* hsv, Vec4* rgb)
 {
     Vec4 scaled = *hsv;
-    scaled.y *= (1.0f / 255.0f);
-    scaled.z *= (1.0f / 255.0f);
+    scaled.y *= LEVEL_255_TO_UNIT;
+    scaled.z *= LEVEL_255_TO_UNIT;
     ConvertHsvToRgb(&scaled, rgb);
     rgb->x *= 255.0f;
     rgb->y *= 255.0f;
@@ -758,7 +755,7 @@ void ConvertHsv255ToRgb255(Vec4* hsv, Vec4* rgb)
 void ConvertRgb255ToHsv255(Vec4* rgb, Vec4* hsv)
 {
     Vec4 scaled;
-    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*rgb), Vu0::Scalar(1.0f / 255.0f));
+    Vu0::Q(scaled) = Vu0::MulX(Vu0::Q(*rgb), Vu0::Scalar(LEVEL_255_TO_UNIT));
     ConvertRgbToHsv(&scaled, hsv);
     hsv->y *= 255.0f;
     hsv->z *= 255.0f;

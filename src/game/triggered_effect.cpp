@@ -18,7 +18,6 @@
 #include "list_walk.h"
 #include "functions/heap.h"
 #include "functions/path_curve.h"
-#include "path_curve_object.h"
 #include "functions/placed_object.h"
 #include "functions/object_class.h"
 #include "functions/object_loading.h"
@@ -106,7 +105,7 @@ void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream
         if (obj->desc->flags & CLASS_FLAG_OBJECT_GROUP) {
             createdCount = 0;
             for (ObjectGroupMember* link = (ObjectGroupMember*)((ObjectGroup*)obj)->members.head; link; link = link->next) {
-                if ((u32)createdCount < TRIGGERED_EFFECT_GROUP_CAPACITY) {
+                if (createdCount < ARRAY_COUNT(created)) {
                     created[createdCount++] = link->object;
                 }
             }
@@ -118,7 +117,7 @@ void LoadTriggeredEffectGroup(TriggeredEffectGroup* self, BufferedStream* stream
             TriggeredEffect* member = (TriggeredEffect*)created[j];
             if (IsObjectOfKind(member, CLASS_TRIGGERED_EFFECT_GROUP) || IsObjectOfKind(member, CLASS_EFFECT_BURST)) {
                 member->desc->removeFromParent(member);
-                if ((u32)self->count < TRIGGERED_EFFECT_GROUP_CAPACITY) {
+                if (self->count < ARRAY_COUNT(self->members)) {
                     self->members[self->count++] = member;
                     member->group = self;
                 }
@@ -177,9 +176,7 @@ void LoadEffectSource(EffectSource* self, BufferedStream* stream)
     if (curveIndex != -1) {
         SpawnSettings* owned = GetEffectSourceSettings(self, 1);
         owned->shape.curve = CreatePathCurve(curveIndex);
-        if (owned->shape.curve->vt->read) {
-            owned->shape.curve->vt->read(owned->shape.curve, stream);
-        }
+        READ_CURVE(owned->shape.curve, stream);
     }
     if (self->settings->shape.kind == SPAWN_SHAPE_MESH) {
         ReadSpawnMesh(&self->settings->shape.mesh, stream);
@@ -207,17 +204,9 @@ void ResolveEffectSourceLinks(EffectSource* self)
             && self->settings->output.particles.endSourceId != OBJECT_ID_NONE)) {
         SpawnSettings* own = GetEffectSourceSettings(self, 1);
         if (self->targetId != OBJECT_ID_NONE) {
-            own->shape.target =
-                (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                   self->targetId, self);
+            own->shape.target = (PlacedObject*)FindNearestObjectEvenUnattached(self, self->targetId);
         }
-        if (self->pathCurveId != OBJECT_ID_NONE) {
-            PathCurveObject* object =
-                (PathCurveObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                      self->pathCurveId, self);
-            own->shape.curve = object->curve;
-            own->shape.target = object->parent;
-        }
+        ResolveSpawnShapeCurve(self, own);
     }
     ResolveSpawnSettingsLinks(self->settings, self);
 }
@@ -261,21 +250,7 @@ void ResolveEffectBurstLinks(EffectBurst* self)
         return;
     }
     SpawnSettings* owned = GetEffectSourceSettings(self, 1);
-    if (self->shownObjectId != OBJECT_ID_NONE) {
-        owned->output.effects.shownObject =
-            FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->shownObjectId, self);
-    }
-    if (self->hitMarkId != OBJECT_ID_NONE) {
-        owned->output.effects.hitMarkObject =
-            FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, self->hitMarkId, self);
-    }
-    if (self->colliderId != OBJECT_ID_NONE) {
-        BaseObject* collider = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                                   self->colliderId, self);
-        if (IsObjectOfKind(collider, CLASS_COLLIDER)) {
-            owned->output.effects.collider = (Collider*)collider;
-        }
-    }
+    ResolveSpawnEffectLinks(self, owned);
 }
 
 // The burst's notification method.
@@ -433,7 +408,8 @@ void FindOrGroupTriggeredEffects(TriggeredEffect** out, PlacedObject* owner)
         return;
     }
     TriggeredEffectGroup* group =
-        (TriggeredEffectGroup*)CreateObject(CLASS_TRIGGERED_EFFECT_GROUP, owner->world, owner, TRIGGERED_EFFECT_GROUP_ID, -1);
+        (TriggeredEffectGroup*)CreateObject(CLASS_TRIGGERED_EFFECT_GROUP, owner->world, owner, TRIGGERED_EFFECT_GROUP_ID,
+                                             SCRIPT_ENTRY_NONE);
     group->count = MinInt(foundCount, TRIGGERED_EFFECT_GROUP_CAPACITY);
     CopyMemory(group->members, found, group->count * sizeof(found[0]));
     // Bug: foundCount is not capped, so with more effects than found holds this reads past it.

@@ -280,8 +280,7 @@ void TurnTriggerOn(Trigger* self, s32 seekToEnd, s32 restored)
         TriggerScriptEvent(self->owner, SCRIPT_EVENT_ACTIVATED, 0, NULL);
     }
     if (self->silent == 0 && restored == 0) {
-        StartSoundEffect(SOUND_EFFECT_TRIGGER_ON, NULL, self->owner, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                         1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffectOn(SOUND_EFFECT_TRIGGER_ON, self->owner);
     }
     RunTriggerSide(self, TRIGGER_SIDE_ON, seekToEnd, restored);
     if (self->staysOn == 0) {
@@ -374,7 +373,7 @@ static inline void SetSliderLimits(Switch* self)
     Vu0::Q(self->limitNormals[0]) = Vu0::Sub(Vu0::Q(self->slidePoints[self->slidePointCount - 1]),
                                              Vu0::Q(self->slidePoints[0]));
     Vu0::Q(self->limitNormals[0]) = Vu0::Normalize(Vu0::Q(self->limitNormals[0]));
-    Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
+    Vu0::Q(self->limitNormals[1]) = Vu0::Negate(Vu0::Q(self->limitNormals[0]));
 }
 
 // Starts a switch, off. A slider takes its points from its point markers, held to its slide axis,
@@ -454,9 +453,9 @@ void StartSwitch(Switch* self)
         // Turn around the limit normal that faces away from the other limit, so that both face the range between them.
         Vu0::Q(between) = Vu0::Sub(Vu0::Q(lastTip), Vu0::Q(firstTip));
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->limitNormals[1]), Vu0::Q(between))) > 0.0f) {
-            Vu0::Q(self->limitNormals[1]) = Vu0::MulX(Vu0::Q(self->limitNormals[1]), Vu0::Scalar(-1.0f));
+            Vu0::Q(self->limitNormals[1]) = Vu0::Negate(Vu0::Q(self->limitNormals[1]));
         } else {
-            Vu0::Q(self->limitNormals[0]) = Vu0::MulX(Vu0::Q(self->limitNormals[0]), Vu0::Scalar(-1.0f));
+            Vu0::Q(self->limitNormals[0]) = Vu0::Negate(Vu0::Q(self->limitNormals[0]));
         }
         break;
     }

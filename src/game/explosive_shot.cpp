@@ -42,17 +42,14 @@ void LoadExplosiveShot(ExplosiveShot* self, BufferedStream* stream)
 {
     LoadExplosive(self, stream);
     ResolveObjectLinks(self, ARRAY_COUNT(g_explosiveShotLinks), g_explosiveShotLinks);
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
 }
 
 // Its unregister method: unregisters the collider and stops its animation.
 void UnregisterExplosiveShot(ExplosiveShot* self)
 {
     UnregisterCollider(self);
-    if (self->animationPlayer) {
-        StopAnimationPlayer(self->animationPlayer);
-        self->animationPlayer = NULL;
-    }
+    StopAndClearAnimationPlayer(&self->animationPlayer);
 }
 
 // Its move method: turns it to its velocity, then moves it as a collider, without its pose sources.
@@ -143,7 +140,7 @@ s32 TestExplosiveShotIgnoresContact(ExplosiveShot* self, Collider* other)
 // Has the shot pass through the objects of an id (SHOT_IGNORED_ID_CAPACITY ids at most).
 void AddShotIgnoredId(ExplosiveShot* self, s32 id)
 {
-    if ((u32)self->ignoredIdCount < SHOT_IGNORED_ID_CAPACITY) {
+    if (self->ignoredIdCount < ARRAY_COUNT(self->ignoredIds)) {
         self->ignoredIds[self->ignoredIdCount++] = id;
     }
 }
@@ -151,7 +148,7 @@ void AddShotIgnoredId(ExplosiveShot* self, s32 id)
 // Has the shot pass through the objects of a kind (SHOT_IGNORED_KIND_CAPACITY kinds at most).
 void AddShotIgnoredKind(ExplosiveShot* self, s32 kind)
 {
-    if ((u32)self->ignoredKindCount < SHOT_IGNORED_KIND_CAPACITY) {
+    if (self->ignoredKindCount < ARRAY_COUNT(self->ignoredKinds)) {
         self->ignoredKinds[self->ignoredKindCount++] = kind;
     }
 }

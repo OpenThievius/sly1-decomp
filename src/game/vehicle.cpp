@@ -15,6 +15,7 @@
 #include "value_range.h"
 #include "path_curve_object.h"
 #include "fpu.h"
+#include "heading_direction.h"
 #include "object_finder.h"
 #include "level_data_ids.h"
 #include "sound_effect_id.h"
@@ -197,7 +198,7 @@ void StartVehicle(Vehicle* self)
     BaseObject* tallyColliders[16];
     StartPlacedObject(self);
     ResolveObjectLinks(self, ARRAY_COUNT(g_vehicleLinks), g_vehicleLinks);
-    self->targetHeading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    self->targetHeading = GetRotationHeading(self->rot);
     if (self->walkerGraph) {
         self->walker = CreateStateWalker(self->walkerGraph, self, STATE_WALKER_KEY_NONE, 0);
         SetStateWalkerTarget(self->walker, self->kind == VEHICLE_KIND_TALLY ? WALKER_KEY_IDLE : WALKER_KEY_REST);
@@ -462,9 +463,7 @@ void UpdateVehiclePace(Vehicle* self)
     if (self != GetActiveControllable()) {
         self->pace = ApproachValueWithRamp(self->pace, self->paceTarget, g_gameClock.dt, &g_paceRamp.ramp, NULL);
         if (!(g_gameClock.time < self->paceChangeTime)) {
-            s32 markersPassed = RACE_MARKERS_PER_LAP * (self->lap - 1) + self->currentMarker->index;
-            f32 progress = ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
-            self->paceTarget = self->racePace.range.Limit(self->racePace.curve.Eval(progress));
+            self->paceTarget = self->racePace.range.Limit(self->racePace.curve.Eval(GetRaceProgress(self)));
             self->paceTarget += RandomFloatInRange(-0.05f, 0.05f);
             self->paceChangeTime = g_gameClock.time + g_paceChangeInterval.Random();
         }
@@ -569,9 +568,7 @@ void ChooseVehicleSideOffset(Vehicle* self, s32* aheadCount)
     PathCurve* curve = self->path->curve;
     curve->vt->timeAtLength(curve, self->pathDistance + g_pathLookAhead);  // the result is not used
     curve = self->path->curve;
-    if (curve->vt->sampleAtLength) {
-        curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
-    }
+    SAMPLE_CURVE_AT_LENGTH(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
     Vu0::Q(sideDir) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
     Vu0::Q(rightEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.lo));
     Vu0::Q(leftEnd) = Vu0::MulAddX(Vu0::Q(pathPoint), Vu0::Q(sideDir), Vu0::LoadScalar(g_sideOffsetRange.hi));
@@ -592,9 +589,7 @@ void AimVehicleAlongPath(Vehicle* self)
     Vec4 toAim;
     if (self->path) {
         PathCurve* curve = self->path->curve;
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
-        }
+        SAMPLE_CURVE_AT_LENGTH(curve, self->pathDistance + g_pathLookAhead, &pathPoint, &tangent);
         Vu0::Q(side) = Vu0::Normalize(Vu0::Cross(Vu0::Q(g_unitZVector), Vu0::Q(tangent)));
         Vu0::Q(pathPoint) = Vu0::MulAddX(Vu0::Vec::Of(pathPoint), Vu0::Vec::Of(side), Vu0::Vec::LoadScalar(self->sideTarget)).q;
         Vu0::Q(toAim) = Vu0::Sub(Vu0::Q(pathPoint), Vu0::Q(self->pos));
@@ -602,9 +597,7 @@ void AimVehicleAlongPath(Vehicle* self)
         // The path's direction further ahead shows the bend
         Vec4 probeTangent;
         curve = self->path->curve;
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, self->pathDistance + g_pathLookAhead + g_turnProbeLength, NULL, &probeTangent);
-        }
+        SAMPLE_CURVE_AT_LENGTH(curve, self->pathDistance + g_pathLookAhead + g_turnProbeLength, NULL, &probeTangent);
         f32 bendAngle = ComputeAngleBetweenVectors(&tangent, &probeTangent, NULL);
         self->targetSpeed = self->pace * self->maxSpeed;
         PathMarker* zone = self->activeZone;
@@ -624,7 +617,7 @@ void AimVehicleAlongPath(Vehicle* self)
 // Turns the front wheels toward the target heading, and all of them at the target speed.
 void SteerVehicle(Vehicle* self)
 {
-    f32 heading = ArctangentOfRatio(self->rot.r[0].y, self->rot.r[0].x);
+    f32 heading = GetRotationHeading(self->rot);
     f32 headingError = WrapAngle(self->targetHeading - heading);
     f32 wantedAngle = ClampToMagnitude(g_steerAngleGain * headingError, g_steerAngleLimit);
     self->steerAngle = ApproachAngleWithRamp(self->steerAngle, wantedAngle, g_gameClock.dt, &g_steerAngleRamp, NULL);

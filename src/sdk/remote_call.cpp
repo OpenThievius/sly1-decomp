@@ -142,13 +142,13 @@ extern "C" void InitRemoteCalls(s32 mode)
     InitCommandChannel();
     DisableInterrupts();
     RemoteCallState* state = &g_remoteCallState;
-    state->requests = (RemoteCallPacket*)((u32)g_remoteRequestPackets | EE_UNCACHED);
+    state->requests = (RemoteCallPacket*)UNCACHED(g_remoteRequestPackets);
     state->requestCount = REMOTE_POOL_PACKET_COUNT;
     state->reserved3[0] = 0;
     state->reserved3[1] = 0;
-    state->replies = (RemoteCallPacket*)((u32)g_remoteReplyPackets | EE_UNCACHED);
+    state->replies = (RemoteCallPacket*)UNCACHED(g_remoteReplyPackets);
     state->replyCount = REMOTE_POOL_PACKET_COUNT;
-    state->sparePackets = (RemoteCallPacket*)((u32)g_remoteSparePackets | EE_UNCACHED);
+    state->sparePackets = (RemoteCallPacket*)UNCACHED(g_remoteSparePackets);
     state->sparePacketCount = REMOTE_POOL_PACKET_COUNT;
     state->replyCursor = 0;
     state->lastId = 1;

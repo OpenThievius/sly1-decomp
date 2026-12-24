@@ -92,9 +92,7 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
         } else if (IsObjectOfKind(target->obj, CLASS_CLIMBABLE)) {
             Climbable* climbable = (Climbable*)target->obj;
             PathCurve* curve = climbable->curve;
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, target->curveDistance, &endPos, NULL);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, target->curveDistance, &endPos, NULL);
             Mat3 frame;
             ComputeClimbFrameAt(self, climbable, &frame, target->curveDistance);
             Vu0::Q(endOffset) = Vu0::MulX(Vu0::Q(frame.r[0]), Vu0::LoadScalar(g_climbableArcBackOffset));
@@ -106,9 +104,7 @@ void ComputeTargetArc(Player* self, TargetHit* target, f32 duration, Vec4* outLa
             TransformPointBetweenFrames(NULL, parent, &endPos, &endPos);
         } else if (IsObjectOfKind(target->obj, CLASS_PATH_CURVE_OBJECT)) {
             PathCurve* curve = ((PathCurveObject*)target->obj)->curve;
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, target->curveDistance, &endPos, NULL);
-            }
+            SAMPLE_CURVE_AT_LENGTH(curve, target->curveDistance, &endPos, NULL);
         } else if (IsObjectOfKind(target->obj, CLASS_POINT_OBJECT)) {
             endPos = ((TransformObject*)target->obj)->pos;
         } else {
@@ -290,9 +286,7 @@ static inline void FindDistanceAlongPath(Player* self, BaseObject* path, f32* di
     Vec4* point = &playerInFrame;
     TransformPointBetweenFrames(NULL, path->parent, &self->worldPos, point);
     PathCurve* curve = CurveOfPath(path);
-    if (curve->vt->findNearestPoint) {
-        curve->vt->findNearestPoint(curve, point, NULL, NULL, NULL, NULL, distance);
-    }
+    FIND_NEAREST_CURVE_POINT(curve, point, NULL, NULL, NULL, NULL, distance);
 }
 
 // Lists the objects that are in the level as places to land on, the nearest to Sly first. Returns how many.
@@ -491,7 +485,7 @@ void RecordPlayerSafePlace(Player* self)
         }
     }
     if (i >= self->safePlaceCount) {
-        if ((u32)self->safePlaceCount < ARRAY_COUNT(self->safePlaces)) {
+        if (self->safePlaceCount < ARRAY_COUNT(self->safePlaces)) {
             self->safePlaceCount++;
         }
         MoveMemory(&self->safePlaces[1], &self->safePlaces[0], self->safePlaceCount * sizeof(SafePlace) - sizeof(SafePlace));

@@ -45,6 +45,8 @@
 #include "controllable.h"
 #include "level_data_ids.h"
 #include "world_load_request.h"
+#include "element_frame.h"
+#include "level_keys.h"
 #include "functions/world_load.h"
 #include "functions/chest_hunt.h"
 #include "functions/pad_pattern.h"
@@ -799,9 +801,9 @@ void BuildPauseMenuPage(PauseMenu* self)
     }
     PushFontScale(self->font, menu->itemScale, menu->itemScale);
     if (menu->vertical != 0) {
-        height += (f32)self->font->height * self->font->sy * (f32)menu->count;
+        height += GetFontLineHeight(self->font) * (f32)menu->count;
     } else {
-        height += (f32)self->font->height * self->font->sy;
+        height += GetFontLineHeight(self->font);
     }
     for (s32 i = 0; i < menu->count && menu->items[i] != PAUSE_MENU_CHOICE_NONE; i++) {
 #ifdef VERSION_EU
@@ -839,8 +841,7 @@ void InitPauseMenu(PauseMenu* self)
 {
     SetupScreenElementText(self);
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
-        self->frame = &g_pauseMenuStyle;
-        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
+        SetElementFrame(self, &g_pauseMenuStyle);
     }
     self->page = PAUSE_MENU_PAGE_NONE;
     self->savePage = PAUSE_MENU_PAGE_NONE;
@@ -946,10 +947,7 @@ void SetPauseMenuOpen(PauseMenu* self, s32 open)
 static inline void ReloadLevelWithFade(s32 showLives, s32 fadeStyle)
 {
     FadeRequest request;
-    request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-    request.key = &g_worldLoadRequest.current;
-    request.arrivalPointId = OBJECT_ID_NONE;
-    request.arrivalScopeId = OBJECT_ID_NONE;
+    SetLevelLoadRequest(&request, &g_worldLoadRequest.current, OBJECT_ID_NONE, OBJECT_ID_NONE);
     request.flags = showLives ? WORLD_LOAD_FLAG_SHOW_LIVES : 0;
     StartScreenFade(&g_screenFade, &request, fadeStyle);
 }
@@ -980,14 +978,7 @@ void ExitLevelFromPauseMenu(PauseMenu* self, s32 restart, s32 fadeStyle)
 void QuitToTitleScreen(void)
 {
     FadeRequest request;
-    request.kind = FADE_REQUEST_KIND_LOAD_LEVEL;
-#ifdef VERSION_EU
-    request.key = &g_frontEndLevelKey[g_languageIndex];
-#else
-    request.key = &g_frontEndLevelKey;
-#endif
-    request.arrivalPointId = OBJECT_ID_NONE;
-    request.arrivalScopeId = OBJECT_ID_NONE;
+    SetLevelLoadRequest(&request, GetFrontEndLevelKey(), OBJECT_ID_NONE, OBJECT_ID_NONE);
     request.flags = WORLD_LOAD_FLAG_NEW_SESSION;
     StartScreenFade(&g_screenFade, &request, SCREEN_FADE_STYLE_QUICK);
 }
@@ -1534,11 +1525,7 @@ void ActivatePauseMenuSelection(PauseMenu* self)
             return;
         case PAUSE_MENU_CHOICE_EXIT_TO_HIDEOUT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_NONE);
-#ifdef VERSION_EU
-            StartLevelFade(&g_hideoutLevelKey[g_languageIndex], OBJECT_ID_NONE, SCREEN_FADE_STYLE_MAP);
-#else
-            StartLevelFade(&g_hideoutLevelKey, OBJECT_ID_NONE, SCREEN_FADE_STYLE_MAP);
-#endif
+            StartLevelFade(GetHideoutLevelKey(), OBJECT_ID_NONE, SCREEN_FADE_STYLE_MAP);
             return;
         case PAUSE_MENU_CHOICE_QUIT:
             SetPauseMenuLayerPage(self, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_CONFIRM_QUIT);

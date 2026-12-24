@@ -95,6 +95,11 @@ enum GsPrimFlag {
     GS_PRIM_CONTEXT2 = 0x200,   // drawn with the context 2 registers (TEX0_2, SCISSOR_2...)
 };
 
+// RGBAQ: a vertex color and the bits of q, a float. Only textured drawing uses q; the untextured packets pass 1, which is
+// not 1.0, or 0.
+#define GS_RGBAQ_BITS(r, g, b, a, qBits) \
+    ((u64)(r) | (u64)(g) << 8 | (u64)(b) << 16 | (u64)(a) << 24 | (u64)(qBits) << 32)
+
 // An alpha, or a fixed blend factor, of 1.0.
 #define GS_ALPHA_ONE 0x80
 
@@ -117,6 +122,11 @@ enum GsAlphaFail { GS_AFAIL_KEEP = 0, GS_AFAIL_FRAME_ONLY = 1, GS_AFAIL_DEPTH_ON
 enum GsDepthTestMethod { GS_ZTEST_ALWAYS = 1, GS_ZTEST_GEQUAL = 2, GS_ZTEST_GREATER = 3 };
 #define GS_TEST(ate, atst, aref, afail, date, datm, zte, ztst) \
     ((ate) | (atst) << 1 | (aref) << 4 | (afail) << 12 | (date) << 14 | (datm) << 15 | (zte) << 16 | (ztst) << 17)
+// Draws every pixel, whatever the depth.
+#define GS_TEST_DRAW_ALL GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_ALWAYS)
+// The same but for the depth, which is not written: no pixel passes the alpha test, and one that fails still writes
+// its color.
+#define GS_TEST_COLOR_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 
 // CLAMP_1: each texture axis repeats or clamps at the texture's edge (s, then t).
 enum GsWrapMode { GS_WRAP_REPEAT = 0, GS_WRAP_CLAMP = 1 };
@@ -154,6 +164,8 @@ enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 #define GS_RESET_FULL 0             // ResetGs's mode that resets the GS
 #define GS_PMODE_EN1 0x1            // PMODE: read circuit 1 shown
 #define GS_PMODE_MMOD 0x20          // PMODE: the circuits blend by ALP rather than by pixel alpha
+// A privileged register's contents at an address.
+#define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))
 #define GS_REG_PMODE 0x12000000     // which read circuits show, and how they blend
 #define GS_REG_SMODE2 0x12000020    // interlacing, field or frame mode
 #define GS_REG_DISPFB1 0x12000070   // read circuit 1's frame buffer

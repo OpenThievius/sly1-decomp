@@ -397,6 +397,6 @@ void SetupTextureRenderTarget(ImageRecord* image, GifWriter* writer)
     AddGifRegisterWrite(writer, GS_ZBUF_2, GS_ZBUF(page, GS_PSMZ32, 1));
     AddGifRegisterWrite(writer, GS_XYOFFSET_2, 0);
     AddGifRegisterWrite(writer, GS_SCISSOR_2, GS_SCISSOR(0, width - 1, 0, height - 1));
-    AddGifRegisterWrite(writer, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(writer, GS_TEST_2, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(writer, GS_ALPHA_2, GS_ALPHA_NORMAL);
 }

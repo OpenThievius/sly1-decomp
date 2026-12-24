@@ -115,11 +115,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
             request.part = &self->model.parts[j + blockStart];
             request.state = &self->model.partStates[j + blockStart];
             request.pos = part->pos;
-            if (part->sortDepth != MODEL_PART_SORT_BY_DISTANCE) {
-                request.depth = part->sortDepth;
-            } else {
-                request.depth = Vu0::ToFloat(Vu0::Dot(toPart, toPart));
-            }
+            SetModelPartDepth(&request, part, toPart);
             // A part fading out is drawn with the see-through ones
             request.group = part->drawGroup;
             request.transform.innerFade *= request.transform.outerFade;
@@ -137,12 +133,7 @@ void QueueModelPartDraws(PlacedObject* self, Camera* cam, FadedTransform* transf
                     break;
                 }
             }
-            if (part->animator) {
-                MaterialAnimatorFollowFn adjust = part->animator->methods->followObject;
-                if (adjust) {
-                    adjust(part->animator, self, &request);
-                }
-            }
+            CallFollowObject(part->animator, self, &request);
             if (part->matrix) {
                 request.transform.matrix = MultiplyMatrices(request.transform.matrix, *part->matrix);
             }

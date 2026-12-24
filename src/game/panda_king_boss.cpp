@@ -71,19 +71,12 @@ void EnterPandaKingBossState(PandaKingBoss* self, s32 previousState, Animation* 
 void UpdatePandaKingBoss(PandaKingBoss* self, f32 dt)
 {
     UpdateAgent(self, dt);
-    if (self->hitPlayer && self->hitPlayer->speed == 0.0f) {
-        StopAnimationPlayer(self->hitPlayer);
-        self->hitPlayer = NULL;
-    }
+    StopAndClearFinishedAnimationPlayer(&self->hitPlayer);
 }
 
 void ShowPandaKingBossGauge(PandaKingBoss* self)
 {
-    if (AreMenusAndFadeClear()) {
-        g_bossGauge.vt->show(&g_bossGauge);
-    } else {
-        g_bossGauge.vt->hide(&g_bossGauge);
-    }
+    SetBossGaugeShown(AreMenusAndFadeClear());
 }
 
 // While he has his hit animations a blow only counts and shakes him, the way it falls. Without them it

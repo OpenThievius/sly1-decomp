@@ -64,6 +64,9 @@ extern ConstructedRgba g_defaultOutlineColor;
 // Opaque and untinted: every channel at the GS's 1.0, so that a texture keeps its own colors.
 #define COLOR_UNTINTED 0x80808080
 
+// Opaque black.
+#define COLOR_OPAQUE_BLACK 0x80000000
+
 // Three floats: a point or a direction without the fourth word.
 struct Vec3 {
     f32 x;

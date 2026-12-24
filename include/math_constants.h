@@ -14,6 +14,9 @@
 // An angle in degrees, in radians.
 #define DEGREES_TO_RADIANS(degrees) ((degrees) * PI / 180.0f)
 
+// Brings a level of 0 to 255 to 0 to 1.
+#define LEVEL_255_TO_UNIT (1.0f / 255.0f)
+
 // The largest float (FLT_MAX): a distance beyond any, an empty box's min corner.
 #define F32_MAX 3.4028235e38f
 // A time that never comes: a deadline never reached, an active time that never ends.

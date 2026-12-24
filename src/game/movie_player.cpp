@@ -128,7 +128,6 @@ enum MovieAudioState {
 #define IOP_ADDRESS_MASK 0xFFFFFF
 // PAL's 50 Hz display shows every third movie picture for one frame only (RunMovieDisplayThread).
 #define MOVIE_PAL_CADENCE 3
-#define UNCACHED_ADDRESS(address) ((s32)(address) | EE_UNCACHED)
 #define MOVIE_MAX_MACROBLOCKS 0x4B0 // DecodeMpegPicture's limit: 40 x 30 macroblocks, the 640 x 480 of every movie
 // What FlushMovieToIpu gathers in the video ring before draining it to the IPU, the most one
 // IPU transfer takes, and the zeros that end the data.
@@ -880,8 +879,7 @@ void BuildMovieDrawPacket(void* packetMemory, s32 width, s32 height)
     AddGifRegisterWrite(&packet, GS_TEX1_1, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
     AddGifRegisterWrite(&packet, GS_CLAMP_1, GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP));
     AddGifRegisterWrite(&packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRegisterWrite(&packet, GS_TEST_1,
-                        GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST_COLOR_ONLY);
     // The sprite, then a FINISH.
     BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV, 5,
                 GIF_REGS5(GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_AD));
@@ -971,8 +969,7 @@ void PlayMovie(MoviePlayer* self, const DiscFileKey* key)
         FinishMovie(self);
         CloseStreamReader(&reader);
     } else {
-        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
-                         0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_MENU_REFUSE);
     }
     ClearScreenOwner(SCREEN_OWNER_MOVIE);
 }
@@ -985,7 +982,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
     self->reader = reader;
     self->decoderWork = g_sharedBuffers.movie.decoderWork;
     self->picture = g_sharedBuffers.movie.picture;
-    InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED_ADDRESS(g_sharedBuffers.movie.videoRing));
+    InitRingBuffer(&self->videoRing, MOVIE_VIDEO_RING_SIZE, (u8*)UNCACHED(g_sharedBuffers.movie.videoRing));
     StartMovieAudio(&self->audio);
     InitMpegLibrary();
     CreateMpegDecoder(&self->decoder, self->decoderWork, MOVIE_DECODER_WORK_SIZE);
@@ -1014,20 +1011,7 @@ void InitMoviePlayback(MoviePlayer* self, StreamReader* reader)
     g_moviePlayer.checksumCursor = (u8*)MOVIE_CHECKSUM_START;
     g_moviePlayer.checksumRemaining = (s32)g_movieChecksumLength;
     g_moviePlayer.checksum = CRC32_INITIAL;
-    // The CRC-32 table: each entry its index shifted through the polynomial bit by bit.
-    u32* table = (u32*)g_sharedBuffers.movie.crcTable;
-    for (s32 i = 0; i < 256; i++) {
-        u32 crc = i;
-        for (s32 bit = 0; bit < 8; bit++) {
-            if (crc & 1) {
-                crc = (crc >> 1) ^ CRC32_POLYNOMIAL;
-            } else {
-                crc >>= 1;
-            }
-        }
-        u32* entry = &table[i];
-        *entry = crc;
-    }
+    BuildCrc32Table(g_sharedBuffers.movie.crcTable);
 }
 
 // Adds the next four bytes of the executable's code to a running CRC-32, on each pass of

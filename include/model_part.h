@@ -6,6 +6,7 @@
 #define MODEL_PART_H
 
 #include "common.h"
+#include "math_constants.h"
 #include "placed_object.h"
 #include "shapes.h"
 

@@ -337,11 +337,7 @@ s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
             KnockCollider(self, event->strength, &event->pos, &event->velocity);
         }
         if (self->hitEffect) {
-            ObjectMessage message;
-            message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-            message.point = event->pos;
-            message.direction = event->velocity;
-            self->hitEffect->desc->receiveMessage(self->hitEffect, &message);
+            TriggerEffectAtPointAlong(self->hitEffect, &event->pos, &event->velocity);
         }
     }
     return 1;
@@ -415,8 +411,7 @@ void SetBeeState(Bee* self, s32 state)
         break;
     }
     case BEE_STATE_STRUCK:
-        StartSoundEffect(SOUND_EFFECT_CRITTER_HIT, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffectAt(SOUND_EFFECT_CRITTER_HIT, &self->worldPos);
         DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->stateEnd += BEE_STRUCK_TIME;
         break;
@@ -451,7 +446,7 @@ void EmitBeeEffect(Bee* self)
         } else {
             message.point = self->worldPos;
         }
-        Vu0::Q(message.direction) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
+        Vu0::Q(message.direction) = Vu0::Negate(Vu0::Q(self->velocity));
         message.direction.z = 0.0f;
         self->spawner->desc->receiveMessage(self->spawner, &message);
         self->nextSpawnTime = g_gameClock.time + self->spawnIntervalRange.Random();
@@ -470,9 +465,7 @@ s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint)
         Vec4 nearest;
         TransformPointBetweenFrames(NULL, entry->parent, &self->worldPos, &from);
         PathCurve* curve = entry->curve;
-        if (curve->vt->findNearestPoint) {
-            curve->vt->findNearestPoint(curve, &from, NULL, &nearest, NULL, NULL, NULL);
-        }
+        FIND_NEAREST_CURVE_POINT(curve, &from, NULL, &nearest, NULL, NULL, NULL);
         f32 distance = Vu0::Distance(from, nearest);
         if (distance < best) {
             best = distance;

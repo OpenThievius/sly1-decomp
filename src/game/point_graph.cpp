@@ -13,9 +13,9 @@
 #include "functions/point_graph.h"
 #include "functions/global_tables.h"
 #include "functions/math_helpers.h"
-#include "functions/memory_copy.h"
 #include "math_constants.h"
 #include "scalar_math.h"
+#include "scale_matrix.h"
 
 // The turns (radians) FitStepToPointGraph tries, nearest straight ahead first.
 f32 g_turnAngleSearchOrder[] = { 0.0f, 0.5f, -0.5f, 1.0f, -1.0f, 1.5f, -1.5f, 2.0f, -2.0f, 2.5f, -2.5f };
@@ -576,8 +576,6 @@ s32 CollectPointGraphObjectSpans(PointGraphObject* self, Vec4* from, Vec4* to, s
     return CollectSegmentSpansInPlaneTree(self->graph.planes, from, to, max, out);
 }
 
-static inline void CopyMatrix(Mat3* d, const Mat3* s) { CopyBytes(d, s, sizeof(Mat3)); }
-
 // Fits a step from pos to the graph: tries the step turned by each angle of g_turnAngleSearchOrder, scaled
 // by scale, and keeps the one that stays on the graph farthest. The step becomes the way to where it leaves
 // the graph, over the scale.
@@ -590,19 +588,9 @@ void FitStepToPointGraph(PointGraphObject* self, f32 scale, Vec4* pos, Vec4* ste
     ColliderSpan span;
     f32 best = -1.0f;
     for (u32 i = 0; i < ARRAY_COUNT(g_turnAngleSearchOrder); i++) {
-        Mat3 scaled;
-        Vec4 scaleVector;   // set, but not used
-        Mat3 rows;
         BuildAxisAngleMatrix(&g_unitZVector, g_turnAngleSearchOrder[i], &turn);
-        Vu0::Vec factor;
-        factor.q = Vu0::FromGprFloat(scale);
-        Vu0::Set(rows.r[0], Vu0::MulX(Vu0::Vec::Of(turn.r[0]), factor));
-        Vu0::Set(rows.r[1], Vu0::MulX(Vu0::Vec::Of(turn.r[1]), factor));
-        Vu0::Set(rows.r[2], Vu0::MulX(Vu0::Vec::Of(turn.r[2]), factor));
-        u128 from = Vu0::Q(*pos);
-        Vu0::V(scaleVector) = factor;
-        CopyMatrix(&scaled, &rows);
-        Vu0::Q(end) = Vu0::Add(from, Vu0::Rotate(scaled, Vu0::Q(*step)));
+        Vu0::V(end) = Vu0::Add(Vu0::Vec::Of(*pos),
+                               Vu0::Rotate(ScaleMatrix3x3(turn, Vu0::ScalarFromGpr(scale)), Vu0::Vec::Of(*step)));
         if (CollectPointGraphObjectSpans(self, pos, &end, 1, &span) && best < span.time[1]) {
             best = span.time[1];
             reached = span.point[1];

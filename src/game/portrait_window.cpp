@@ -67,20 +67,16 @@
 // How fast it opens, closes and dims its rim: in 0.2 seconds.
 #define PORTRAIT_OPEN_RATE 5.0f
 
-// The scan lines' colors, both translucent, and black at full alpha: the static dots' color, and the
-// alpha the mask's end writes back.
+// The scan lines' colors, both translucent.
 #define SCAN_LINE_BLACK 0x30000000
 #define SCAN_LINE_GRAY 0x30808080
-#define PORTRAIT_OPAQUE_BLACK 0x80000000
 
 // The quadwords of the temporary GS packets of the mask.
 #define PORTRAIT_MASK_BEGIN_QUADWORDS 256
 #define PORTRAIT_MASK_END_QUADWORDS 512
 
-// The GS settings of the packets: which of color and depth a pixel writes. Every depth test passes; the alpha
-// test never does, so that its fail mode picks what is written.
-#define PORTRAIT_TEST_DRAW_ALL GS_TEST(0, 0, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
-#define PORTRAIT_TEST_COLOR_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+// Writes the depth alone: every depth test passes; the alpha test never does, and a pixel that fails it writes only
+// its depth.
 #define PORTRAIT_TEST_DEPTH_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 // Depth only, and only where the destination's alpha bit is set.
 #define PORTRAIT_TEST_DEPTH_ONLY_MARKED GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 1, 1, 1, GS_ZTEST_ALWAYS)
@@ -155,7 +151,7 @@ void InitPortraitWindow(PortraitWindow* self, s32 kind)
 void CreatePortraitLight(PortraitWindow* self)
 {
     SetupScreenElementText(self);
-    self->light = (Light*)CreateObject(CLASS_LIGHT, g_currentWorld, NULL, CREATED_LIGHT_ID, -1);
+    self->light = (Light*)CreateObject(CLASS_LIGHT, g_currentWorld, NULL, CREATED_LIGHT_ID, SCRIPT_ENTRY_NONE);
     SetLightKind(self->light, LIGHT_KIND_POINT);
     SetLightColor(self->light, &g_defaultLightColor);
     SetLightBrightAngle(self->light, g_defaultLightBrightAngle);
@@ -242,7 +238,7 @@ void WritePortraitScanLines(PortraitWindow* self, GifWriter* packet)
         AddGifXyzfEntry(packet, ScreenToGs::X(bottomX), gsBottomY, 0, 0);
     }
     BeginGifTag(packet, 0, 1, GIF_REG_RGBAQ);
-    AddGifRgbaEntry(packet, PORTRAIT_OPAQUE_BLACK);
+    AddGifRgbaEntry(packet, COLOR_OPAQUE_BLACK);
     BeginGifTag(packet, GS_PRIM_POINT, 1, GIF_REG_XYZF2);
     for (s32 i = first; i < last; i++) {
         PortraitScanLine* line = &self->lines[i];
@@ -324,7 +320,7 @@ void DrawPortraitWindow(PortraitWindow* self)
     GifWriter* packet = &g_gsPacketWriter;
     if (IsPortraitWindowDrawAllowed()) {
         BeginGifTag(packet, 0, 1, GIF_REG_AD);
-        AddGifRegisterWrite(packet, GS_TEST_1, PORTRAIT_TEST_COLOR_ONLY);
+        AddGifRegisterWrite(packet, GS_TEST_1, GS_TEST_COLOR_ONLY);
         AddGifRegisterWrite(packet, GS_ALPHA_1, GS_ALPHA_NORMAL);
         WritePortraitScanLines(self, packet);
         WritePortraitRim(self, packet);
@@ -532,10 +528,8 @@ struct SpeakerPose {
 static inline void PlaceSpeakerInWindow(PortraitWindow* self, SpeakerPose* pose)
 {
     CaptionSpeaker* speaker = self->shownSpeaker;
-    f32 screenX = ((1.0f - speaker->portraitPlace.x) * self->x + speaker->portraitPlace.x * (self->x + self->w))
-                    * SCREEN_TO_PROJECTION_X - 1.0f;
-    f32 screenY = 1.0f - ((1.0f - speaker->portraitPlace.y) * self->y + speaker->portraitPlace.y * (self->y + self->h))
-                           * SCREEN_TO_PROJECTION_Y;
+    f32 screenX = ScreenToProjectionX(Lerp(speaker->portraitPlace.x, self->x, self->x + self->w));
+    f32 screenY = ScreenToProjectionY(Lerp(speaker->portraitPlace.y, self->y, self->y + self->h));
     Vu0::Q(pose->screen) = Vu0::FromFloats(screenX, screenY, speaker->portraitDistance);
     UnprojectCameraPoint(g_camera, &pose->screen.x, &pose->world);
 }
@@ -641,17 +635,13 @@ void QueuePortraitDraw(PortraitWindow* self)
     if (first == last) {
         return;
     }
-    f32 savedFieldOfView;
-    f32 savedFieldOfViewGoal;
+    f32 savedFieldOfView, savedGoal;
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        savedFieldOfView = g_camera->fieldOfView;
-        savedFieldOfViewGoal = g_camera->fieldOfViewGoal;
-        SnapCameraFieldOfView(g_camera, self->shownSpeaker->portraitFieldOfView);
+        OverrideFieldOfView(self->shownSpeaker->portraitFieldOfView, &savedFieldOfView, &savedGoal);
     }
     DrawPortraitSpeaker(self);
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION) {
-        SnapCameraFieldOfView(g_camera, savedFieldOfView);
-        g_camera->fieldOfViewGoal = savedFieldOfViewGoal;
+        RestoreFieldOfView(savedFieldOfView, savedGoal);
     }
 }
 
@@ -687,12 +677,10 @@ void BeginPortraitMask(DeferredRequest* request)
     }
     if (g_binocucomScreen.state != BINOCUCOM_STATE_CUTSCENE_CAPTION
         && !AreFloatsNearlyEqual(g_camera->fieldOfView, self->shownSpeaker->portraitFieldOfView, 1e-4f)) {
-        f32 fieldOfView = g_camera->fieldOfView;
-        f32 fieldOfViewGoal = g_camera->fieldOfViewGoal;
-        SnapCameraFieldOfView(g_camera, self->shownSpeaker->portraitFieldOfView);
+        f32 savedFieldOfView, savedGoal;
+        OverrideFieldOfView(self->shownSpeaker->portraitFieldOfView, &savedFieldOfView, &savedGoal);
         WriteCameraMatricesPacket(g_camera);
-        SnapCameraFieldOfView(g_camera, fieldOfView);
-        g_camera->fieldOfViewGoal = fieldOfViewGoal;
+        RestoreFieldOfView(savedFieldOfView, savedGoal);
     }
     PushBackMemoryMark();
     GifWriter packet;
@@ -704,7 +692,7 @@ void BeginPortraitMask(DeferredRequest* request)
                         GS_SCISSOR((s32)left, (s32)right - 1, (s32)(top * GS_LINES_PER_UNIT),
                                    (s32)(bottom * GS_LINES_PER_UNIT) - 1));
     BeginGifTag(&packet, GS_PRIM_SPRITE, 5, GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_DRAW_ALL);
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST_DRAW_ALL);
     AddGifRegisterWrite(&packet, GS_ALPHA_1, PORTRAIT_ALPHA_KEEP_COLOR);
     AddGifRgbaEntry(&packet, 0);
     AddGifXyzfEntry(&packet, ScreenToGs::X(left), ScreenToGs::Y(top), GS_DEPTH_NEAREST, 0);
@@ -747,9 +735,9 @@ void EndPortraitMask(DeferredRequest* request)
     AddGifXyzfEntry(&packet, gsRight, gsBottom, GS_DEPTH_NEAREST, 0);
     BeginGifTag(&packet, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5,
                 GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(&packet, GS_TEST_1, PORTRAIT_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(&packet, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(&packet, GS_ALPHA_1, PORTRAIT_ALPHA_KEEP_COLOR);
-    AddGifRgbaEntry(&packet, PORTRAIT_OPAQUE_BLACK);
+    AddGifRgbaEntry(&packet, COLOR_OPAQUE_BLACK);   // only its alpha is written
     AddGifXyzfEntry(&packet, gsLeft, gsTop, 0, 0);
     AddGifXyzfEntry(&packet, gsRight, gsBottom, 0, 0);
     BeginGifTag(&packet, 0, 1, GIF_REG_AD);

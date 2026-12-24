@@ -19,6 +19,7 @@
 #include "functions/vif_writer.h"
 #include "vif_unpack.h"
 #include "gs_registers.h"
+#include "texture_upload_packet.h"
 #include "functions/camera.h"
 #include "functions/memory_set.h"
 #include "functions/render_frame.h"
@@ -121,7 +122,7 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
     VifPoint* points;
     u8* colors;
     s32 copySize;
-    u32* tags;
+    PassGifTags* tags;
     s32 i;
     BatchVertex* vertex;
 
@@ -166,8 +167,8 @@ void BuildUnlitVertexPacket(VertexBatch* batch)
         MaterialAnimator* animator = batch->material->animator;
         s32 frame = animator ? animator->cursor.frame : 0;
         CopyMemory(tags, pass->frames + frame * pass->frameQuadwords, copySize);
-        tags[0] |= GIF_TAG_EOP | batch->vertexCount;
-        tags[4] |= GIF_TAG_EOP;
+        tags->firstTag |= GIF_TAG_EOP | batch->vertexCount;
+        tags->secondTag |= GIF_TAG_EOP;
         header->frameOffsets[passIndex] = address;
         address += pass->frameQuadwords;
     }
@@ -184,7 +185,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     u8* colors;
     Vec3* texCoords;
     s32 copySize;
-    u32* tags;
+    PassGifTags* tags;
     s32 address = VERTEX_PACKET_ARRAYS_ADDR;
     s32 i;
     BatchVertex* vertex;
@@ -196,7 +197,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     header->arrayOffset = address;
     address += batch->vertexCount * VERTEX_PACKET_LIT_STRIDE;
     header->arraysEnd = address;
-    address += (((batch->vertexCount + 3) & ~3) - batch->vertexCount) * VERTEX_PACKET_LIT_STRIDE;
+    address += (ALIGN_UP(batch->vertexCount, 4) - batch->vertexCount) * VERTEX_PACKET_LIT_STRIDE;
     header->lightAccumulators = address;
     address += batch->vertexCount;
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
@@ -215,7 +216,7 @@ void BuildLitVertexPacket(VertexBatch* batch)
     }
     WriteVifStcycl(&g_vifPacketWriter, 1, VERTEX_PACKET_LIT_STRIDE);
     // The normals go four vertices at a time, as a matrix whose first three rows are their x, y and z.
-    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, (batch->vertexCount + 3) & ~3, header->arrayOffset,
+    ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_32, ALIGN_UP(batch->vertexCount, 4), header->arrayOffset,
                      NULL, &normals);
     ReserveVifUnpack(&g_vifPacketWriter, VIF_UNPACK_V4_8, batch->vertexCount, header->arrayOffset + 1, NULL, &colors);
     WriteVifStcycl(&g_vifPacketWriter, 1, 1);
@@ -266,8 +267,8 @@ void BuildLitVertexPacket(VertexBatch* batch)
         MaterialAnimator* animator = batch->material->animator;
         s32 frame = animator ? animator->cursor.frame : 0;
         CopyMemory(tags, pass->frames + frame * pass->frameQuadwords, copySize);
-        tags[0] |= GIF_TAG_EOP | batch->vertexCount;
-        tags[4] |= GIF_TAG_EOP;
+        tags->firstTag |= GIF_TAG_EOP | batch->vertexCount;
+        tags->secondTag |= GIF_TAG_EOP;
         header->frameOffsets[slot++] = address;
         address += pass->frameQuadwords;
     }

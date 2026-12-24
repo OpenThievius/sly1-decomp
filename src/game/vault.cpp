@@ -454,7 +454,7 @@ void HandleVaultNotification(Vault* self, s32 kind, Trigger* trigger)
 void AddVaultReactionLine(Vault* self, u32 reaction, s32 lineId)
 {
     VaultReactionGroup* group = &self->reactionGroups[reaction];
-    if ((u32)group->lineIdCount < VAULT_REACTION_LINE_CAPACITY) {
+    if (group->lineIdCount < ARRAY_COUNT(group->lineIds)) {
         group->lineIds[group->lineIdCount++] = lineId;
     }
 }

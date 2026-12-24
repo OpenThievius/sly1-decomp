@@ -117,7 +117,8 @@ void StartCarmelita(Carmelita* self)
         PutCarmelitaInPerchZone(self, self->perchZoneId);
     }
     self->bodyUntouchable = 1;
-    self->playerSpot = (TransformObject*)CreateObject(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, CARMELITA_PLAYER_SPOT_ID, -1);
+    self->playerSpot = (TransformObject*)CreateObject(CLASS_TRANSFORM_OBJECT, g_currentWorld, NULL, CARMELITA_PLAYER_SPOT_ID,
+                                                      SCRIPT_ENTRY_NONE);
 }
 
 // Puts her on a zone's perch at once.

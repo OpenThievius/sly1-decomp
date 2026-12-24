@@ -162,7 +162,7 @@ void AddDmaRefTag(PacketWriter* self, s32 quadwordCount, void* address)
         CloseDmaTag(self);
         reopen = 1;
     }
-    AppendDmaTag(self, quadwordCount | DMA_TAG_REFS | ((u64)(uptr)address << 32));
+    AppendDmaTag(self, DMA_TAG(DMA_TAG_REFS, quadwordCount, address));
     if (reopen) {
         OpenCountTag(self);
     }
@@ -177,7 +177,7 @@ void AddDmaCallTag(PacketWriter* self, void* address)
         CloseDmaTag(self);
         reopen = 1;
     }
-    AppendDmaTag(self, DMA_TAG_CALL | ((u64)(uptr)address << 32));
+    AppendDmaTag(self, DMA_TAG(DMA_TAG_CALL, 0, address));
     if (reopen) {
         OpenCountTag(self);
     }

@@ -9,6 +9,7 @@
 #include "breakable.h"
 #include "pose_source.h"
 #include "object_finder.h"
+#include "state_walker.h"
 #include "functions/agent.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
@@ -73,7 +74,7 @@ void StartAlarm(Alarm* self)
         }
     }
     if (self->stateGraph) {
-        self->walker = CreateStateWalker(self->stateGraph, self, -1, ANIMATION_PLAYER_FOLLOW_CURVES);
+        self->walker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, ANIMATION_PLAYER_FOLLOW_CURVES);
         StartAndDetachObject(self->stateGraph);
     }
     EndListWalk(&it);
@@ -107,8 +108,7 @@ void UpdateAlarm(Alarm* self, f32 dt)
         return;
     }
     for (s32 i = 0; i < self->alarmBoxIdCount; i++) {
-        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                                self->alarmBoxIds[i], self);
+        BaseObject* found = FindNearestObjectEvenUnattached(self, self->alarmBoxIds[i]);
         if (found && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
             AlarmBox* alarmBox = (AlarmBox*)found;
             alarmBox->descriptor()->breakOpen(alarmBox);
@@ -125,8 +125,7 @@ void ResolveAlarmObjects(Alarm* self)
     s32 kept = 0;
     s32 i;
     for (i = 0; i < self->alarmBoxIdCount; i++) {
-        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                                self->alarmBoxIds[i], self);
+        BaseObject* found = FindNearestObjectEvenUnattached(self, self->alarmBoxIds[i]);
         if (found && IsObjectOfKind(found, CLASS_ALARM_BOX)) {
             SetAlarmBoxAlarm((AlarmBox*)found, self);
             kept++;
@@ -134,8 +133,7 @@ void ResolveAlarmObjects(Alarm* self)
     }
     self->alarmBoxIdCount = kept;
     for (i = 0; i < self->deviceIdCount; i++) {
-        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                                self->deviceIds[i], self);
+        BaseObject* found = FindNearestObjectEvenUnattached(self, self->deviceIds[i]);
         if (found && IsObjectOfKind(found, CLASS_SECURITY_DEVICE)) {
             SecurityDevice* device = (SecurityDevice*)found;
             self->devices[self->deviceCount++] = device;
@@ -143,8 +141,7 @@ void ResolveAlarmObjects(Alarm* self)
         }
     }
     for (i = 0; i < self->guardIdCount; i++) {
-        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                                self->guardIds[i], self);
+        BaseObject* found = FindNearestObjectEvenUnattached(self, self->guardIds[i]);
         if (found && IsObjectOfKind(found, CLASS_AGENT)) {
             AddAgentAlarm((Agent*)found, self);
         }
@@ -282,7 +279,7 @@ void SwitchAlarmDevicesToAlarm(Alarm* self)
 // Adds the id of an alarm box, while there is room.
 void AddAlarmBoxId(Alarm* self, s32 id)
 {
-    if ((u32)self->alarmBoxIdCount < ALARM_BOX_ID_CAPACITY) {
+    if (self->alarmBoxIdCount < ARRAY_COUNT(self->alarmBoxIds)) {
         self->alarmBoxIds[self->alarmBoxIdCount++] = id;
     }
 }
@@ -290,7 +287,7 @@ void AddAlarmBoxId(Alarm* self, s32 id)
 // Adds the id of a security device, while there is room.
 void AddAlarmDeviceId(Alarm* self, s32 id)
 {
-    if ((u32)self->deviceIdCount < ALARM_DEVICE_CAPACITY) {
+    if (self->deviceIdCount < ARRAY_COUNT(self->deviceIds)) {
         self->deviceIds[self->deviceIdCount++] = id;
     }
 }
@@ -298,7 +295,7 @@ void AddAlarmDeviceId(Alarm* self, s32 id)
 // Adds the id of a guard whose squad sets the alarm's state, while there is room.
 void AddAlarmGuardId(Alarm* self, s32 id)
 {
-    if ((u32)self->guardIdCount < ALARM_GUARD_ID_CAPACITY) {
+    if (self->guardIdCount < ARRAY_COUNT(self->guardIds)) {
         self->guardIds[self->guardIdCount++] = id;
     }
 }

@@ -106,6 +106,12 @@ void NotifyAssistControllerLoaded(AssistController* self)
 {
 }
 
+// Moves the current level's extra-life meter, which stays from 0 to 1.
+static inline void AddToExtraLifeMeter(f32 change)
+{
+    g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + change);
+}
+
 // A failure (a life lost, a race or minigame lost; amount below 1 for a minigame or a race done in part)
 // raises the assist level and the extra-life meter, the meter more with few lives left or after a
 // game over.
@@ -122,13 +128,7 @@ void RaiseAssistForFailure(AssistController* self, f32 amount)
             lifeStep += self->tuning->lifeMeterStepLowLives;
         }
     }
-    g_currentLevel->extraLifeMeter = ClampToRange(&g_unitRange, g_currentLevel->extraLifeMeter + amount * lifeStep);
-}
-
-// Whether the checkpoint with this ordinal is marked as reached in the level's progress.
-static inline s32 IsProgressMarked(LevelProgress* level, s32 ordinal)
-{
-    return level->progressMarks[ordinal / 8] & (1 << (ordinal & 7));
+    AddToExtraLifeMeter(amount * lifeStep);
 }
 
 // Progress (a checkpoint, or null for a boss hit for the first time) lowers the assist level, a
@@ -143,12 +143,7 @@ void LowerAssistForProgress(AssistController* self, SignalRepeater* checkpoint)
     }
     SetAssistLevel(self, g_currentLevel->assistLevel + step);
     if (checkpoint) {
-        LevelProgress* level = g_currentLevel;
-        s32 ordinal = checkpoint->ordinal;
-        if (!IsProgressMarked(level, ordinal)) {
-            level->progressMarks[ordinal / 8] |= 1 << (ordinal & 7);
-            level->progressMarkCount++;
-        }
+        MarkProgress(g_currentLevel, checkpoint->ordinal);
     }
 }
 
@@ -183,8 +178,7 @@ void DropRewardPickups(AssistController* self, Vec4* point, s32 coinCount, s32 k
             if (self->dropsUntilLife < 0) {
                 if (g_currentLevel->extraLifeMeter != 0.0f) {
                     dropLife = 1;
-                    g_currentLevel->extraLifeMeter = ClampToRange(
-                        &g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterCostPerLife);
+                    AddToExtraLifeMeter(self->tuning->lifeMeterCostPerLife);
                 }
                 self->dropsUntilLife = DrawDropsUntilLife(self);
             }
@@ -218,8 +212,7 @@ void DropRewardPickups(AssistController* self, Vec4* point, s32 coinCount, s32 k
         }
     }
     if (!keepCountdowns) {
-        g_currentLevel->extraLifeMeter = ClampToRange(
-            &g_unitRange, g_currentLevel->extraLifeMeter + self->tuning->lifeMeterDecayPerDrop);
+        AddToExtraLifeMeter(self->tuning->lifeMeterDecayPerDrop);
     }
 }
 

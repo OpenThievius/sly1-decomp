@@ -60,8 +60,7 @@ void CreateGaitBlend(Character* self, GaitClip* clips, BlendAnimation** out)
             PositionCurve* rightCurve = FindAnimationTrackForObject(clip->anim, self->rightFoot)->pos;
             rightCurve->vt->evaluate(rightCurve, self->rightFoot, clip->rightFoot[FOOT_PHASE_PLANTED].start,
                                      1.0f, 0, &rightPos, NULL);
-            Vu0::Vec half = Vu0::Vec::Scalar(0.5f);
-            Vu0::V(clip->footMidpoint) = Vu0::MulXSum(Vu0::Vec::Of(leftPos), half, Vu0::Vec::Of(rightPos), half);
+            Vu0::V(clip->footMidpoint) = Vu0::PointBetweenAsVec(leftPos, rightPos, 0.5f);
         }
     }
     BlendAnimation* blend;

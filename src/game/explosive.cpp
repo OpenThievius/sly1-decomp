@@ -52,8 +52,10 @@
 #include "effect_spawner.h"
 #include "math_constants.h"
 #include "mesh_hit_entry.h"
+#include "random_vector.h"
 #include "scalar_math.h"
 #include "shapes.h"
+#include "normalize.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 
@@ -117,7 +119,7 @@ void StartExplosive(Explosive* self)
     StartPlacedObject(self);
     ListWalk walk(&self->children);
     for (Collider* child = NextInList<Collider>(&walk); child; child = NextInList<Collider>(&walk)) {
-        if (IsObjectOfKind(child, CLASS_DEBRIS) && (u32)self->debrisCount < EXPLOSIVE_DEBRIS_CAPACITY) {
+        if (IsObjectOfKind(child, CLASS_DEBRIS) && self->debrisCount < ARRAY_COUNT(self->debris)) {
             self->debris[self->debrisCount++] = child;
             StartAndDetachObject(child);
         }
@@ -246,8 +248,7 @@ void HandleExplosiveContact(Explosive* self, BodyContact* contact, s32 end)
     default:
         return;
     }
-    Vu0::Set(dir, end == 0 ? Vu0::Vec::Of(contact->normal)
-                           : Vu0::MulX(Vu0::Vec::Of(contact->normal), Vu0::Vec::Scalar(-1.0f)));
+    Vu0::Set(dir, end == 0 ? Vu0::Vec::Of(contact->normal) : Vu0::Negate(Vu0::Vec::Of(contact->normal)));
     RecordExplosiveHit(self, hitter, &pos, &dir);
     StartExplosiveCountdown(self, 0.0f);
 }
@@ -286,9 +287,7 @@ void RecordExplosiveHit(Explosive* self, Collider* hitter, Vec4* pos, Vec4* dire
     case EXPLOSIVE_POSE_FACE_HIT: {
         BuildShortestArcRotation(&self->worldRot.r[2], direction ? direction : &g_unitZVector, &turn);
         MulRotationInto(&self->hitRot, turn, self->worldRot);
-        LinkRecord* rec = self->linkRecord;
-        PlacedObject* frame = (rec && (rec->flags & LINK_FOLLOW_ROTATION) != 0) ? rec->followed : self->parent;
-        TransformRotationBetweenFrames(NULL, frame, &self->hitRot, &self->hitRot);
+        TransformRotationBetweenFrames(NULL, GetFrameObject(self, LINK_FOLLOW_ROTATION), &self->hitRot, &self->hitRot);
         break;
     }
     case EXPLOSIVE_POSE_ALONG_VELOCITY:
@@ -316,8 +315,7 @@ void ApplyExplosiveKnockback(Explosive* self, Collider* other)
     } else {
         Vu0::Q(away) = Vu0::Sub(Vu0::Q(other->worldPos), Vu0::Q(self->worldPos));
     }
-    away.z = 0.0f;
-    Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
+    FlattenDirection(away, g_unitXVector);
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_explosiveKnockbackSpeed),
                                 Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_explosiveKnockbackLift));
     ConstrainColliderWorldVector(other, &other->linearAnchor, &push, &push, NULL);
@@ -406,10 +404,7 @@ void DetonateExplosive(Explosive* self)
             collider->descriptor()->setVelocity(collider, &newVelocity);
             if (impulse > EXPLOSIVE_MIN_SPIN_IMPULSE) {
                 f32 jitter = impulse * EXPLOSIVE_SPIN_PER_IMPULSE;
-                f32 spinX = RandomFloatInRange(-jitter, jitter);
-                f32 spinY = RandomFloatInRange(-jitter, jitter);
-                f32 spinZ = RandomFloatInRange(-jitter, jitter);
-                Vu0::Q(spinKick) = Vu0::FromFloats(spinX, spinY, spinZ);
+                Vu0::Q(spinKick) = GetRandomVectorInCube(jitter);
                 ConstrainColliderVector(collider, &collider->angularAnchor, &spinKick, &spinKick, NULL);
                 Vu0::Q(newSpin) = Vu0::Add(Vu0::Q(collider->spin), Vu0::Q(spinKick));
                 collider->descriptor()->setSpin(collider, &newSpin);
@@ -427,9 +422,7 @@ void DetonateExplosive(Explosive* self)
     PopBackMemoryMark();
     // Go back to the position, rotation and motion it had when it was hit.
     Vec4 at;
-    LinkRecord* link = self->linkRecord;
-    PlacedObject* frame = (link && (link->flags & LINK_FOLLOW_POSITION)) ? link->followed : self->parent;
-    TransformPointBetweenFrames(NULL, frame, &self->hitPos, &at);
+    TransformPointBetweenFrames(NULL, GetFrameObject(self, LINK_FOLLOW_POSITION), &self->hitPos, &at);
     self->descriptor()->setPosition(self, &at);
     self->descriptor()->setRotation(self, &self->hitRot);
     self->descriptor()->setVelocity(self, &self->hitVelocity);
@@ -445,14 +438,7 @@ void DetonateExplosive(Explosive* self)
         } else {
             SpawnSmokePuff(&self->worldPos, self->blastRadius);
         }
-        SoundParams* sound = self->blastSound;
-        if (sound) {
-            StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange, sound->nearRange,
-                             sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
-        } else {
-            StartSoundEffect(SOUND_EFFECT_EXPLOSION, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
-                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        }
+        PlaySoundParamsAt(self->blastSound, SOUND_EFFECT_EXPLOSION, &self->worldPos);
     }
     if (self->debrisCount > 0) {
         f32 launchSpeed = self->debrisSpeedRange.Limit(self->debrisSpeedCurve.Eval(self->blastRadius));

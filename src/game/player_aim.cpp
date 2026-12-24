@@ -15,6 +15,7 @@
 #include "path_curve_object.h"
 #include "aim_blend_grid.h"
 #include "class_id.h"
+#include "player_control.h"
 #include "functions/base_object.h"
 #include "functions/blend_animation.h"
 #include "functions/collider_contact.h"
@@ -103,8 +104,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
     case PLAYER_CANE_MODE_CLIMB:
         releaseSound = self->climbable->releaseSound;
     playReleaseSound:
-        StartSoundEffect(releaseSound, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f,
-                         NULL, NULL);
+        PlaySoundEffect(releaseSound);
         // fall through
     case PLAYER_CANE_MODE_REACH:
         self->stateBits = 0;
@@ -164,8 +164,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         self->attackedObjectCount = 0;
         self->squarePressTime = -1.0f;
         TransformPointBetweenFrames(NULL, self, &self->caneTip->worldPos, &tip);
-        u128 half = Vu0::Scalar(0.5f);
-        Vu0::Q(tip) = Vu0::MulXSum(Vu0::Q(tip), half, Vu0::Q(self->rightHand->pos), half);
+        Vu0::Q(tip) = Vu0::PointBetween(tip, self->rightHand->pos, 0.5f);
         if (self->state == PLAYER_STATE_STAND) {
             if (g_forceForehand == 0 && (g_forceBackhand != 0 || !(tip.y < 0.0f))) {
                 mode = PLAYER_CANE_MODE_BACKHAND_STANDING;
@@ -280,8 +279,7 @@ void SetPlayerCaneMode(Player* self, s32 mode)
         }
     }
     if (sound != SOUND_EFFECT_NONE) {
-        StartSoundEffect(sound, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f,
-                         0.0f, NULL, NULL);
+        PlaySoundEffectAt(sound, &self->worldPos);
     }
 }
 

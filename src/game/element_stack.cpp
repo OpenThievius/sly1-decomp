@@ -137,7 +137,7 @@ void UpdateElementStack(ElementStack* self)
             break;
         }
         if ((pad->pressed & PAD_BUTTON_START)
-            || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= 5.0f)) {
+            || (pad->connectionMode == PAD_MODE_SEARCHING && g_gameClock.time >= PAD_MISSING_CHECK_START)) {
             SetPauseMenuLayerPage(&g_pauseMenuElement, PAUSE_MENU_LAYER_MENU, PAUSE_MENU_PAGE_PAUSED);
             nextState = self->state;
             ClearPadPressedBits(pad, PAD_BUTTON_START);

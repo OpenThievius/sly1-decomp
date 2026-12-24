@@ -19,6 +19,7 @@
 #include "placed_object.h"
 #include "shapes.h"   // Mat4A
 #include "value_range.h"
+#include "functions/animation.h"
 struct PlayingSound;    // playing_sound.h
 struct TransformObject; // transform_object.h
 
@@ -295,5 +296,34 @@ typedef char check_TrackPoseSource[sizeof(TrackPoseSource) == 0x2C ? 1 : -1];
 typedef char check_TargetAimPoseSource[sizeof(TargetAimPoseSource) == 0x90 ? 1 : -1];
 typedef char check_LinkRecord[sizeof(LinkRecord) == 0xC0 ? 1 : -1];
 typedef char check_AnimationPlayer[sizeof(AnimationPlayer) == 0xEC ? 1 : -1];
+
+// Returns the object whose frame an object's position (LINK_FOLLOW_POSITION in flags) or rotation (LINK_FOLLOW_ROTATION) is
+// in: the one it follows, or else its parent. With both flags, the one it follows for either.
+inline PlacedObject* GetFrameObject(const PlacedObject* self, s32 flags)
+{
+    LinkRecord* link = self->linkRecord;
+    if (link && (link->flags & flags)) {
+        return link->followed;
+    }
+    return self->parent;
+}
+
+// Stops the player in *player, if there is one, and clears it.
+static inline void StopAndClearAnimationPlayer(AnimationPlayer** player)
+{
+    if (*player) {
+        StopAnimationPlayer(*player);
+        *player = NULL;
+    }
+}
+
+// The same, but only once the player's speed is 0, as it is when its animation has ended.
+static inline void StopAndClearFinishedAnimationPlayer(AnimationPlayer** player)
+{
+    if (*player && (*player)->speed == 0.0f) {
+        StopAnimationPlayer(*player);
+        *player = NULL;
+    }
+}
 
 #endif

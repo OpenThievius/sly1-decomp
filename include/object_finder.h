@@ -6,10 +6,8 @@
 #define OBJECT_FINDER_H
 
 #include "common.h"
-
-struct World;
-struct BaseObject;
-struct PlacedObject;
+#include "base_object.h"
+#include "functions/object_finder.h"
 
 // The flags of the finders: a scope in the low byte, and options. A member of an object group bounds the
 // scopes of descendants, children and nearest: from outside its group neither it nor what is under it is
@@ -28,5 +26,11 @@ enum ObjectSearchFlags {
 
 // The id that names no object. The others are in level_data_ids.h.
 #define OBJECT_ID_NONE -1
+
+// FindNearestObjectById in self's world, but objects out of the live tree are found too.
+inline BaseObject* FindNearestObjectEvenUnattached(BaseObject* self, s32 id)
+{
+    return FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, id, self);
+}
 
 #endif

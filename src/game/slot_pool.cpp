@@ -23,7 +23,7 @@ void BuildFreeList(FreeListPool* pool, s32 slotSize, s32 count)
 // Allocates count slots of size rounded up to 8 and builds the free list.
 void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
-    s32 stride = (size + 7) & ~7;
+    s32 stride = ALIGN_UP(size, 8);
     pool->base = (u8*)AllocateFrontMemory(stride * count);
     BuildFreeList(pool, stride, count);
 }
@@ -34,7 +34,7 @@ void InitSlotPool(FreeListPool* pool, s32 size, s32 count)
 void InitAlignedSlotPool(FreeListPool* pool, s32 size, s32 count)
 {
     sptr block = (sptr)AllocateFrontMemory(size * count + ALIGNED_POOL_ALIGNMENT - 16);
-    pool->base = (u8*)((block + ALIGNED_POOL_ALIGNMENT - 1) & -ALIGNED_POOL_ALIGNMENT);
+    pool->base = (u8*)ALIGN_UP(block, ALIGNED_POOL_ALIGNMENT);
     BuildFreeList(pool, size, count);
 }
 

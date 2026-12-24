@@ -16,7 +16,7 @@ static inline SprTransfer MakeSprTransfer(s32 index)
 {
     SprTransfer transfer;
     FillMemory(&transfer, 0, sizeof(SprTransfer));
-    transfer.tags = (DmaTag*)((u32)(index != 0 ? g_sprChainTagsB : g_sprChainTagsA) | EE_UNCACHED);
+    transfer.tags = (DmaTag*)UNCACHED(index != 0 ? g_sprChainTagsB : g_sprChainTagsA);
     transfer.base = EE_SCRATCHPAD + index * SPR_BUFFER_SIZE;
     return transfer;
 }
@@ -45,15 +45,14 @@ void StartToSprChain(s32 size, ...)
     s32 source = VA_ARG_WORD(ap, s32);
     while (size != 0) {
         s32 nextSize = VA_ARG_WORD(ap, s32);
-        size = (size + 15) & ~15;
+        size = ALIGN_UP(size, 16);
         sprAddress += sizeof(DmaTag);
         transfer->sizes[block] = size;
         transfer->addrs[block] = sprAddress;
         sprAddress += size;
         s32 nextSource = VA_ARG_WORD(ap, s32);
         if (source != 0) {
-            transfer->tags[block].lo = (u64)(size >> 4)
-                | (u64)(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE) | ((u64)source << 32);
+            transfer->tags[block].lo = DMA_TAG(nextSource != 0 ? DMA_TAG_REF : DMA_TAG_REFE, size >> 4, source);
         }
         source = nextSource;
         size = nextSize;
@@ -64,7 +63,7 @@ void StartToSprChain(s32 size, ...)
     DmaChannel* channel = g_toSprChannel;
     channel->chcr.control.transferTags = 1;
     channel->sadr = (transfer->base & EE_PHYSICAL_MASK) | DMA_MADR_SPR;
-    StartDmaChain(channel, (void*)((u32)transfer->tags & EE_PHYSICAL_MASK));
+    StartDmaChain(channel, DMA_PHYSICAL_ADDRESS(transfer->tags));
 }
 
 // Sends the blocks of the current transfer, as StartToSprChain laid them out, from the scratchpad back
@@ -83,12 +82,10 @@ void StartFromSprChain(void* firstDst, ...)
     }
     s32 i = 0;
     for (block = transfer->count - block; block < transfer->count - 1; block++, i++) {
-        ((DmaTag*)transfer->addrs[block])[-1].lo =
-            ((transfer->sizes[block] >> 4) | DMA_TAG_CNT) | ((u64)(sptr)dsts[i] << 32);
+        ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_CNT, transfer->sizes[block] >> 4, dsts[i]);
     }
     DmaChannel* channel = g_fromSprChannel;
-    ((DmaTag*)transfer->addrs[block])[-1].lo =
-        ((transfer->sizes[block] >> 4) | DMA_TAG_END) | ((u64)(sptr)dsts[i] << 32);
+    ((DmaTag*)transfer->addrs[block])[-1].lo = DMA_TAG(DMA_TAG_END, transfer->sizes[block] >> 4, dsts[i]);
     // The tags stay in the scratchpad
     channel->chcr.control.transferTags = 0;
     channel->sadr = (transfer->base & EE_PHYSICAL_MASK) + DMA_MADR_SPR;

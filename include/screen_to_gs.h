@@ -39,6 +39,13 @@
 #define SCREEN_TO_PROJECTION_Y 0.0040584416f   // 2 / 492.8
 #endif
 
+// The place on the screen, in layout units, of a projected point (-1 to 1, y up).
+static inline f32 ProjectionToScreenX(f32 x) { return x * SCREEN_CENTER_X + SCREEN_CENTER_X; }
+static inline f32 ProjectionToScreenY(f32 y) { return y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y; }
+// The projected point at a place on the screen.
+static inline f32 ScreenToProjectionX(f32 x) { return x * SCREEN_TO_PROJECTION_X - 1.0f; }
+static inline f32 ScreenToProjectionY(f32 y) { return 1.0f - y * SCREEN_TO_PROJECTION_Y; }
+
 // The GS's field in pixels: US's 224 lines, PAL's 256.
 #define GS_FIELD_WIDTH 640
 #ifdef VERSION_EU

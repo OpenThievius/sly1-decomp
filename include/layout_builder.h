@@ -58,8 +58,9 @@ struct LayoutBuilder : TextBoxLayout {
     void SetVerticalAlign(s32 value) { TextBoxLayout::SetVerticalAlign(value); }
 };
 
-// Sets a layout up for a text of one line or for a box, aligned to its top left, and returns it.
-inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y, f32 w, f32 h, s32 colorWord)
+// Sets a layout up for a text of one line or for a box, aligned to its top, and to its left by default, and returns it.
+inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y, f32 w, f32 h, s32 colorWord,
+                                      s32 horizontal = TEXT_ALIGN_START)
 {
     layout->Pos(x, y);
     layout->Size(w, h);
@@ -68,7 +69,7 @@ inline TextBoxLayout* SetPlacedLayout(LayoutBuilder* layout, f32 x, f32 y, f32 w
 #ifdef VERSION_EU
     layout->SetLines(NULL);
 #endif
-    layout->SetHorizontalAlign(TEXT_ALIGN_START);
+    layout->SetHorizontalAlign(horizontal);
     layout->SetVerticalAlign(TEXT_ALIGN_START);
     return layout;
 }

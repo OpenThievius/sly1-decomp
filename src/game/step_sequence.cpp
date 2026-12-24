@@ -631,10 +631,7 @@ void RunStepSequence(StepSequence* self)
         if (UpdateStepWaits(self)) {
             return;
         }
-        if (self->animationPlayer) {
-            StopAnimationPlayer(self->animationPlayer);
-            self->animationPlayer = NULL;
-        }
+        StopAndClearAnimationPlayer(&self->animationPlayer);
         self->stepIndex++;
         if (self->stepIndex >= self->stepCount) {
             break;
@@ -692,7 +689,7 @@ void ResetStepSequence(StepSequence* self)
 // Counts the sequence as played once the sequence slotId of another level has been.
 void AddStepSequencePlayedSlot(StepSequence* self, s32 levelId, u32 slotId)
 {
-    if ((u32)self->extraPlayedSlotCount >= STEP_SEQUENCE_EXTRA_PLAYED_SLOT_CAPACITY) {
+    if (self->extraPlayedSlotCount >= ARRAY_COUNT(self->extraPlayedSlots)) {
         return;
     }
     LevelProgress* level = GetLevelProgress(levelId);

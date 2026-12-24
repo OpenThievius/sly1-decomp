@@ -193,18 +193,7 @@ void UpdateTurretVan(TurretVan* self, f32 dt)
     UpdateVehicle(self, dt);
     if (self->hittingPartContacts) {
         for (BodyContact* contact = self->hittingPartContacts; contact; contact = contact->next) {
-            Collider* part = contact->end[1 - GetContactEndOf(contact, self)].part;
-            while (part && part->partMode == PART_MODE_NONE) {
-                part = (Collider*)part->parent;
-            }
-            if (part && (part->partMode == PART_MODE_COPY || part->partMode == PART_MODE_MOVE)) {
-                HitRequest request;
-                InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
-                while (part && !part->descriptor()->prepareHit(part, contact, &request)) {
-                    part = (Collider*)part->parent;
-                }
-                self->descriptor()->applyHit(self, &request);
-            }
+            TakeHitFromContact(self, contact);
         }
         FreePooledContactChain(self->world, self->hittingPartContacts);
         self->hittingPartContacts = NULL;
@@ -228,9 +217,7 @@ void RecomputeTurretVanFrame(TurretVan* self)
         Mat3 restRot;
         Mat3 frameRot;
         PathCurve* curve = self->path->curve;
-        if (curve->vt->sampleAtTime) {
-            curve->vt->sampleAtTime(curve, self->pathTime, &pos, &dir);
-        }
+        SAMPLE_CURVE_AT_TIME(curve, self->pathTime, &pos, &dir);
         ComputeTurnBetweenRotations(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
         Mat3 turned;
@@ -338,10 +325,7 @@ s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
         throwRequest.onPlayerHit = (PlayerHitReactionFn)ThrowPlayerFromTurretVan;
         g_player->descriptor()->applyHit(g_player, &throwRequest);
     }
-    HitNotice notice;
-    notice.receiver = self;
-    notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+    SendHitNotice(self, request->source);
     return 1;
 }
 

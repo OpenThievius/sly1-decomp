@@ -41,6 +41,7 @@
 #include "value_range.h"
 #include "vu0.h"
 #include "world.h"
+#include "element_frame.h"
 #include "functions/arctangent_of_ratio.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -168,9 +169,6 @@ static inline void AddLensMaskColumnNoDraw(GifWriter* gs, f32 x, f32 screenEndY,
 // The color of the stick hints and of the compass point faced.
 #define BINOCUCOM_LIGHT_BLUE GsColor(0x32, 0x84, 0xB0, 0x80)
 
-// Writes the color and never the depth: the alpha test always fails, and a failing pixel still
-// writes the frame.
-#define BINOCUCOM_TEST_COLOR_ONLY GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
 // The edges of the lens view at the screen's sides, where the bands above and below it end.
 #define LENS_TOP_Y 80.0f
 #define LENS_BOTTOM_Y (SCREEN_HEIGHT - 212.0f)
@@ -350,9 +348,8 @@ void SetupBinocucomScreen(BinocucomScreen* self)
     compassFont->useTestWord = 1;
     compassFont->testWord = BINOCUCOM_TEST_COMPASS_WINDOW;
     self->font = self->font->Clone(0.75f, 0.8f);
-    if (IsFontLoaded(FONT_ID_COUNTER)) {
-        self->frame = &g_binocucomTextBoxStyle;
-        self->frame->font = GetFontById(FONT_ID_COUNTER);
+    if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
+        SetElementFrame(self, &g_binocucomTextBoxStyle);
     }
 #ifdef VERSION_EU
     g_binocucomCompassLabelWidth = 0.0f;
@@ -410,7 +407,7 @@ static inline void MarkCompassWindow(GifWriter* gs)
 {
     BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 6,
                 GIF_REGS6(GIF_REG_AD, GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA(GS_BLEND_ZERO, GS_BLEND_ZERO, GS_BLEND_DEST, GS_BLEND_DEST));
     AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_COMPASS);
     AddGifRgbaEntry(gs, 0);
@@ -540,7 +537,7 @@ static inline void AlignText(TextBoxLayout* layout, s32 horizontal)
 void DrawBinocucomZoomGaugeAndStickHints(BinocucomScreen* self, GifWriter* gs)
 {
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
     BeginGifTag(gs, GS_PRIM_TRIANGLE_STRIP | GS_PRIM_ANTIALIAS, 5,
                 GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
@@ -673,7 +670,7 @@ void DrawBinocucomReticle(BinocucomScreen* self, GifWriter* gs)
     f32 tickY;
 
     BeginGifTag(gs, 0, 1, GIF_REG_AD);
-    AddGifRegisterWrite(gs, GS_TEST_1, BINOCUCOM_TEST_COLOR_ONLY);
+    AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST_COLOR_ONLY);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRegisterWrite(gs, GS_SCISSOR_1, BINOCUCOM_SCISSOR_RETICLE);
 
@@ -867,10 +864,6 @@ static inline void ResetLabelLayout(LayoutBuilder* layout)
     layout->SetVerticalAlign(TEXT_ALIGN_START);
 }
 
-// The place on the screen, in layout units, of a projected point (-1 to 1, y up).
-static inline f32 ProjectionToScreenX(f32 x) { return x * SCREEN_CENTER_X + SCREEN_CENTER_X; }
-static inline f32 ProjectionToScreenY(f32 y) { return y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y; }
-
 // Draws the labels in view (BinocucomLabel): each one's text in a box beside its place on the
 // screen, with a line down to it. The one nearest the focus point is larger and brighter.
 void DrawBinocucomLabels(BinocucomScreen* self, GifWriter* gs)
@@ -1028,7 +1021,7 @@ void DrawBinocucomRewardOverlays(BinocucomScreen* self, GifWriter* gs)
                                            + glow * pulse * (f32)darkOlive.channel[channel]
                                            + glow * (1.0f - pulse) * (f32)paleOlive.channel[channel]);
         }
-        color.a = (color.a + 1) >> 1;
+        color.a = HalveColorLevel(color.a);
         BeginGifTag(gs, GS_PRIM_TRIANGLE_FAN | GS_PRIM_GOURAUD | GS_PRIM_BLEND, 5,
                     GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2));
         AddGifRgbaEntry(gs, color.word);

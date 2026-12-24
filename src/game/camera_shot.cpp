@@ -21,8 +21,7 @@ void StartCameraShot(CameraShot* self)
 {
     StartPlacedObject(self);
     if (self->lookTargetId != OBJECT_ID_NONE) {
-        BaseObject* found = FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                                self->lookTargetId, self);
+        BaseObject* found = FindNearestObjectEvenUnattached(self, self->lookTargetId);
         if (found) {
             if (found->desc->flags & CLASS_FLAG_PLACED_OBJECT) {
                 self->lookObject = (PlacedObject*)found;

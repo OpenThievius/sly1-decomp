@@ -4,6 +4,7 @@
 #define SOUND_PARAMS_H
 
 #include "common.h"
+#include "sound_effect.h"
 #include "value_range.h"
 struct PlayingSound;    // playing_sound.h
 
@@ -19,5 +20,17 @@ struct SoundParams {
 };
 
 typedef char check_SoundParams[sizeof(SoundParams) == 0x24 ? 1 : -1];
+
+// Plays an object's sound once at a place, with its ranges and volume but not its pitch; or a default sound when params is
+// null.
+static inline void PlaySoundParamsAt(SoundParams* params, s32 defaultSound, Vec4* position)
+{
+    if (params) {
+        StartSoundEffect(params->soundId, NULL, NULL, position, params->farRange, params->nearRange, params->baseVolume, 0.0f,
+                         0.0f, NULL, NULL);
+    } else {
+        PlaySoundEffectAt(defaultSound, position);
+    }
+}
 
 #endif

@@ -33,10 +33,10 @@
 #include "functions/camera.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/memory_set.h"
 #include "list_iter.h"
 #include "security_device.h"
 #include "player.h"
+#include "player_control.h"
 #include "world.h"
 #include "camera.h"
 #include "object_link.h"
@@ -48,6 +48,7 @@
 #include "pose_source.h"
 #include "material.h"
 #include "scalar_math.h"
+#include "normalize.h"
 #include "libm.h"
 #include "level_data_ids.h"
 #include "sound_effect.h"
@@ -187,7 +188,7 @@ void UpdateSecurityDevice(SecurityDevice* self, f32 dt)
 
 static inline void AddToIdList(ObjectIdList* list, s32 id)
 {
-    if ((u32)list->count < ARRAY_COUNT(list->items)) {
+    if (list->count < ARRAY_COUNT(list->items)) {
         list->items[list->count++] = id;
     }
 }
@@ -235,7 +236,7 @@ void PostLoadLaser(Laser* self)
     BaseObject* child;
     while ((child = NextInList<BaseObject>(&frame))) {
         if (IsObjectOfKind(child, CLASS_PATH_CURVE_OBJECT)) {
-            if ((u32)self->beamCount < ARRAY_COUNT(self->beams)) {
+            if (self->beamCount < ARRAY_COUNT(self->beams)) {
                 PathCurve* curve = ((PathCurveObject*)child)->curve;
                 if (curve->kind == PATH_CURVE_KIND_POLYLINE) {
                     s32 index = self->beamCount++;
@@ -786,9 +787,7 @@ void UpdateSearchlight(Searchlight* self, f32 dt)
                 step = SEARCHLIGHT_ZAP_STEP_GROW;
             } else if (self->shrinkDuration < g_gameClock.time - self->zapStepStartTime) {
                 if (g_player) {
-                    HitRequest burn;
-                    InitHitRequest(&burn, HIT_KIND_BURN, self);
-                    if (g_player->descriptor()->applyHit(g_player, &burn)) {
+                    if (HitPlayer(HIT_KIND_BURN, self)) {
                         step = SEARCHLIGHT_ZAP_STEP_BEAM;
                         HoldSecurityDeviceTrack(self);
                     }
@@ -967,8 +966,7 @@ void SpotPlayerInSearchlight(SecurityDevice* self, s32* state)
     }
     if (player == g_player && player->state == PLAYER_STATE_CONTEXT) {
         Vu0::Q(toPlayer) = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(self->worldPos));
-        toPlayer.z = 0.0f;
-        Vu0::Q(toPlayer) = Vu0::NormalizeOr(Vu0::Q(toPlayer), Vu0::Q(g_unitXVector));
+        FlattenDirection(toPlayer, g_unitXVector);
         switch (g_player->contextMode) {
         case PLAYER_CONTEXT_MODE_INVISIBLE:
             return;
@@ -1100,8 +1098,7 @@ void EnterSearchlightZapStep(Searchlight* self, s32 step)
         }
         break;
     case SEARCHLIGHT_ZAP_STEP_BEAM:
-        StartSoundEffect(SOUND_EFFECT_SECURITY_SHOCK, &self->sound, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffectWithHandle(SOUND_EFFECT_SECURITY_SHOCK, &self->sound);
         break;
     case SEARCHLIGHT_ZAP_STEP_GROW:
         if (self->targetAimSource) {
@@ -1197,7 +1194,7 @@ void UpdateFloorSensor(FloorSensor* self, f32 dt)
 
 inline void InitTouchEvent(ObjectEvent* const ev, FloorSensor* sensor, Collider* toucher, const Vec4* velocity)
 {
-    FillMemory(ev, 0, sizeof(ObjectEvent));
+    ev->Clear();
     ev->target = toucher;
     ev->source = sensor;
     ev->pos = toucher->worldPos;
@@ -1208,8 +1205,6 @@ inline void InitTouchEvent(ObjectEvent* const ev, FloorSensor* sensor, Collider*
 // anything else an event of no attack kind, which guards ignore.
 void DetectFloorSensorTouch(FloorSensor* self, s32* state)
 {
-    HitRequest shock;
-    ObjectEvent touch;
     Collider* body = (Collider*)self->root;
     for (ContactRow* row = body->contacts->head; row; row = row->next) {
         for (BodyContact* contact = row->head; contact; contact = contact->next) {
@@ -1224,11 +1219,11 @@ void DetectFloorSensorTouch(FloorSensor* self, s32* state)
                 }
                 if (*state == SECURITY_DEVICE_STATE_ALARM_ARMED || *state == SECURITY_DEVICE_STATE_ALARM_TRIPPED) {
                     if (toucher == g_player) {
-                        InitHitRequest(&shock, HIT_KIND_SHOCK, self);
-                        if (g_player->descriptor()->applyHit(g_player, &shock) != 0) {
+                        if (HitPlayer(HIT_KIND_SHOCK, self)) {
                             HoldSecurityDeviceTrack(self);
                         }
                     } else {
+                        ObjectEvent touch;
                         InitTouchEvent(&touch, self, toucher, &g_unitZVector);
                         DeliverObjectEvent(&touch, 0, NULL);
                     }

@@ -97,7 +97,7 @@ s32 ResetDmaController(s32 mode)
     }
     /* Clear the interrupts' status bits, and their masks: writing a set mask bit back toggles it. */
     EE_REGISTER(DMA_STAT) = DMA_STAT_STATUS_BITS;
-    *(u32*)DMA_STAT = EE_REGISTER(DMA_STAT) & DMA_STAT_MASK_BITS;
+    EE_REGISTER(DMA_STAT) = EE_REGISTER(DMA_STAT) & DMA_STAT_MASK_BITS;
     ClearBytes((u8*)&settings, sizeof(settings));
     SetDmaSettings(&settings);
     if (mode == DMA_RESET_ENABLE) {

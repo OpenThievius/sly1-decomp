@@ -5,6 +5,7 @@
 
 #include "common.h"
 #include "agent.h"
+#include "heading_direction.h"
 #include "vu0.h"
 #include "functions/agent.h"
 #include "functions/arctangent_of_ratio.h"
@@ -23,7 +24,7 @@ inline void FaceAgentAlongObject(Agent* self, BaseObject* object)
 {
     Mat3 facing;
     GetObjectWorldRotation(object, &facing);
-    SetAgentFacingAngles(self, ArctangentOfRatio(facing.r[0].y, facing.r[0].x), 0.0f);
+    SetAgentFacingAngles(self, GetRotationHeading(facing), 0.0f);
 }
 
 #endif

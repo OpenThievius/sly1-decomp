@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: CC0-1.0
-// An inline copy of words, for the small blocks of a packet.
+// An inline copy of words.
 #ifndef WORD_COPY_H
 #define WORD_COPY_H
 
 #include "common.h"
 
 // Copies count words: the odd ones first, then four at a time.
-inline void CopyWords(void* to, void* from, s32 count)
+inline void CopyWords(void* to, const void* from, s32 count)
 {
     s32* dst = (s32*)to;
-    s32* src = (s32*)from;
+    const s32* src = (const s32*)from;
     s32 leftover = count & 3;
     s32 blockTotal = count - leftover;
     s32 i;

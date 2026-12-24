@@ -15,6 +15,7 @@
 #include "pad_record.h"
 #include "object_finder.h"
 #include "class_id.h"
+#include "heading_direction.h"
 #include "pose_source.h"
 #include "functions/base_object.h"
 #include "functions/camera.h"
@@ -42,6 +43,7 @@
 #include "functions/memory_set.h"
 #include "functions/player_climb.h"
 #include "math_constants.h"
+#include "normalize.h"
 #include "libm.h"
 
 #define NODE_LOOK_HEIGHT 125.0f         // the camera looks at this height above a node's anchor
@@ -77,7 +79,7 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
         Mat3 rotation;
         GetObjectWorldPosition(node, &anchor);
         GetObjectWorldRotation(node, &rotation);
-        heading = ArctangentOfRatio(rotation.r[0].y, rotation.r[0].x);
+        heading = GetRotationHeading(rotation);
     }
     // A path curve: the point nearest the player and the heading along the curve there.
     else if (node && IsObjectOfKind(node, CLASS_PATH_CURVE_OBJECT)) {
@@ -86,9 +88,7 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
         Vec4 worldTangent;
         TransformPointBetweenFrames(NULL, node->parent, &player->pos, &local);
         PathCurve* curve = ((PathCurveObject*)node)->curve;
-        if (curve->vt->findNearestPoint) {
-            curve->vt->findNearestPoint(curve, &local, NULL, &local, &tangent, NULL, NULL);
-        }
+        FIND_NEAREST_CURVE_POINT(curve, &local, NULL, &local, &tangent, NULL, NULL);
         TransformPointBetweenFrames(node->parent, NULL, &local, &anchor);
         TransformDirectionBetweenFrames(node->parent, NULL, &tangent, &worldTangent);
         heading = ArctangentOfRatio(worldTangent.y, worldTangent.x);
@@ -97,7 +97,7 @@ void GetNodeAnchorAndHeading(PlayerCommandQueue* self, BaseObject* node, Vec4* o
     else if (node && IsObjectOfKind(node, CLASS_PLACED_OBJECT)) {
         PlacedObject* placed = (PlacedObject*)node;
         anchor = placed->worldPos;
-        heading = ArctangentOfRatio(placed->worldRot.r[0].y, placed->worldRot.r[0].x);
+        heading = GetRotationHeading(placed->worldRot);
     } else {
         anchor = player->pos;
         anchor.z -= PLAYER_FOOT_DEPTH;
@@ -213,9 +213,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
             GetNodeAnchorAndHeading(self, node, &pos, NULL);
             TransformPointBetweenFrames(NULL, player->rail->parent, &pos, &pos);
             PathCurve* rail = player->rail->curve;
-            if (rail->vt->findNearestPoint) {
-                rail->vt->findNearestPoint(rail, &pos, NULL, NULL, NULL, &self->railGoalTime, NULL);
-            }
+            FIND_NEAREST_CURVE_POINT(rail, &pos, NULL, NULL, NULL, &self->railGoalTime, NULL);
         }
         break;
     }
@@ -226,9 +224,7 @@ void StartNextPlayerCommand(PlayerCommandQueue* self)
         GetNodeAnchorAndHeading(self, node, &pos, NULL);
         TransformPointBetweenFrames(NULL, player->climbable->parent, &pos, &pos);
         PathCurve* curve = player->climbable->curve;
-        if (curve->vt->findNearestPoint) {
-            curve->vt->findNearestPoint(curve, &pos, NULL, NULL, NULL, NULL, &self->climbGoalLength);
-        }
+        FIND_NEAREST_CURVE_POINT(curve, &pos, NULL, NULL, NULL, NULL, &self->climbGoalLength);
         break;
     }
     // Wait, facing the way the node does.
@@ -398,9 +394,8 @@ s32 IsPlayerCommandDone(PlayerCommandQueue* self, PlayerCommand* command)
     case PLAYER_COMMAND_PLAY_ANIMATION: {
         AnimationPlayer* animationPlayer = self->animationPlayer;
         done = !animationPlayer || animationPlayer->speed == 0.0f;
-        if (done && animationPlayer) {
-            StopAnimationPlayer(animationPlayer);
-            self->animationPlayer = NULL;
+        if (done) {
+            StopAndClearAnimationPlayer(&self->animationPlayer);
         }
         break;
     }
@@ -455,6 +450,36 @@ void AdvancePlayerCommandQueue(PlayerCommandQueue* self)
     if (self->pendingCommand && IsPlayerCommandDone(self, self->pendingCommand)) {
         self->pendingCommand = NULL;
     }
+}
+
+// What a place on a curve is given by.
+enum CurveMeasure {
+    CURVE_BY_TIME = 0,
+    CURVE_BY_LENGTH = 1
+};
+
+// Whether the goal lies behind a place on a curve: before it on an open one, nearer the backward way round on a closed
+// one.
+static inline s32 IsGoalBehind(PathCurve* curve, const f32& goal, const f32& place, CurveMeasure measure)
+{
+    s32 behind = 0;
+    if (curve->wrap != 0) {
+        f32 backward;
+        f32 forward;
+        if (goal < place) {
+            backward = place - goal;
+            forward = (measure == CURVE_BY_LENGTH ? curve->vt->endLength(curve) : curve->vt->endTime(curve)) + goal - place;
+        } else {
+            forward = goal - place;
+            backward = (measure == CURVE_BY_LENGTH ? curve->vt->endLength(curve) : curve->vt->endTime(curve)) + place - goal;
+        }
+        if (backward < forward) {
+            behind = 1;
+        }
+    } else if (goal < place) {
+        behind = 1;
+    }
+    return behind;
 }
 
 // Each frame while the player is bound to the queue and not hurt, fakes the pad input that carries out the
@@ -519,34 +544,13 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
                 Vec4 dir;
                 Vec4 worldPos;
                 Vec4 worldDir;
-                if (curve->vt->sampleAtTime) {
-                    curve->vt->sampleAtTime(curve, player->railTime, &pos, &dir);
-                }
+                SAMPLE_CURVE_AT_TIME(curve, player->railTime, &pos, &dir);
                 TransformPointBetweenFrames(frame, NULL, &pos, &worldPos);
                 TransformDirectionBetweenFrames(frame, NULL, &dir, &worldDir);
-                worldDir.z = 0.0f;
-                Vu0::Set(worldDir, Vu0::NormalizeOr(Vu0::Q(worldDir), Vu0::Q(g_unitXVector)));
+                FlattenDirection(worldDir, g_unitXVector);
                 player->stickHeading = ArctangentOfRatio(worldDir.y, worldDir.x);
                 // Turn back when the goal is behind (on a closed rail, when the way back is shorter).
-                s32 turnBack = 0;
-                curve = player->rail->curve;
-                if (curve->wrap != 0) {
-                    f32 backward;
-                    f32 forward;
-                    if (self->railGoalTime < player->railTime) {
-                        backward = player->railTime - self->railGoalTime;
-                        forward = curve->vt->endTime(curve) + self->railGoalTime - player->railTime;
-                    } else {
-                        forward = self->railGoalTime - player->railTime;
-                        backward = curve->vt->endTime(curve) + player->railTime - self->railGoalTime;
-                    }
-                    if (backward < forward) {
-                        turnBack = 1;
-                    }
-                } else if (self->railGoalTime < player->railTime) {
-                    turnBack = 1;
-                }
-                if (turnBack) {
+                if (IsGoalBehind(player->rail->curve, self->railGoalTime, player->railTime, CURVE_BY_TIME)) {
                     player->stickHeading = WrapAngle(player->stickHeading + PI);
                 }
             } else {
@@ -571,43 +575,18 @@ void DrivePlayerFromCommandQueue(PlayerCommandQueue* self, PadRecord* pad)
         Vec4 aheadOnScreen;
         Vec4 behindOnScreen;
         Vec4 screenDir;
-        PathCurve* curve = player->climbable->curve;
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, player->climbPos + g_climbProbeDistance, &ahead, NULL);
-            curve = player->climbable->curve;
-            if (curve->vt->sampleAtLength) {
-                curve->vt->sampleAtLength(curve, player->climbPos - g_climbProbeDistance, &behind, NULL);
-            }
-        }
+        SAMPLE_CURVE_AT_LENGTH(player->climbable->curve, player->climbPos + g_climbProbeDistance, &ahead, NULL);
+        SAMPLE_CURVE_AT_LENGTH(player->climbable->curve, player->climbPos - g_climbProbeDistance, &behind, NULL);
         TransformPointBetweenFrames(player->climbable->parent, NULL, &ahead, &ahead);
         TransformPointBetweenFrames(player->climbable->parent, NULL, &behind, &behind);
         ProjectPointToCamera(g_camera, &ahead, &aheadOnScreen);
         ProjectPointToCamera(g_camera, &behind, &behindOnScreen);
         Vu0::Q(screenDir) = Vu0::Sub(Vu0::Q(aheadOnScreen), Vu0::Q(behindOnScreen));
-        screenDir.z = 0.0f;
-        Vu0::Set(screenDir, Vu0::NormalizeOr(Vu0::Q(screenDir), Vu0::Q(g_unitYVector)));
+        FlattenDirection(screenDir, g_unitYVector);
         player->stickHeading = ArctangentOfRatio(screenDir.y, screenDir.x);
         pad->stickX = screenDir.x;
         pad->stickY = screenDir.y;
-        s32 turnBack = 0;
-        curve = player->climbable->curve;
-        if (curve->wrap != 0) {
-            f32 backward;
-            f32 forward;
-            if (self->climbGoalLength < player->climbPos) {
-                backward = player->climbPos - self->climbGoalLength;
-                forward = curve->vt->endLength(curve) + self->climbGoalLength - player->climbPos;
-            } else {
-                forward = self->climbGoalLength - player->climbPos;
-                backward = curve->vt->endLength(curve) + player->climbPos - self->climbGoalLength;
-            }
-            if (backward < forward) {
-                turnBack = 1;
-            }
-        } else if (self->climbGoalLength < player->climbPos) {
-            turnBack = 1;
-        }
-        if (turnBack) {
+        if (IsGoalBehind(player->climbable->curve, self->climbGoalLength, player->climbPos, CURVE_BY_LENGTH)) {
             player->stickHeading = WrapAngle(player->stickHeading + PI);
             pad->stickX = -pad->stickX;
             pad->stickY = -pad->stickY;
@@ -657,10 +636,7 @@ void UnbindPlayerCommandQueue(PlayerCommandQueue* self)
     }
     SetCommandQueueCameraZone(self, NULL);
     SetCommandQueueLookTarget(self, NULL);
-    if (self->animationPlayer) {
-        StopAnimationPlayer(self->animationPlayer);
-        self->animationPlayer = NULL;
-    }
+    StopAndClearAnimationPlayer(&self->animationPlayer);
     SetGameClockScale(1.0f);
     self->commandIndex = self->commandCount;
     self->lastFoundObject = NULL;

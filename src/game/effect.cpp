@@ -154,7 +154,7 @@ void InitEffectSystem(EffectSystem* self)
     self->bodyUntouchable = 1;
     self->gravityDisabled = 1;
     self->outerFadeDistance = DEFAULT_OUTER_FADE_DISTANCE;
-    self->flags = self->flags & ~PLACED_FLAG_GROUP_MODE_MASK | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
 }
 
 // Takes the bounds margin of a spawner's settings.
@@ -200,7 +200,7 @@ void MoveEffectSystem(EffectSystem* self, f32 dt)
         Vu0::Q(self->boundsMax) = Vu0::Add(Vu0::Q(self->boundsMax), Vu0::Q(margin));
     }
     Vec4 center;
-    Vu0::Q(center) = Vu0::MulXSum(Vu0::Q(self->boundsMin), Vu0::Scalar(0.5f), Vu0::Q(self->boundsMax), Vu0::Scalar(0.5f));
+    Vu0::Q(center) = Vu0::PointBetween(self->boundsMin, self->boundsMax, 0.5f);
     self->descriptor()->setPosition(self, &center);
     f32 radius = Vu0::Distance(center, self->boundsMax);
     self->outerRadius = radius;
@@ -1586,7 +1586,7 @@ void DrawSplatterEffect(Effect* self, Camera* camera)
 {
     Vec4 upHint;
     Mat3 rot;
-    Vu0::Set(upHint, self->facesCamera != 0 ? Vu0::MulX(Vu0::Vec::Of(g_camera->forward), Vu0::Vec::Scalar(-1.0f))
+    Vu0::Set(upHint, self->facesCamera != 0 ? Vu0::Negate(Vu0::Vec::Of(g_camera->forward))
                                             : Vu0::Vec::Of(g_unitZVector));
     BuildBasisFromXAndZHint(&self->velocity, &upHint, &rot);
     DrawEffectAt(self, camera, &self->pos, &rot);
@@ -1813,7 +1813,7 @@ void DrawShardEffect(Effect* self, Camera* camera)
 static inline bool StrikeObject(Effect* self, PlacedObject* other, Vec4* point)
 {
     ObjectEvent ev;
-    FillMemory(&ev, 0, sizeof(ev));
+    ev.Clear();
     ev.pos = *point;
     ev.velocity = self->velocity;
     ev.target = other;

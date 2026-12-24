@@ -35,7 +35,7 @@ Collider* FindFirstColliderOnSegment(s32 flags, Vec4* from, Vec4* to, s32 count,
     for (s32 i = 0; i < count; i++) {
         Collider* candidate = list[i];
         s32 spanCount = CollectColliderSpans(candidate, from, to, ARRAY_COUNT(spans), spans);
-        s32 chosen = spanCount > 0 && spans[0].time[0] == 0.0f && (flags & NEAREST_SPAN_SKIP_START);
+        s32 chosen = FindFirstCountedSpan(flags, spanCount, spans);
         if (chosen < spanCount && spans[chosen].time[0] < nearestTime) {
             nearestTime = spans[chosen].time[0];
             nearest = candidate;
@@ -112,7 +112,7 @@ static inline void WriteSphereSpan(const Vec4* center, const Vec4* from, const V
     for (s32 i = 0; i < 2; i++) {
         f32 time = times[i];
         out->time[i] = time;
-        Vu0::Q(out->point[i]) = Vu0::MulXSum(Vu0::Q(*to), Vu0::Scalar(time), Vu0::Q(*from), Vu0::Scalar(1.0f - time));
+        Vu0::Q(out->point[i]) = Vu0::PointBetweenEndFirst(*from, *to, time);
         Vu0::Q(out->normal[i]) = Vu0::Sub(Vu0::Vec::Of(out->point[i]), Vu0::Vec::Of(*center)).q;
         Vu0::Q(out->normal[i]) = Vu0::NormalizeOr(Vu0::Vec::Of(out->normal[i]), Vu0::Vec::Of(g_unitXVector)).q;
     }
@@ -246,7 +246,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
         f32 side = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(ca), Vu0::Q(normal)));
         closestParam = Vu0::ToFpuFloat(Vu0::Dot(Vu0::Q(cross), Vu0::Q(normal))) / normalSq;
         if (side < 0.0f) {
-            Vu0::Q(normal) = Vu0::MulX(Vu0::Q(normal), Vu0::Scalar(-1.0f));
+            Vu0::Q(normal) = Vu0::Negate(Vu0::Q(normal));
         }
     }
     Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Q(normal), Vu0::Q(g_unitZVector)));
@@ -313,7 +313,7 @@ s32 IntersectSegmentWithCapsule(Vec4* a, Vec4* b, Vec4* c, Vec4* d, f32 radius, 
     for (s32 i = 0; i < 2; i++) {
         Vu0::Q(out->point[i]) = Vu0::PointBetweenAsVec(*c, *d, out->time[i]).q;
         if (out->param[0] == 0.0f) {
-            Vu0::Q(out->normal[i]) = Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)).q;
+            Vu0::Q(out->normal[i]) = Vu0::Negate(Vu0::Vec::Of(axis)).q;
         } else if (out->param[0] == 1.0f) {
             out->normal[i] = axis;
         } else {

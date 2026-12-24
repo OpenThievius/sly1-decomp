@@ -30,6 +30,13 @@ inline f32 NormalizeVector(Vec4& v)
     return Vu0::ToFpuFloat(len);
 }
 
+// Turns v level, at unit length; one that points straight up or down becomes fallback.
+inline void FlattenDirection(Vec4& v, const Vec4& fallback)
+{
+    v.z = 0.0f;
+    Vu0::Set(v, Vu0::NormalizeOr(Vu0::Vec::Of(v), Vu0::Vec::Of(fallback)));
+}
+
 // v at unit length, or fallback; stores the length of v.
 inline Vu0::Vec NormalizeOrWithLength(Vu0::Vec v, Vu0::Vec fallback, f32& length)
 {

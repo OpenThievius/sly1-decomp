@@ -137,7 +137,7 @@ void InitCameraZone(CameraZone* self)
     self->cameraSettings = g_cameraZoneSettingsDefaults;
     self->returnDriftRampTime = 2.0f;
     self->returnDriftSpeed = 1.0f;
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
     self->enterDriftRampTime = 2.0f;
     self->enterDriftSpeed = 1.0f;
     self->turnAxisOverride = CAMERA_TURN_AXIS_FROM_POSE;
@@ -165,9 +165,7 @@ void LoadCameraZone(CameraZone* self, BufferedStream* stream)
     if (curveIndex != -1) {
         PathCurve* curve = CreatePathCurve(curveIndex);
         self->curve = curve;
-        if (curve->vt->read) {
-            curve->vt->read(curve, stream);
-        }
+        READ_CURVE(curve, stream);
         self->unusedRailLength = self->curve->lengths[self->curve->count - 1];
     } else {
         ReadStreamRotation(stream, &self->fixedFrame);
@@ -286,9 +284,7 @@ void ComputeCameraZoneRailCoordinates(CameraZone* self, Vec4* point, Vec4* out, 
     Mat3 railFrame;
     TransformPointBetweenFrames(NULL, self, point, &localPoint);
     if (self->curve) {
-        if (self->curve->vt->sampleAtLength) {
-            self->curve->vt->sampleAtLength(self->curve, self->railPosition, &railPoint, dir);
-        }
+        SAMPLE_CURVE_AT_LENGTH(self->curve, self->railPosition, &railPoint, dir);
         BuildBasisFromXAndZHint(dir, &g_unitZVector, &railFrame);
         Vu0::Q(*out) = Vu0::RotateTransposed(railFrame, Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(railPoint)));
     } else if (self->hasCircularRail != 0) {
@@ -336,9 +332,7 @@ void PlaceFollowCameraOnRail(f32 railPosition, f32 offset, CameraZone* self, f32
     }
     if (self->curve) {
         f32 cameraPosition = GetCameraRailPosition(railPosition, offset, mode);
-        if (self->curve->vt->sampleAtLength) {
-            self->curve->vt->sampleAtLength(self->curve, cameraPosition, &railPoint, &dir);
-        }
+        SAMPLE_CURVE_AT_LENGTH(self->curve, cameraPosition, &railPoint, &dir);
         BuildBasisFromXAndZHint(&dir, &g_unitZVector, &railFrame);
         Vu0::Q(rotated) = Vu0::Rotate(railFrame, Vu0::Q(railOffset));
     } else if (self->hasCircularRail != 0) {
@@ -379,9 +373,7 @@ void ActivateFollowCameraController(FollowCameraController* self, CameraZone* zo
     if (zone) {
         if (zone->curve) {
             TransformPointBetweenFrames(NULL, zone, &blended, &localPoint);
-            if (zone->curve->vt->findNearestPoint) {
-                zone->curve->vt->findNearestPoint(zone->curve, &localPoint, NULL, NULL, NULL, NULL, &zone->railPosition);
-            }
+            FIND_NEAREST_CURVE_POINT(zone->curve, &localPoint, NULL, NULL, NULL, NULL, &zone->railPosition);
         } else if (zone->hasCircularRail != 0) {
             UpdateCameraZoneRailPosition(self, &targetPose);
         }
@@ -443,10 +435,8 @@ void UpdateCameraZoneRailPosition(FollowCameraController* self, CameraTargetPose
     BlendFollowCameraLookPoint(GetCameraZoneSettings(zone), targetPose, &blended, NULL);
     TransformPointBetweenFrames(NULL, zone, &blended, &localPoint);
     if (zone->curve) {
-        if (zone->curve->vt->findNearestNearLength) {
-            zone->curve->vt->findNearestNearLength(zone->curve, &localPoint, zone->railPosition, NULL, NULL, NULL, NULL,
-                                                   &zone->railPosition);
-        }
+        FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(zone->curve, &localPoint, zone->railPosition, NULL, NULL, NULL, NULL,
+                                             &zone->railPosition);
     } else {
         Vu0::Q(delta) = Vu0::Sub(Vu0::Q(localPoint), Vu0::Q(zone->railCenter));
         f32 angle = ArctangentOfRatio(delta.y, delta.x);
@@ -664,8 +654,7 @@ void UpdateFollowCameraController(FollowCameraController* self, CameraTargetPose
                 } else {
                     forward = target->worldRot.r[0];
                 }
-                forward.z = 0.0f;
-                Vu0::Set(forward, Vu0::NormalizeOr(Vu0::Q(forward), Vu0::Q(g_unitXVector)));
+                FlattenDirection(forward, g_unitXVector);
                 TransformDirectionBetweenFrames(zone, NULL, &railDirection, &railDirection);
                 f32 facing = Vu0::ToFloat(Vu0::Dot(Vu0::Q(forward), Vu0::Q(railDirection)));
                 weight = facing * facing * (3.0f - fabsf(facing));

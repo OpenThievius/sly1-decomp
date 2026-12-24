@@ -16,6 +16,7 @@
 #include "functions/memory_set.h"
 #include "link_symbols.h"
 #include "u128.h"
+#include "word_copy.h"
 
 #define HEAP_TOP 0x2000000          // the end of the EE's 32 MB
 #define HEAP_ALIGNMENT 16           // every block starts and ends on a quadword
@@ -33,12 +34,6 @@ u8* g_backMarks[HEAP_BACK_MARK_COUNT];
 
 u8* g_heapStart = NULL;
 u8* g_heapEnd;
-
-// A block size rounded up to HEAP_ALIGNMENT.
-static inline s32 RoundToHeapAlignment(s32 size)
-{
-    return (size + (HEAP_ALIGNMENT - 1)) & -HEAP_ALIGNMENT;
-}
 
 // Clears a disc file's place to no file.
 void ClearDiscFileRange(DiscFileRange* range)
@@ -64,7 +59,7 @@ void* ReservePermanentMemory(s32 size)
         return NULL;
     }
     u8* result = g_permanentCursor;
-    g_frontResetMark = g_frontCursor = g_permanentCursor = result + RoundToHeapAlignment(size);
+    g_frontResetMark = g_frontCursor = g_permanentCursor = result + ALIGN_UP(size, HEAP_ALIGNMENT);
     return result;
 }
 
@@ -81,7 +76,7 @@ void* AllocateFrontMemory(s32 size)
     }
     CheckAllocationSize(size);
     u8* result = g_frontCursor;
-    g_frontCursor = result + RoundToHeapAlignment(size);
+    g_frontCursor = result + ALIGN_UP(size, HEAP_ALIGNMENT);
     return result;
 }
 
@@ -125,7 +120,7 @@ void* AllocateBackMemory(s32 size)
         return NULL;
     }
     CheckAllocationSize(size);
-    u8* result = g_backCursor - RoundToHeapAlignment(size);
+    u8* result = g_backCursor - ALIGN_UP(size, HEAP_ALIGNMENT);
     g_backCursor = result;
     return result;
 }
@@ -212,27 +207,7 @@ void CopyMemory(void* dst, const void* src, u32 size)
             *to++ = *from++;
         }
     } else if (alignment & 0xF) {
-        u32* to = (u32*)dst;
-        const u32* from = (const u32*)src;
-        s32 words = size / sizeof(u32);
-        s32 leftover = words & 3;
-        s32 blockWords = words - leftover;
-        s32 i;
-        for (i = 0; i < leftover; i++) {
-            *to++ = *from++;
-        }
-        for (i = 0; i < blockWords; i += 4) {
-            u32 w0 = from[0];
-            u32 w1 = from[1];
-            u32 w2 = from[2];
-            u32 w3 = from[3];
-            from += 4;
-            to[0] = w0;
-            to[1] = w1;
-            to[2] = w2;
-            to[3] = w3;
-            to += 4;
-        }
+        CopyWords(dst, src, size / sizeof(u32));
     } else {
         CopyQuadwords(dst, src, size / sizeof(u128));
     }

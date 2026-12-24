@@ -149,13 +149,16 @@ enum DmaChannelNumber {
 #define DMA_ENABLE_SUSPEND 0x10000          // D_ENABLE's bit that holds every channel
 #define DMA_MADR_SPR 0x80000000             // MADR's bit: the address is in the scratchpad
 #define EE_PHYSICAL_MASK 0x0FFFFFFF         // an address without its segment bits
+#define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & EE_PHYSICAL_MASK))  // memory at p, as the DMA controller takes it
 #define EE_UNCACHED 0x20000000              // the uncached segment
+#define UNCACHED(p) ((void*)((uptr)(p) | EE_UNCACHED))  // memory at p, read and written past the data cache
 #define EE_SCRATCHPAD 0x70000000            // the scratchpad's address
 #define SPR_BUFFER_SIZE 0x2000              // half the scratchpad, one transfer buffer's room
 #define VU1_DATA_MEMORY 0x1100C000          // VU1's data memory as the EE sees it
 
-// A DMA source-chain tag's id, in bits 28 to 30 of its first word (the quadword count in the low
-// 16 bits, the address in the high word); the tag's second dword is zero or a VIF code.
+// The first dword of a DMA source-chain tag: the quadword count in the low 16 bits, the tag's id in bits 28 to 30
+// and the address in the high word. The second dword is zero or a VIF code.
+#define DMA_TAG(id, qwc, address) ((u64)(qwc) | (u64)(id) | (u64)(sptr)(address) << 32)
 #define DMA_TAG_ID_SHIFT 28
 #define DMA_TAG_REFE 0x00000000      // the data is at the tag's address, and the chain ends after it
 #define DMA_TAG_CNT 0x10000000       // the data follows the tag

@@ -12,7 +12,7 @@
 void StartSkyDome(SkyDome* self)
 {
     StartPlacedObject(self);
-    self->flags = (self->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+    ForceGroupOn(self);
 }
 
 // Keeps the sky dome around the camera, at its own height unless it follows the camera's.

@@ -39,16 +39,16 @@
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
 #include "math_constants.h"
-#include "object_message.h"
 #include "rat.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 #include "scalar_math.h"
+#include "normalize.h"
 #include "object_finder.h"
 #include "level_data_ids.h"
+#include "pad_pattern.h"
 #include "state_walker.h"
 
-#define DART_RUMBLE_STICK 4             // the pad pattern as one sticks in Sly's barrel
 #define DART_MAX_LEAD_TIME 0.25f        // how far ahead in time a dart aims at most
 #define DART_RAT_AIM_HEIGHT 15.0f       // how far above a rat it aims
 
@@ -152,9 +152,8 @@ void SetDartState(Dart* self, s32 state)
 void KnockBackFromDart(PlacedObject* dart, PlacedObject* receiver)
 {
     Vec4 away = dart->velocity;
-    away.z = 0.0f;
+    FlattenDirection(away, g_unitXVector);
     Vec4 push;
-    Vu0::Set(away, Vu0::NormalizeOr(Vu0::Vec::Of(away), Vu0::Vec::Of(g_unitXVector)));
     Vu0::Q(push) = Vu0::MulXSum(Vu0::Q(away), Vu0::LoadScalar(g_dartKnockbackSpeed),
                                 Vu0::Q(g_unitZVector), Vu0::LoadScalar(g_dartKnockbackLift));
     receiver->descriptor()->setVelocity(receiver, &push);
@@ -180,7 +179,7 @@ void UpdateFlyingDart(Dart* self, f32 dt)
         } else if (IsObjectOfKind(touched, CLASS_BARREL)) {
             PlaySoundEffect(SOUND_EFFECT_DART_STICK);
             if (g_player && g_player->barrel == touched) {
-                StartPadRecordPattern(&g_padRecord, DART_RUMBLE_STICK, 0.25f);
+                StartPadRecordPattern(&g_padRecord, PAD_PATTERN_INDEX_DART_STUCK, 0.25f);
             }
             // A full barrel loses its oldest dart.
             if (CountDartsInBarrel(touched) >= ((Barrel*)touched)->maxDarts) {
@@ -225,12 +224,9 @@ void UpdateFlyingDart(Dart* self, f32 dt)
         }
         if (lands) {
             PlaySoundEffect(SOUND_EFFECT_DART_LAND);
-            BaseObject* effect = self->landEffect;
+            TriggeredEffect* effect = self->landEffect;
             if (effect) {
-                ObjectMessage message;
-                message.flags = SPAWN_MESSAGE_POINT;
-                message.point = self->worldPos;
-                effect->desc->receiveMessage(effect, &message);
+                TriggerEffectAtPoint(effect, &self->worldPos);
             } else {
                 SpawnSmokePuff(&self->worldPos, self->landEffectPercent);
             }
@@ -591,7 +587,7 @@ Rat* FindRatInRange(DartShooter* self)
 // Adds a rat, by its id, to those the shooter watches.
 void AddDartShooterRatId(DartShooter* self, s32 ratId)
 {
-    if ((u32)self->ratIdCount < DART_SHOOTER_RAT_CAPACITY) {
+    if (self->ratIdCount < ARRAY_COUNT(self->ratIds)) {
         self->ratIds[self->ratIdCount++] = ratId;
     }
 }
@@ -620,7 +616,7 @@ void NoteObjectInDartShooterRange(DartShooter* self, BaseObject* object)
             break;
         }
     }
-    if (found && (u32)self->ratsInRangeCount < DART_SHOOTER_RAT_CAPACITY) {
+    if (found && self->ratsInRangeCount < ARRAY_COUNT(self->ratsInRange)) {
         self->ratsInRange[self->ratsInRangeCount++] = (Rat*)object;
     }
 }

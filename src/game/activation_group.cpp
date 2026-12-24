@@ -89,7 +89,7 @@ void RegisterActivationGroup(World* world, ObjectSet* group)
     if (group->count >= 2) {
         for (s32 i = 0; i < group->count; i++) {
             PlacedObject* member = group->objects[i];
-            if ((u32)member->activationGroupCount < PLACED_OBJECT_GROUP_CAPACITY) {
+            if (member->activationGroupCount < ARRAY_COUNT(member->activationGroups)) {
                 member->activationGroups[member->activationGroupCount++] = group;
             }
         }
@@ -232,7 +232,7 @@ void UpdateGroupsNearCamera(World* world)
         if (member) {
             do {
                 Camera* camera = g_camera;
-                s32 mode = (s32)(member->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
+                s32 mode = GetGroupMode(member);
                 if (mode == PLACED_GROUP_MODE_FORCE_ON) {
                     break;
                 }

@@ -226,12 +226,7 @@ BaseObject* FindDescendantById(World* self, s32 id, BaseObject* root)
 // Whether the class at an index of the class table is the class of an id or one derived from it.
 s32 IsClassOfKind(s32 index, s32 classId)
 {
-    for (const ClassHead* node = g_classDescriptorTable[index]; node; node = node->parent) {
-        if (node->id == classId) {
-            return 1;
-        }
-    }
-    return 0;
+    return IsClassHeadOfKind(g_classDescriptorTable[index], classId);
 }
 
 // Collects the objects of a class and those derived from it that are in a scope around root

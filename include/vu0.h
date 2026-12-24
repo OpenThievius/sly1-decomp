@@ -189,6 +189,9 @@ struct Vu0 {
         return r;
     }
 
+    // The opposite of a vector.
+    static u128 Negate(u128 v) { return MulX(v, Scalar(-1.0f)); }
+
     // a + b s.x; w comes out 1 too large.
     static u128 MulAddX(u128 a, u128 b, u128 s)
     {
@@ -418,18 +421,11 @@ struct Vu0 {
         return *(const u128*)&slot;
     }
 
-    // A float in a general register, in x of a vector that stays there.
-    static u128 FromGprFloat(f32 f)
+    // The same value as Scalar(f).
+    static u128 ScalarFromGpr(f32 f)
     {
         u128 r;
         __asm__("move %0, %1" : "=r"(r) : "r"(f));
-        return r;
-    }
-
-    // A scale from a float in a general register.
-    static u128 ScalarFromGpr(f32 f)
-    {
-        u128 r = FromGprFloat(f);
         const s128& slot = (s128)r;
         return *(const u128*)&slot;
     }
@@ -558,6 +554,13 @@ struct Vu0 {
     {
         Vec r;
         r.q = MulX(a.q, s.q);
+        return r;
+    }
+
+    static Vec Negate(Vec v)
+    {
+        Vec r;
+        r.q = Negate(v.q);
         return r;
     }
 
@@ -756,7 +759,13 @@ struct Vu0 {
         return MulXSum(Q(a), Scalar(1.0f - t), Q(b), Scalar(t));
     }
 
-    // The same as a Vec.
+    // PointBetween with b's term first: the last bit can differ. Use PointBetween unless a result must stay the same.
+    template <class T> static u128 PointBetweenEndFirst(const T& a, const T& b, f32 t)
+    {
+        return MulXSum(Q(b), Scalar(t), Q(a), Scalar(1.0f - t));
+    }
+
+    // PointBetween, as a Vec.
     template <class T> static Vec PointBetweenAsVec(const T& a, const T& b, f32 t)
     {
         Vec startWeight = Vec::Scalar(1.0f - t);

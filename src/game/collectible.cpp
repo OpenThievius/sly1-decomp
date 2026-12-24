@@ -15,6 +15,7 @@
 #include "triggered_effect.h"
 #include "base_object.h"
 #include "animation.h"
+#include "bit_array.h"
 #include "collider.h"
 #include "effect.h"
 #include "world.h"
@@ -307,7 +308,7 @@ void StartKeyLock(KeyLock* self)
     Padlock* padlock;
     for (s32 i = 0; i < self->padlockIdCount; i++) {
         padlock = (Padlock*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, self->padlockIds[i], self);
-        if (padlock && (u32)self->padlockCount < KEY_LOCK_MAX_PADLOCKS) {
+        if (padlock && self->padlockCount < ARRAY_COUNT(self->padlocks)) {
             self->padlocks[self->padlockCount++] = padlock;
         }
     }
@@ -330,7 +331,7 @@ void SetKeyLockNumber(KeyLock* self, u32 number)
 // Adds the id of a padlock outside the key lock.
 void AddKeyLockPadlockId(KeyLock* self, s32 id)
 {
-    if ((u32)self->padlockIdCount < KEY_LOCK_MAX_PADLOCKS) {
+    if (self->padlockIdCount < ARRAY_COUNT(self->padlockIds)) {
         self->padlockIds[self->padlockIdCount++] = id;
     }
 }
@@ -346,14 +347,14 @@ void TryKeyLock(KeyLock* self)
 // Whether the level's progress has a clue bottle marked as found, as a nonzero bit.
 static inline s32 IsClueBottleMarked(LevelProgress* level, s32 number)
 {
-    return level->clueBottleBits[number / 8] & (1 << (number & 7));
+    return TestBit(level->clueBottleBits, number);
 }
 
 // Marks a clue bottle as found in the level's progress and counts it, once.
 static inline void CountClueBottleFound(LevelProgress* level, s32 number)
 {
     if (!IsClueBottleMarked(level, number)) {
-        level->clueBottleBits[number / 8] |= 1 << (number & 7);
+        SetBit(level->clueBottleBits, number);
         level->clueBottlesFound++;
     }
 }
@@ -413,7 +414,7 @@ void StartClueBottle(ClueBottle* self)
         LevelProgress* level = g_currentLevel;
         s32 number = self->bottleNumber;
         if (IsClueBottleMarked(level, number)) {
-            level->clueBottleBits[number / 8] &= ~(1 << (number & 7));
+            ClearBit(level->clueBottleBits, number);
             level->clueBottlesFound--;
         }
         self->desc->removeFromParent(self);
@@ -476,8 +477,7 @@ void RecordClueBottleFound(ClueBottle* self)
         onceFlag = GAME_FLAG_LAST_BOTTLE_SCENE_PLAYED;
     }
     if (found >= g_currentWorld->clueBottleCount) {
-        StartSoundEffect(SOUND_EFFECT_LAST_BOTTLE_RECORDED, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_LAST_BOTTLE_RECORDED);
     }
     g_saveData->flags |= onceFlag;
     StepSequence* scene = (StepSequence*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_DESCENDANTS, sequenceId, NULL);
@@ -495,8 +495,7 @@ void CollectClueBottle(ClueBottle* self)
     Effect* effect = CreateEffect(EFFECT_KIND_COLLECT_FLIGHT, NULL);
     if (effect) {
         if (g_currentLevel->clueBottlesFound + 1 >= g_currentWorld->clueBottleCount) {
-            StartSoundEffect(SOUND_EFFECT_LAST_BOTTLE_COLLECTED, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                             SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+            PlaySoundEffect(SOUND_EFFECT_LAST_BOTTLE_COLLECTED);
         }
         effect->source = self;
         effect->params = &g_clueBottleEffectParams;

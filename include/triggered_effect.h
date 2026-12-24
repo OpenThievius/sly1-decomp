@@ -4,12 +4,13 @@
 #ifndef TRIGGERED_EFFECT_H
 #define TRIGGERED_EFFECT_H
 
+#include "effect_spawner.h"
+#include "object_message.h"
 #include "transform_object.h"
 
 struct EffectSystem;   // effect_system.h
 struct ParticleSystem; // particle_system.h
 struct SoundParams;    // sound_params.h
-struct SpawnSettings;  // effect_spawner.h
 struct TriggeredEffectGroup;
 
 // What is spawned when something happens: other objects trigger it with a spawn message (receiveMessage,
@@ -51,6 +52,25 @@ struct EffectBurst : EffectSource {
     ParticleSystem* particleSystem;
     u8 reserved[8];
 };
+
+// Triggers an effect at a point.
+inline void TriggerEffectAtPoint(TriggeredEffect* effect, const Vec4* point)
+{
+    ObjectMessage message;
+    message.flags = SPAWN_MESSAGE_POINT;
+    message.point = *point;
+    effect->desc->receiveMessage(effect, &message);
+}
+
+// Triggers an effect at a point and in a direction.
+inline void TriggerEffectAtPointAlong(TriggeredEffect* effect, const Vec4* point, const Vec4* direction)
+{
+    ObjectMessage message;
+    message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
+    message.point = *point;
+    message.direction = *direction;
+    effect->desc->receiveMessage(effect, &message);
+}
 
 typedef char check_TriggeredEffect[sizeof(TriggeredEffect) == 0x90 ? 1 : -1];
 typedef char check_TriggeredEffectGroup[sizeof(TriggeredEffectGroup) == 0xC0 ? 1 : -1];

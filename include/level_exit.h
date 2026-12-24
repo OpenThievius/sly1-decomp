@@ -11,6 +11,9 @@ struct FaceTreeNode;    // collider.h
 struct FaceTreePlane;   // collider.h
 struct DiscFileKey;
 
+// The room for all the arrival points, or all the exits, of a level.
+#define LEVEL_PLACE_CAPACITY 64
+
 // Where the player stands with the exit. One he arrives through must not take him back at once, so he has to
 // leave it first.
 enum LevelExitState {

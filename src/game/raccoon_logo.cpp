@@ -22,14 +22,12 @@
 #include "material.h"
 
 // The logo is drawn whatever the depth, and writes none.
-#define LOGO_TEST GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
+#define LOGO_TEST GS_TEST_COLOR_ONLY
 // The screen around the logo: a color, then ten strip vertices.
 #define FRAME_STRIP_REGISTER_COUNT 11
 #define FRAME_STRIP_REGISTERS \
     (GIF_REGS10(GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2, \
                 GIF_REG_XYZF2, GIF_REG_XYZF2, GIF_REG_XYZF2) | (u64)GIF_REG_XYZF2 << 40)
-// The color the screen around the logo darkens to.
-#define LOGO_BLACK 0x80000000
 
 // Returns the primitive for a color's alpha: blended when translucent (below 0x80), else antialiased.
 static inline s32 GetTrianglePrim(s32 prim, u8 gsAlpha)
@@ -74,7 +72,7 @@ void LoadRaccoonLogo(RaccoonLogo* self, BufferedStream* reader)
         if (material) {
             list->color = *(GsColor*)material->color;
             for (s32 k = 0; k < 4; k++) {
-                list->color.channel[k] = (list->color.channel[k] + 1) >> 1;
+                list->color.channel[k] = HalveColorLevel(list->color.channel[k]);
             }
         } else {
             GsColor gray;
@@ -136,9 +134,9 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
         && player->descriptor()->getHitPhase(player) == HIT_PHASE_DOWN) {
         Vec4 screenPos;
         ProjectPointToCamera(g_camera, &player->worldPos, &screenPos);
-        f32 screenX = ClampBetween(screenPos.x * SCREEN_CENTER_X + SCREEN_CENTER_X, 10.0f, SCREEN_WIDTH - 10.0f);
+        f32 screenX = ClampBetween(ProjectionToScreenX(screenPos.x), 10.0f, SCREEN_WIDTH - 10.0f);
         matrix.m[3][0] = Lerp(progress, SCREEN_CENTER_X, screenX);
-        f32 screenY = ClampBetween(screenPos.y * -SCREEN_CENTER_Y + SCREEN_CENTER_Y, 16.0f, SCREEN_HEIGHT - 16.0f);
+        f32 screenY = ClampBetween(ProjectionToScreenY(screenPos.y), 16.0f, SCREEN_HEIGHT - 16.0f);
         matrix.m[3][1] = Lerp(progress, SCREEN_CENTER_Y, screenY);
     } else {
         matrix.m[3][0] = SCREEN_CENTER_X;
@@ -156,7 +154,7 @@ void DrawRaccoonLogoWipe(RaccoonLogo* self, f32 progress)
             GsColor mixed;
             GsColor from = list->color;
             GsColor black;
-            black.word = LOGO_BLACK;
+            black.word = COLOR_OPAQUE_BLACK;
             LerpColor(&mixed, from, black, progress);
             col = mixed;
         }

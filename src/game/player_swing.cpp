@@ -10,6 +10,7 @@
 #include "camera.h"
 #include "world.h"
 #include "player.h"
+#include "player_control.h"
 #include "pose_source.h"
 #include "animation.h"
 #include "value_range.h"
@@ -132,7 +133,7 @@ void SolveHookSwingImpulse(PlacedObject* playerBody, PlacedObject* anchorBody, V
             Collider* body = bodies[bodyIndex];
             axis = g_identityMatrix.r[axisIndex];
             if (bodyIndex == opposite) {
-                Vu0::Set(axis, Vu0::MulX(Vu0::Vec::Of(axis), Vu0::Vec::Scalar(-1.0f)));
+                Vu0::Set(axis, Vu0::Negate(Vu0::Vec::Of(axis)));
             }
             Vu0::Vec arm = Vu0::Sub(Vu0::Vec::Of(points[bodyIndex]), Vu0::Vec::Of(body->worldPos));
             Vu0::Set(torqueArm, Vu0::Cross(arm, Vu0::Vec::Of(axis)));
@@ -476,10 +477,8 @@ void ForgetReleasedGrabTargets(Player* self)
         Vec4 nearest;
         TransformPointBetweenFrames(NULL, self->releasedClimbable->parent, &self->caneTip->worldPos, &localTip);
         PathCurve* curve = self->releasedClimbable->curve;
-        if (curve->vt->findNearestNearLength) {
-            curve->vt->findNearestNearLength(curve, &localTip, self->releasedClimbablePos, NULL, &nearest, NULL,
-                                             NULL, &self->releasedClimbablePos);
-        }
+        FIND_NEAREST_CURVE_POINT_NEAR_LENGTH(curve, &localTip, self->releasedClimbablePos, NULL, &nearest, NULL, NULL,
+                                             &self->releasedClimbablePos);
         // Bug: measures how far the point is from the origin of the climbable's parent, not from the cane's tip.
         if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(nearest), Vu0::Q(nearest))) > RELEASED_GRAB_DISTANCE * RELEASED_GRAB_DISTANCE) {
             self->releasedClimbable = NULL;
@@ -543,11 +542,7 @@ void AddPlayerObjectContacts(Player* self, s32 flags, BaseObject* node, Vec4* or
     BodyContact** last;
     BodyContact** head;
     if (owner) {
-        ContactRow* row = self->contacts->head;
-        PlacedObject* root = ((Collider*)owner)->root;
-        while (row && row->other != root) {
-            row = row->next;
-        }
+        ContactRow* row = FindPlayerContactRow(self, ((Collider*)owner)->body());
         head = &row->head;
         last = row->mirrorHead;
     } else {

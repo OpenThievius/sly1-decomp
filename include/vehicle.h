@@ -5,6 +5,7 @@
 #define VEHICLE_H
 
 #include "controllable.h"
+#include "scalar_math.h"
 #include "shapes.h"
 #include "value_range.h"
 
@@ -185,5 +186,12 @@ typedef char check_PathMarker[sizeof(PathMarker) == 0x28 ? 1 : -1];
 typedef char check_VehicleWheel[sizeof(VehicleWheel) == 0x60 ? 1 : -1];
 typedef char check_VehiclePace[sizeof(VehiclePace) == 0x20 ? 1 : -1];
 typedef char check_Vehicle[sizeof(Vehicle) == 0xBB0 ? 1 : -1];
+
+// Returns how far a vehicle is through its race, from 0 to 1, by the lap markers it has passed.
+inline f32 GetRaceProgress(const Vehicle* self)
+{
+    s32 markersPassed = (self->lap - 1) * RACE_MARKERS_PER_LAP + self->currentMarker->index;
+    return ClampBetween((f32)markersPassed * RACE_PROGRESS_PER_MARKER, 0.0f, 1.0f);
+}
 
 #endif

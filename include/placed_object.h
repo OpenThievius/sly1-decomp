@@ -396,6 +396,18 @@ enum PlacedFadeCullMode {
 #define PLACED_FLAG_FADE_CULL_MODE_MASK (3ULL << 28)
 #define PLACED_FLAG_FADE_CULL_WHOLE (2ULL << 28)
 
+// SetGroupActivityMode with PLACED_GROUP_MODE_FORCE_ON: keeps the object's activation group active wherever the camera is.
+inline void ForceGroupOn(PlacedObject* object)
+{
+    object->flags = (object->flags & ~PLACED_FLAG_GROUP_MODE_MASK) | PLACED_FLAG_GROUP_FORCE_ON;
+}
+
+// Returns how an object's activation group decides it is active (a PlacedGroupMode).
+inline s32 GetGroupMode(const PlacedObject* object)
+{
+    return (s32)(object->flags >> PLACED_FLAG_GROUP_MODE_SHIFT) & 3;
+}
+
 // What an object tells its listeners when its position is set (OBJECT_NOTIFY_MOVED): the world position
 // before. A collider's notice has more fields after these.
 struct MoveNotice {

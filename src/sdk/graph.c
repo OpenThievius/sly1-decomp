@@ -98,8 +98,6 @@ s32 WaitGsPaths(s32 mode, s32 timeout)
     return 0;
 }
 
-/* A privileged register of the GS. */
-#define GS_PRIV_REGISTER(address) (*(volatile u64*)(address))
 /* The GS revision in CSR's id byte. */
 #define GS_CSR_REVISION() ((u16)((GS_PRIV_REGISTER(GS_REG_CSR) >> GS_CSR_ID_SHIFT) & 0xFF))
 /* IMR: every GS interrupt masked. */

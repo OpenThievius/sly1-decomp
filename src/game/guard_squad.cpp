@@ -14,6 +14,7 @@
 #include "alarm.h"
 #include "patrol_stop.h"
 #include "gathered_objects.h"
+#include "heading_direction.h"
 #include "object_finder.h"
 #include "value_range.h"
 #include "functions/guard_squad.h"
@@ -48,7 +49,7 @@ ValueRange g_guardSquadSearchRadiusScale[] = { { 0.8f, 1.2f }, { 0.0f, 0.0f } };
 // Creates a squad for a guard that the level puts in none.
 GuardSquad* CreateGuardSquad(World* world)
 {
-    GuardSquad* squad = (GuardSquad*)CreateObject(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, OBJECT_ID_NONE);
+    GuardSquad* squad = (GuardSquad*)CreateObject(CLASS_GUARD_SQUAD, world, NULL, GUARD_SQUAD_ID, SCRIPT_ENTRY_NONE);
     AppendQueuedCall(g_currentWorld, (QueuedCallFn)GroupGuardSquadPatrolStops, squad, 0, 0);
     return squad;
 }
@@ -64,21 +65,21 @@ void AddGuardSquadMember(GuardSquad* self, Agent* member)
     if (self->members.count == 0) {
         SetGuardSquadState(self, GUARD_SQUAD_STATE_CALM);
     }
-    if ((u32)self->members.count < GUARD_SQUAD_LIST_CAPACITY) {
+    if (self->members.count < ARRAY_COUNT(self->members.found)) {
         self->members.found[self->members.count++] = member;
     }
 }
 
 void AddGuardSquadMemberId(GuardSquad* self, s32 id)
 {
-    if ((u32)self->members.idCount < GUARD_SQUAD_LIST_CAPACITY) {
+    if (self->members.idCount < ARRAY_COUNT(self->members.ids)) {
         self->members.ids[self->members.idCount++] = id;
     }
 }
 
 void AddGuardSquadSearchSpotId(GuardSquad* self, s32 id)
 {
-    if ((u32)self->searchSpots.idCount < GUARD_SQUAD_LIST_CAPACITY) {
+    if (self->searchSpots.idCount < ARRAY_COUNT(self->searchSpots.ids)) {
         self->searchSpots.ids[self->searchSpots.idCount++] = id;
     }
 }
@@ -107,14 +108,14 @@ void ResolveGuardSquadIds(GuardSquad* self)
 {
     for (s32 i = 0; i < self->members.idCount; i++) {
         Agent* member = (Agent*)FindNearestObjectById(g_currentWorld, self->members.ids[i], self);
-        if (member && (u32)self->members.count < GUARD_SQUAD_LIST_CAPACITY) {
+        if (member && self->members.count < ARRAY_COUNT(self->members.found)) {
             self->members.found[self->members.count++] = member;
             member->squad = self;
         }
     }
     for (s32 i = 0; i < self->searchSpots.idCount; i++) {
         PlacedObject* spot = (PlacedObject*)FindNearestObjectById(g_currentWorld, self->searchSpots.ids[i], self);
-        if (spot && (u32)self->searchSpots.count < GUARD_SQUAD_LIST_CAPACITY) {
+        if (spot && self->searchSpots.count < ARRAY_COUNT(self->searchSpots.found)) {
             self->searchSpots.found[self->searchSpots.count++] = spot;
         }
     }
@@ -203,8 +204,7 @@ s32 ChooseGuardSquadState(GuardSquad* self)
                 }
             }
             if (i >= self->members.count) {
-                StartSoundEffect(SOUND_EFFECT_GUARD_WHISTLE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+                PlaySoundEffect(SOUND_EFFECT_GUARD_WHISTLE);
             }
             state = GUARD_SQUAD_STATE_ALERTED;
         }
@@ -270,7 +270,7 @@ void AddGuardSquadAlarm(GuardSquad* self, Alarm* alarm)
             return;
         }
     }
-    if ((u32)self->alarmCount < GUARD_SQUAD_ALARM_CAPACITY) {
+    if (self->alarmCount < ARRAY_COUNT(self->alarms)) {
         self->alarms[self->alarmCount++] = alarm;
     }
 }
@@ -358,7 +358,7 @@ void AssignGuardSquadSearchSpots(GuardSquad* self)
         PlacedObject* spot = self->searchSpots.found[best];
         GetObjectWorldPosition(spot, &member->searchSpot);
         GetObjectWorldRotation(spot, &rot);
-        member->searchHeading = ArctangentOfRatio(rot.r[0].y, rot.r[0].x);
+        member->searchHeading = GetRotationHeading(rot);
     }
     PopBackMemoryMark();
     if (i != self->members.count) {

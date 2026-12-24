@@ -103,7 +103,7 @@ void BuildShadowPackets(ShadowCaster* self, TextureProjector* projector)
     AddGifRegisterWrite(&gifWriter, GS_TEXFLUSH, 0);
     AddGifRegisterWrite(&gifWriter, GS_TEX0_2, tex0);
     AddGifRegisterWrite(&gifWriter, GS_TEX1_2, GS_TEX1_LCM_FIXED | GS_TEX1_FILTER(GS_FILTER_LINEAR, GS_FILTER_LINEAR));
-    AddGifRegisterWrite(&gifWriter, GS_TEST_2, GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_FRAME_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));
+    AddGifRegisterWrite(&gifWriter, GS_TEST_2, GS_TEST_COLOR_ONLY);
     BeginGifTag(&gifWriter, GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_UV | GS_PRIM_CONTEXT2, 5,
                 GIF_REGS5(GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_UV, GIF_REG_XYZ2, GIF_REG_AD));
     s32 right = image->width << 4;

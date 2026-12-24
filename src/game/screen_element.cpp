@@ -37,6 +37,7 @@
 #include "player_state.h"
 #include "char_class.h"
 #include "gs_color.h"
+#include "element_frame.h"
 #include "functions/draw_requests.h"
 #include "functions/memory_card.h"
 #include "memory_card.h"
@@ -443,17 +444,6 @@ void ApplyCounterTextCodes(ScreenElement* self)
 }
 #endif
 
-// Sets a layout up for an element's text, which begins at the layout's top.
-static inline void SetElementLayout(LayoutBuilder* layout, ScreenElement* self, f32 x, f32 y, f32 w, f32 h,
-                                    s32 colorWord, s32 horizontal)
-{
-#ifdef VERSION_EU
-    layout->Set(x, y, w, h, colorWord, &self->lines, horizontal, TEXT_ALIGN_START);
-#else
-    layout->Set(x, y, w, h, colorWord, horizontal, TEXT_ALIGN_START);
-#endif
-}
-
 // Sets the size the element's text is measured and drawn at.
 void SetScreenElementScale(ScreenElement* self, f32 scale)
 {
@@ -465,7 +455,7 @@ void DrawScreenElementText(ScreenElement* self)
 {
     if (self->text[0] != 0) {
         LayoutBuilder layout;
-        SetElementLayout(&layout, self, self->x, self->y, self->w, self->h, self->color.word, TEXT_ALIGN_START);
+        SetElementLayout(self, &layout, self->x, self->y, self->w, self->h, self->color.word);
         if (self->frame) {
             DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
         }
@@ -827,7 +817,7 @@ void DrawCounterCaption(CounterCaption* self)
     f32 fade = g_pauseMenuElement.mode != SCREEN_ELEMENT_MODE_HIDDEN ? g_pauseMenuElement.fade : 1.0f;
     color = self->color;
     color.a = (u8)(fade * 255.0f);
-    SetElementLayout(&layout, self, self->x, self->y, self->w, self->h, color.word, TEXT_ALIGN_START);
+    SetElementLayout(self, &layout, self->x, self->y, self->w, self->h, color.word);
     PushFontScale(self->font, self->scale, self->scale);
     GameTextReader reader(self->text, self->font);
     DrawMenuText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -1351,8 +1341,7 @@ void InitFramedCaption(FramedCaption* self)
     SetupScreenElementText(self);
     self->font = self->font->Clone(1.25f, 1.25f);
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
-        self->frame = &g_framedCaptionStyle;
-        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
+        SetElementFrame(self, &g_framedCaptionStyle);
     }
 }
 
@@ -1382,14 +1371,8 @@ void DrawFramedCaption(FramedCaption* self)
         Rgba color = self->color;
         FadeColorAlpha(&color, self->blend);
         LayoutBuilder layout;
-        SetElementLayout(&layout, self, self->x, self->y, self->w, self->h, color.word, TEXT_ALIGN_START);
-        if (self->frame) {
-            // The style is shared: its color is put back
-            Rgba styleColor = self->frame->color;
-            FadeColorAlpha(&self->frame->color, self->blend);
-            DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
-            self->frame->color = styleColor;
-        }
+        SetElementLayout(self, &layout, self->x, self->y, self->w, self->h, color.word);
+        DrawFadedElementFrame(self, &layout);
         PushFontScale(self->font, self->scale, self->scale);
         GameTextReader reader(self->text, self->font);
         DrawMenuText(&reader, &layout, NULL, &g_gsPacketWriter);
@@ -1406,8 +1389,7 @@ void InitSlidingCaption(SlidingCaption* self)
     self->font = self->font->Clone(0.9f, 0.9f);
     self->color.word = TEXT_COLOR_TRANSLUCENT;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
-        self->frame = &g_slidingCaptionStyle;
-        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
+        SetElementFrame(self, &g_slidingCaptionStyle);
     }
 }
 
@@ -1530,8 +1512,7 @@ void InitLocationCaption(LocationCaption* self)
     self->scale = 0.8f;
     self->outTime = 0.5f;
     if (IsFontLoaded(SCREEN_ELEMENT_FRAME_FONT)) {
-        self->frame = &g_locationCaptionStyle;
-        self->frame->font = GetFontById(SCREEN_ELEMENT_FRAME_FONT);
+        SetElementFrame(self, &g_locationCaptionStyle);
     }
 }
 
@@ -1746,8 +1727,6 @@ void HideLocationCaption(LocationCaption* self)
     }
 }
 
-// The tests of a flat sprite over the screen: every pixel passes.
-#define SCREEN_TEST_DRAW_ALL GS_TEST(0, GS_ATEST_NEVER, 0, 0, 0, 0, 1, GS_ZTEST_ALWAYS)
 // A flat translucent sprite: two A+D writes (the tests, the blend), its color and two corners.
 #define SCREEN_SPRITE_REGS GIF_REGS5(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2)
 
@@ -1764,7 +1743,7 @@ static inline void DrawLocationCaptionBar(f32 fade, f32 dropY)
     GsColor black(0, 0, 0, (u8)(barFade * 64.0f));
     f32 barTop = dropY + SCREEN_HEIGHT - LETTERBOX_HEIGHT;
     BeginGifTag(gs, GS_PRIM_SPRITE | GS_PRIM_BLEND, 5, SCREEN_SPRITE_REGS);
-    AddGifRegisterWrite(gs, GS_TEST_1, SCREEN_TEST_DRAW_ALL);
+    AddGifRegisterWrite(gs, GS_TEST_1, GS_TEST_DRAW_ALL);
     AddGifRegisterWrite(gs, GS_ALPHA_1, GS_ALPHA_NORMAL);
     AddGifRgbaEntry(gs, black.word);
     AddGifXyzfEntry(gs, ScreenToGs::X(0.0f), ScreenToGs::Y(barTop), GS_DEPTH_NEAREST, 0);
@@ -1911,9 +1890,9 @@ void DrawLetterboxElement(LetterboxElement* self)
     BeginGifTag(&g_gsPacketWriter, GS_PRIM_SPRITE, 7,
                 GIF_REGS7(GIF_REG_AD, GIF_REG_AD, GIF_REG_RGBAQ, GIF_REG_XYZF2, GIF_REG_XYZF2,
                           GIF_REG_XYZF2, GIF_REG_XYZF2));
-    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, SCREEN_TEST_DRAW_ALL);
+    AddGifRegisterWrite(&g_gsPacketWriter, GS_TEST_1, GS_TEST_DRAW_ALL);
     AddGifRegisterWrite(&g_gsPacketWriter, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRgbaEntry(&g_gsPacketWriter, 0x80000000);     // black
+    AddGifRgbaEntry(&g_gsPacketWriter, COLOR_OPAQUE_BLACK);
     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(0.0f), ScreenToGs::Y(0.0f), GS_DEPTH_NEAREST, 0);
     AddGifXyzfEntry(&g_gsPacketWriter, ScreenToGs::X(SCREEN_WIDTH), ScreenToGs::Y(barHeight),
                     GS_DEPTH_NEAREST, 0);
@@ -1940,9 +1919,8 @@ void InitTitleElement(TitleElement* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(g_titleFontScaleX, g_titleFontScaleY);
-    if (GetFontById(FONT_ID_COUNTER)) {
-        self->frame = &g_titleStyle;
-        self->frame->font = GetFontById(FONT_ID_COUNTER);
+    if (GetFontById(SCREEN_ELEMENT_FRAME_FONT)) {
+        SetElementFrame(self, &g_titleStyle);
     }
     self->logo = FindMaterial(TITLE_LOGO_MATERIAL);
     if (self->logo) {
@@ -2032,9 +2010,8 @@ void InitTitlePromptElement(TitlePromptElement* self)
 {
     SetupScreenElementText(self);
     self->font = self->font->Clone(g_titlePromptFontScaleX, g_titlePromptFontScaleY);
-    if (GetFontById(FONT_ID_COUNTER)) {
-        self->frame = &g_titlePromptStyle;
-        self->frame->font = GetFontById(FONT_ID_COUNTER);
+    if (GetFontById(SCREEN_ELEMENT_FRAME_FONT)) {
+        SetElementFrame(self, &g_titlePromptStyle);
     }
     self->controllerConnected = g_padRecord.connectionMode == PAD_MODE_READY;
     self->offersResume = 0;     // written again by the next line
@@ -2126,7 +2103,7 @@ void DrawTitlePromptElement(TitlePromptElement* self)
     color.a = (u8)(pulse * 255.0f);
     f32 shown = MinF(g_titleElement.blend, self->blend);
     f32 hidden = 1.0f - shown;
-    SetElementLayout(&layout, self, hidden * self->hiddenX + shown * self->shownX,
+    SetElementLayout(self, &layout, hidden * self->hiddenX + shown * self->shownX,
                      hidden * self->hiddenY + shown * self->shownY, self->w, self->h, color.word, TEXT_ALIGN_END);
     if (self->frame) {
         DrawFrameStyleBox(self->frame, &layout, &g_gsPacketWriter);
@@ -2153,9 +2130,7 @@ void DrawLineSegment(s32 x0, s32 y0, s32 z0, s32 x1, s32 y1, s32 z1, const Rgba*
                         (u64)(depthTest ? LINE_TEST_FLAGS | GS_TEST_ATE : LINE_TEST_FLAGS)
                         | (depthTest ? GS_TEST_ZTST(GS_ZTEST_GREATER) : GS_TEST_ZTST(GS_ZTEST_ALWAYS)));
 
-    // The alpha is halved, rounding up, to the GS's 0 to 128
-    AddGifRgbaEntry(&g_gsPacketWriter,
-                    ((u32)((color->a + 1) & 0x1FE) << 23) | (color->b << 16) | (color->g << 8) | color->r);
+    AddGifRgbaEntry(&g_gsPacketWriter, HalvedAlphaBits(color->a) | (color->b << 16) | (color->g << 8) | color->r);
     AddGifXyzfEntry(&g_gsPacketWriter, x0, y0, z0, 0);
     AddGifXyzfEntry(&g_gsPacketWriter, x1, y1, z1, 0);
     g_gsPacketWriter.Close(0);

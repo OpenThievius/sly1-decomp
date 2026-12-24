@@ -79,7 +79,7 @@ enum KeySceneMode {
     ControllableControlFn control;      /* read the pad, each frame while it is the active one */ \
     ControllableTestFn isCameraFree;    /* whether the player may move the camera */ \
     ControllableHitKindFn isImmuneToHit; /* whether a hit of this HitKind leaves it alone */ \
-    ControllableHitFn applyHit;         /* take a hit; returns 0 when it refuses */ \
+    ControllableHitFn applyHit;         /* take a hit; returns 0 when it refuses or, for Sly, when the hit costs nothing */ \
     ControllableTestFn getHitPhase;     /* its HitPhase */ \
     ControllableKeySceneFn startKeyScene; /* start a key scene for a KeySceneStart */ \
     ControllableModeFn setKeySceneMode; /* enter a KeySceneMode */ \

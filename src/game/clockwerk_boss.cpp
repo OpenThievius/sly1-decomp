@@ -12,6 +12,7 @@
 #include "hit_kind.h"
 #include "player_state.h"
 #include "player.h"
+#include "player_control.h"
 #include "shapes.h"
 #include "clockwerk_boss.h"
 #include "clockwerk_head.h"
@@ -41,7 +42,6 @@
 #include "functions/matrix.h"
 #include "functions/memory_card.h"
 #include "functions/pad_input.h"
-#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/animation.h"
 #include "functions/player.h"
@@ -240,9 +240,7 @@ void UpdateJetpack(Jetpack* self, f32 dt)
             g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
             g_player->focusPoint = g_player->worldPos;
             ActivateControllable(g_player);
-            HitRequest hit;
-            InitHitRequest(&hit, HIT_KIND_PIT, self);
-            g_player->descriptor()->applyHit(g_player, &hit);
+            HitPlayer(HIT_KIND_PIT, self);
         }
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
         self->bodyUntouchable = 1;
@@ -554,10 +552,7 @@ s32 ApplyHitToJetpack(Jetpack* self, HitRequest* request)
     } else {
         SetJetpackMode(self, JETPACK_MODE_FALL);
     }
-    HitNotice notice;
-    notice.receiver = self;
-    notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+    SendHitNotice(self, request->source);
     return 1;
 }
 
@@ -732,11 +727,7 @@ void UpdateClockwerkBoss(ClockwerkBoss* self, f32 dt)
         self->lookItems[CLOCKWERK_LOOK_AHEAD].weight = 1.0f - upWeight - downWeight - leftWeight - rightWeight;
         SetBlendItemWeights(self->lookBlend, sizeof(BlendItemSlot), CLOCKWERK_LOOK_CLIP_COUNT, self->lookItems);
     }
-    AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer && hitPlayer->speed == 0.0f) {
-        StopAnimationPlayer(hitPlayer);
-        self->hitPlayer = NULL;
-    }
+    StopAndClearFinishedAnimationPlayer(&self->hitPlayer);
 }
 
 // Whether the boss gauge would be clear of the Binocucom's talking heads.
@@ -755,11 +746,7 @@ void ShowClockwerkBossGauge(ClockwerkBoss* self)
         }
         break;
     }
-    if (shown) {
-        g_bossGauge.vt->show(&g_bossGauge);
-    } else {
-        g_bossGauge.vt->hide(&g_bossGauge);
-    }
+    SetBossGaugeShown(shown);
 }
 
 // Only a rocket that strikes his weak point hurts him.
@@ -854,11 +841,7 @@ void StartClockwerkHead(ClockwerkHead* self)
 void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    AnimationPlayer* hitPlayer = self->hitPlayer;
-    if (hitPlayer && hitPlayer->speed == 0.0f) {
-        StopAnimationPlayer(hitPlayer);
-        self->hitPlayer = NULL;
-    }
+    StopAndClearFinishedAnimationPlayer(&self->hitPlayer);
     if (g_clockwerkHeadStateRequest != CLOCKWERK_HEAD_STATE_NONE) {
         SetClockwerkHeadState(self, g_clockwerkHeadStateRequest);
     }
@@ -872,11 +855,7 @@ void UpdateClockwerkHead(ClockwerkHead* self, f32 dt)
 void ShowClockwerkHeadGauge(ClockwerkHead* self)
 {
     bool shown = self->state == CLOCKWERK_HEAD_STATE_FIGHT && AreMenusAndFadeClear() != 0 && IS_BOSS_GAUGE_UNCOVERED();
-    if (shown) {
-        g_bossGauge.vt->show(&g_bossGauge);
-    } else {
-        g_bossGauge.vt->hide(&g_bossGauge);
-    }
+    SetBossGaugeShown(shown);
 }
 
 // Each of Sly's hits takes a cell off the head's gauge and shakes the head the way of his blow.

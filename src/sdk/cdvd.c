@@ -196,7 +196,7 @@ void EndDiscCommand(volatile s32* code)
  * it belongs and then ends the command. */
 void CopyDiscReadEnds(ReadHeadTail* reply)
 {
-    ReadHeadTail* uncached = (ReadHeadTail*)((u32)reply | EE_UNCACHED);
+    ReadHeadTail* uncached = (ReadHeadTail*)UNCACHED(reply);
     s32 i;
 
     if (uncached->headSize > 0) {
@@ -332,7 +332,7 @@ s32 PollDiscReady(void)
         PostSemaphore(g_discNSemaphore);
         return 0;
     }
-    recv = *(u32*)(recv | EE_UNCACHED);
+    recv = *(u32*)UNCACHED(recv);
     PostSemaphore(g_discNSemaphore);
     return recv;
 }
@@ -464,9 +464,9 @@ s32 InitDiscLibrary(s32 mode)
     }
     /* The reply: the versions of two of the IOP's modules (the major part in the second byte) and
      * the status */
-    firstVersion = *(s32*)((reply + 4) | EE_UNCACHED);
-    secondVersion = *(s32*)((reply + 8) | EE_UNCACHED);
-    status = *(s32*)((reply + 12) | EE_UNCACHED);
+    firstVersion = *(s32*)UNCACHED(reply + 4);
+    secondVersion = *(s32*)UNCACHED(reply + 8);
+    status = *(s32*)UNCACHED(reply + 12);
     result = 1;
     if (status != DISC_INIT_STATUS_PLAIN) {
         if (status == DISC_INIT_STATUS_MESSAGES) {
@@ -546,7 +546,7 @@ s32 WaitDiscReady(s32 mode)
     if (g_discMessagesEnabled > 0) {
         PrintBuffered("DiskReady ended\n");
     }
-    reply = *(s32*)((u32)recv | EE_UNCACHED);
+    reply = *(s32*)UNCACHED(recv);
     PostSemaphore(g_discSSemaphore);
     return reply;
 }
@@ -572,7 +572,7 @@ u32 SetDiscMediaMode(u32 media)
         PostSemaphore(g_discSSemaphore);
         return 0;
     }
-    recv = *(u32*)(recv | EE_UNCACHED);
+    recv = *(u32*)UNCACHED(recv);
     PostSemaphore(g_discSSemaphore);
     return recv;
 }
@@ -581,7 +581,7 @@ u32 SetDiscMediaMode(u32 media)
 s32 GetDiscReadPosition(void)
 {
     if (g_discCommandResult == DISC_RESULT_READ) {
-        return *(u32*)((u32)g_discReadPosition | EE_UNCACHED);
+        return *(u32*)UNCACHED(g_discReadPosition);
     }
     return 0;
 }
@@ -667,7 +667,7 @@ s32 GetDiscType(void)
         PostSemaphore(g_discSSemaphore);
         return 0;
     }
-    reply = *(s32*)(base | EE_UNCACHED);
+    reply = *(s32*)UNCACHED(base);
     PostSemaphore(g_discSSemaphore);
     return reply;
 }
@@ -686,7 +686,7 @@ s32 GetDiscError(void)
         PostSemaphore(g_discSSemaphore);
         return -1;
     }
-    reply = *(s32*)(base | EE_UNCACHED);
+    reply = *(s32*)UNCACHED(base);
     PostSemaphore(g_discSSemaphore);
     return reply;
 }
@@ -707,7 +707,7 @@ s32 StopDiscRead(void)
         return 0;
     }
     g_discCommandResult = 0;
-    reply = *(s32*)((u32)g_discReceiveBuffer | EE_UNCACHED);
+    reply = *(s32*)UNCACHED(g_discReceiveBuffer);
     PostSemaphore(*(volatile s32*)&g_discSSemaphore);
     return reply;
 }
@@ -734,9 +734,9 @@ s32 RequestDiscTray(s32 request, s32* opened)
         return -1;
     }
     if (opened) {
-        *opened = *(s32*)((u32)(base + 4) | EE_UNCACHED);
+        *opened = *(s32*)UNCACHED(base + 4);
     }
-    base = *(s32*)((u32)base | EE_UNCACHED);
+    base = *(s32*)UNCACHED(base);
     PostSemaphore(*(volatile s32*)&g_discSSemaphore);
     return base;
 }

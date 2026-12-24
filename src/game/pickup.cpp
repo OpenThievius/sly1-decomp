@@ -261,8 +261,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         f32 fraction = dt / MaxF(timeLeft, dt);
         BuildAxisAngleMatrix(&axis, angle * fraction, &turn);
         MulRotationInto(&self->rot, turn, self->rot);
-        Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(targetPos), Vu0::Scalar(fraction), Vu0::Q(self->pos),
-                                         Vu0::Scalar(1.0f - fraction));
+        Vu0::Q(self->pos) = Vu0::PointBetweenEndFirst(self->pos, targetPos, fraction);
         break;
     }
     // Close in on where the cane's tip will be when the cane move ends.
@@ -271,8 +270,7 @@ void MovePickup(Pickup* self, f32 dt, s32 parentMoved)
         f32 timeLeft = MaxF(g_player->caneModeEndTime - g_gameClock.time, 0.0f);
         f32 fraction = dt / (timeLeft + dt);
         ComputeObjectFrameAhead(g_player->caneTip, NULL, timeLeft, &tipPos, NULL, NULL, NULL);
-        Vu0::Q(self->pos) = Vu0::MulXSum(Vu0::Q(tipPos), Vu0::Scalar(fraction), Vu0::Q(self->pos),
-                                         Vu0::Scalar(1.0f - fraction));
+        Vu0::Q(self->pos) = Vu0::PointBetweenEndFirst(self->pos, tipPos, fraction);
         break;
     }
     default: {
@@ -695,11 +693,7 @@ void SetPickupState(Pickup* self, s32 state)
             SetStateWalkerTarget(walker, walkerKey);
         }
     } else {
-        StateWalker* walker = self->stateWalker;
-        if (walker) {
-            DestroyStateWalker(walker);
-            self->stateWalker = NULL;
-        }
+        DestroyAndClearStateWalker(&self->stateWalker);
     }
 }
 
@@ -856,8 +850,7 @@ void SetCoinPickupState(CoinPickup* self, s32 state)
             CollectCoin(self);
         }
         g_coinCountCaption.vt->show(&g_coinCountCaption);
-        StartSoundEffect(SOUND_EFFECT_COIN_PICKUP, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                         1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_COIN_PICKUP);
         TriggerPickupEffect(self->collectedEffect, self);
         state = PICKUP_STATE_GONE;
         break;
@@ -1158,8 +1151,7 @@ void SetExtraLifePickupState(ExtraLifePickup* self, s32 state)
         }
         g_livesCaption.vt->show(&g_livesCaption);
         SetFlagTableBit(&g_flagTable, self->collectedFlagIndex);
-        StartSoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                         1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_EXTRA_LIFE_PICKUP);
         TriggerPickupEffect(self->collectedEffect, self);
         state = PICKUP_STATE_GONE;
         break;

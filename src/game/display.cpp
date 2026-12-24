@@ -192,7 +192,7 @@ void ResetDisplayBuffers(void)
 // Interrupt handler for the GS: wakes SendGsPacketAndWait once the GS has finished drawing.
 s32 HandleGsFinish(s32 cause)
 {
-    if (g_gsFinishWaiting != 0 && (*(volatile u64*)GS_REG_CSR & GS_CSR_FINISH)) {
+    if (g_gsFinishWaiting != 0 && (GS_PRIV_REGISTER(GS_REG_CSR) & GS_CSR_FINISH)) {
         g_gsFinishWaiting = 0;
         PostSemaphoreFromInterrupt(g_gsFinishSemaphore);
     }
@@ -204,7 +204,7 @@ s32 HandleGsFinish(s32 cause)
 void SendGsPacketAndWait(DmaChannel* channel, void* chain)
 {
     g_gsFinishWaiting = 1;
-    *(volatile u64*)GS_REG_CSR |= GS_CSR_FINISH;
+    GS_PRIV_REGISTER(GS_REG_CSR) |= GS_CSR_FINISH;
     s32 mask = GetGsInterruptMask();
     SwapGsInterruptMask(mask & ~GS_IMR_FINISH_MASK);
     SyncCache(CACHE_WRITE_BACK_DATA);
@@ -220,7 +220,7 @@ void BuildScreenClearPacket(u8* buffer, Rgba* color, s32 depthOnly)
 
     UsePacketBufferMemory(&packet, SCREEN_CLEAR_PACKET_QWORDS, buffer);
     BeginGifTag(&packet, (s8)color->a >= 0 ? GS_PRIM_SPRITE | GS_PRIM_BLEND : GS_PRIM_SPRITE, 1, GIF_REG_AD);
-    AddGifRegisterWrite(&packet, GS_RGBAQ, (u64)color->r | ((u64)color->g << 8) | ((u64)color->b << 16) | ((u64)color->a << 24));
+    AddGifRegisterWrite(&packet, GS_RGBAQ, GS_RGBAQ_BITS(color->r, color->g, color->b, color->a, 0));
     AddGifRegisterWrite(&packet, GS_TEST_1,
                         depthOnly != 0 ? GS_TEST(1, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS)
                                        : GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_DEPTH_ONLY, 0, 0, 1, GS_ZTEST_ALWAYS));

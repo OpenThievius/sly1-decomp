@@ -37,6 +37,7 @@
 #include "placed_model_parts.h"
 #include "model_part_request.h"
 #include "class_id.h"
+#include "gs_color.h"
 #include "math_constants.h"
 #include "gs_registers.h"
 #include "vertex_batch.h"
@@ -487,12 +488,6 @@ void WriteOutlinePrologueMscal(s32 batchIndex, VifWriter* writer)
     }
 }
 
-// A value of the GS register RGBAQ, with Q 1.0.
-static inline u64 PackRgbaq(u8 a, u8 r, u8 g, u8 b)
-{
-    return (u64)r | ((u64)g << 8) | ((u64)b << 16) | ((u64)a << 24) | (1ULL << 32);
-}
-
 // Sets the row register to zeros.
 static inline void WriteZeroStrow(VifWriter* writer)
 {
@@ -536,8 +531,9 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* o
     AllocateBackPacketBuffer(&gif, 8);
     BeginGifTag(&gif, 0, 1, GIF_REG_AD);
     AddGifRegisterWrite(&gif, GS_ALPHA_1, GS_ALPHA_NORMAL);
-    AddGifRegisterWrite(&gif, GS_RGBAQ, PackRgbaq(g_defaultOutlineColor.a, g_defaultOutlineColor.r, g_defaultOutlineColor.g,
-                                                  g_defaultOutlineColor.b));
+    AddGifRegisterWrite(&gif, GS_RGBAQ,
+                        GS_RGBAQ_BITS(g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b,
+                                      g_defaultOutlineColor.a, 1));
     gif.Close(1);
     WriteVifUnpack(writer, VIF_UNPACK_V4_32, 2, gif.begin, OUTLINE_VU_STATE_ADDR);
     RewindPacketBuffer(&gif);
@@ -598,16 +594,10 @@ static inline u8 TintHalved(s32 color, s32 tint)
     return (color * tint + 256) / (2 * 255);
 }
 
-// A material's color channel (0 to 255) halved, for a vertex without a tint.
-static inline s32 HalveColor(s32 color)
-{
-    return (color + 1) >> 1;
-}
-
 // The vertices rounded up to whole groups of four (NormalGroup).
 static inline s32 AlignToNormalGroup(s32 vertexCount)
 {
-    return (vertexCount + 3) & ~3;
+    return ALIGN_UP(vertexCount, 4);
 }
 
 // Finds the cursor that animates a material: that of the part's animator, or else of the material's own. Null for none.
@@ -836,7 +826,7 @@ void BuildStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32 batchInd
             s32 j;
             if ((ref->flags & VERTEX_REF_TINT_MASK) == VERTEX_REF_NO_TINT) {
                 for (j = 0; j < 4; j++) {
-                    outColors[j] = HalveColor(material->color[j]);
+                    outColors[j] = HalveColorLevel(material->color[j]);
                 }
             } else {
                 for (j = 0; j < 4; j++) {
@@ -1012,7 +1002,7 @@ void BuildLitStripMeshPacket(PlacedObjectModel* self, ModelPart* part, s32, s32 
         s32 j;
         if ((ref->flags & VERTEX_REF_TINT_MASK) == VERTEX_REF_NO_TINT) {
             for (j = 0; j < 4; j++) {
-                outColors[j] = HalveColor(material->color[j]);
+                outColors[j] = HalveColorLevel(material->color[j]);
             }
         } else {
             for (j = 0; j < 4; j++) {
@@ -1127,9 +1117,7 @@ void StartPlacedObjectModel(PlacedObjectModel* self, PlacedObject* object)
         BuildModelPartDmaChains(self, part, &self->partStates[i], object);
     }
     for (OscillatedPart* oscillated = self->oscillatedParts; oscillated; oscillated = oscillated->next) {
-        Oscillator* oscillator =
-            (Oscillator*)FindFirstObjectById(object->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                             oscillated->oscillatorId, object);
+        Oscillator* oscillator = (Oscillator*)FindNearestObjectEvenUnattached(object, oscillated->oscillatorId);
         if (oscillator) {
             AttachPartToOscillator(oscillator, object, oscillated->part);
         }
@@ -1437,8 +1425,8 @@ void BuildModelPartDmaChains(PlacedObjectModel* model, ModelPart* part, ModelPar
             }
             GifAdWrite colorWrite;
             colorWrite.address = GS_RGBAQ;
-            colorWrite.data = PackRgbaq(g_defaultOutlineColor.a, g_defaultOutlineColor.r, g_defaultOutlineColor.g,
-                                        g_defaultOutlineColor.b);
+            colorWrite.data = GS_RGBAQ_BITS(g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b,
+                                            g_defaultOutlineColor.a, 1);
             WriteVifUnpack(&writer, VIF_UNPACK_V4_32, 1, &colorWrite, PART_OUTLINE_COLOR_ADDRESS);
             CloseDmaTag(&writer);
             AddDmaRefTag(&writer, outline->qwc, outline->packet);
@@ -1797,11 +1785,11 @@ drawStrips:
         if (model && (model->outlineFlags & MODEL_OUTLINE_OWN_COLOR)) {
             u8 alpha = LimitOutlineAlpha((s32)(model->outlineColor[3] * self->transform.innerFade));
             color.address = GS_RGBAQ;
-            color.data = PackRgbaq(alpha, model->outlineColor[0], model->outlineColor[1], model->outlineColor[2]);
+            color.data = GS_RGBAQ_BITS(model->outlineColor[0], model->outlineColor[1], model->outlineColor[2], alpha, 1);
         } else {
             u8 alpha = LimitOutlineAlpha((s32)(g_defaultOutlineColor.a * self->transform.innerFade));
             color.address = GS_RGBAQ;
-            color.data = PackRgbaq(alpha, g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b);
+            color.data = GS_RGBAQ_BITS(g_defaultOutlineColor.r, g_defaultOutlineColor.g, g_defaultOutlineColor.b, alpha, 1);
         }
         u32* tag = OpenPartBatch(++batchCount, &header);
         SendBoneMatrices(model, outline);

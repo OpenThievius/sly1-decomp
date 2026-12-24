@@ -4,15 +4,14 @@
 #ifndef CODE_CHECKSUM_H
 #define CODE_CHECKSUM_H
 
+#include "crc32.h"
 #include "placed_object.h"
-
-#define CODE_CHECKSUM_TABLE_COUNT 256       // an entry for each value of a byte
 
 struct CodeChecksum : PlacedObject {
     u32 crc;                // of the words so far
     u32* cursor;            // the next word to add
     s32 remaining;          // the bytes left
-    u32 table[CODE_CHECKSUM_TABLE_COUNT]; // of CRC32_POLYNOMIAL
+    u32 table[CRC32_TABLE_COUNT]; // of CRC32_POLYNOMIAL
     u8 reserved[4];
 };
 

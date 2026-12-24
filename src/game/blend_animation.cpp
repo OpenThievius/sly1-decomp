@@ -2,6 +2,7 @@
 // Blends of animations: one animation whose tracks mix those of several clips by weight, as it plays
 // (the player's leans and attacks, Clockwerk's flight).
 #include "common.h"
+#include "object_finder.h"
 #include "list_iter.h"
 #include "aim_blend_grid.h"
 #include "anim_curve.h"
@@ -57,7 +58,8 @@ void BuildCombinedBlendAnimation(Collider* owner, s32 stride, s32 count, void* i
     }
     Animation* firstClip = entry->clip;
     PushBackMemoryMark();
-    BlendAnimation* blend = (BlendAnimation*)CreateObject(CLASS_BLEND_ANIMATION, owner->world, owner, -1, -1);
+    BlendAnimation* blend = (BlendAnimation*)CreateObject(CLASS_BLEND_ANIMATION, owner->world, owner, OBJECT_ID_NONE,
+                                                          SCRIPT_ENTRY_NONE);
     blend->desc->removeFromParent(blend);
     blend->itemCount = count;
     blend->itemStride = stride;

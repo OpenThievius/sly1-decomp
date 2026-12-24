@@ -14,6 +14,7 @@
 #include "model_part.h"
 #include "collider.h"
 #include "game_clock.h"
+#include "gs_color.h"
 #include "material.h"
 #include "mesh_collision.h"
 #include "functions/material.h"
@@ -38,6 +39,7 @@
 #include "libm.h"
 #include "object_finder.h"
 #include "level_data_ids.h"
+#include "vif_packet_writer.h"
 
 // The projector microprogram's parameters. nearZ and farZ are the slab's depths: the image stretches
 // from its edge past them, and nothing nearer than clipZ gets any.
@@ -72,7 +74,7 @@ void InitTextureProjector(TextureProjector* self)
     self->nearDistance = 100.0f;
     self->farDistance = 400.0f;
     self->shadowCasterId = OBJECT_ID_NONE;
-    Vu0::Q(self->direction) = Vu0::MulX(Vu0::Q(g_unitZVector), Vu0::Scalar(-1.0f));
+    Vu0::Q(self->direction) = Vu0::Negate(Vu0::Q(g_unitZVector));
 }
 
 // Gives a projector the default image and size where it has none, and a packet copy when its image is
@@ -277,7 +279,7 @@ static inline void AddProjectorToStrips(TextureProjector* self)
                         strip->projectorTime = g_gameClock.time;
                         strip->projectorCount = 0;
                     }
-                    if ((u32)strip->projectorCount >= STRIP_PROJECTOR_CAPACITY) {
+                    if (strip->projectorCount >= ARRAY_COUNT(strip->projectors)) {
                         return;
                     }
                     strip->projectors[strip->projectorCount] = self;
@@ -358,7 +360,7 @@ void BuildTextureProjectorPacket(TextureProjector* self)
     BuildViewProjectionMatrix(&eye, &basis, &projection, &self->viewProjection);
     CopyMemory(uniforms, &self->viewProjection, sizeof(self->viewProjection));
     for (s32 i = 0; i < 4; i++) {
-        uniforms->color[i] = (self->image->color[i] + 1) >> 1;
+        uniforms->color[i] = HalveColorLevel(self->image->color[i]);
     }
 }
 
@@ -375,8 +377,7 @@ void QueueTextureProjectorPacket(TextureProjector* self)
             return;
         }
     }
-    *(u64*)g_vifPacketWriter.cur = (u64)(self->packetQuadwords | DMA_TAG_REFS) | (u64)(uptr)self->packet << 32;
-    g_vifPacketWriter.cur += sizeof(Quad16);
+    VifPacketWriter::Refs(&g_vifPacketWriter, self->packetQuadwords, self->packet);
 }
 
 // Returns whether a point lies outside a sphere.

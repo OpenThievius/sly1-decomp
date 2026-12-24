@@ -9,8 +9,8 @@
 #include "class_id.h"
 #include "agent_state.h"
 #include "hit_kind.h"
+#include "hit_request.h"
 #include "player_state.h"
-#include "button_code.h"
 #include "camera.h"
 #include "world.h"
 #include "mz_ruby_boss.h"
@@ -238,8 +238,7 @@ static inline void JudgeMzRubyPress(MzRubyDodgeCollider* self, u32 pressed)
         self->pressedNote = note;
         self->pressBeat = beatNow;
     } else {
-        StartSoundEffect(SOUND_EFFECT_MENU_REFUSE, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE,
-                         SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_MENU_REFUSE);
     }
 }
 
@@ -338,10 +337,13 @@ void JudgeMzRubyDodgeInput(MzRubyDodgeCollider* self, PadRecord* pad, f32 dt)
 
 s32 IsMzRubyDodgeColliderImmuneToHit(MzRubyDodgeCollider* self)
 {
-    if ((g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
-        return 1;
+    s32 immune;
+    if (AreHitsOff(self)) {
+        immune = 1;
+    } else {
+        immune = self->charmSpent != 0;
     }
-    return self->charmSpent != 0;
+    return immune;
 }
 
 void AppendMzRubyExpectedPress(MzRubyDodgeCollider* self, const MzRubyExpectedPress* press)
@@ -906,11 +908,7 @@ void ShowMzRubyBossGauge(MzRubyBoss* self)
         shown = AreMenusAndFadeClear();
         break;
     }
-    if (shown) {
-        g_bossGauge.vt->show(&g_bossGauge);
-    } else {
-        g_bossGauge.vt->hide(&g_bossGauge);
-    }
+    SetBossGaugeShown(shown);
 }
 
 // She goes to the place the level's script gives her.

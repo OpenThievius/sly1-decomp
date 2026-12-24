@@ -54,10 +54,10 @@ void LoadScriptEntryTable(World* self, BufferedStream* stream)
     }
 }
 
-// Returns the scope of the world's script entry `index` (none for -1) and keeps it from collection.
+// Returns the scope of the world's script entry `index` (null for SCRIPT_ENTRY_NONE) and keeps it from collection.
 ScriptScope* GetScriptEntryScope(s32 index, World* self)
 {
-    if (index == -1) {
+    if (index == SCRIPT_ENTRY_NONE) {
         return NULL;
     }
     ScriptScope* scope = self->scriptEntries[index].scope;

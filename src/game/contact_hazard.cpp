@@ -26,7 +26,6 @@
 #include "functions/global_tables.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/memory_set.h"
 #include "functions/contact_hazard.h"
 #include "functions/placed_object.h"
 #include "functions/object_class.h"
@@ -83,7 +82,7 @@ void UpdateContactHazard(ContactHazard* self, f32 dt)
             }
         }
     }
-    FillMemory(&event, 0, sizeof(event));
+    event.Clear();
     for (s32 i = 0; i < self->ratContactCount; i++) {
         rat = self->ratContacts[i].rat;
         event.source = self;
@@ -237,8 +236,7 @@ void FillHazardReturnPoints(HazardReturnPoints* self)
         }
     }
     for (s32 i = 0; i < self->idCount; i++) {
-        object = FindFirstObjectById(self->owner->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED, self->ids[i],
-                                     self->owner);
+        object = FindNearestObjectEvenUnattached(self->owner, self->ids[i]);
         if (object) {
             AddHazardReturnPoint(self, object);
         }

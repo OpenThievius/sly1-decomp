@@ -46,13 +46,13 @@
 // Returns how many sectors hold a number of bytes.
 static inline s32 SectorsFor(s32 bytes)
 {
-    return ((bytes + DISC_SECTOR_SIZE - 1) & -DISC_SECTOR_SIZE) / DISC_SECTOR_SIZE;
+    return ALIGN_UP(bytes, DISC_SECTOR_SIZE) / DISC_SECTOR_SIZE;
 }
 
 // Makes a closed stream that will use the aligned part of a buffer.
 BufferedStream::BufferedStream(s32 size, u8* buffer, s32 flags)
 {
-    sptr aligned = ((sptr)buffer + BUFFERED_STREAM_ALIGNMENT - 1) & -BUFFERED_STREAM_ALIGNMENT;
+    sptr aligned = ALIGN_UP((sptr)buffer, BUFFERED_STREAM_ALIGNMENT);
     mode = BUFFERED_STREAM_MODE_CLOSED;
     this->flags = flags;
     next = NULL;
@@ -363,7 +363,7 @@ void ReadStreamBytes(BufferedStream* self, s32 bytes, void* out)
 // Skips to the next address that is a multiple of alignment, a power of two.
 void AlignStreamPosition(BufferedStream* self, s32 alignment)
 {
-    sptr aligned = ((sptr)self->cur + (alignment - 1)) & ~(alignment - 1);
+    sptr aligned = ALIGN_UP((sptr)self->cur, alignment);
     s32 skipped = aligned - (sptr)self->cur;
     self->cur = (u8*)aligned;
     self->remaining -= skipped;

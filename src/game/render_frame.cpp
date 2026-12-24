@@ -90,7 +90,7 @@ s32 CaptureStaticLighting(s32 cause)
         *dst++ = PackColor(*color);
     }
     g_drawLightCaptures++;
-    *(volatile u32*)VIF1_FBRST = VIF_FBRST_STC;
+    EE_REGISTER(VIF1_FBRST) = VIF_FBRST_STC;
     SyncAndEnableInterrupts();
     return -1;
 }
@@ -115,19 +115,7 @@ void InitRenderFrames(void)
     g_frameReadySemaphore = CreateLockSemaphore(0, 2);
     g_frameDoneSemaphore = CreateLockSemaphore(2, 2);
     // No packet is built before the render thread has checked the code, so the table can go there
-    u8* table = g_sharedBuffers.render.gsPackets[0];
-    for (s32 byte = 0; byte < 256; byte++) {
-        u32 crc = byte;
-        s32 offset = byte * sizeof(u32);
-        for (s32 bit = 0; bit < 8; bit++) {
-            if (crc & 1) {
-                crc = (crc >> 1) ^ CRC32_POLYNOMIAL;
-            } else {
-                crc >>= 1;
-            }
-        }
-        *(u32*)(table + offset) = crc;
-    }
+    BuildCrc32Table(g_sharedBuffers.render.gsPackets[0]);
     RunThread(g_threadIds.render, NULL);
 }
 
@@ -214,7 +202,7 @@ void ActivateRenderFrame(RenderFrame* self)
     SwitchActiveImageMask(self->imageMask);
     if (self->needsSkyImages != 0 && g_skyImagesPacket) {
         // Let the images through in between the VIF1's packets
-        *(volatile s32*)GIF_MODE = GIF_MODE_IMT;
+        EE_REGISTER(GIF_MODE) = GIF_MODE_IMT;
         StartDmaChain(g_gifChannel, g_skyImagesPacket);
     }
 }
@@ -251,7 +239,7 @@ void RunRenderThread(void)
         ActivateRenderFrame(g_drawingFrame);
         ApplyPendingDisplayFlip();
         SendGsPacketAndWait(g_vif1Channel, g_drawingFrame->vifPacket);
-        *(volatile s32*)GIF_MODE = 0;
+        EE_REGISTER(GIF_MODE) = 0;
         SendGsPacketAndWait(g_gifChannel, g_drawingFrame->gsPacket);
         BlendPreviousFrame();
         WaitDmaChannel(g_vif1Channel, DMA_WAIT_BLOCK, 0);
@@ -267,7 +255,7 @@ void SendRenderFrameToDma(RenderFrame* self, s32 drawsScreenElements)
     ActivateRenderFrame(self);
     SendGsPacketAndWait(g_vif1Channel, self->vifPacket);
     if (drawsScreenElements != 0) {
-        *(volatile s32*)GIF_MODE = 0;
+        EE_REGISTER(GIF_MODE) = 0;
         SendGsPacketAndWait(g_gifChannel, self->gsPacket);
     }
 }
@@ -356,7 +344,7 @@ static inline u64 BuildTex0FromFrame(const u64& frame)
 #define BLIT_CLAMP GS_CLAMP(GS_WRAP_CLAMP, GS_WRAP_CLAMP)
 #define BLIT_TEST GS_TEST(0, GS_ATEST_ALWAYS, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_ALWAYS)
 #define BLIT_ALPHA GS_ALPHA_FIX(GS_BLEND_SOURCE, GS_BLEND_DEST, GS_BLEND_FIX, GS_BLEND_DEST, 0x30)
-#define BLIT_RGBAQ ((u64)0x3F800000 << 32 | 0x80808080)
+#define BLIT_RGBAQ GS_RGBAQ_BITS(0x80, 0x80, 0x80, 0x80, 0x3F800000)     // untinted, q 1.0
 #define BLIT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_UV)
 #define BLIT_FIELD_HALF_LINE 8
 

@@ -17,6 +17,7 @@
 #include "triggered_effect.h"
 #include "vu0.h"
 #include "list_walk.h"
+#include "pad_pattern.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/effect_spawner.h"
@@ -41,11 +42,11 @@
 #include "pickup.h"
 #include "scalar_math.h"
 #include "object_finder.h"
+#include "random_vector.h"
 #include "sound_effect.h"
 #include "sound_effect_id.h"
 
-#define BREAKABLE_HIT_PAD_PATTERN 9         // the pad rumble a strike by Sly starts
-#define BREAKABLE_HIT_PAD_SECONDS 0.3f
+#define BREAKABLE_HIT_PAD_SECONDS 0.3f      // how long the pad shakes at a strike by Sly
 
 // Sets a breakable up to break at the first strike; every attack but the hook's strikes it.
 void InitBreakable(Breakable* self)
@@ -206,7 +207,7 @@ s32 HandleBreakableObjectEvent(Breakable* self, ObjectEvent* ev)
         return 1;
     }
     if (ev->source == GetActiveControllable() && (ev->attackMask & ATTACK_KIND_PROJECTILE) == 0) {
-        StartPadRecordPattern(&g_padRecord, BREAKABLE_HIT_PAD_PATTERN, BREAKABLE_HIT_PAD_SECONDS);
+        StartPadRecordPattern(&g_padRecord, PAD_PATTERN_INDEX_BREAKABLE_HIT, BREAKABLE_HIT_PAD_SECONDS);
     }
     self->hitCount++;
     void* args[] = { &self->hitCount };
@@ -247,18 +248,12 @@ void BreakOpen(Breakable* self)
             if ((object->desc->flags & CLASS_FLAG_PLACED_OBJECT) && !IsReleasedAtRest(content->kind)) {
                 Vec4 velocity;
                 Vec4 spinVelocity;
-                f32 randX = RandomFloatInRange(-self->flingSpeed, self->flingSpeed);
-                f32 randY = RandomFloatInRange(-self->flingSpeed, self->flingSpeed);
-                f32 randZ = RandomFloatInRange(-self->flingSpeed, self->flingSpeed);
-                u128 push = Vu0::FromFloats(randX, randY, randZ);
+                u128 push = GetRandomVectorInCube(self->flingSpeed);
                 Vu0::Set(velocity, push);
                 f32 scale = RandomFloatInRange(self->outwardScaleMin, self->outwardScaleMax);
                 Vu0::Set(velocity, Vu0::MulAddX(push, Vu0::Q(object->pos), Vu0::Scalar(scale)));
                 object->descriptor()->setVelocity(object, &velocity);
-                f32 spinX = RandomFloatInRange(-self->flingSpin, self->flingSpin);
-                f32 spinY = RandomFloatInRange(-self->flingSpin, self->flingSpin);
-                f32 spinZ = RandomFloatInRange(-self->flingSpin, self->flingSpin);
-                Vu0::Q(spinVelocity) = Vu0::FromFloats(spinX, spinY, spinZ);
+                Vu0::Set(spinVelocity, GetRandomVectorInCube(self->flingSpin));
                 object->descriptor()->setSpin(object, &spinVelocity);
                 if (object->desc->flags & CLASS_FLAG_COLLIDER) {
                     SetColliderAnchors((Collider*)object, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
@@ -319,14 +314,7 @@ void BreakOpen(Breakable* self)
             }
             TransformPointBetweenFrames(self, NULL, &self->coinDropPoint, &point);
             DropRewardPickups(&g_assistController, &point, self->coinDropCount, self->coinDropSkipsAssist);
-            SoundParams* sound = self->breakSound;
-            if (sound) {
-                StartSoundEffect(sound->soundId, NULL, NULL, &self->worldPos, sound->farRange,
-                                 sound->nearRange, sound->baseVolume, 0.0f, 0.0f, NULL, NULL);
-            } else {
-                StartSoundEffect(SOUND_EFFECT_BREAK, NULL, NULL, &self->worldPos, SOUND_DEFAULT_FAR_RANGE,
-                                 SOUND_DEFAULT_NEAR_RANGE, 1.0f, 0.0f, 0.0f, NULL, NULL);
-            }
+            PlaySoundParamsAt(self->breakSound, SOUND_EFFECT_BREAK, &self->worldPos);
         }
         if (self->staysWhenBroken == 0) {
             self->desc->removeFromParent(self);
@@ -355,7 +343,7 @@ void SetBreakableBroken(Breakable* self, s32 broken)
 
 // Adds an entry for the children with an id to a breakable's contents, while there is room.
 #define ADD_BREAKABLE_CONTENT(self, contentId, contentKind)                \
-    if ((u32)(self)->contentCount < BREAKABLE_CONTENT_CAPACITY) {          \
+    if ((self)->contentCount < ARRAY_COUNT((self)->contents)) {            \
         (self)->contents[(self)->contentCount].id = (contentId);           \
         (self)->contents[(self)->contentCount].kind = (contentKind);       \
         (self)->contentCount++;                                            \
@@ -419,7 +407,7 @@ void GetBreakableByExplosives(Breakable* self, s32* enabled)
 // Lets the object with an id break it.
 void AddBreakerId(Breakable* self, s32 id)
 {
-    if ((u32)self->breakerIdCount < BREAKABLE_BREAKER_CAPACITY) {
+    if (self->breakerIdCount < ARRAY_COUNT(self->breakerIds)) {
         self->breakerIds[self->breakerIdCount++] = id;
         self->breakers |= BREAKER_LISTED;
     }
@@ -428,7 +416,7 @@ void AddBreakerId(Breakable* self, s32 id)
 // Lets the objects of a class break it.
 void AddBreakerKind(Breakable* self, s32 kind)
 {
-    if ((u32)self->breakerKindCount < BREAKABLE_BREAKER_CAPACITY) {
+    if (self->breakerKindCount < ARRAY_COUNT(self->breakerKinds)) {
         self->breakerKinds[self->breakerKindCount++] = kind;
         self->breakers |= BREAKER_LISTED;
     }
@@ -437,7 +425,7 @@ void AddBreakerKind(Breakable* self, s32 kind)
 // Makes the attacks of the objects of a class always count.
 void AddBreakableAttackerKind(Breakable* self, s32 kind)
 {
-    if ((u32)self->attackerKindCount < BREAKABLE_ATTACKER_KIND_CAPACITY) {
+    if (self->attackerKindCount < ARRAY_COUNT(self->attackerKinds)) {
         self->attackerKinds[self->attackerKindCount++] = kind;
         self->breakers |= BREAKER_LISTED;
     }

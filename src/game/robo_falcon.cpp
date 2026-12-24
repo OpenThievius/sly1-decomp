@@ -23,7 +23,6 @@
 #include "functions/triggered_effect.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
-#include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/object_class.h"
 #include "functions/state_walker.h"
@@ -88,11 +87,9 @@ void UpdateRoboFalcon(RoboFalcon* self, f32 dt)
                     && Vu0::Distance(self->worldPos, target->worldPos) < g_roboFalconHitRange)
             || self->travelTime >= self->travelDuration;
         if (done) {
-            HitRequest hit;
-            InitHitRequest(&hit, GetCurrentLevelId() == LEVEL_A_TEMPORARY_TRUCE ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             // Bug: the target may be null, which only the range test above allows for. IsObjectOfKind above reads
             // through a null active controllable, and at the path's end so does this call through a null target.
-            target->descriptor()->applyHit(target, &hit);
+            HitControllable(target, GetCurrentLevelId() == LEVEL_A_TEMPORARY_TRUCE ? HIT_KIND_BURN : HIT_KIND_KNOCKBACK, self);
             TriggerEffect(self->impactEffect);
             self->desc->removeFromParent(self);
             TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
@@ -117,9 +114,7 @@ void MoveRoboFalcon(RoboFalcon* self, f32 dt, s32 parentMoved)
         self->distanceCurve->vt->evaluate(self->distanceCurve, self, self->travelTime, self->timeScale, 0,
                                           &distance, &speed);
         PathCurve* curve = self->path->curve;
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, distance, &pos, &dir);
-        }
+        SAMPLE_CURVE_AT_LENGTH(curve, distance, &pos, &dir);
         Vu0::Q(vel) = Vu0::MulX(Vu0::Q(dir), Vu0::LoadScalar(speed));
         Vec4 upHint;
         Mat3 basis;
@@ -154,12 +149,8 @@ void SetRoboFalconPath(RoboFalcon* self, PathCurveObject* path, f32 duration)
     // before and after are the path's directions to each side of the node, so that their difference is
     // how sharply it bends there.
     for (i = 0; i < nodeCount; i++) {
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, curve->lengths[i] - 0.5f, NULL, &before);
-        }
-        if (curve->vt->sampleAtLength) {
-            curve->vt->sampleAtLength(curve, curve->lengths[i] + 0.5f, NULL, &after);
-        }
+        SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[i] - 0.5f, NULL, &before);
+        SAMPLE_CURVE_AT_LENGTH(curve, curve->lengths[i] + 0.5f, NULL, &after);
         f32 bend = Vu0::Distance(before, after);
         speeds[i] = Fpu::Sqrt(self->ramp.maxAccel / bend);
         ApproachValueWithRamp(curve->lengths[i], totalLength + 100.0f, 0.0f, &self->ramp.ramp, &rampSpeed);

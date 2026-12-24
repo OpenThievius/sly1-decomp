@@ -45,8 +45,6 @@ void StartLeapTargetPoint(LeapTargetPoint* self)
 {
     StartObject(self);
     if (self->passThroughColliderId != OBJECT_ID_NONE) {
-        self->passThroughCollider =
-            (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST | OBJECT_SEARCH_UNATTACHED,
-                                           self->passThroughColliderId, self);
+        self->passThroughCollider = (Collider*)FindNearestObjectEvenUnattached(self, self->passThroughColliderId);
     }
 }

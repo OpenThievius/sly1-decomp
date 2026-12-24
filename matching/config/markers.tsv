@@ -15,19 +15,19 @@ src/game/buffered_stream.cpp	}	84	#endif	\nLINKER_REMNANT(func_eu_00138840);\n	\
 src/game/camera.cpp	}	98	static inline void MoveControllerEntries(CameraControllerEntry* dst, CameraControllerEntry* src, s32 n)	\nLINKER_REMNANT(func_00145080);\n\n	\n
 src/game/world_load.cpp	}	14		\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_001E6350);\n#endif\n	
 src/game/collider.cpp	}	80	void ApplyColliderInverseInertia(Collider* self, Vec4* in, Vec4* out)	\nLINKER_REMNANT(func_001B8FE0);\n\n	\n
-src/game/collider.cpp	}	123	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
-src/game/collider.cpp	}	127	void AddColliderForce(Collider* self, Vec4* force)	\nLINKER_REMNANT(func_001B9AA8);\n\n	\n
-src/game/collider.cpp	}	140	void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, const RampProfileHead* ramp)	\nLINKER_REMNANT(func_001B9D08);\n\n	\n
-src/game/collider.cpp	}	144	void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)	\nLINKER_REMNANT(func_001B9F28);\n\n	\n
+src/game/collider.cpp	}	122	void SetColliderVelocity(Collider* self, const Vec4* velocity)	\nLINKER_REMNANT(func_001B9938);\n\n	\n
+src/game/collider.cpp	}	126	void AddColliderForce(Collider* self, Vec4* force)	\nLINKER_REMNANT(func_001B9AA8);\n\n	\n
+src/game/collider.cpp	}	139	void TurnColliderTowardRotation(Collider* self, f32 dt, Mat3* target, const RampProfileHead* ramp)	\nLINKER_REMNANT(func_001B9D08);\n\n	\n
+src/game/collider.cpp	}	143	void CaptureColliderPose(Collider* self, f32 dt, ColliderPose* out)	\nLINKER_REMNANT(func_001B9F28);\n\n	\n
 src/game/collider_span.cpp	}	47	s32 CompareSpanEnds(SpanEnd* a, SpanEnd* b)	\nLINKER_REMNANT(func_00142990);\n\n	\n
 src/game/collider_span.cpp	}	69	extern const f32 g_unusedSpanLimit = F32_MAX;	\nLINKER_REMNANT(func_00142EC8);\n\n	\n
-src/game/sprint_commentary.cpp	}	40	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
-src/game/sprint_commentary.cpp	}	41		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
+src/game/sprint_commentary.cpp	}	39	void FinishSprint(SprintCaption* self)	\nLINKER_REMNANT(func_001E0820);\n\n	\n
+src/game/sprint_commentary.cpp	}	40		\n// The static initializer that builds the style above (ConstructSprintCaptionStyle) and its startup\n// entry (ConstructSprintCaptionStyleAtStartup) follow the 12 bytes left of a function after it.\nLINKER_REMNANT_AFTER_INIT(func_001E08C8);\n	
 src/game/disc_access.cpp	}	34		\nLINKER_REMNANT(func_00140D88);\n	
 src/game/effect.cpp	}	149	void MoveFlashEmitterEffect(Effect* self, f32 dt)	\nLINKER_REMNANT(func_001A1028);\n\n	\n
 src/game/effect.cpp	}	245		\nLINKER_REMNANT(func_001A3AC8);\n	
-src/game/effect_spawner.cpp	}	224	void SpawnSplashAtPoint(const Vec4* point, LiquidVolume* liquid, f32 rippleSize)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
-src/game/triggered_effect.cpp	}	1		\nLINKER_REMNANT(func_00159668);\n	
+src/game/effect_spawner.cpp	}	214	void SpawnSplashAtPoint(const Vec4* point, LiquidVolume* liquid, f32 rippleSize)	\nLINKER_REMNANT(func_00157FF0);\n\n	\n
+src/game/triggered_effect.cpp	}	66		\nLINKER_REMNANT(func_00159668);\n	
 src/game/object_finder.cpp	}	1		\nLINKER_REMNANT(func_0015A8B0);\n	
 src/game/explosive_hat.cpp	}	15		\nLINKER_REMNANT(func_001D70E8);\n	
 src/game/font.cpp	#endif	3	static inline f32 GetEndOrCenteredTop(TextBoxLayout* layout, f32 textHeight)	\nLINKER_REMNANT(func_0015C630);\n\n	\n
@@ -42,7 +42,7 @@ src/game/gif_writer.cpp	}	20	void AddGifUvRegListEntry(GifWriter* self, s32 u, s
 src/game/gif_writer.cpp	}	22	void AddGifImageTag(GifWriter* self, s32 count)	\nLINKER_REMNANT(func_00161950);\n\n	\n
 src/game/vertex_batch.cpp	}	28	void SetVertexColor(VertexBatch* batch, const Rgba* color)	\nLINKER_REMNANT(func_001626A0);\n\n	\n
 src/game/guard_squad.cpp	}	72		\nLINKER_REMNANT(func_001CC3F8);\n	
-src/game/heap.cpp	}	5	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
+src/game/heap.cpp	}	4	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
 src/game/iop_commands.cpp	}	28	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
 src/game/iop_commands.cpp	}	33	extern const char g_bankLoadInProgressMessage[] = "snd_BankLoad: Load already in progress!\\n";	\nLINKER_REMNANT(func_0011D138);\n\n	\n
 src/game/iop_commands.cpp	}	46	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
@@ -74,7 +74,7 @@ src/game/memory_card.cpp	}	98	#define SAVE_ICON_FILE_NAME "sly.ico"	\nLINKER_REM
 src/game/memory_card.cpp	}	129	s32 ReadMemoryCardFile(MemoryCard* card, s32 fd, void* buf, s32 size, s32* got)	\nLINKER_REMNANT(func_0018D2E0);\n\n	\n
 src/game/memory_card.cpp	}	132		\nLINKER_REMNANT(func_0018D408);\n	
 src/game/movie_player.cpp	#endif	22		\nLINKER_REMNANT(func_0018F938);\n	
-src/game/mz_ruby_boss.cpp	}	146		\nLINKER_REMNANT(func_001ED638);\n	
+src/game/mz_ruby_boss.cpp	}	145		\nLINKER_REMNANT(func_001ED638);\n	
 src/game/object_list.cpp	}	11	void RemoveFromList(ObjectList* self, void* item)	\nLINKER_REMNANT(func_001525F8);\n\n	\n
 src/game/spr_transfer.cpp	}	9		\nLINKER_REMNANT(func_001C27A8);\n	
 src/game/packet_writer.cpp	}	17	static inline void OpenCountTag(PacketWriter* self)	\nLINKER_REMNANT(func_00152B30);\n\n	\n
@@ -86,14 +86,14 @@ src/game/path_curve.cpp	}	53	f32 MeasurePathCurveDistanceToSegment(void* context
 src/game/path_curve.cpp	}	59	f32 GetPathCurveSearchStep(PathCurve* self)	\nLINKER_REMNANT(func_0014DCF8);\n\n	\n
 src/game/patrol_stop.cpp	}	28		\nLINKER_REMNANT(func_001EFCE0);\n	
 src/game/pause_menu.cpp	}	179		\n// The style above is built by the file's static initializer (ConstructPauseMenuStatics), and its\n// startup entry (ConstructPauseMenuStaticsAtStartup) follows the 16 bytes left of two layout setters\n// this file wrote out after it.\nLINKER_REMNANT_AFTER_INIT(func_001963A8);\n	
-src/game/placed_object.cpp	}	228	void SetPlacedObjectRotation(PlacedObject* self, const Mat3* rot)	\nLINKER_REMNANT(func_00127468);\n\n	\n
-src/game/placed_object.cpp	}	592		\nLINKER_REMNANT(func_0012B6A0);\n	
-src/game/animation.cpp	}	140	static inline BaseObject* GetEventScope(AnimationPlayer* self)	\nLINKER_REMNANT(func_0012D5C8);\n\n	\n
+src/game/placed_object.cpp	}	226	void SetPlacedObjectRotation(PlacedObject* self, const Mat3* rot)	\nLINKER_REMNANT(func_00127468);\n\n	\n
+src/game/placed_object.cpp	}	589		\nLINKER_REMNANT(func_0012B6A0);\n	
+src/game/animation.cpp	}	139	static inline BaseObject* GetEventScope(AnimationPlayer* self)	\nLINKER_REMNANT(func_0012D5C8);\n\n	\n
 src/game/stream_reader.cpp	}	3	s32 OpenSectorStream(StreamReader* self, s32 sector, s32 size)	\nLINKER_REMNANT(func_0012FD98);\n\n	\n
-src/game/player.cpp	}	602		\nLINKER_REMNANT(func_001782A8);\n	
+src/game/player.cpp	}	587		\nLINKER_REMNANT(func_001782A8);\n	
 src/game/ring_buffer.cpp	}	20		\nLINKER_REMNANT(func_0013CCF0);\n	
-src/game/screen_element.cpp	}	47	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
-src/game/screen_element.cpp	}	278		\nLINKER_REMNANT_AFTER_INIT(func_001AEC80);\n	
+src/game/screen_element.cpp	}	46	f32 GetScreenElementSlideInTime(ScreenElement* self)	\nLINKER_REMNANT(func_001AA890);\n\n	\n
+src/game/screen_element.cpp	}	276		\nLINKER_REMNANT_AFTER_INIT(func_001AEC80);\n	
 src/game/screen_fade.cpp	}	22	void SetScreenFadeMode(ScreenFade* self, s32 mode)	\nLINKER_REMNANT(func_001F0218);\n\n	\n
 src/game/selection_menus.cpp	BuiltFrameStyle g_movieSelectorStyle(FRAME_BOX_OUTLINED, 2, 1, 0.3f);	1		\n// The static initializer above (ConstructSelectionMenuStatics) is followed by 12 bytes the linker left\n// of a setter this file wrote out, then the file's _GLOBAL_$I$ (ConstructSelectionMenuStaticsAtStartup).\nLINKER_REMNANT_AFTER_INIT(func_0016C440);\n	
 src/game/sound_system.cpp	}	44	void StopStreamVoice(void)	\nLINKER_REMNANT(func_001BE990);\n\n	\n
@@ -114,7 +114,7 @@ src/game/script_memory.cpp	}	40	ScriptFloatPair* AcquirePairPayload(void)	\nLINK
 src/game/script_memory.cpp	}	43	ScriptFloatTriple* AcquireTriplePayload(void)	\nLINKER_REMNANT(func_0011C960);\n\n	\n
 src/game/vector_math.cpp	}	10	f32 ComputeAngleBetweenVectors(const Vec4* a, const Vec4* b, Vec4* axis)	\nLINKER_REMNANT(func_001ED900);\n\n	\n
 src/game/vif_writer.cpp	}	1	void PadPacketToQuadSlot(VifWriter* self, s32 slot)	\nLINKER_REMNANT(func_001EE360);\n\n	\n
-src/game/warp_menu.cpp	}	136		\n// The style above (g_warpMenuStyle) and g_warpInnerRingRadius are built by the static initializer GCC writes\n// here (ConstructWarpMenuStatics), and its _GLOBAL_$I$ (ConstructWarpMenuStaticsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
+src/game/warp_menu.cpp	}	134		\n// The style above (g_warpMenuStyle) and g_warpInnerRingRadius are built by the static initializer GCC writes\n// here (ConstructWarpMenuStatics), and its _GLOBAL_$I$ (ConstructWarpMenuStaticsAtStartup) follows the 12 bytes the linker left\n// of a function this file wrote out after it (tools/compile.py moves the block there).\nLINKER_REMNANT_AFTER_INIT(func_001F2728);\n	
 src/game/vehicle_update.cpp	}	108	Quadword AddWeightedVectors(Quadword firstWeight, Quadword first, Quadword secondWeight, Quadword second)	\nLINKER_REMNANT(func_001DB448);\n\n	\n
 src/game/world_builtins.cpp	}	45	SoundLevelEntry* PushSoundLevelBuiltin(World* self, s32 level)	\nLINKER_REMNANT(func_001DDBF0);\n\n	\n
 src/sdk/cdvd.c	}	4	void EndDiscCommand(volatile s32* code)	\nLINKER_REMNANT(func_00202D98);\n\n	\n

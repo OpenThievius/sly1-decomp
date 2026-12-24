@@ -10,7 +10,6 @@
 #include "hit_kind.h"
 #include "player_state.h"
 #include "game_progress.h"
-#include "button_code.h"
 #include "player.h"
 #include "shapes.h"
 #include "pose_source.h"
@@ -48,7 +47,6 @@
 #include "functions/arctangent_of_ratio.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/pad_input.h"
 #include "functions/render_frame.h"
 #include "libm.h"
 #include "scalar_math.h"
@@ -116,7 +114,7 @@ void StepPlayerHurt(Player* self)
     switch (self->subState) {
     case PLAYER_SUBSTATE_HURT_SHOCKED:
     case PLAYER_SUBSTATE_HURT_BURNED: {
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
+        Vu0::Q(force) = Vu0::Negate(Vu0::Q(self->gravity));
         AddColliderForce(self, &force);
         SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_hurtHoldVelocityGain.gains, g_gameClock.dt);
         break;
@@ -124,7 +122,7 @@ void StepPlayerHurt(Player* self)
     case PLAYER_SUBSTATE_PIT_SURVIVE:
     case PLAYER_SUBSTATE_DEATH_PIT: {
         Vec4 wanted;
-        Vu0::Q(force) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
+        Vu0::Q(force) = Vu0::Negate(Vu0::Q(self->gravity));
         AddColliderForce(self, &force);
         wanted = g_zeroVector;
         if (self->headingVelocity.z != 0.0f) {
@@ -240,7 +238,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
     self->lastHit = *hit;
     // Water and a pit take him even while he is hurt or protected, but cost nothing more then.
     if (self->state != PLAYER_STATE_HURT && self->state != PLAYER_STATE_SCRIPTED && !self->pulseActive &&
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) == 0 && !IsPadSelectFlagHeld(self->world)) {
+        !AreHitsOff(self)) {
         switch (self->lastHit.kind) {
         case HIT_KIND_WATER:
             if (!(GetUsableVaultRewards() & VAULT_REWARD_WATER_SAFETY)) {
@@ -264,16 +262,14 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
     SetPlayerHurtCallback(self, NULL);
     switch (hit->kind) {
     case HIT_KIND_KNOCKBACK:
-        StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE, 1.0f,
-                         0.0f, 0.0f, NULL, NULL);
+        PlaySoundEffect(SOUND_EFFECT_HURT_HIT);
         KnockPlayerBack(self);
         SetPlayerHurtCallback(self, ContinueAfterPlayerKnockback);
         break;
     case HIT_KIND_KNOCKDOWN:
         KnockPlayerBack(self);
         if (self->velocity.z > 400.0f) {
-            StartSoundEffect(SOUND_EFFECT_HURT_HIT, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                             1.0f, 0.0f, 0.0f, NULL, NULL);
+            PlaySoundEffect(SOUND_EFFECT_HURT_HIT);
         }
         SetPlayerHurtCallback(self, ContinueAfterPlayerKnockdown);
         break;
@@ -326,10 +322,7 @@ s32 ApplyHitToPlayer(Player* self, HitRequest* hit)
         break;
     }
     if (self->hitCounted) {
-        HitNotice notice;
-        notice.receiver = self;
-        notice.source = hit->source;
-        self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &notice);
+        SendHitNotice(self, hit->source);
     }
     return self->hitCounted;
 }
@@ -367,8 +360,7 @@ void ContinueAfterPlayerKnockback(Player* self)
 // Sly lands from a knockdown: he stays down a moment first.
 void ContinueAfterPlayerKnockdown(Player* self)
 {
-    StartSoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN, NULL, NULL, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE,
-                     1.0f, 0.0f, 0.0f, NULL, NULL);
+    PlaySoundEffect(SOUND_EFFECT_HURT_KNOCKED_DOWN);
     SetPlayerState(self, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_DOWN);
     SetPlayerHurtCallback(self, RecoverPlayerOrDie);
 }
@@ -446,7 +438,7 @@ s32 IsPlayerImmuneToHit(Player* self, s32 kind)
         }
     }
     if (self->state == PLAYER_STATE_HURT || self->state == PLAYER_STATE_SCRIPTED || self->pulseActive ||
-        (g_buttonCodeFlags & BUTTON_CODE_FLAG_INVINCIBLE) || IsPadSelectFlagHeld(self->world)) {
+        AreHitsOff(self)) {
         return 1;
     }
     return 0;

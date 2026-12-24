@@ -154,7 +154,7 @@ void StepPlayerInAir(Player* self)
         f32 restUntil = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_REST);
         f32 liftUntil = GetAnimationMarkerTime(self->diveCollectionAnim, DIVE_MARKER_LIFT);
         if (self->stateAnimPlayer->time < liftUntil) {
-            Vu0::Q(lift) = Vu0::MulX(Vu0::Q(self->gravity), Vu0::Scalar(-1.0f));
+            Vu0::Q(lift) = Vu0::Negate(Vu0::Q(self->gravity));
             AddColliderForce(self, &lift);
         }
         if (self->stateAnimPlayer->time < restUntil) {
@@ -245,7 +245,7 @@ void ControlPlayerInAir(Player* self, PadRecord* pad)
     default: {
         Vec4 aim;
         ComputePolarOffset(&aim, self->stickHeading, self->stickLevel * self->airSteerSpeed, 0.0f);
-        Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(aim)), Vu0::Scalar(-1.0f));
+        Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::RotateTransposed(self->headingMatrix, Vu0::Q(aim)));
         if ((self->subState != PLAYER_SUBSTATE_JUMP || self->jumpStickPhase == JUMP_STICK_NONE)
             && self->airMomentumReleased == 0) {
             Vec4 dir = self->velocity;
@@ -407,10 +407,9 @@ s32 ComputeLedgeEdgeNormal(Collider* self, Collider* collider, MeshEdge* edge, V
     // The edge's horizontal normal (the edge turned a quarter about z), toward the wall's side.
     normal.x = -edgeDir.y;
     normal.y = edgeDir.x;
-    normal.z = 0.0f;
-    Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Q(normal), Vu0::Q(g_unitXVector)));
+    FlattenDirection(normal, g_unitXVector);
     if (Vu0::ToFloat(Vu0::Dot(Vu0::Q(normal), Vu0::Q(wall->normal))) < 0.0f) {
-        Vu0::Q(normal) = Vu0::MulX(Vu0::Q(normal), Vu0::Scalar(-1.0f));
+        Vu0::Q(normal) = Vu0::Negate(Vu0::Q(normal));
     }
     *outNormal = normal;
     return 1;
@@ -745,7 +744,7 @@ static inline Vu0::Vec ContactNormalFrom(Player* body, BodyContact* contact)
 {
     Vu0::Vec normal = Vu0::Vec::Of(contact->normal);
     if (contact->end[0].body != body) {
-        normal = Vu0::MulX(normal, Vu0::Vec::Scalar(-1.0f));
+        normal = Vu0::Negate(normal);
     }
     return normal;
 }
@@ -778,7 +777,7 @@ s32 IsPlayerStuckInAir(Player* self)
     }
     // The least push of each contact, together, that holds him up against down.
     PushBackMemoryMark();
-    Vu0::Vec down = Vu0::MulX(Vu0::Vec::Of(g_unitZVector), Vu0::Vec::Scalar(-1.0f));
+    Vu0::Vec down = Vu0::Negate(Vu0::Vec::Of(g_unitZVector));
     f32* gram = (f32*)AllocateBackMemory(contactCount * contactCount * sizeof(f32));
     f32* downDots = (f32*)AllocateBackMemory(contactCount * sizeof(f32));
     f32* weights = (f32*)AllocateBackMemory(contactCount * sizeof(f32));
@@ -1010,9 +1009,7 @@ void UpdatePlayerInAir(Player* self)
         }
         Vec4 targetPos;
         PathCurve* curve = self->rail->curve;
-        if (curve->vt->sampleAtTime) {
-            curve->vt->sampleAtTime(curve, self->railTime, &targetPos, NULL);
-        }
+        SAMPLE_CURVE_AT_TIME(curve, self->railTime, &targetPos, NULL);
         TransformStateAhead(self->rail->parent, NULL, self->landingPoseSource->endTime - g_gameClock.time,
                              &targetPos, NULL, NULL, NULL);
         self->landingPoseSource->pos = targetPos;

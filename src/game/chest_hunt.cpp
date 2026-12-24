@@ -34,6 +34,7 @@
 #include "object_message.h"
 #include "object_event.h"
 #include "animation.h"
+#include "heading_direction.h"
 #include "pose_source.h"
 #include "ramp_profile.h"
 #include "object_finder.h"
@@ -658,9 +659,10 @@ void ReleaseCrabTube(ChestHuntManager* self, Crab* crab)
     crab->tube = NULL;
 }
 
-static inline void PlayChestHuntSound(s32 sound, Vec4* position, f32 farRange, f32 nearRange)
+// Plays a sound at a place, heard far across the arena.
+static inline void PlayChestHuntSound(s32 sound, Vec4* position)
 {
-    StartSoundEffect(sound, NULL, NULL, position, farRange, nearRange, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(sound, NULL, NULL, position, 12000.0f, 8000.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
 }
 
 // Has the crab take hold of its chest, which moves with it from then on.
@@ -670,7 +672,7 @@ void GrabChestWithCrab(ChestHuntManager* self, Crab* crab)
     crab->chest->descriptor()->setVelocity(crab->chest, &g_zeroVector);
     crab->chest->descriptor()->setSpin(crab->chest, &g_zeroVector);
     SetColliderAnchors(crab->chest, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
-    PlayChestHuntSound(SOUND_EFFECT_CRAB_GRAB, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE);
+    PlaySoundEffect(SOUND_EFFECT_CRAB_GRAB);
 }
 
 // Has the crab let go of the chest it carries, which sinks to the ground.
@@ -714,7 +716,7 @@ void DeliverChestWithCrab(ChestHuntManager* self, Crab* crab)
         self->nextCrabTime = g_gameClock.time + self->crabDelay.Random();
     }
     self->crabsOut--;
-    PlayChestHuntSound(SOUND_EFFECT_FAILURE, NULL, SOUND_DEFAULT_FAR_RANGE, SOUND_DEFAULT_NEAR_RANGE);
+    PlaySoundEffect(SOUND_EFFECT_FAILURE);
 }
 
 // Takes a shot crab back; the chest it carried or was after goes to the nearest free crab.
@@ -950,7 +952,7 @@ void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
         if (CollectSphereSpans(&chestHunt->arenaCenter, &from, &to, chestHunt->innerRadius, 1, &span)) {
             Vec4 middle;
             Vec4 dir;
-            Vu0::Q(middle) = Vu0::MulXSum(Vu0::Q(span.point[0]), Vu0::Scalar(0.5f), Vu0::Q(span.point[1]), Vu0::Scalar(0.5f));
+            Vu0::Q(middle) = Vu0::PointBetween(span.point[0], span.point[1], 0.5f);
             Vu0::Q(dir) = Vu0::Sub(Vu0::Q(middle), Vu0::Q(self->chestHunt->arenaCenter));
             NormalizeVector(dir);
             // Bug: the center of the arena is not added, so this is right only for an arena at the origin.
@@ -959,7 +961,7 @@ void SteerCrabTowardPoint(Crab* self, Vec4* goal, s32 backwards)
     }
     Vu0::Q(delta) = Vu0::Sub(Vu0::Q(to), Vu0::Q(from));
     f32 bearing = ArctangentOfRatio(delta.y, delta.x);
-    f32 heading = ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x);
+    f32 heading = GetRotationHeading(self->worldRot);
     if (backwards) {
         heading = WrapAngle(heading + PI);
     }
@@ -1052,14 +1054,8 @@ void SetCrabState(Crab* self, s32 state)
     if (self->state == state) {
         return;
     }
-    if (self->animationPlayer) {
-        StopAnimationPlayer(self->animationPlayer);
-        self->animationPlayer = NULL;
-    }
-    if (self->graphWalker) {
-        DestroyStateWalker(self->graphWalker);
-        self->graphWalker = NULL;
-    }
+    StopAndClearAnimationPlayer(&self->animationPlayer);
+    DestroyAndClearStateWalker(&self->graphWalker);
     switch (self->state) {
     case CRAB_LEAVING:
         ReleaseCrabTube(self->chestHunt, self);
@@ -1165,7 +1161,7 @@ s32 HandleCrabHit(Crab* self, ObjectEvent* ev)
         }
         if (self->state == CRAB_HIT) {
             SpawnHitEffects(self->hitEffect, ev, 3000.0f);
-            PlayChestHuntSound(SOUND_EFFECT_CRAB_HIT, &ev->pos, 12000.0f, 8000.0f);
+            PlayChestHuntSound(SOUND_EFFECT_CRAB_HIT, &ev->pos);
         }
     }
     return ev->eventFlags != 0;
@@ -1272,10 +1268,10 @@ s32 ApplyTreasureChestHit(TreasureChest* self, ObjectEvent* ev)
             if (hits >= self->hitLimit) {
                 SetTreasureChestState(self, TREASURE_CHEST_BROKEN);
                 SpawnHitEffects(self->breakEffect, ev, 1000.0f);
-                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_BROKEN, &ev->pos, 12000.0f, 8000.0f);
+                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_BROKEN, &ev->pos);
             } else {
                 SetTreasureChestState(self, hits);
-                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_HIT, &ev->pos, 12000.0f, 8000.0f);
+                PlayChestHuntSound(SOUND_EFFECT_TREASURE_CHEST_HIT, &ev->pos);
             }
         }
     }
@@ -1312,11 +1308,7 @@ void SetTreasureChestState(TreasureChest* self, s32 state)
     StateWalker* walker = self->stateWalker;
     if (walker) {
         s32 stateKey = g_treasureChestStateKeys[state];
-        if (oldState == -1) {
-            TeleportStateWalker(walker, stateKey);
-        } else {
-            SetStateWalkerTarget(walker, stateKey);
-        }
+        SendStateWalker(walker, stateKey, oldState);
     }
 }
 
@@ -1382,11 +1374,7 @@ void SetSpawnPointState(SpawnPoint* self, s32 state)
     self->stateStartTime = g_gameClock.time;
     if (walker) {
         s32 stateKey = g_spawnPointStateKeys[state];
-        if (oldState == -1) {
-            TeleportStateWalker(walker, stateKey);
-        } else {
-            SetStateWalkerTarget(walker, stateKey);
-        }
+        SendStateWalker(walker, stateKey, oldState);
     }
 }
 
@@ -1447,10 +1435,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
     if (self->state == state) {
         return;
     }
-    if (self->animationPlayer) {
-        StopAnimationPlayer(self->animationPlayer);
-        self->animationPlayer = NULL;
-    }
+    StopAndClearAnimationPlayer(&self->animationPlayer);
     self->state = state;
     Animation* animation = NULL;
     self->stateStartTime = g_gameClock.time;
@@ -1459,10 +1444,7 @@ void SetChestHuntKeyHolderState(ChestHuntKeyHolder* self, s32 state)
         TriggeredEffect* effect = self->openEffect;
         animation = self->openAnimation;
         if (effect) {
-            ObjectMessage message;
-            message.flags = SPAWN_MESSAGE_POINT;
-            message.point = self->worldPos;
-            effect->desc->receiveMessage(effect, &message);
+            TriggerEffectAtPoint(effect, &self->worldPos);
         }
         break;
     }

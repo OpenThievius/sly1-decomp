@@ -128,7 +128,7 @@ void StartFlashlightGuard(FlashlightGuard* self)
     }
     for (s32 i = 0; i < self->seeThroughCount; i++) {
         IdObjectSlot* object = &self->seeThroughObjects[i];
-        object->obj = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST, object->id, self);
+        object->obj = FindNearestObjectEvenUnattached(self, object->id);
     }
 }
 

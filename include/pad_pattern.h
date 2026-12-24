@@ -20,6 +20,14 @@ struct PadPattern {
     PadStep steps[PAD_PATTERN_STEP_CAPACITY];
 };
 
+// The patterns the code plays itself, by their index in g_padPatterns (StartPadRecordPattern). The levels' animations and
+// scripts name any of them by number.
+enum PadPatternIndex {
+    PAD_PATTERN_INDEX_REPEATER_HIT = 2,     // Sly strikes a signal repeater
+    PAD_PATTERN_INDEX_DART_STUCK = 4,       // a dart sticks in the barrel Sly is in
+    PAD_PATTERN_INDEX_BREAKABLE_HIT = 9,    // Sly strikes a breakable
+};
+
 // PadPatternPlayer::state.
 enum PadPatternState {
     PAD_PATTERN_UNCLAIMED = 0,  // no pad yet (ClaimPadPatternPlayer gives it one)

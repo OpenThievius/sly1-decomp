@@ -34,7 +34,6 @@
 #include "functions/collision_mesh.h"
 #include "functions/matrix.h"
 #include "functions/object_properties.h"
-#include "functions/oscillator.h"
 #include "functions/placed_object.h"
 #include "functions/object_list.h"
 #include "functions/pose_source.h"
@@ -53,14 +52,15 @@
 #include "functions/arctangent_of_ratio.h"
 #include "functions/game_clock.h"
 #include "functions/global_tables.h"
-#include "functions/memory_copy.h"
 #include "functions/memory_set.h"
 #include "math_constants.h"
 #include "kernel_calls.h"
 #include "scalar_math.h"
 #include "libm.h"
+#include "scale_matrix.h"
 #include "scope_marker.h"
 #include "vector_tests.h"
+#include "wave_normal.h"
 
 // An anchor the level data picks by number (ENUM_ANCHOR_PRESET).
 struct AnchorPreset {
@@ -364,7 +364,7 @@ void UpdateColliderBounds(Collider* self)
     self->outerRadius = outer;
     Vu0::Q(self->boundsMin) = lo.q;
     Vu0::Q(self->boundsMax) = hi.q;
-    Vu0::Vec center = Vu0::MulXSum(lo, Vu0::Vec::Scalar(0.5f), hi, Vu0::Vec::Scalar(0.5f));
+    Vu0::Vec center = Vu0::PointBetweenAsVec(lo, hi, 0.5f);
     Vu0::Q(self->boundsCenter) = center.q;
     f32 radius = 0.0f;
     // Bug: not set until a part reaches past radius, so a first part of no size at the box's center is
@@ -692,21 +692,10 @@ void SetColliderMass(Collider* self, f32 mass)
     ScaleColliderInertia(self, ratio);
 }
 
-// The matrix m times scale.
-static inline Mat3 ScaleMatrix3x3(const Mat3& m, f32 scale) return out
-{
-    u128 factor = Vu0::Scalar(scale);
-    Mat3 scaled;
-    Vu0::Q(scaled.r[0]) = Vu0::MulX(Vu0::Q(m.r[0]), factor);
-    Vu0::Q(scaled.r[1]) = Vu0::MulX(Vu0::Q(m.r[1]), factor);
-    Vu0::Q(scaled.r[2]) = Vu0::MulX(Vu0::Q(m.r[2]), factor);
-    CopyBytes(&out, &scaled, sizeof(Mat3));
-}
-
 // Multiplies the inertia by scale and recomputes its inverse (zeros when it cannot be inverted).
 void ScaleColliderInertia(Collider* self, f32 scale)
 {
-    self->inertia = ScaleMatrix3x3(self->inertia, scale);
+    self->inertia = ScaleMatrix3x3(self->inertia, Vu0::Scalar(scale));
     if (!InvertMatrix3x3(&self->inertia, &self->invInertia)) {
         FillMemory(&self->invInertia, 0, sizeof(Mat3));
     }
@@ -1176,12 +1165,7 @@ void ApplyColliderLiquidContact(Collider* self, LiquidVolume* liquid, f32 dt)
     }
     // Where waves run over the surface, take the normal of their slope.
     if (liquid->model.oscillatedParts) {
-        Vec4 axes[3];       // two directions along the surface and the normal
-        axes[2] = normal;
-        BuildPerpendicularPair(&axes[2], &axes[0], &g_unitXVector, &g_unitZVector);
-        ComputeOscillatorDisplacement(liquid->model.oscillatedParts->oscillator, MIN_WAVELENGTH_FELT, &point, &axes[0], NULL,
-                                      &axes[0], NULL);
-        Vu0::Set(normal, Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(axes[0]), Vu0::Q(axes[1])), Vu0::Q(g_unitZVector)));
+        TurnNormalByWaves(&normal, liquid, &point);
     }
     f32 buoyancy = self->gravityDisabled ? 0.0f : self->buoyancyFactor * liquid->buoyancyFactor;
     f32 drag = self->dragFactor * liquid->dragFactor;
@@ -1966,7 +1950,7 @@ void ComputeColliderImpulseResponse(Collider* self, s32 passFlags, BodyContact* 
     if (endIndex == 0) {
         push = item->axis;
     } else {
-        Vu0::Q(push) = Vu0::MulX(Vu0::Q(item->axis), Vu0::Scalar(-1.0f));
+        Vu0::Q(push) = Vu0::Negate(Vu0::Q(item->axis));
     }
     for (Collider* part = contact->end[endIndex].part; part; part = (Collider*)part->parent) {
         if (part->anchorsLocked) {
