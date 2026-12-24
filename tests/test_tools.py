@@ -11,6 +11,7 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import compile  # noqa: E402
+import constructors  # noqa: E402
 import proprietary  # noqa: E402
 import toolchain  # noqa: E402
 
@@ -103,6 +104,22 @@ class ToolchainTest(unittest.TestCase):
         windows = self.program(folder / "cc1plus.exe")
         with mock.patch.dict(os.environ, {"SLY1_RUNNER": "runner"}):
             self.assertEqual(toolchain.program("2.95.3", "cc1plus"), ["runner", str(windows)])
+
+
+class ConstructorsTest(unittest.TestCase):
+    def test_the_marked_functions_are_those_the_version_compiles(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "unit.cpp"
+            src.write_text("void Plain(void) __attribute__((constructor));\n"
+                           "void Listed(void) __attribute__((unused, __constructor__));\n"
+                           "void Last(s32 a) __attribute__((destructor));\n"
+                           "void Quiet(void) __attribute__((noreturn));\n"
+                           "// void Said(void) __attribute__((constructor));\n"
+                           "/* void Told(void)\n   __attribute__((constructor)); */\n"
+                           "#ifdef VERSION_EU\nvoid Pal(void) __attribute__((constructor));\n#endif\n")
+            self.assertEqual(constructors.attributed(src),
+                             {"constructor": ["Plain", "Listed"], "destructor": ["Last"]})
+            self.assertEqual(constructors.attributed(src, "eu")["constructor"], ["Plain", "Listed", "Pal"])
 
 
 class ProprietaryTest(unittest.TestCase):

@@ -68,8 +68,8 @@ $(BUILD)/src/vu/section.vsm.o: $(wildcard src/vu/*.vsm) tools/vu.py $(ASSEMBLED_
 
 # The constructor, destructor and frame-information lists the start-up code walks.
 C_SOURCES := $(filter %.c %.cpp,$(SOURCES))
-$(BUILD)/constructors.s: $(C_SOURCES:%=$(BUILD)/%.o) link/$(VERSION).txt tools/constructors.py tools/elf.py
-	$(PYTHON) tools/constructors.py -o $@ --sources $(C_SOURCES) --objects $(C_SOURCES:%=$(BUILD)/%.o)
+$(BUILD)/constructors.s: $(C_SOURCES:%=$(BUILD)/%.o) link/$(VERSION).txt tools/constructors.py tools/elf.py tools/units.py
+	$(PYTHON) tools/constructors.py -o $@ --version $(VERSION) --sources $(C_SOURCES) --objects $(C_SOURCES:%=$(BUILD)/%.o)
 
 $(BUILD)/constructors.o: $(BUILD)/constructors.s $(ASSEMBLED_DEPS)
 	$(AS) $(ASFLAGS) $< -o $@

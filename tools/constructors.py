@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Write the program's constructor list, as the toolchain's linker would (collect2's job).
 
-    python3 tools/constructors.py -o OUT.s --sources SRC... --objects OBJ...
+    python3 tools/constructors.py -o OUT.s [--version us] --sources SRC... --objects OBJ...
 
 The compiler emits no .ctors section for this target: a file with static objects gets a
 static initializer `_GLOBAL_$I$<its first global>` (and `_GLOBAL_$D$...` when they need
@@ -9,9 +9,11 @@ destroying), a file with exception handlers its frame information `_GLOBAL_$F$..
 program finds them through three lists the link provides. A function whose prototype carries
 `__attribute__((constructor))` or `__attribute__((destructor))` (`void F(void)
 __attribute__((constructor));`, which this compiler accepts and ignores) joins the
-constructors or destructors. When objects have frame information, the runtime's registration of it
-(RegisterProgramFrameInfo, src/sdk/frame_info_registration.cpp) runs last at start and its
-release (ReleaseProgramFrameInfo) last at exit, as a collect2 link adds them. This writes the
+constructors or destructors. The prototype has to be in the source file itself, not in a header,
+and counts for the versions whose compiler sees it (VERSION_EU, tools/units.py). When objects
+have frame information, the runtime's registration of it (RegisterProgramFrameInfo,
+src/sdk/frame_info_registration.cpp) runs last at start and its release
+(ReleaseProgramFrameInfo) last at exit, as a collect2 link adds them. This writes the
 lists, in link order, as the start-up code reads them (src/asm/global_constructors.cpp):
 
     g_constructorList:      the count, the constructors, a zero
@@ -28,16 +30,22 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import elf  # noqa: E402
+import units  # noqa: E402
 
-# A prototype that carries the attribute: `void F(void) __attribute__((constructor));`.
-ATTRIBUTED = re.compile(r"(\w+)\s*\([^;{}()]*\)\s*__attribute__\s*\(\(\s*(constructor|destructor)\s*\)\)\s*;")
+COMMENT = re.compile(r"//[^\n]*|/\*.*?\*/", re.S)
+# A prototype with attributes, and the two that count among them (`constructor`, `__constructor__`).
+ATTRIBUTED = re.compile(r"(\w+)\s*\([^;{}()]*\)\s*__attribute__\s*\(\(([^;{}]*?)\)\)\s*;")
+KIND = re.compile(r"\b(?:__)?(constructor|destructor)(?:__)?\b")
 
 
-def attributed(src):
-    """{"constructor": [names], "destructor": [names]} of the functions a source marks."""
+def attributed(src, key=units.PRIMARY):
+    """{"constructor": [names], "destructor": [names]} of the functions a source marks for the
+    version."""
     out = {"constructor": [], "destructor": []}
-    for name, kind in ATTRIBUTED.findall(Path(src).read_text(errors="replace")):
-        out[kind].append(name)
+    text = COMMENT.sub(" ", units.view(Path(src).read_text(errors="replace"), key))
+    for name, attributes in ATTRIBUTED.findall(text):
+        for kind in KIND.findall(attributes):
+            out[kind].append(name)
     return out
 
 
@@ -53,7 +61,7 @@ def symbol_of(defined, name):
 FRAME_REGISTRATION = ("RegisterProgramFrameInfo", "ReleaseProgramFrameInfo")
 
 
-def lists(sources, objects):
+def lists(sources, objects, key=units.PRIMARY):
     ctors, dtors, frames, everything = [], [], [], []
     for src, obj in zip(sources, objects):
         defined = [s["name"] for s in elf.Elf(Path(obj).read_bytes()).symbols
@@ -61,7 +69,7 @@ def lists(sources, objects):
         ctors += [s for s in defined if s.startswith("_GLOBAL_$I$")]
         dtors += [s for s in defined if s.startswith("_GLOBAL_$D$")]
         frames += [s for s in defined if s.startswith("_GLOBAL_$F$")]
-        marked = attributed(src)
+        marked = attributed(src, key)
         ctors += [symbol_of(defined, n) for n in marked["constructor"]]
         dtors += [symbol_of(defined, n) for n in marked["destructor"]]
         everything += defined
@@ -89,12 +97,13 @@ def assembly(ctors, dtors, frames):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("-o", dest="out", required=True)
+    ap.add_argument("--version", default=units.PRIMARY, choices=sorted(units.VERSIONS))
     ap.add_argument("--sources", nargs="+", required=True)
     ap.add_argument("--objects", nargs="+", required=True)
     args = ap.parse_args(argv)
     if len(args.sources) != len(args.objects):
         ap.error("--sources and --objects differ in length")
-    Path(args.out).write_text(assembly(*lists(args.sources, args.objects)))
+    Path(args.out).write_text(assembly(*lists(args.sources, args.objects, args.version)))
     return 0
 
 
