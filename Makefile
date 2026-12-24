@@ -59,7 +59,7 @@ $(BUILD)/%.c.o: %.c $(OBJECT_DEPS)
 
 $(BUILD)/%.s.o: %.s $(ASSEMBLED_DEPS)
 	@mkdir -p $(@D)
-	$(AS) $(ASFLAGS) $< -o $@
+	$(AS) $(ASFLAGS) --MD $(@:.o=.d) $< -o $@
 
 $(BUILD)/src/vu/section.vsm.o: $(wildcard src/vu/*.vsm) tools/vu.py $(ASSEMBLED_DEPS)
 	@mkdir -p $(@D)
