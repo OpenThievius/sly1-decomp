@@ -1322,6 +1322,13 @@ and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
   position read: cross-jumping merges the two after reload, but global-alloc has already
   counted both (one shared read left the position two references short of the table pointer,
   and their saved registers swapped).
+- **A value copied to a second register right after it is computed, and used only much later, is an
+  expression written twice.** The search for a break starts with `sub.s fs0,ft8,fs0; mov.s fs1,fs0`:
+  fs0 is the width up to the place tried, fs1 is kept for the break before the character. A local
+  for the second (`f32 fitting = width - charWidth; f32 breakWidth = fitting;`) has the two
+  registers the other way round, unless the first reuses `charWidth`. With `breakWidth = width -
+  charWidth;` at the top and `width -= charWidth;` at the end, gcse's PRE makes the copy itself, in
+  retail's registers.
 
 
 ### A short return value is a promoted copy, and its definition's IOR order (func_001E4C48, func_00137D10)

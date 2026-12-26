@@ -1194,6 +1194,25 @@ blez v0`, `li s1,4` for the first loop's counter, `slti s2,s1,4` in the second. 
   select test, the mode test or the range test holding the body instead, `if (busy) return 1;`
   above it becomes a `bnezl` (one line each).
 
+### A constant that only a local ahead of the loop gives (PAL func_eu_0015E7E0)
+
+DrawWrappedAlignedText's draw loop compares the alignment with 2. Retail keeps the 2 as a register
+set ahead of the loop, which gets no hard register and is loaded again at the compare. The 0.5 a few
+lines on is loaded in the loop too, but by a register that lives only there. Written in place, both
+constants have life 1 and savings 1, and the loop, with the draw call written out, has 95 insns in
+pass 1:
+
+- at the file's threshold of 94 neither moves: six words differ, all of them registers;
+- at 95 (vf31) the 2 moves in pass 1 and the 0.5 in pass 2, and the function is 12 bytes longer.
+
+No size of the loop moves the first and not the second, since pass 2 starts with the full threshold
+and a smaller loop. So the 2 stays in a local, `alignEnd`. Some forty forms were tried with the 2 in
+place: `switch`, the comparison in a helper by value, reference and pointer, and the helper US calls.
+None is nearer than six words, but for a helper that takes the 2 as a parameter, two words off.
+With the local, the loop needs 95 insns or more, or the 0.5 moves. The call that draws a character,
+written out with the color in place, leaves one too few; as a helper that moves the pen
+(DrawTextChar) it is EXACT, and US's DrawAlignedText is too.
+
 ### A threshold of 94: functions that only a wider VU0 range builds (func_0013AD80, matched; func_001D9488, func_00130C58)
 
 Measured on 2026-11-12 (w38-f5) with `matching/tools/check.py --flags` and `-dL` dumps. loop.c's

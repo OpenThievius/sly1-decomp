@@ -55,8 +55,10 @@ struct FontHeader {
 #define FONT_SPRITE_PRIM (GS_PRIM_SPRITE | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
 #define FONT_STRIP_PRIM (GS_PRIM_TRIANGLE_STRIP | GS_PRIM_TEXTURED | GS_PRIM_BLEND | GS_PRIM_ANTIALIAS | GS_PRIM_UV)
 // The registers of a glyph's sprite: its color, then a texture position and a place for two corners.
+#define FONT_SPRITE_REG_COUNT 5
 #define FONT_SPRITE_REGS GIF_REGS5(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
 // The registers of a turned glyph's strip: the same for four corners.
+#define FONT_STRIP_REG_COUNT 9
 #define FONT_STRIP_REGS GIF_REGS9(GIF_REG_RGBAQ, GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2, \
                                   GIF_REG_UV, GIF_REG_XYZF2, GIF_REG_UV, GIF_REG_XYZF2)
 
@@ -347,7 +349,10 @@ s32 Font::Has(s32 key)
 f32 Font::Width(s32 key)
 {
     FontGlyph* glyph = FindFontGlyph(this, key);
-    return !glyph ? (f32)spaceWidth * sx : (f32)(glyph->w + 1) * sx;
+    if (glyph) {
+        return (f32)(glyph->w + 1) * sx;
+    }
+    return (f32)spaceWidth * sx;
 }
 
 // Uploads the font's image and palette, unless something drawn earlier in the frame has. Returns whether
@@ -369,7 +374,8 @@ s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
     return added;
 }
 
-// Uploads the font's images if needed and begins the setting of the GS state to draw its glyphs with.
+// Uploads the font's images if needed and begins the setting of the GS state to draw its glyphs with. The
+// caller sets the primitive last, in place of the tag's.
 static inline void BeginFontDrawState(Font* font, GifWriter* writer)
 {
     s32 uploaded = AddFontImagesToFrame(font, writer);
@@ -395,7 +401,7 @@ void Font::Begin(Vec4U* clip, GifWriter* writer)
 {
     FontBase::Begin(clip, writer);
     SetFontDrawState(this, writer, FONT_SPRITE_PRIM);
-    BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
+    BeginGifRegListTag(writer, FONT_SPRITE_REG_COUNT, FONT_SPRITE_REGS);
 }
 
 void Font::Flush(GifWriter* writer)
@@ -403,7 +409,7 @@ void Font::Flush(GifWriter* writer)
     BeginFontDrawState(this, writer);
     AddGifRegisterWrite(writer, GS_TEX0_1, texWord);
     AddGifRegisterWrite(writer, GS_PRIM, FONT_SPRITE_PRIM);
-    BeginGifRegListTag(writer, 5, FONT_SPRITE_REGS);
+    BeginGifRegListTag(writer, FONT_SPRITE_REG_COUNT, FONT_SPRITE_REGS);
 }
 
 f32 Font::Draw(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
@@ -444,20 +450,16 @@ void Font::DrawTurned(f32 x, f32 y, s32 key, u32 color, GifWriter* writer)
             s32 u1 = GS_TEXEL(glyph->u + glyph->w) + g_glyphUOffset;
             s32 v1 = GS_TEXEL(texHeight - (glyph->v + height)) + g_glyphVOffset;
             SetFontDrawState(this, writer, FONT_STRIP_PRIM);
-            BeginGifRegListTag(writer, 9, FONT_STRIP_REGS);
+            BeginGifRegListTag(writer, FONT_STRIP_REG_COUNT, FONT_STRIP_REGS);
             AddGifRgbaqRegListEntry(writer, FontColorToGs(color), 0.0f);
             AddGifUvRegListEntry(writer, u0, v0);
-            s32 gsLeft = ScreenToGs::X(x);
-            s32 gsBottom = ScreenToGs::Y(bottom);
-            AddGifXyzfRegListEntry(writer, gsLeft, gsBottom, drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(x), ScreenToGs::Y(bottom), drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v0);
-            s32 gsTop = ScreenToGs::Y(y);
-            AddGifXyzfRegListEntry(writer, gsLeft, gsTop, drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(x), ScreenToGs::Y(y), drawZ, 0);
             AddGifUvRegListEntry(writer, u0, v1);
-            s32 gsRight = ScreenToGs::X(right);
-            AddGifXyzfRegListEntry(writer, gsRight, gsBottom, drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(right), ScreenToGs::Y(bottom), drawZ, 0);
             AddGifUvRegListEntry(writer, u1, v1);
-            AddGifXyzfRegListEntry(writer, gsRight, gsTop, drawZ, 0);
+            AddGifXyzfRegListEntry(writer, ScreenToGs::X(right), ScreenToGs::Y(y), drawZ, 0);
             End(NULL, &g_gsPacketWriter);
         }
     }
@@ -598,8 +600,9 @@ static inline void ClearTextReaderColors(GameTextReader* self)
 }
 
 #ifdef VERSION_EU
-PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText) : kind(PAL_TEXT_KIND_BYTES)
+PalTextReader::PalTextReader(u8* string, Font* font, s32 plainText)
 {
+    kind = PAL_TEXT_KIND_BYTES;
     start.bytes = string;
     defaultFont = font;
     ClearTextReaderColors(this);
@@ -617,12 +620,13 @@ PalTextReader::PalTextReader(u16* string, Font* font, s32 plainText)
     RewindTextReader(this);
 }
 
-PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText) : kind(PAL_TEXT_KIND_WIDE)
+PalTextReader::PalTextReader(s32 id, Font* font, s32 plainText)
 {
+    kind = PAL_TEXT_KIND_WIDE;
     start.wide = GetTextTableEntry(id);
     defaultFont = font;
-    plain = plainText;
     ClearTextReaderColors(this);
+    plain = plainText;
     RewindTextReader(this);
 }
 #else
@@ -771,16 +775,17 @@ s32 ReadTextCharAnyWidth(PalTextReader* self)
                 u32 rgb = 0;
                 s32 digit = PeekTextReaderChar(self, 1);
                 while (digit != 0 && i < TEXT_COLOR_CODE_LENGTH) {
-                    if ((u16)(digit - '0') < 10) {
-                        digit -= '0';
-                    } else if ((u16)(digit - 'A') < 6) {
-                        digit = digit - 'A' + 10;
-                    } else if ((u16)(digit - 'a') < 6) {
-                        digit = digit - 'a' + 10;
+                    u32 digitValue;
+                    if ((u16)digit >= '0' && (u16)digit <= '9') {
+                        digitValue = digit - '0';
+                    } else if ((u16)digit >= 'A' && (u16)digit <= 'F') {
+                        digitValue = digit - 'A' + 10;
+                    } else if ((u16)digit >= 'a' && (u16)digit <= 'f') {
+                        digitValue = digit - 'a' + 10;
                     } else {
                         break;
                     }
-                    rgb = rgb * 16 + digit;
+                    rgb = rgb * 16 + digitValue;
                     i++;
                     digit = PeekTextReaderChar(self, i);
                 }
@@ -956,6 +961,7 @@ s32 CountTextChars(GameTextReader* self)
 }
 
 // Cuts a text off after count + 1 of its characters, codes left out.
+// Bug: when the text has no more than count characters, the 0 goes one place past the text's own.
 void TruncateReaderText(GameTextReader* self, s32 count)
 {
     RewindTextReader(self);
@@ -981,6 +987,27 @@ f32 SumTextWidth(GameTextReader* self)
     return width;
 }
 
+// Gets the text's font ready for its next character: begins the text if no font has been begun yet, or goes on
+// in the font a code has changed to. Returns the font the text was begun with.
+static inline Font* BeginOrFlushFont(GameTextReader* self, Font* started, Vec4U* clip, GifWriter* writer)
+{
+    if (!started) {
+        self->font->Begin(clip, writer);
+        return self->font;
+    }
+    if (self->fontChanged) {
+        self->font->Flush(writer);
+        self->fontChanged = 0;
+    }
+    return started;
+}
+
+// Draws a character of a text at the pen, and moves the pen on by its width.
+static inline void DrawTextChar(GameTextReader* self, s32 ch, f32* penX, f32 penY, GifWriter* writer)
+{
+    *penX += self->font->Draw(*penX, penY, ch, self->color.word, writer);
+}
+
 #ifdef VERSION_EU
 // Breaks a text into lines no wider than a limit (0 for none), after the last space or hyphen that fits.
 // A word wider than the limit runs past it. The spaces at a line's end are left out of its width.
@@ -996,26 +1023,27 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
     while ((ch = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
         f32 charWidth = self->font->Width(ch);
-        if (IsWideCharSpace(ch)) {
-            if (ch == '\n') {
-            endLine:
-                // End the line at pos: at a newline, or at the break chosen below for a line that is too wide
-                if (line >= end) {
-                    break;
-                }
-                if (width != 0.0f && trailing != 0.0f) {
-                    width -= trailing;
-                    trailing = 0.0f;
-                }
-                line->width = width;
-                line++;
-                lines->width = MaxF(width, lines->width);
-                width = 0.0f;
-                if (line < end) {
-                    line->start = pos + 1;
-                }
-                continue;
+        s32 isSpace = IsWideCharSpace(ch);
+        if (isSpace && ch == '\n') {
+        endLine:
+            // End the line at pos: at a newline, or at the break chosen below for a line that is too wide
+            if (line >= end) {
+                break;
             }
+            if (width != 0.0f && trailing != 0.0f) {
+                width -= trailing;
+                trailing = 0.0f;
+            }
+            line->width = width;
+            lines->width = MaxF(width, lines->width);
+            line++;
+            width = 0.0f;
+            if (line < end) {
+                line->start = pos + 1;
+            }
+            continue;
+        }
+        if (isSpace) {
             trailing += charWidth;
             if (width != 0.0f) {
                 width += charWidth;
@@ -1024,15 +1052,15 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
             width += charWidth;
             trailing = 0.0f;
         }
-        if (limit == 0.0f || !(limit < width)) {
+        if (!(limit != 0.0f && width > limit)) {
             continue;
         }
+        // Never so: the count stays 0 until the text is done
         if (lines->count >= ARRAY_COUNT(lines->lines)) {
             break;
         }
-        // From here on charWidth is the line's width up to the place tried.
-        charWidth = width - charWidth;
-        f32 fitting = charWidth;
+        // Look back for a place to break at; breakWidth is the line's width up to the place tried
+        f32 breakWidth = width - charWidth;
         s32 back = -1;
         // Bug: the first line starts at 0 while the characters count from 1, so there the search back also reads the
         // character before the text.
@@ -1042,31 +1070,30 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
                 break;
             }
             if (IsWideCharSpace(previous) || previous == '-') {
-                width = charWidth;
+                width = breakWidth;
                 trailing = IsWideCharSpace(previous) ? (f32)self->font->spaceWidth * self->font->sx : 0.0f;
                 AdvanceTextReader(self, back);
                 pos = GetTextReaderOffset(self);
                 goto endLine;
             }
+            breakWidth -= self->font->Width(previous);
             back--;
-            charWidth -= self->font->Width(previous);
-        }
-        if (!(charWidth > 0.0f)) {
-            continue;
         }
         // Width is left over when the font has changed within the line: break before this character
-        AdvanceTextReader(self, -1);
-        width = fitting;
-        pos = GetTextReaderOffset(self);
-        goto endLine;
+        if (breakWidth > 0.0f) {
+            AdvanceTextReader(self, -1);
+            width -= charWidth;
+            pos = GetTextReaderOffset(self);
+            goto endLine;
+        }
     }
     if (line < end) {
         if (width != 0.0f && trailing != 0.0f) {
             width -= trailing;
         }
         line->width = width;
-        line++;
         lines->width = MaxF(width, lines->width);
+        line++;
     }
     lines->limit = limit;
     lines->count = line - lines->lines;
@@ -1081,11 +1108,8 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* c
     PalTextLine* line;
     PalTextLine* end;
     s32 lineCount;
-    f32 penX;
-    f32 penY;
     s32 atLineStart = 1;
     s32 skippingSpaces = 1;
-    s32 ch;
     PalTextLines* lines = layout->lines;
     if (lines) {
         line = lines->lines;
@@ -1098,6 +1122,7 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* c
         end = line + 1;
         lineCount = 1;
     }
+    f32 penY;
     if (layout->verticalAlign == TEXT_ALIGN_START) {
         penY = layout->y;
     } else {
@@ -1105,9 +1130,11 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* c
         penY = GetEndOrCenteredTop(layout, textHeight);
     }
     SetTextDefaultColor(self, layout->color);
+    f32 penX;
     Font* started = NULL;
     s32 alignEnd = TEXT_ALIGN_END;
     RewindTextReader(self);
+    s32 ch;
     while ((ch = ReadTextCharAnyWidth(self)) != 0) {
         s32 pos = GetTextReaderOffset(self);
         if (!atLineStart && line < end && pos >= line->start) {
@@ -1126,19 +1153,12 @@ void DrawWrappedAlignedText(PalTextReader* self, TextBoxLayout* layout, Vec4U* c
             line++;
             atLineStart = 0;
         }
-        if (!started) {
-            self->font->Begin(clip, writer);
-            started = self->font;
-        } else if (self->fontChanged) {
-            self->font->Flush(writer);
-            self->fontChanged = 0;
-        }
+        started = BeginOrFlushFont(self, started, clip, writer);
         if (skippingSpaces && IsWideCharSpace(ch)) {
             continue;
         }
         skippingSpaces = 0;
-        u32 drawColor = self->color.word;
-        penX += self->font->Draw(penX, penY, ch, drawColor, writer);
+        DrawTextChar(self, ch, &penX, penY, writer);
     }
     self->font->End(clip, writer);
 }
@@ -1218,18 +1238,21 @@ void MeasureText(TextReader* self, f32 limit, f32* outWidth, f32* outHeight)
     }
 }
 
+// The most lines DrawAlignedText has room for the widths of.
+#define TEXT_LINE_WIDTH_CAPACITY 64
+
 // Draws a text in a layout's rectangle, a line for each newline in it, aligned as the layout says.
+// Bug: a text of more lines than TEXT_LINE_WIDTH_CAPACITY writes past the end of lineWidths.
 void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWriter* writer)
 {
-    f32 lineWidths[64];
+    f32 lineWidths[TEXT_LINE_WIDTH_CAPACITY];
     s32 atLineStart = 1;
     s32 lastLine = 0;
-    f32 penY;
     f32 penX;
-    s32 ch;
     // Aligning a line takes its width before it is drawn
     FillMemory(lineWidths, 0, sizeof(lineWidths));
     RewindTextReader(self);
+    s32 ch;
     while ((ch = ReadTextChar(self)) != 0) {
         if (ch == '\n') {
             lastLine++;
@@ -1237,6 +1260,7 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
             lineWidths[lastLine] += self->font->Width(ch);
         }
     }
+    f32 penY;
     if (layout->verticalAlign == TEXT_ALIGN_START) {
         penY = layout->y;
     } else {
@@ -1245,8 +1269,8 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
     }
     SetTextDefaultColor(self, layout->color);
     Font* started = NULL;
-    RewindTextReader(self);
     s32 lineIndex = 0;
+    RewindTextReader(self);
     s32 drawnCh;
     while ((drawnCh = ReadTextChar(self)) != 0) {
         if (drawnCh == '\n') {
@@ -1263,14 +1287,8 @@ void DrawAlignedText(TextReader* self, TextBoxLayout* layout, Vec4U* clip, GifWr
             }
             atLineStart = 0;
         }
-        if (!started) {
-            self->font->Begin(clip, writer);
-            started = self->font;
-        } else if (self->fontChanged) {
-            self->font->Flush(writer);
-            self->fontChanged = 0;
-        }
-        penX += self->font->Draw(penX, penY, drawnCh, self->color.word, writer);
+        started = BeginOrFlushFont(self, started, clip, writer);
+        DrawTextChar(self, drawnCh, &penX, penY, writer);
     }
     self->font->End(clip, writer);
 }
