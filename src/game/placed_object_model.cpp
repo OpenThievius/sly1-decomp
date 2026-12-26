@@ -51,21 +51,22 @@
 #include "libm.h"
 #include "scalar_math.h"
 
-// Where a pointer into a packet at start points once the packet is at to.
+// Where a pointer into a block points once the block has moved from start to to.
 template <class T>
-static inline T* MovedWithPacket(T* p, u8* start, u8* to)
+static inline T* MovedPointer(T* p, u8* start, u8* to)
 {
     return (T*)((u8*)p + (to - start));
 }
 
-// Moves a pointer into a packet of size bytes at start with the packet to its new place.
+// Moves a pointer along with the block of size bytes that it points into, from start to to. One that points elsewhere,
+// or a null p, is left alone.
 template <class T>
 static inline void FixMovedPointer(T** p, u32 size, u8* start, u8* to)
 {
     if (p) {
         u8* v = (u8*)*p;
         if (v >= start && v < start + size) {
-            *p = MovedWithPacket(*p, start, to);
+            *p = MovedPointer(*p, start, to);
         }
     }
 }
@@ -82,7 +83,7 @@ static inline void FixMovedStripPointer(T** p, ModelStrip* strip, s32 packet, co
     FixMovedPointer(p, strip->qwc[packet] * 16, starts.packets[packet], strip->packets[packet]);
 }
 
-// Moves the pointers an oscillated strip keeps into one of its packets with the packet.
+// Moves the pointers an oscillated strip keeps into one of its packets with the packet. Another strip has none.
 static inline void FixMovedOscillation(ModelPart* part, ModelStrip* strip, s32 packet, const StripPacketStarts& starts)
 {
     StripOscillation* oscillation = strip->oscillation;
@@ -125,11 +126,13 @@ s32 g_unusedOutlineWord = 1; // unused
 #define MODEL_PACKET_SCRATCH_QWORDS 1024
 #define PART_CHAIN_SCRATCH_QWORDS 4096
 #define OUTLINE_GIF_SCRATCH_QWORDS 8
+
+// The quadwords of a bone's matrix.
 #define BONE_MATRIX_QWORDS 4
 
-// An outline's packet in a batch buffer (quadword addresses, src/vu/particle_outline.vsm): its header, the GS
-// state, the color that ends it (DrawModelPart sends it with each draw), the morph weight's index, the two buffers the
-// edge program writes an edge's two lines to by turns, and the vertices.
+// An outline's packet in a batch buffer (quadword addresses, src/vu/particle_outline.vsm): its header, the GS state, the
+// color that ends it (not in the packet: DrawModelPart or the part's own chain sends it), the morph weight's index, the
+// two buffers the edge program writes an edge's two lines to by turns, and the vertices.
 #define OUTLINE_VU_HEADER_ADDR 0x16
 #define OUTLINE_VU_STATE_ADDR 0x18
 #define OUTLINE_VU_COLOR_ADDR 0x1A
@@ -301,7 +304,7 @@ static inline void KeepOutlinePacket(ModelOutline* outline, VifWriter* packet, s
     u8* start;
     DetachPacketBufferCopy(packet, &outline->qwc, &start, &outline->packet, PACKET_MEMORY_MODEL);
     RebasePacketCopies(firstCopy, outline->qwc * 16, start, outline->packet);
-    outline->unpack = MovedWithPacket(outline->unpack, start, outline->packet);
+    outline->unpack = MovedPointer(outline->unpack, start, outline->packet);
 }
 
 // Asks a part's animator, if it has one, where to keep the points of a strip (StripOutputs).
@@ -323,7 +326,7 @@ static inline void ReadMeshBones(BufferedStream* stream, T* mesh)
     }
 }
 
-// Reads the positions or the normals of the morph targets: their count, then the vectors.
+// Reads the positions or the normals of the morph targets into back memory: their count, then the vectors.
 static inline void ReadMorphVectors(BufferedStream* stream, Vec3** vectors)
 {
     s32 count = ReadStreamU16(stream);
@@ -456,7 +459,7 @@ void ReadPlacedObjectModel(PlacedObjectModel* self, BufferedStream* stream, Plac
                         FixMovedOscillation(part, strip, n, starts);
                     }
                 }
-                strip->unpack = MovedWithPacket(strip->unpack, starts.packets[STRIP_PACKET_POSITIONS],
+                strip->unpack = MovedPointer(strip->unpack, starts.packets[STRIP_PACKET_POSITIONS],
                                                 strip->packets[STRIP_PACKET_POSITIONS]);
                 BuildStripLightingPackets(part, strip, stripCache);
                 PopBackMemoryMark();
@@ -628,7 +631,7 @@ void BuildOutlinePacket(PlacedObjectModel* self, s32 batchIndex, ModelOutline* o
             WriteVifFlushE(writer);
         }
     }
-    // The edges take the place of the morph weights and displacements, which the vertices have in them by now.
+    // The edges go over any morph weights and displacements, which the vertices have been moved by already
     outline->unpack->edges = offset;
     outline->unpack->edgesEnd = offset + edgeCount;
     WriteVifUnpack(writer, VIF_UNPACK_V4_8, edgeCount, edges, outline->unpack->edges);
@@ -740,12 +743,12 @@ static inline void SetStripPointOutputs(StripOutputs* outputs, s32 count, VifPoi
     }
 }
 
-// Sets how far vertex i is from its place in a morph target: base is the index of its own place among bases.
-static inline void SetMorphDelta(Vec3*& deltas, s32 i, const Vec3& target, const Vec3* bases, const u8& base)
+// Sets the displacement of vertex i for a morph target: the target's position or normal less the vertex's own, own[index].
+static inline void SetMorphDelta(Vec3*& deltas, s32 i, const Vec3& target, const Vec3* own, const u8& index)
 {
-    deltas[i].x = target.x - bases[base].x;
-    deltas[i].y = target.y - bases[base].y;
-    deltas[i].z = target.z - bases[base].z;
+    deltas[i].x = target.x - own[index].x;
+    deltas[i].y = target.y - own[index].y;
+    deltas[i].z = target.z - own[index].z;
 }
 
 // Builds the packet of an unlit strip: its header, the vertices, the bones' weights, the morph targets'
@@ -1148,7 +1151,7 @@ void BuildStripLightingPackets(ModelPart* part, ModelStrip* strip, StripDrawCach
     WriteVifStcycl(&writer, 1, 1);
     WriteVifMscal(&writer, g_litBatchFinishProgram);
     DetachPacketBuffer(&writer, &packets->baseColorQwc, &packets->baseColorPacket);
-    // The same for the lights' colors, for the vertices and for the accumulators, and five VIF codes.
+    // Two colors a vertex, its light and its accumulated light, and five VIF codes, rounded up to quadwords
     AllocateFrontPacketBuffer(&writer, (2 * vertexCount + 5 + 3) / 4, PACKET_MEMORY_LIGHT_CACHE);
     WriteVifStcycl(&writer, 1, VERTEX_PACKET_LIT_STRIDE);
     ReserveVifUnpack(&writer, VIF_UNPACK_V4_8, vertexCount, strip->unpack->arrayOffset + LIT_VERTEX_LIGHT, NULL,
@@ -1521,7 +1524,8 @@ struct PartBatchHeader {
 };
 #define PART_HEADER_QWORDS (sizeof(PartBatchHeader) / 16)
 
-// The most lights a part is lit by, and the most projectors it is drawn with.
+// The most lights collected for a part, and the most projectors for one whose strips keep no lists of their own
+// (StripDrawCache::projectors).
 #define PART_LIGHT_CAPACITY 128
 #define PART_PROJECTOR_CAPACITY 16
 
@@ -1598,7 +1602,7 @@ static inline void SendLight(Light* light)
     VifPacketWriter::Refs(&g_vifPacketWriter, light->packetSize, light->packet);
 }
 
-// Where the EE sees a quadword of the VU1 buffer in use.
+// The EE's address of a quadword of the VU1 buffer that the batch being queued goes to.
 static inline void* Vu1BufferAddress(s32 qword)
 {
     return (void*)(VU1_DATA_MEMORY + (g_vu1BufferBase + qword) * 16);

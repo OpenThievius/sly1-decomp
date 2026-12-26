@@ -27,9 +27,9 @@
 #define MAX_DIAMETER_SPANS 16       // the spans CollectSphereMeshHits takes of a sphere's diameter
 #define MAX_VERTEX_HITS 64          // the vertex hits it keeps aside
 #define MAX_MESH_EDGE_SPANS 128     // the edge spans AddMeshMeshContacts collects for each mesh
-#define MAX_INSIDE_VERTICES 64      // the vertices of each mesh it takes that lie inside the other
-#define MAX_FACE_PATH 32            // the edges the way between two faces of a mesh may cross
-#define MAX_PATH_SEARCH_STEPS 64    // the steps of FindEdgePathBetweenFaces's search, the start among them
+#define MAX_INSIDE_VERTICES 64      // room for the vertices of a mesh that lie inside the other; not checked
+#define MAX_FACE_PATH 32            // room for the edges on the way between two faces of a mesh; not checked
+#define MAX_PATH_SEARCH_STEPS 64    // room for the steps of the search for that way, the start among them; not checked
 #define MAX_SPHERE_MESH_HITS 64     // the hits AddSphereMeshContacts makes contacts of
 #define SWEEP_MIN_MOVE_SQUARED 1.0f // the square of how far a part moves in a frame before it is swept
 
@@ -229,6 +229,7 @@ void FreePooledContactChain(World* world, BodyContact* head)
     }
 }
 
+// The dot product of two vectors' x, y and z.
 static inline f32 DotProduct(Vu0::Vec a, Vu0::Vec b)
 {
     return Vu0::ToFpuFloat(Vu0::Dot(a, b));
@@ -471,8 +472,8 @@ s32 FindEdgePathBetweenFaces(MeshFace* faces, s32 start, s32 target, ColliderSpa
             }
             if (face == target) {
                 // Found: this span and those back to the start
-                pathLength = 0;
-                out[pathLength++] = hit;
+                out[0] = hit;
+                pathLength = 1;
                 for (; step->via; step = step->parent) {
                     out[pathLength++] = step->via;
                 }
@@ -496,14 +497,14 @@ clearMarks:
     return pathLength;
 }
 
-// The distance of a point from the plane through another point with a normal, negative behind it.
+// A point's distance from the plane through planePoint with a unit normal, negative behind it.
 static inline f32 DistanceFromPlane(const Vec4& point, const Vec4& planePoint, const Vec4& normal)
 {
     Vu0::Vec offset = Vu0::Sub(Vu0::Vec::Of(point), Vu0::Vec::Of(planePoint));
     return DotProduct(offset, Vu0::Vec::Of(normal));
 }
 
-// The same from a face's plane.
+// A point's distance from a face's plane, negative behind it.
 static inline f32 DistanceFromPlane(const Vec4& point, const MeshFace* face)
 {
     return DotProduct(point, face->normal) - face->dist;
@@ -540,7 +541,7 @@ static inline void AddCrossingEdgeEndContact(Collider* self, Collider* other, co
     }
     f32 entryDist = DistanceFromPlane(self->worldPos, hit->point[0], hit->normal[0]);
     f32 exitDist = DistanceFromPlane(self->worldPos, hit->point[1], hit->normal[1]);
-    // A span through the whole mesh was never turned round: its insideEnd is 0, the end before the entry
+    // hit goes right through other, so its insideEnd is 0: the edge's end in front of the entry face
     s32 end = hit->insideEnd;
     MeshFace* face;
     if (entryDist > exitDist) {
@@ -571,12 +572,13 @@ static inline void AddVertexGroupContacts(const VertexGroupPair* pair, ColliderS
 {
     Vec4* verts = pair->self->meshCopy.verts;
     Vec4* vertexPoint = &verts[vertex];
-    f32 bestLowest = -F32_MAX;
+    f32 bestDist = -F32_MAX;
     MeshFace* bestFace = NULL;
     f32 bestVertexDot;
     ColliderSpan* edgeSpan;
     ColliderSpan* faceSpan;
-    // For each face the edges leave by, how far behind it the lowest of the vertex and the other edges' far ends lies
+    // Find the face the group is the least deep behind, going by the deepest point: the vertex, or the far end of an
+    // edge that leaves by another face
     for (faceSpan = group; faceSpan; faceSpan = faceSpan->next) {
         MeshFace* candidate = faceSpan->exitFace;
         if (candidate->flags & MESH_FACE_SEEN) {
@@ -595,9 +597,9 @@ static inline void AddVertexGroupContacts(const VertexGroupPair* pair, ColliderS
             }
         }
         lowest -= candidate->dist;
-        if (lowest > bestLowest) {
+        if (lowest > bestDist) {
             bestFace = candidate;
-            bestLowest = lowest;
+            bestDist = lowest;
             bestVertexDot = vertexDot;
         }
     }
@@ -624,7 +626,7 @@ static inline void AddVertexGroupContacts(const VertexGroupPair* pair, ColliderS
 void AddMeshMeshContacts(Collider* self, Collider* other, s32 nodeCount, FaceTreeNode* nodes, FaceTreeNode* tree,
                          BodyContact** list)
 {
-    // Of self's mesh and of other's
+    // [0] is for self's edges inside other, [1] for other's edges inside self
     s32 spanCounts[2];
     ColliderSpan spans[2][MAX_MESH_EDGE_SPANS];
     s32 groupCounts[2];
@@ -665,7 +667,7 @@ void AddMeshMeshContacts(Collider* self, Collider* other, s32 nodeCount, FaceTre
         if (pathLength > 0) {
             for (s32 step = 0; step < pathLength; step++) {
                 ColliderSpan* otherHit = path[step];
-                // Of self's edge and of other's; only the point on self's goes into the contact
+                // [0] is of self's edge, [1] of other's; ends holds the two vertices of each
                 f32 params[2];
                 Vec4 normal;
                 Vec4 points[2];
@@ -706,8 +708,7 @@ static inline void MarkFaceIfReached(Vec4* center, f32 radius, CollisionMesh* me
         return;
     }
     f32 planeDist = DistanceFromPlane(*center, face);
-    u128 toPlane = Vu0::Scalar(-planeDist);
-    u128 inPlane = Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), toPlane);
+    u128 inPlane = Vu0::MulAddX(Vu0::Q(*center), Vu0::Q(face->normal), Vu0::Scalar(-planeDist));
     f32 centerDist = Vu0::Distance(inPlane, Vu0::Q(mesh->faceCenters[index]));
     f32 edgeDist = MaxF(centerDist - mesh->faceRadii[index], 0.0f);
     if (edgeDist * edgeDist + planeDist * planeDist > radius * radius) {
@@ -846,7 +847,7 @@ s32 CollectSphereMeshHits(Vec4* center, f32 radius, s32 count, FaceTreeNode* lis
         if (index >= spanCount) {
             continue;
         }
-        // The contact is at the bottom again, the sphere's point furthest against the normal
+        // The contact is at the bottom, the sphere's point furthest against the normal
         FindPointAlong(center, face->normal, -radius, &point);
         if (hitCount < cap) {
             hit = &out[hitCount++];
@@ -1092,7 +1093,7 @@ s32 AddSweptPartSphereContact(Collider* part, Collider* sphere, BodyContact** co
 void CollideColliderParts(Collider* self, Collider* other, s32 sweep, s32 nodeCount, FaceTreeNode* nodes,
                           FaceTreeNode* cut, BodyContact** contacts)
 {
-    ScopeMarker scope;  // unused
+    ScopeMarker scope;
     for (Collider* part = self->firstPart(); part; part = part->nextPart()) {
         if (part->partUntouchable) {
             continue;

@@ -64,7 +64,8 @@ struct SpawnSegment {
 
 // The effects that are spawned (SpawnOutput::effects, SPAWN_EFFECT_MODE_EFFECTS).
 struct SpawnEffectParams {
-    s32 kind;               // their EffectKind; one but EFFECT_KIND_NONE makes a spawner spawn effects whatever its mode
+    s32 kind;               // their EffectKind, or EFFECT_KIND_NONE; an effect spawner with a kind spawns effects whatever its
+                            // effectMode
     s32 trailKind;          // the kind of effect that trails each one, or EFFECT_KIND_NONE
     Quadratic16 sizeCurve;  // each effect's size over its life: x is replaced by a scale from scaleRange, and y and
                             // z replace the kind's own unless both are 0
@@ -218,7 +219,7 @@ struct SpawnOutput {
 
 typedef char check_SpawnOutput[sizeof(SpawnOutput) == 0xD0 ? 1 : -1];
 
-// What an effect kind reads of the settings (EffectMethods::applySpawnSettings), by kind.
+// The settings that only one kind of effect has, by kind, read by its EffectMethods::applySpawnSettings.
 union SpawnKindParams {
     struct {
         f32 radius;         // Effect::radius

@@ -24,8 +24,8 @@ enum LevelDataId {
     // The texture of a projector that names none: the round drop shadow every level has.
     PROJECTOR_DEFAULT_IMAGE = 0x02C,
 
-    // The textures of particles that name none, and of the large and small drops of a liquid's splashes, which are not
-    // made.
+    // The texture of particles that name none. Then those of the large and small drops of g_liquidSplashes, which nothing
+    // uses: a splash's drops are effects.
     PARTICLE_DEFAULT_MATERIAL = 0x02D,
     SPLASH_LARGE_DROP_MATERIAL = 0x02E,
     SPLASH_SMALL_DROP_MATERIAL = 0x032,

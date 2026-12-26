@@ -122,6 +122,8 @@ enum GsAlphaFail { GS_AFAIL_KEEP = 0, GS_AFAIL_FRAME_ONLY = 1, GS_AFAIL_DEPTH_ON
 enum GsDepthTestMethod { GS_ZTEST_ALWAYS = 1, GS_ZTEST_GEQUAL = 2, GS_ZTEST_GREATER = 3 };
 #define GS_TEST(ate, atst, aref, afail, date, datm, zte, ztst) \
     ((ate) | (atst) << 1 | (aref) << 4 | (afail) << 12 | (date) << 14 | (datm) << 15 | (zte) << 16 | (ztst) << 17)
+// Tests the depth alone, by a GsDepthTestMethod.
+#define GS_TEST_DEPTH(method) GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, (u64)(method))
 // Draws every pixel, whatever the depth.
 #define GS_TEST_DRAW_ALL GS_TEST(0, GS_ATEST_NEVER, 0, GS_AFAIL_KEEP, 0, 0, 1, GS_ZTEST_ALWAYS)
 // The same but for the depth, which is not written: no pixel passes the alpha test, and one that fails still writes

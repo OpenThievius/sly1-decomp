@@ -13,7 +13,7 @@
 // Whose axes a swirl's axis is given in.
 enum SwirlMode {
     SWIRL_AXIS_IN_WORLD = 0,
-    SWIRL_AXIS_IN_TARGET = 1,   // those of the target of the spawn (VelocityStep::swirlFrame)
+    SWIRL_AXIS_IN_TARGET = 1,   // those of the spawn's target (VelocityStep::swirlFrame), or the world's without one
 };
 
 struct VelocityStep {

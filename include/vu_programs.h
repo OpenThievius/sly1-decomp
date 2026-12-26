@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // The labels of the VU section: the two VU1 programs, one for meshes (group_main.vsm, group_finish.vsm) and one for
-// particles and outlines (particle_outline.vsm), their entry points, and the DMA chains that upload them (section.vsm).
+// particles and outlines (particle_outline.vsm), their entry points, the DMA chains that upload them (section.vsm), and
+// the layout of the batches the mesh program reads.
 #ifndef VU_PROGRAMS_H
 #define VU_PROGRAMS_H
 
@@ -94,7 +95,8 @@ enum LitVertexQuad {
     LIT_VERTEX_POSITION = 3,
 };
 
-// A position (or a normal) with its fourth word, as the vertex packets hold them.
+// A vertex's position or normal as the packets hold it. w is a position's fog term with the strip bit (VERTEX_W_DRAWN), and
+// a normal's vertex color brightness.
 struct VifPoint {
     Vec3 v;
     f32 w;

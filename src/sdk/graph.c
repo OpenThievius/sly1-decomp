@@ -108,8 +108,6 @@ s32 WaitGsPaths(s32 mode, s32 timeout)
 #define GS_DISPFB_PSM_SHIFT 15          /* DISPFB: the pixel format */
 #define GS_FRAME_FBW_SHIFT 16           /* FRAME: the width in 64 pixels */
 #define GS_FRAME_PSM_SHIFT 24           /* FRAME: the pixel format */
-#define GS_SCISSOR_X1_SHIFT 16          /* SCISSOR: the last column */
-#define GS_SCISSOR_Y1_SHIFT 48          /* SCISSOR: the last row */
 /* The bit that tells the 16-bit pixel formats. */
 #define GS_PSM_16BIT_FLAG 0x2
 
@@ -277,8 +275,8 @@ s32 SwapGsInterruptMask(s32 mask)
 void SetFieldDrawOffset(DrawRegisterWrites* self, s16 centerX, s16 centerY, s16 oddField)
 {
     u64 halfHeight = (self->scissor.fields.y1 + 1) >> 1;
-    u64 top = centerY;
-    u64 left = centerX;
+    s64 top = centerY;
+    s64 left = centerX;
     u64 halfWidth = (self->scissor.fields.x1 + 1) >> 1;
     u64 x;
     u64 y;
@@ -287,7 +285,8 @@ void SetFieldDrawOffset(DrawRegisterWrites* self, s16 centerX, s16 centerY, s16 
     left -= halfWidth;
     y = top << 4;
     x = left << 4;
-    self->xyoffset = x | (oddField ? (y + 8) << 32 : y << 32);
+    /* In 12.4 fixed point, where 8 is half a line */
+    self->xyoffset = x | (y + (oddField ? 8 : 0)) << 32;
 }
 
 /* Returns the GS's interrupt mask. */
@@ -385,7 +384,7 @@ s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 z
     env->xyoffsetAddr = GS_XYOFFSET_1;
     env->xyoffset = (((u64)GS_DRAW_CENTER - (w >> 1)) << 4) | ((((u64)GS_DRAW_CENTER - (h >> 1)) << 4) << 32);
     env->scissorAddr = GS_SCISSOR_1;
-    env->scissor.word = ((u64)(w - 1) << GS_SCISSOR_X1_SHIFT) | ((u64)(h - 1) << GS_SCISSOR_Y1_SHIFT);
+    env->scissor.word = GS_SCISSOR(0, w - 1, 0, h - 1);
     env->prmodecontAddr = GS_PRMODECONT;
     env->prmodecont.on = 1;
     env->colclampAddr = GS_COLCLAMP;
@@ -398,7 +397,7 @@ s32 FillDrawRegisterWrites(DrawRegisterWrites* env, s16 psm, s16 w, s16 h, s16 z
     }
     env->testAddr = GS_TEST_1;
     if (ztest != 0) {
-        env->test = GS_TEST(0, 0, 0, 0, 0, 0, 1, (u64)(ztest & 3));
+        env->test = GS_TEST_DEPTH(ztest & 3);
     } else {
         env->test = GS_TEST_DRAW_ALL;
     }
@@ -433,7 +432,7 @@ s32 FillClearSpritePacket(u64 (*packet)[2], s16 ztest, s16 x, s16 y, s16 w, s16 
     packet[4][0] = CLEAR_XYZ(x1, y1, depth);
     packet[5][1] = GS_TEST_1;
     if (ztest != 0) {
-        packet[5][0] = GS_TEST(0, 0, 0, 0, 0, 0, 1, (u64)(ztest & 3));
+        packet[5][0] = GS_TEST_DEPTH(ztest & 3);
     } else {
         packet[5][0] = GS_TEST_DRAW_ALL;
     }

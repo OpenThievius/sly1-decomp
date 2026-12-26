@@ -83,8 +83,8 @@ typedef char check_LiquidSplashes[sizeof(LiquidSplashes) == 0x128 ? 1 : -1];
 
 extern LiquidSplashes g_liquidSplashes;
 
-// The speeds of a body in a liquid: the least that splashes, that of the strongest splash, and the one past which it
-// throws up droplets (SpawnLiquidSplashes).
+// Speeds of a body against a liquid's flow: the one past which it always splashes, that of the strongest splash, and the
+// one past which it throws up droplets (SpawnLiquidSplashes).
 #define SPLASH_MIN_SPEED 10.0f
 #define SPLASH_FULL_SPEED 800.0f
 #define SPLASH_DROPLET_SPEED 500.0f
@@ -416,8 +416,8 @@ void AddEffectSpawnerSegment(EffectSpawner* self, s32 fromId, s32 toId, f32 radi
     AddSpawnSegment(&own->shape, fromId, toId, radiusStart, densityStart, radiusEnd, densityEnd, self);
 }
 
-// Brings a coordinate outside lo to hi back in from the other side, by whole sizes of the range. shift is how far that
-// moves it.
+// Brings a coordinate outside lo to hi back in from the other side, by whole sizes of the range, and stores how far
+// that moves it in *shift. One inside is left alone, and so is *shift.
 static inline void WrapCoordinate(f32* coordinate, const f32& lo, const f32& hi, const f32& size, f32* shift)
 {
     if (*coordinate < lo || hi < *coordinate) {
@@ -516,7 +516,7 @@ static inline void SpawnFromEffectSpawner(EffectSpawner* self, s32 count)
     self->settings->shape.target = prev;
 }
 
-// Takes the whole spawns due this frame, *n, off what has built up.
+// Adds this frame's share of the rate to what has built up, takes the whole spawns off it and stores them in *n.
 static inline void TakeDueSpawns(EffectSpawner* self, f32 dt, s32* n)
 {
     self->spawnRemainder += self->rate * self->rateScale * dt;
@@ -560,7 +560,7 @@ inRange:
     case SPAWNER_BURST_RATE:
         TakeDueSpawns(self, dt, &n);
         // Bug: a burst of a single spawn does not count, so the spawner goes on without a hold or a stop.
-        if (n > 1.0f) {
+        if ((f32)n > 1.0f) {
             TakeFromRemaining(self, &n);
             if (self->triggered != 0) {
                 StopEffectSpawner(self);
@@ -685,7 +685,7 @@ void ApplyEffectSpawnerChanges(EffectSpawner* self)
     self->rate = self->mode == SPAWNER_BURST_RATE ? PickBurstRate(self) : self->rateRange.Random();
 }
 
-// Sets how many more things the spawner spawns, or SPAWN_LIMIT_NONE (a script property). Once it has started
+// Sets how many more things the spawner spawns, or SPAWN_LIMIT_NONE (a script property). Once it has a mode
 // this works in SPAWNER_STEADY only.
 void SetEffectSpawnerLimit(EffectSpawner* self, s32 limit)
 {
@@ -758,8 +758,8 @@ static inline void PlaySplashSound(Controllable* controllable, f32 strength)
 }
 
 // Makes the splashes of an object in a liquid, each frame of the contact. The faster it moves against the
-// liquid's flow the louder its splash sound and the more often it makes a ripple; past 500 units a
-// second it also throws up droplets.
+// liquid's flow the louder its splash sound and the more often it makes a ripple; past
+// SPLASH_DROPLET_SPEED it also throws up droplets.
 void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVelocity, f32 dt, Vec4* contactPoint,
                          f32 fastestPeriod, f32 effectScale)
 {
@@ -773,8 +773,8 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
     if (self->desc->flags & CLASS_FLAG_CONTROLLABLE) {
         controllable = (Controllable*)self;
     }
-    // It splashes when it moves fast enough, or by chance; the strength goes from 0 at the lowest speed to 1 at the full
-    // one.
+    // It splashes when it moves faster than SPLASH_MIN_SPEED, or by chance. The strength goes from 0 at that speed to 1
+    // at SPLASH_FULL_SPEED.
     if (speed > SPLASH_MIN_SPEED || splashNow) {
         f32 strength = ClampBetween((speed - SPLASH_MIN_SPEED) * (1.0f / (SPLASH_FULL_SPEED - SPLASH_MIN_SPEED)), 0.0f, 1.0f);
         if (controllable && liquid->splashSoundEnabled != 0) {
@@ -968,6 +968,7 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
             }
         }
         Vec4* direction = BuildSegmentFrame(seg, &frame);
+        // The loop took this segment's weight off too: back to the share of the spawns that falls within it
         along += seg->weight;
         f32 distances[2];
         FindDistanceAlongSegment(seg, along, distances);
@@ -1516,10 +1517,11 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out)
     AddMatrices(&turn, &scaledChange, out);
 }
 
-// Settings of plain particles that keep one size and are not animated or colored.
+// Settings of particles that keep one size, take their material's color and run through its texture frames once over
+// their life.
 #define PLAIN_PARTICLES(materialKey, size) \
     { \
-        PARTICLE_MOTION_MOVING, (materialKey), { 0 }, \
+        PARTICLE_MOTION_MOVING, (materialKey), { 0 },   /* motionMode, materialKey */ \
         { (size), 0.0f, 0.0f }, { 0 },                  /* sizeCurve */ \
         { { 0.0f, 0.0f, 0.0f } },                       /* frameCurve */ \
         { 0.0f, 1.0f, 0.0f }, { 0 },                    /* colorWeightCurve */ \
