@@ -793,9 +793,14 @@ everything reads vf2. One instruction short.
   that insn but is then made from S (`sq v0,0(sp)`, 527 of 580). Compiled: without
   the load between, 563 bytes through a second named copy and 572 with the copy straight
   after the asm (cse1 already swaps).
+- **The plain form (2026-12-25): the splat as a `Vu0::Vec`.** `Vu0::V(extent) = Vu0::Vec::Splat(m);`,
+  both arms read `extent`, and `extent` is set again to the doubled splat after the join. No copy, no
+  `corner` and no store that is written again: the function is EXACT in US and PAL. The type is what
+  counts. With `Vu0::Q(extent) = Vu0::Splat(m);` in the same text it is 19 instructions off. The forms with
+  Vec ruled out above kept the splat in a local for the arms; these read the variable it was stored in.
 - **Spot it:** a value kept in two registers by arm, where the arm that keeps the copy is the
-  fall-through one and the other arm's last statement computes into the copy's register. Read
-  the head's order: asm, another live insn, copy, store.
+  fall-through one and the other arm's last statement computes into the copy's register. Try the value as a
+  `Vu0::Vec` stored in the vector the code reads, before any copy.
 
 ### A vector and its copy, one for each arm (func_001CB3D0, not settled)
 

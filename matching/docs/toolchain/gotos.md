@@ -287,8 +287,8 @@ next label (const_age), and it does not look into memory. So a register stays wh
   takes it as `const sptr& offset` (GetPropertyField, property_descriptor.h). By value it is loaded
   once, ahead of the test, and lives across the call.
 - **An address is used through the result of a nested helper** that stores through a pointer and
-  returns it (PartVelocityAtContact, OffsetFromSegment). A local for the result does not always
-  match.
+  returns it (PartVelocityAtContact). A local for the result does not always match. Pointers named ahead of
+  the statement that holds the label do the same (`across` and `direction` in BuildSegmentFrame).
 - **A named local, or a pointer to the object, is used after a label.** The end of a nested helper
   that returns a value is one, and so is `if (...) return;`. One such use is enough: cse gives the
   register back to the earlier ones (`light` and `matrix` in DrawPortraitSpeaker).

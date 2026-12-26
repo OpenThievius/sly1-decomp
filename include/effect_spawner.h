@@ -64,8 +64,8 @@ struct SpawnSegment {
 
 // The effects that are spawned (SpawnOutput::effects, SPAWN_EFFECT_MODE_EFFECTS).
 struct SpawnEffectParams {
-    s32 kind;               // their EffectKind; -1 for none, else an effect spawner spawns effects whatever its mode
-    s32 trailKind;          // the kind of effect that trails each one, -1 for none
+    s32 kind;               // their EffectKind; one but EFFECT_KIND_NONE makes a spawner spawn effects whatever its mode
+    s32 trailKind;          // the kind of effect that trails each one, or EFFECT_KIND_NONE
     Quadratic16 sizeCurve;  // each effect's size over its life: x is replaced by a scale from scaleRange, and y and
                             // z replace the kind's own unless both are 0
     ValueRange scaleRange;
@@ -169,7 +169,7 @@ struct SpawnMotion {
     f32 drag;               // the velocity's change a second as a share of it, negative to slow down
     f32 swirlRate;          // the turn of the velocity about swirlAxis, in radians a second
     Vec4 swirlAxis;
-    s32 swirlMode;          // 1 takes swirlAxis in the target's frame
+    s32 swirlMode;          // SwirlMode
     ValueRange ringSpan;    // the angles from the direction the rings spread over
     s32 ringSize;           // the spawns of one ring; 0 puts all in one
     f32 ringJitter;         // how far a spawn may stray from its place, as a share of the room it has
@@ -218,6 +218,26 @@ struct SpawnOutput {
 
 typedef char check_SpawnOutput[sizeof(SpawnOutput) == 0xD0 ? 1 : -1];
 
+// What an effect kind reads of the settings (EffectMethods::applySpawnSettings), by kind.
+union SpawnKindParams {
+    struct {
+        f32 radius;         // Effect::radius
+        f32 bounce;         // Effect::bounce
+        f32 friction;       // Effect::friction
+    } debris;
+    struct {
+        s32 facesCamera;    // Effect::facesCamera
+    } splatter;
+    struct {
+        s32 strikes;        // Effect::strikes
+        s32 bounces;        // Effect::bounces
+    } shard;
+    struct {
+        s32 effectId;       // the id of the effect it triggers along its way
+        f32 rate;           // Effect::trailRate
+    } trailEmitter;
+};
+
 // Everything about a spawn but its count. An object's copies share its settings until one is changed
 // (UnshareSpawnSettings).
 struct __attribute__((aligned(16))) SpawnSettings {
@@ -225,19 +245,7 @@ struct __attribute__((aligned(16))) SpawnSettings {
     SpawnShape shape;
     SpawnMotion motion;
     SpawnOutput output;
-    // What the effect kind reads (EffectMethods::applySpawnSettings):
-    union {
-        f32 radius;         // debris: Effect::radius
-        s32 facesCamera;    // a splatter: Effect::facesCamera
-        s32 strikes;        // a shard: Effect::strikes
-        s32 trailEffectId;  // a trail emitter: the id of the effect it triggers along its way
-    };
-    union {
-        s32 bounces;        // a shard: Effect::bounces
-        f32 bounce;         // debris: Effect::bounce
-        f32 trailRate;      // a trail emitter: Effect::trailRate
-    };
-    f32 friction;           // debris: Effect::friction
+    SpawnKindParams kindParams;
 };
 
 typedef char check_SpawnSettings[sizeof(SpawnSettings) == 0x200 ? 1 : -1];
@@ -250,12 +258,15 @@ struct SpawnSystems {
     BaseObject* listener;
 };
 
+// The number of spawns left (EffectSpawner::remaining) of a spawner without a limit.
+#define SPAWN_LIMIT_NONE (-1)
+
 // An effect spawner. Spawners that name one shared spawner by its id (sharedId) spawn nothing themselves: the
 // shared one spawns once, and its particles are drawn at each of them, its instances.
 struct EffectSpawner : PlacedObject {
     SpawnSettings* settings;
     s32 mode;               // SpawnerMode
-    s32 remaining;          // the spawns left, -1 for no limit
+    s32 remaining;          // the spawns left, or SPAWN_LIMIT_NONE
     ValueRange rateRange;   // what rate is drawn from: spawns a second, a burst's count (SPAWNER_BURST) or
                             // spawns a frame (SPAWNER_BURST_RATE)
     s32 scaleByVolume;      // set, the box's volume scales targetCount or, when that is 0, the area of the box's yz side

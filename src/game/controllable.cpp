@@ -63,7 +63,7 @@ s32 g_activeControllableIndex = -1;
 // The Lucky Charm that a hit costs, drawn as an effect that grows. FinishControllableHit sets the
 // object it shows.
 SpawnEffectParams g_lostCharmEffectParams = {
-    EFFECT_KIND_DEBRIS, -1, // kind, no trail
+    EFFECT_KIND_DEBRIS, EFFECT_KIND_NONE, // kind, trailKind
     { 1.0f, 2.0f, 0.0f },   // sizeCurve
     { 1.0f, 2.0f },         // scaleRange
     NULL, NULL, NULL,       // shownObject, hitMarkObject, collider
@@ -79,7 +79,7 @@ static PickupCollector g_defaultPickupCollector = {
 SpawnMotion g_lostCharmSpawnData = {
     { 1000.0f, 1200.0f }, 1.0f,             // speed, flatten
     { 0.0f, 0.0f, -1750.0f }, -0.5f,        // acceleration, drag
-    0.0f, UnitZVector(), 0,                 // swirlRate, swirlAxis, swirlMode
+    0.0f, UnitZVector(), SWIRL_AXIS_IN_WORLD, // swirlRate, swirlAxis, swirlMode
     { 0.0f, 0.0f }, 1, 0.5f,                // ringSpan, ringSize, ringJitter
     2.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f },   // life, travelTime, age
     { 1.0f, -1.0f, 0.0f }                   // opacityCurve

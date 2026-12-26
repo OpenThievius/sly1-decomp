@@ -508,6 +508,13 @@ struct Vu0 {
             return r;
         }
 
+        static Vec Splat(f32 f)
+        {
+            Vec r;
+            r.q = Vu0::Splat(f);
+            return r;
+        }
+
         static Vec Zero()
         {
             Vec r;

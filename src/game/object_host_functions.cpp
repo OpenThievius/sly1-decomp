@@ -2972,14 +2972,14 @@ void RegisterObjectProperties()
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSpawnerSettings, SpawnSettings, output.particles.turnRateRange);
     TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, output.particles.randomAngle);
     LOAD_CALL_PROPERTY(AddEffectSpawnerSegmentFromScript, 6);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, strikes);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, bounces);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSpawnerSettings, SpawnSettings, trailEffectId);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, trailRate);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, radius);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, bounce);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, friction);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, facesCamera);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, kindParams.shard.strikes);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, kindParams.shard.bounces);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSpawnerSettings, SpawnSettings, kindParams.trailEmitter.effectId);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, kindParams.trailEmitter.rate);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, kindParams.debris.radius);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, kindParams.debris.bounce);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSpawnerSettings, SpawnSettings, kindParams.debris.friction);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSpawnerSettings, SpawnSettings, kindParams.splatter.facesCamera);
 
     // CLASS_EFFECT_SOURCE
     TARGET_FIELD_PROPERTY(ARG_ENUM | ENUM_SPAWN_SHAPE_KIND, GetEffectSourceSettings, SpawnSettings, shape.kind);
@@ -3046,20 +3046,20 @@ void RegisterObjectProperties()
         GetEffectSourceSettings, SpawnSettings, output.particles.fixedTurnDirection);
     TARGET_FIELD_PROPERTY(ARG_PAIR, GetEffectSourceSettings, SpawnSettings, output.particles.turnRateRange);
     TARGET_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, output.particles.randomAngle);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, strikes);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, bounces);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, kindParams.shard.strikes);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, kindParams.shard.bounces);
     TARGET_FIELD_PROPERTY(ARG_SOUND_ID, EnsureEffectBurstSound, SoundParams, soundId);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, farRange);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, nearRange);
     TARGET_FIELD_PROPERTY(ARG_FLOAT, EnsureEffectBurstSound, SoundParams, baseVolume);
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerEffectFromScript, 0);
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerEffectWithMessageFromScript, 6);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSourceSettings, SpawnSettings, trailEffectId);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, trailRate);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, radius);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, bounce);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, friction);
-    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, facesCamera);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_ID, GetEffectSourceSettings, SpawnSettings, kindParams.trailEmitter.effectId);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, kindParams.trailEmitter.rate);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, kindParams.debris.radius);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, kindParams.debris.bounce);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_FLOAT, GetEffectSourceSettings, SpawnSettings, kindParams.debris.friction);
+    TARGET_LOADED_FIELD_PROPERTY(ARG_BOOL, GetEffectSourceSettings, SpawnSettings, kindParams.splatter.facesCamera);
 
     // CLASS_TRIGGERED_EFFECT_GROUP
     CALLABLE_PROPERTY(ARG_FUNCTION, TriggerEffectGroupFromScript, 0);

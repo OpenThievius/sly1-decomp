@@ -65,7 +65,7 @@ enum ScriptEnumKind {
     ENUM_SPAWN_EFFECT_MODE = 0x15,          // SpawnOutput::effectMode
     ENUM_SPAWN_SHAPE_KIND = 0x16,           // SpawnShapeKind
     ENUM_SPAWN_DIRECTION_MODE = 0x17,       // SpawnDirectionMode
-    ENUM_SWIRL_MODE = 0x18,                 // SpawnMotion::swirlMode
+    ENUM_SWIRL_MODE = 0x18,                 // SwirlMode
     ENUM_ANCHOR_MOTION_MODE = 0x19,         // AnchorMotionMode
     ENUM_LIGHT_KIND = 0x1A,                 // LightKind
     ENUM_HIT_KIND = 0x1C,                   // HitKind

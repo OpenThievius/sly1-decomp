@@ -24,6 +24,12 @@ enum LevelDataId {
     // The texture of a projector that names none: the round drop shadow every level has.
     PROJECTOR_DEFAULT_IMAGE = 0x02C,
 
+    // The textures of particles that name none, and of the large and small drops of a liquid's splashes, which are not
+    // made.
+    PARTICLE_DEFAULT_MATERIAL = 0x02D,
+    SPLASH_LARGE_DROP_MATERIAL = 0x02E,
+    SPLASH_SMALL_DROP_MATERIAL = 0x032,
+
     // The parts of a body, Sly's or another character's.
     LEFT_HAND_ID = 0x035,
     RIGHT_HAND_ID = 0x036,              // Sly's holds the cane

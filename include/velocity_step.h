@@ -10,12 +10,18 @@
 #include "shapes.h"
 #include "placed_object.h"
 
+// Whose axes a swirl's axis is given in.
+enum SwirlMode {
+    SWIRL_AXIS_IN_WORLD = 0,
+    SWIRL_AXIS_IN_TARGET = 1,   // those of the target of the spawn (VelocityStep::swirlFrame)
+};
+
 struct VelocityStep {
     f32 drag;           // the velocity's change per second, as a share of it (negative slows it)
     Vec4 acceleration;  // added per second
     f32 swirlRate;      // the turn of the velocity about swirlAxis, in radians a second
     Vec4 swirlAxis;     // unit length
-    s32 swirlMode;      // 1 takes swirlAxis in swirlFrame's axes
+    s32 swirlMode;      // SwirlMode
     PlacedObject* swirlFrame; // the object the axis is given in
 };
 

@@ -23,6 +23,12 @@ the compiler reads again, the cause is in how each memory reference is written
   offset store was through a pointer as well. It does not reach a value stored
   and loaded back with nothing between (func_001C8920's `sqc2`/`lqc2`): with no
   store between them, CSE forwards the stored value whatever the type.
+- **A call that seems not to get its argument gets the function's own.** `jal` with no `move a0,s0` before it, in
+  a function whose first parameter is the object: the source passes it, and reload_cse_regs deletes the move, since
+  a0 still holds the parameter. It forgets that at each label, so no label stands between the function's entry
+  and the call: the arms that come before it in the source are laid out after it. In SetEffectSpawnerLimit
+  `if (UNSET) .. else if (STEADY) { stop }` keeps the move, and `switch (mode) { case STEADY: stop ..; case UNSET: .. }`
+  is EXACT (2026-12-25). Before, the call had a cast to a function without parameters.
 - **An inline function's argument goes straight into the call's register.**
   `FillMemory(&frame, 0, 0x60)` puts `&frame` in a pseudo the later uses share
   (`move a0, s0`, s0 set before the call); called from an inline member

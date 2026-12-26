@@ -7,6 +7,7 @@
 #include "constant_vectors.h"
 #include "oscillator.h"
 #include "effect_spawner.h"
+#include "level_data_ids.h"
 #include "liquid_volume.h"
 #include "controllable.h"
 #include "vu0.h"
@@ -82,6 +83,12 @@ typedef char check_LiquidSplashes[sizeof(LiquidSplashes) == 0x128 ? 1 : -1];
 
 extern LiquidSplashes g_liquidSplashes;
 
+// The speeds of a body in a liquid: the least that splashes, that of the strongest splash, and the one past which it
+// throws up droplets (SpawnLiquidSplashes).
+#define SPLASH_MIN_SPEED 10.0f
+#define SPLASH_FULL_SPEED 800.0f
+#define SPLASH_DROPLET_SPEED 500.0f
+
 // The systems of a spawn that keeps none.
 struct ClearedSpawnSystems : SpawnSystems {
     ClearedSpawnSystems() { FillMemory(this, 0, sizeof(*this)); }
@@ -92,12 +99,18 @@ struct ClearedSpawnSystems : SpawnSystems {
 void InitSpawnSettings(SpawnSettings* self)
 {
     static SpawnShape shape = {
-        SPAWN_SHAPE_POINT, { g_zeroVector }, SPAWN_DIRECTION_FIXED, UnitXVector(), { 0.0f, 0.0f }, NULL, NULL,
-        ANCHOR_MOTION_AT_ANCHOR, g_zeroVector
+        SPAWN_SHAPE_POINT, { g_zeroVector },            // kind, point
+        SPAWN_DIRECTION_FIXED, UnitXVector(),           // directionMode, direction
+        { 0.0f, 0.0f }, NULL, NULL,                     // jitter, frame, target
+        ANCHOR_MOTION_AT_ANCHOR, g_zeroVector           // anchorMotionMode, reserved
     };
     static SpawnMotion motion = {
-        { 750.0f, 750.0f }, 1.0f, { 0.0f, 0.0f, -1500.0f }, -1.0f, 0.0f, UnitZVector(), 0,
-        { 0.0f, 0.0f }, 200, 1.0f, 1.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, -1.0f }
+        { 750.0f, 750.0f }, 1.0f,                       // speed, flatten
+        { 0.0f, 0.0f, -1500.0f }, -1.0f,                // acceleration, drag
+        0.0f, UnitZVector(), SWIRL_AXIS_IN_WORLD,       // swirlRate, swirlAxis, swirlMode
+        { 0.0f, 0.0f }, 200, 1.0f,                      // ringSpan, ringSize, ringJitter
+        1.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f },           // life, travelTime, age
+        { 1.0f, 0.0f, -1.0f }                           // opacityCurve
     };
     FillMemory(self, 0, sizeof(*self));
     self->uses = 1;
@@ -110,7 +123,7 @@ void InitSpawnSettings(SpawnSettings* self)
 void InitEffectSpawner(EffectSpawner* self)
 {
     InitPlacedObject(self);
-    self->remaining = -1;
+    self->remaining = SPAWN_LIMIT_NONE;
     self->rateRange.hi = 10.0f;
     self->targetId = OBJECT_ID_NONE;
     self->shownObjectId = OBJECT_ID_NONE;
@@ -144,27 +157,26 @@ void ReadSpawnMesh(SpawnMesh* mesh, BufferedStream* stream)
         }
         tri->area = ReadStreamFloat(stream);
         mesh->totalArea += tri->area;
-        u128 first = Vu0::Q(mesh->vertices[tri->corner[0]]);
-        u128 edge1 = Vu0::Sub(Vu0::Q(mesh->vertices[tri->corner[1]]), first);
-        u128 edge2 = Vu0::Sub(Vu0::Q(mesh->vertices[tri->corner[2]]), first);
-        u128 normal = Vu0::Cross(edge1, edge2);
+        Vu0::Vec first = Vu0::V(mesh->vertices[tri->corner[0]]);
+        Vu0::Vec edge1 = Vu0::Sub(Vu0::V(mesh->vertices[tri->corner[1]]), first);
+        Vu0::Vec edge2 = Vu0::Sub(Vu0::V(mesh->vertices[tri->corner[2]]), first);
+        Vu0::Vec normal = Vu0::Cross(edge1, edge2);
         for (i = 0; i < 3; i++) {
             Vec4* sum = &mesh->normals[tri->corner[i]];
-            Vu0::Q(*sum) = Vu0::Add(Vu0::Q(*sum), normal);
+            Vu0::V(*sum) = Vu0::Add(Vu0::V(*sum), normal);
         }
     }
     ReadStreamVector3(stream, &mesh->center);
     for (i = 0; i < mesh->vertexCount; i++) {
-        Vu0::Q(mesh->normals[i]) = Vu0::NormalizeOr(Vu0::Q(mesh->normals[i]), Vu0::Q(g_unitZVector));
+        Vu0::V(mesh->normals[i]) = Vu0::NormalizeOr(Vu0::V(mesh->normals[i]), Vu0::V(g_unitZVector));
     }
 }
 
-// Reads count colors, of which the first PARTICLE_COLOR_CAPACITY are kept.
+// Reads count colors, of which the first PARTICLE_COLOR_CAPACITY are kept. owner is not used.
 void ReadParticleColors(SpawnParticleParams* self, s32 count, BaseObject* owner, BufferedStream* stream)
 {
-    s32 cap = MinInt(count, PARTICLE_COLOR_CAPACITY);
-    self->colorCount = cap;
-    self->colors = (Rgba*)AllocateFrontMemory(cap * sizeof(Rgba));
+    self->colorCount = MinInt(count, PARTICLE_COLOR_CAPACITY);
+    self->colors = (Rgba*)AllocateFrontMemory(self->colorCount * sizeof(Rgba));
     self->pairedColors = ReadStreamU8(stream);
     for (s32 i = 0; i < count; i++) {
         Rgba color;
@@ -326,7 +338,7 @@ static inline void JoinSharedEffectSpawner(EffectSpawner* self)
 void StartEffectSpawner(EffectSpawner* self)
 {
     StartPlacedObject(self);
-    if (self->settings->output.effects.kind != -1) {
+    if (self->settings->output.effects.kind != EFFECT_KIND_NONE) {
         self->settings->output.effectMode = SPAWN_EFFECT_MODE_EFFECTS;
     }
     ChooseEffectSpawnerMode(self);
@@ -373,7 +385,7 @@ SpawnSettings* UnshareSpawnSettings(SpawnSettings* self)
                                                                 self->shape.segments);
     }
     copy->uses = 1;
-    self->uses -= 1;
+    self->uses--;
     return copy;
 }
 
@@ -404,6 +416,16 @@ void AddEffectSpawnerSegment(EffectSpawner* self, s32 fromId, s32 toId, f32 radi
     AddSpawnSegment(&own->shape, fromId, toId, radiusStart, densityStart, radiusEnd, densityEnd, self);
 }
 
+// Brings a coordinate outside lo to hi back in from the other side, by whole sizes of the range. shift is how far that
+// moves it.
+static inline void WrapCoordinate(f32* coordinate, const f32& lo, const f32& hi, const f32& size, f32* shift)
+{
+    if (*coordinate < lo || hi < *coordinate) {
+        *shift = lo + WrapModulo(*coordinate - lo, size) - *coordinate;
+        *coordinate += *shift;
+    }
+}
+
 // Keeps a spawner's particles in the box around its target, or without one around the world's origin: one that
 // leaves on one side comes back in on the other.
 void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
@@ -411,22 +433,18 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
     if (!(self->wrapMargin > 1e-4f)) {
         return;
     }
-    Vec4 size;
+    Vec4 extent; // of the box from its center, then from side to side
     Vec4 lo;
     Vec4 hi;
-    u128 margin = Vu0::Splat(self->wrapMargin);
-    SpawnSettings* settings = self->settings;
-    u128 corner = margin;
-    Vu0::Q(size) = margin; // written again below
-    if (settings->shape.target) {
-        Vu0::Q(lo) = Vu0::Sub(Vu0::Q(settings->shape.target->worldPos), margin);
-        Vu0::Q(hi) = Vu0::Add(Vu0::Q(settings->shape.target->worldPos), margin);
+    Vu0::V(extent) = Vu0::Vec::Splat(self->wrapMargin);
+    if (self->settings->shape.target) {
+        Vu0::V(lo) = Vu0::Sub(Vu0::V(self->settings->shape.target->worldPos), Vu0::V(extent));
+        Vu0::V(hi) = Vu0::Add(Vu0::V(self->settings->shape.target->worldPos), Vu0::V(extent));
     } else {
-        Vu0::Q(hi) = corner;
-        corner = Vu0::Negate(corner);
-        Vu0::Q(lo) = corner;
+        hi = extent;
+        Vu0::V(lo) = Vu0::Negate(Vu0::V(extent));
     }
-    Vu0::Q(size) = Vu0::Splat(2.0f * self->wrapMargin);
+    Vu0::V(extent) = Vu0::Vec::Splat(2.0f * self->wrapMargin);
     if (self->settings->output.effectMode != SPAWN_EFFECT_MODE_PARTICLES) {
         return;
     }
@@ -440,18 +458,9 @@ void WrapSpawnerParticlesIntoBox(EffectSpawner* self)
         ParticleBank* bank = &chunk->banks[chunk->bank];
         for (s32 i = 0; i < chunk->count; i++) {
             Vec4* point = &bank->pos[i];
-            if (point->x < lo.x || hi.x < point->x) {
-                shift.x = lo.x + WrapModulo(point->x - lo.x, size.x) - point->x;
-                point->x += shift.x;
-            }
-            if (point->y < lo.y || hi.y < point->y) {
-                shift.y = lo.y + WrapModulo(point->y - lo.y, size.y) - point->y;
-                point->y += shift.y;
-            }
-            if (point->z < lo.z || hi.z < point->z) {
-                shift.z = lo.z + WrapModulo(point->z - lo.z, size.z) - point->z;
-                point->z += shift.z;
-            }
+            WrapCoordinate(&point->x, lo.x, hi.x, extent.x, &shift.x);
+            WrapCoordinate(&point->y, lo.y, hi.y, extent.y, &shift.y);
+            WrapCoordinate(&point->z, lo.z, hi.z, extent.z, &shift.z);
         }
     }
 }
@@ -507,6 +516,14 @@ static inline void SpawnFromEffectSpawner(EffectSpawner* self, s32 count)
     self->settings->shape.target = prev;
 }
 
+// Takes the whole spawns due this frame, *n, off what has built up.
+static inline void TakeDueSpawns(EffectSpawner* self, f32 dt, s32* n)
+{
+    self->spawnRemainder += self->rate * self->rateScale * dt;
+    *n = (s32)self->spawnRemainder;
+    self->spawnRemainder -= *n;
+}
+
 // The effect spawner's update method: spawns by its mode what is due this frame. A spawner with a parent
 // spawns only while it is within range of the camera, and a shared one while an instance is; one with a
 // shared id leaves it to the shared spawner.
@@ -530,7 +547,8 @@ void UpdateEffectSpawner(EffectSpawner* self, f32 dt)
             }
         }
         return;
-    } else if (self->parent && IsBeyondCameraRange(self)) {
+    }
+    if (self->parent && IsBeyondCameraRange(self)) {
         return;
     }
 inRange:
@@ -540,11 +558,9 @@ inRange:
     s32 n = 0;
     switch (self->mode) {
     case SPAWNER_BURST_RATE:
-        self->spawnRemainder += self->rate * self->rateScale * dt;
-        n = (s32)self->spawnRemainder;
-        self->spawnRemainder -= (f32)n;
+        TakeDueSpawns(self, dt, &n);
         // Bug: a burst of a single spawn does not count, so the spawner goes on without a hold or a stop.
-        if ((f32)n > 1.0f) {
+        if (n > 1.0f) {
             TakeFromRemaining(self, &n);
             if (self->triggered != 0) {
                 StopEffectSpawner(self);
@@ -562,9 +578,7 @@ inRange:
         self->rate = self->rateRange.Random();
         break;
     case SPAWNER_STEADY:
-        self->spawnRemainder += self->rate * self->rateScale * dt;
-        n = (s32)self->spawnRemainder;
-        self->spawnRemainder -= (f32)n;
+        TakeDueSpawns(self, dt, &n);
         if (n != 0) {
             TakeFromRemaining(self, &n);
         }
@@ -668,31 +682,27 @@ void ApplyEffectSpawnerChanges(EffectSpawner* self)
     if (self->effectSystem) {
         SetEffectSystemBoundsMargin(self->effectSystem, self->settings);
     }
-    f32 rate;
-    if (self->mode == SPAWNER_BURST_RATE) {
-        rate = PickBurstRate(self);
-    } else {
-        rate = self->rateRange.Random();
-    }
-    self->rate = rate;
+    self->rate = self->mode == SPAWNER_BURST_RATE ? PickBurstRate(self) : self->rateRange.Random();
 }
 
-// Sets how many more things the spawner spawns, -1 for no limit (a script property). Once it has started
+// Sets how many more things the spawner spawns, or SPAWN_LIMIT_NONE (a script property). Once it has started
 // this works in SPAWNER_STEADY only.
 void SetEffectSpawnerLimit(EffectSpawner* self, s32 limit)
 {
-    if (self->mode == SPAWNER_UNSET) {
-        self->remaining = limit;
-    } else if (self->mode == SPAWNER_STEADY) {
+    switch (self->mode) {
+    case SPAWNER_STEADY:
         if (limit == 0) {
-            // Bug: the spawner is not passed. The call stops it all the same.
-            ((void (*)())StopEffectSpawner)();
-        } else if (limit == -1) {
+            StopEffectSpawner(self);
+        } else if (limit == SPAWN_LIMIT_NONE) {
             // Bug: a limit set before stays in force.
             ResumeEffectSpawner(self);
         } else {
             self->remaining = limit;
         }
+        break;
+    case SPAWNER_UNSET:
+        self->remaining = limit;
+        break;
     }
     self->changed = 1;
 }
@@ -708,16 +718,17 @@ void SetEffectSpawnerTriggered(EffectSpawner* self, s32 triggered)
 void SetSpawnEffectKind(SpawnSettings* self, s32 kind)
 {
     self->output.effects.kind = kind;
-    FillMemory(&self->radius, 0, 3 * sizeof(f32));
-    if (kind != EFFECT_KIND_DEBRIS) {
-        if (kind == EFFECT_KIND_TRAIL_EMITTER) {
-            self->trailEffectId = OBJECT_ID_NONE;
-            self->trailRate = 10.0f;
-        }
-    } else {
-        self->radius = 25.0f;
-        self->bounce = 0.8f;
-        self->friction = 0.8f;
+    FillMemory(&self->kindParams, 0, sizeof(self->kindParams));
+    switch (kind) {
+    case EFFECT_KIND_TRAIL_EMITTER:
+        self->kindParams.trailEmitter.effectId = OBJECT_ID_NONE;
+        self->kindParams.trailEmitter.rate = 10.0f;
+        break;
+    case EFFECT_KIND_DEBRIS:
+        self->kindParams.debris.radius = 25.0f;
+        self->kindParams.debris.bounce = 0.8f;
+        self->kindParams.debris.friction = 0.8f;
+        break;
     }
 }
 
@@ -762,11 +773,10 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
     if (self->desc->flags & CLASS_FLAG_CONTROLLABLE) {
         controllable = (Controllable*)self;
     }
-    // It splashes when it moves faster than 10, or by chance; the strength goes from 0 at speed 10 to 1 at
-    // speed 800.
-    if (speed > 10.0f || splashNow) {
-        f32 excess = (speed - 10.0f) * (1.0f / 790.0f);
-        f32 strength = ClampBetween(excess, 0.0f, 1.0f);
+    // It splashes when it moves fast enough, or by chance; the strength goes from 0 at the lowest speed to 1 at the full
+    // one.
+    if (speed > SPLASH_MIN_SPEED || splashNow) {
+        f32 strength = ClampBetween((speed - SPLASH_MIN_SPEED) * (1.0f / (SPLASH_FULL_SPEED - SPLASH_MIN_SPEED)), 0.0f, 1.0f);
         if (controllable && liquid->splashSoundEnabled != 0) {
             PlaySplashSound(controllable, strength);
         }
@@ -797,13 +807,19 @@ void SpawnLiquidSplashes(BaseObject* self, LiquidVolume* liquid, Vec4* flowVeloc
         }
         // A fast hit throws 4 to 6 droplets up from 30 above the contact, as fast as half to
         // three quarters of the speed, falling with the world's gravity.
-        if (liquid->splashBurstEnabled != 0 && speed > 500.0f) {
-            SpawnEffectParams effects = { EFFECT_KIND_DROPLET, -1, { 1.0f, 0.0f, 0.0f }, { 8.0f, 12.0f }, NULL, NULL,
-                                          liquid };
+        if (liquid->splashBurstEnabled != 0 && speed > SPLASH_DROPLET_SPEED) {
+            SpawnEffectParams effects = {
+                EFFECT_KIND_DROPLET, EFFECT_KIND_NONE,          // kind, trailKind
+                { 1.0f, 0.0f, 0.0f }, { 8.0f, 12.0f },          // sizeCurve, scaleRange
+                NULL, NULL, liquid                              // shownObject, hitMarkObject, collider
+            };
             SpawnMotion motion = {
-                { speed * 0.5f, speed * 0.75f }, 1.0f, self->world->gravity, 0.0f, 0.0f,
-                UnitZVector(), 0, { DEGREES_TO_RADIANS(22.5f), DEGREES_TO_RADIANS(60.0f) }, 0, 1.0f, 5.0f,
-                { 0.0f, 0.0f }, { 0.0f, 0.0f }, { 1.0f, 0.0f, -1.0f }
+                { speed * 0.5f, speed * 0.75f }, 1.0f,          // speed, flatten
+                self->world->gravity, 0.0f,                     // acceleration, drag
+                0.0f, UnitZVector(), SWIRL_AXIS_IN_WORLD,       // swirlRate, swirlAxis, swirlMode
+                { DEGREES_TO_RADIANS(22.5f), DEGREES_TO_RADIANS(60.0f) }, 0, 1.0f, // ringSpan, ringSize, ringJitter
+                5.0f, { 0.0f, 0.0f }, { 0.0f, 0.0f },           // life, travelTime, age
+                { 1.0f, 0.0f, -1.0f }                           // opacityCurve
             };
             Vec4 pos = *contactPoint;
             pos.z += 30.0f;
@@ -828,20 +844,26 @@ void SpawnSmokePuff(Vec4* point, f32 percent)
     }
 }
 
-// Points a frame's third row along a segment, from its first object to its second, and returns the frame.
-static inline Mat3* AimFrameAlongSegment(SpawnSegment* seg, Mat3* frame)
+// Builds the frame of a segment, its third row along it from the first object to the second. Returns that row.
+static inline Vec4* BuildSegmentFrame(SpawnSegment* seg, Mat3* frame)
 {
-    Vu0::Set(frame->r[2], Vu0::NormalizeOr(Vu0::Sub(Vu0::Vec::Of(seg->objects[1]->worldPos),
-                                                    Vu0::Vec::Of(seg->objects[0]->worldPos)),
-                                           Vu0::Vec::Of(g_unitXVector)).q);
-    return frame;
+    Vec4* across = &frame->r[0];
+    Vec4* direction = &frame->r[2];
+    Vu0::Set(frame->r[2], Vu0::NormalizeOr(Vu0::Sub(Vu0::V(seg->objects[1]->worldPos), Vu0::V(seg->objects[0]->worldPos)),
+                                           Vu0::V(g_unitXVector)).q);
+    BuildPerpendicularPair(direction, across, &g_unitXVector, &g_unitZVector);
+    return direction;
 }
 
-// Stores and returns the world position of an offset from a segment's start, given in the segment's frame.
-static inline Vec4* OffsetFromSegment(SpawnSegment* seg, const Mat3& frame, const Vec4& offset, Vec4* point)
+// Finds the distance along a segment, distances[0], over which its density adds up to weight. The density changes
+// linearly from densityStart to densityEnd, so it is a root of a quadratic; distances[1] may get the other root.
+static inline void FindDistanceAlongSegment(SpawnSegment* seg, f32 weight, f32* distances)
 {
-    Vu0::Set(*point, Vu0::Add(Vu0::Vec::Of(seg->objects[0]->worldPos), Vu0::Rotate(frame, Vu0::Vec::Of(offset))).q);
-    return point;
+    if (seg->densityEnd != seg->densityStart) {
+        SolveQuadratic((seg->densityEnd - seg->densityStart) * 0.5f / seg->distance, seg->densityStart, -weight, distances);
+    } else {
+        distances[0] = weight / seg->densityStart;
+    }
 }
 
 // Picks a triangle of a mesh by area, areaLeft being a random share of the whole.
@@ -869,8 +891,8 @@ static inline void GetTriangleCorners(const Vec4* vectors, SpawnTriangle* tri, V
 // The weighted sum of the vectors at a triangle's corners.
 static inline Vu0::Vec BlendCorners(const Vec4* corner, f32 w0, f32 w1, f32 w2)
 {
-    return Vu0::MulXSum3(Vu0::Vec::Of(corner[0]), Vu0::Vec::Scalar(w0), Vu0::Vec::Of(corner[1]), Vu0::Vec::Scalar(w1),
-                         Vu0::Vec::Of(corner[2]), Vu0::Vec::Scalar(w2));
+    return Vu0::MulXSum3(Vu0::V(corner[0]), Vu0::Vec::Scalar(w0), Vu0::V(corner[1]), Vu0::Vec::Scalar(w1), Vu0::V(corner[2]),
+                         Vu0::Vec::Scalar(w2));
 }
 
 // Chooses the direction (axis) of a spawn that starts at pos, where it does not depend on the shape.
@@ -881,14 +903,14 @@ static inline void ChooseDirection(SpawnShape* shape, Vec4* pos, Vec4* axis)
         *axis = shape->direction;
         break;
     case SPAWN_DIRECTION_AWAY_FROM_POINT:
-        Vu0::Set(*axis, Vu0::Sub(Vu0::Vec::Of(*pos), Vu0::Vec::Of(shape->direction)).q);
+        Vu0::V(*axis) = Vu0::Sub(Vu0::V(*pos), Vu0::V(shape->direction));
         break;
     case SPAWN_DIRECTION_FROM_CAMERA:
         if (shape->target) {
-            Vu0::Set(*axis, Vu0::RotateTransposed(shape->target->worldRot,
-                                                  Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->direction))).q);
+            Vu0::V(*axis) = Vu0::RotateTransposed(shape->target->worldRot,
+                                                  Vu0::Rotate(g_camera->rotationMatrix, Vu0::V(shape->direction)));
         } else {
-            Vu0::Set(*axis, Vu0::Rotate(g_camera->rotationMatrix, Vu0::Vec::Of(shape->direction)).q);
+            Vu0::V(*axis) = Vu0::Rotate(g_camera->rotationMatrix, Vu0::V(shape->direction));
         }
         break;
     default:
@@ -924,7 +946,7 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
             Vec4 tangent;
             SAMPLE_CURVE_AT_LENGTH(curve, t, pos, &tangent);
-            Vu0::Set(*axis, Vu0::Cross(Vu0::Vec::Of(tangent), Vu0::Vec::Of(shape->direction)).q);
+            Vu0::V(*axis) = Vu0::Cross(Vu0::V(tangent), Vu0::V(shape->direction));
             return;
         }
         }
@@ -935,7 +957,7 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
         f32 along = RandomFloatInRange((f32)index * step, (f32)(index + 1) * step);
         Vec4 offset;
         Mat3 frame;
-        Vec4 at;
+        Vec4 worldPoint;
         Vec4 side;
         SpawnSegment* seg;
         for (s32 i = 0; i < shape->segmentCount; i++) {
@@ -945,28 +967,21 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
                 break;
             }
         }
-        Vec4* direction = &AimFrameAlongSegment(seg, &frame)->r[2];
-        BuildPerpendicularPair(direction, &frame.r[0], &g_unitXVector, &g_unitZVector);
-        // How far along the segment its share of the spawns, whose density changes linearly from densityStart to
-        // densityEnd, reaches what is left.
+        Vec4* direction = BuildSegmentFrame(seg, &frame);
         along += seg->weight;
-        f32 roots[2];
-        if (seg->densityEnd != seg->densityStart) {
-            SolveQuadratic((seg->densityEnd - seg->densityStart) * 0.5f / seg->distance, seg->densityStart, -along, roots);
-        } else {
-            roots[0] = along / seg->densityStart;
-        }
-        f32 fraction = roots[0] / seg->distance;
+        f32 distances[2];
+        FindDistanceAlongSegment(seg, along, distances);
+        f32 fraction = distances[0] / seg->distance;
         ComputePolarOffset(&offset, RandomFloatInRange(-PI, PI), Lerp(fraction, seg->radiusStart, seg->radiusEnd),
-                           roots[0]);
-        TransformPointBetweenFrames(NULL, shape->target, OffsetFromSegment(seg, frame, offset, &at), pos);
+                           distances[0]);
+        Vu0::V(worldPoint) = Vu0::Add(Vu0::V(seg->objects[0]->worldPos), Vu0::Rotate(frame, Vu0::V(offset)));
+        TransformPointBetweenFrames(NULL, shape->target, &worldPoint, pos);
         switch (shape->directionMode) {
         case SPAWN_DIRECTION_ALONG_SHAPE:
             TransformDirectionBetweenFrames(NULL, shape->target, direction, axis);
             return;
         case SPAWN_DIRECTION_ACROSS_SHAPE: {
-            Vu0::Set(side, Vu0::NormalizeOr(Vu0::Cross(Vu0::Vec::Of(frame.r[2]), Vu0::Vec::Of(shape->direction)),
-                                            Vu0::Vec::Of(g_unitXVector)).q);
+            Vu0::Set(side, Vu0::NormalizeOr(Vu0::Cross(Vu0::V(frame.r[2]), Vu0::V(shape->direction)), Vu0::V(g_unitXVector)));
             TransformDirectionBetweenFrames(NULL, shape->target, &side, axis);
             return;
         }
@@ -975,18 +990,17 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
     }
     case SPAWN_SHAPE_MESH: {
         SpawnMesh* mesh = &shape->mesh;
-        f32 areaLeft = RandomFraction() * mesh->totalArea;
-        SpawnTriangle* tri = PickSpawnTriangle(mesh, areaLeft);
+        SpawnTriangle* tri = PickSpawnTriangle(mesh, RandomFraction() * mesh->totalArea);
         Vec4 corner[3];
         GetTriangleCorners(mesh->vertices, tri, corner);
         f32 w0 = RandomFraction();
         f32 w1 = RandomFloatInRange(0.0f, 1.0f - w0);
         f32 w2 = 1.0f - w0 - w1;
-        Vu0::Set(*pos, BlendCorners(corner, w0, w1, w2).q);
+        Vu0::V(*pos) = BlendCorners(corner, w0, w1, w2);
         if (shape->directionMode == SPAWN_DIRECTION_MESH_NORMAL) {
             Vec4 normal[3];
             GetTriangleCorners(mesh->normals, tri, normal);
-            Vu0::Set(*axis, BlendCorners(normal, w0, w1, w2).q);
+            Vu0::V(*axis) = BlendCorners(normal, w0, w1, w2);
             return;
         }
         break;
@@ -1000,30 +1014,30 @@ static inline void ChoosePointAndDirection(SpawnShape* shape, s32 index, s32 cou
 void ChooseSpawnPosition(SpawnShape* shape, s32 index, s32 count, Vec4* pos, Vec4* axis)
 {
     ChoosePointAndDirection(shape, index, count, pos, axis);
-    Vu0::Vec unit = Vu0::NormalizeOr(Vu0::Vec::Of(*axis), Vu0::Vec::Of(g_unitXVector));
-    Vu0::Set(*axis, unit.q);
-    Vu0::Set(*pos, Vu0::Add(Vu0::Vec::Of(*pos), Vu0::MulX(unit, Vu0::Vec::Scalar(shape->jitter.Random()))).q);
+    Vu0::Vec unit = Vu0::NormalizeOr(Vu0::V(*axis), Vu0::V(g_unitXVector));
+    Vu0::V(*axis) = unit;
+    Vu0::V(*pos) = Vu0::Add(Vu0::V(*pos), Vu0::MulX(unit, Vu0::Vec::Scalar(shape->jitter.Random())));
 }
 
 // Brings a spawn from the target's frame to the world, its velocity with as much of the target's motion
 // as anchorMotionMode says.
 void ConvertSpawnToWorld(SpawnShape* self, Vec4* pos, Vec4* velocity)
 {
-    if (self->target) {
-        TransformPointBetweenFrames(self->target, NULL, pos, pos);
-        if (self->anchorMotionMode != ANCHOR_MOTION_NONE) {
-            TransformDirectionBetweenFrames(self->target, NULL, velocity, velocity);
-            if (self->anchorMotionMode != ANCHOR_MOTION_TURN_ONLY) {
-                Vec4* ref = pos;
-                if (self->anchorMotionMode != ANCHOR_MOTION_AT_POINT) {
-                    ref = &self->target->worldPos;
-                }
-                Vec4 motion;
-                ComputeObjectMotionInFrame(self->target, NULL, ref, &motion, NULL, NULL, NULL);
-                Vu0::Q(*velocity) = Vu0::Add(Vu0::Q(*velocity), Vu0::Q(motion));
-            }
-        }
+    if (!self->target) {
+        return;
     }
+    TransformPointBetweenFrames(self->target, NULL, pos, pos);
+    if (self->anchorMotionMode == ANCHOR_MOTION_NONE) {
+        return;
+    }
+    TransformDirectionBetweenFrames(self->target, NULL, velocity, velocity);
+    if (self->anchorMotionMode == ANCHOR_MOTION_TURN_ONLY) {
+        return;
+    }
+    Vec4* point = self->anchorMotionMode == ANCHOR_MOTION_AT_POINT ? pos : &self->target->worldPos;
+    Vec4 motion;
+    ComputeObjectMotionInFrame(self->target, NULL, point, &motion, NULL, NULL, NULL);
+    Vu0::V(*velocity) = Vu0::Add(Vu0::V(*velocity), Vu0::V(motion));
 }
 
 // Lays spawnCount spawns out in rings of ringSize (0 for one ring) spread evenly over the span of
@@ -1065,11 +1079,11 @@ void ComputeSpawnRingVelocity(SpawnRing* ring, ValueRange* speed, Vec4* axis, s3
     Mat3 basis;
     basis.r[2] = *axis;
     BuildPerpendicularPair(&basis.r[2], &basis.r[0], &g_unitXVector, &g_unitZVector);
-    Vu0::Q(*velocity) = Vu0::Rotate(basis, Vu0::Q(localVelocity));
+    Vu0::V(*velocity) = Vu0::Rotate(basis, Vu0::V(localVelocity));
 }
 
 // Chooses the velocity of spawn number index, the time it appears (in the past, by its starting age) and the
-// time it ends, and moves it by the time it has already traveled.
+// time it ends, and moves it by the time it has already traveled. shape is not used.
 void ChooseSpawnVelocityAndLifetime(SpawnMotion* self, SpawnRing* ring, SpawnShape* shape, s32 index, Vec4* pos, Vec4* axis,
                                     Vec4* velocity, f32* start, f32* end)
 {
@@ -1078,7 +1092,8 @@ void ChooseSpawnVelocityAndLifetime(SpawnMotion* self, SpawnRing* ring, SpawnSha
     *end = *start + self->life;
     f32 travelTime = self->travelTime.Random();
     if (travelTime != 0.0f) {
-        Vu0::Q(*pos) = Vu0::MulAddX(Vu0::Q(*pos), Vu0::Q(*velocity), Vu0::Scalar(travelTime));
+        Vu0::Vec time = Vu0::Vec::Scalar(travelTime);
+        Vu0::V(*pos) = Vu0::MulAddX(Vu0::V(*pos), Vu0::V(*velocity), time);
     }
 }
 
@@ -1097,7 +1112,7 @@ static inline void AdoptEffectSystem(EffectSystem* system, SpawnSettings* settin
 // Gives a new effect the opacity and the motion of its settings.
 static inline void ApplySettingsToEffect(Effect* effect, SpawnSettings* settings)
 {
-    Vu0::Q(effect->alphaCurve) = Vu0::Q(settings->motion.opacityCurve);
+    Vu0::V(effect->alphaCurve) = Vu0::V(settings->motion.opacityCurve);
     FillVelocityStep(&effect->velocityStep, settings);
 }
 
@@ -1141,7 +1156,7 @@ void SpawnEffects(SpawnSettings* settings, SpawnSystems* systems, s32 count, Vec
         if (target) {
             effect->rotation = target->worldRot;
         }
-        if (output->effects.trailKind != -1) {
+        if (output->effects.trailKind != EFFECT_KIND_NONE) {
             Effect* trail = CreateEffect(output->effects.trailKind, NULL);
             if (!trail) {
                 // Bug: the effect stays, without the settings of its kind.
@@ -1177,17 +1192,16 @@ static inline void InitParticleLook(ParticleLook* look, ParticleSystem* system, 
     FillMemory(look, 0, sizeof(*look));
     look->color = RandomIntInRange(0, system->colorCount - 1);
     if (system->pairedColors != 0) {
-        look->color &= ~1u;
+        look->color &= ~1u; // the first of its pair
     }
     if (settings->output.particles.randomFirstFrame != 0) {
         look->firstFrame = RandomIntInRange(0, system->frameCount - 1);
     }
     if (system->spriteKind == PARTICLE_SPRITE_SPINNING) {
-        f32 turnRate = settings->output.particles.turnRateRange.Random();
-        look->turnRate = turnRate;
+        look->turnRate = settings->output.particles.turnRateRange.Random();
         if (settings->output.particles.fixedTurnDirection == 0
-            && Vu0::ToFloat(Vu0::Dot(Vu0::Q(g_camera->rotationMatrix.r[1]), Vu0::Q(velocity))) > 0.0f) {
-            look->turnRate = -turnRate;
+            && Vu0::ToFloat(Vu0::Dot(Vu0::V(g_camera->rotationMatrix.r[1]), Vu0::V(velocity))) > 0.0f) {
+            look->turnRate = -look->turnRate;
         }
         if (settings->output.particles.randomAngle != 0) {
             look->angle = RandomFloatInRange(-PI, PI);
@@ -1268,12 +1282,10 @@ void GenerateSpawnPoints(s32 count, SpawnSettings* settings, SpawnPoints* out)
                                        &out->velocities[i], &out->starts[i], &out->ends[i]);
         SpawnFrame* frame = settings->shape.frame;
         if (frame) {
-            Vu0::Q(out->positions[i]) = Vu0::Add(Vu0::Rotate(frame->rot, Vu0::Q(out->positions[i])), Vu0::Q(frame->pos));
-            u128* vel = &Vu0::Q(out->velocities[i]);
-            u128 rel = Vu0::Sub(Vu0::Q(out->positions[i]), Vu0::Q(frame->pos));
-            u128 spun = Vu0::Cross(Vu0::Q(frame->spin), rel);
-            u128 moved = Vu0::Add(Vu0::Rotate(frame->rot, *vel), Vu0::Q(frame->vel));
-            *vel = Vu0::Add(moved, spun);
+            Vu0::V(out->positions[i]) = Vu0::Add(Vu0::Rotate(frame->rot, Vu0::V(out->positions[i])), Vu0::V(frame->pos));
+            Vu0::V(out->velocities[i]) =
+                Vu0::Add(Vu0::Add(Vu0::Rotate(frame->rot, Vu0::V(out->velocities[i])), Vu0::V(frame->vel)),
+                         Vu0::Cross(Vu0::V(frame->spin), Vu0::Sub(Vu0::V(out->positions[i]), Vu0::V(frame->pos))));
         }
         if (out->inWorld != 0) {
             ConvertSpawnToWorld(&settings->shape, &out->positions[i], &out->velocities[i]);
@@ -1315,23 +1327,23 @@ void GenerateSpawnEndPoints(s32 count, SpawnSettings* settings, SpawnPoints* fir
                                          &spinRate);
             }
             Vec4 rotated;
-            Vu0::Set(rotated, Vu0::Rotate(rotation, Vu0::Q(second->positions[i])));
-            Vu0::Q(second->positions[i]) = Vu0::Add(Vu0::Vec::Of(position), Vu0::Vec::Of(rotated)).q;
+            Vu0::Set(rotated, Vu0::Rotate(rotation, Vu0::V(second->positions[i])));
+            Vu0::V(second->positions[i]) = Vu0::Add(Vu0::Vec::Of(position), Vu0::Vec::Of(rotated));
             s32 mode = source->settings->shape.anchorMotionMode;
             if (mode != ANCHOR_MOTION_NONE) {
-                Vu0::Q(second->velocities[i]) = Vu0::Rotate(rotation, Vu0::Q(second->velocities[i]));
+                Vu0::V(second->velocities[i]) = Vu0::Rotate(rotation, Vu0::V(second->velocities[i]));
                 if (mode != ANCHOR_MOTION_TURN_ONLY) {
                     // Bug: for ANCHOR_MOTION_AT_POINT the arm of the spin is the point's place in the world, not its
                     // offset from the target. For ANCHOR_MOTION_AT_ANCHOR it is that offset, but the velocity at the
                     // target itself has no arm.
-                    u128 moved = Vu0::Add(Vu0::Q(second->velocities[i]), Vu0::Q(velocity));
-                    u128 spin = Vu0::Q(spinRate);
-                    Vu0::Q(second->velocities[i]) = Vu0::Add(moved,
-                        Vu0::Cross(spin, Vu0::Q(mode == ANCHOR_MOTION_AT_POINT ? second->positions[i] : rotated)));
+                    Vu0::V(second->velocities[i]) =
+                        Vu0::Add(Vu0::Add(Vu0::V(second->velocities[i]), Vu0::V(velocity)),
+                                 Vu0::Cross(Vu0::V(spinRate),
+                                            Vu0::V(mode == ANCHOR_MOTION_AT_POINT ? second->positions[i] : rotated)));
                 }
             }
         }
-        Vu0::Q(second->velocities[i]) = Vu0::Negate(Vu0::Vec::Of(second->velocities[i])).q;
+        Vu0::V(second->velocities[i]) = Vu0::Negate(Vu0::V(second->velocities[i]));
     }
     source->settings->shape.target = savedTarget;
 }
@@ -1427,7 +1439,7 @@ void SpawnRippleEffect(const Vec4* pos, PlacedObject* source, f32 size)
 #define SPAWN_SEGMENT_CAPACITY 32
 
 // Adds a segment to a shape, making it one of segments. A negative end radius or density takes the
-// start's.
+// start's. owner is not used.
 void AddSpawnSegment(SpawnShape* self, s32 fromId, s32 toId, f32 radiusStart, f32 densityStart, f32 radiusEnd,
                      f32 densityEnd, BaseObject* owner)
 {
@@ -1461,9 +1473,8 @@ void ResolveSpawnSettingsLinks(SpawnSettings* settings, BaseObject* owner)
             for (s32 j = 0; j < 2; j++) {
                 segment->objects[j] = (PlacedObject*)FindNearestObjectEvenUnattached(owner, segment->ids[j]);
             }
-            f32 distance = Vu0::Distance(segment->objects[0]->worldPos, segment->objects[1]->worldPos);
-            segment->distance = distance;
-            segment->weight = (segment->densityStart + segment->densityEnd) * (distance * 0.5f);
+            segment->distance = Vu0::Distance(segment->objects[0]->worldPos, segment->objects[1]->worldPos);
+            segment->weight = (segment->densityStart + segment->densityEnd) * (segment->distance * 0.5f);
             total += segment->weight;
         }
         settings->shape.segmentWeight = total;
@@ -1476,7 +1487,7 @@ void FillVelocityStep(VelocityStep* step, SpawnSettings* settings)
     step->drag = settings->motion.drag;
     step->acceleration = settings->motion.acceleration;
     step->swirlRate = settings->motion.swirlRate;
-    Vu0::Q(step->swirlAxis) = Vu0::NormalizeOr(Vu0::Q(settings->motion.swirlAxis), Vu0::Q(g_unitZVector));
+    Vu0::V(step->swirlAxis) = Vu0::NormalizeOr(Vu0::V(settings->motion.swirlAxis), Vu0::V(g_unitZVector));
     step->swirlMode = settings->motion.swirlMode;
     step->swirlFrame = settings->shape.target;
 }
@@ -1493,7 +1504,7 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out)
     Mat4A turn = g_identityMatrix4.m;
     if (step->swirlRate != 0.0f) {
         Vec4 axis;
-        if (step->swirlMode == 1 && step->swirlFrame) {
+        if (step->swirlMode == SWIRL_AXIS_IN_TARGET && step->swirlFrame) {
             TransformDirectionBetweenFrames(step->swirlFrame, NULL, &step->swirlAxis, &axis);
         } else {
             axis = step->swirlAxis;
@@ -1505,34 +1516,33 @@ void BuildVelocityStepMatrix(VelocityStep* step, f32 dt, Mat4A* out)
     AddMatrices(&turn, &scaledChange, out);
 }
 
+// Settings of plain particles that keep one size and are not animated or colored.
+#define PLAIN_PARTICLES(materialKey, size) \
+    { \
+        PARTICLE_MOTION_MOVING, (materialKey), { 0 }, \
+        { (size), 0.0f, 0.0f }, { 0 },                  /* sizeCurve */ \
+        { { 0.0f, 0.0f, 0.0f } },                       /* frameCurve */ \
+        { 0.0f, 1.0f, 0.0f }, { 0 },                    /* colorWeightCurve */ \
+        1, 0.0f, 0,                                     /* framesOverLife, frameCycleTime, randomFirstFrame */ \
+        0, NULL, 0,                                     /* colorCount, colors, pairedColors */ \
+        OBJECT_ID_NONE, NULL,                           /* endSourceId, endSource */ \
+        PARTICLE_SPRITE_PLAIN, 1.0f,                    /* spriteKind, stretchScale */ \
+        0, { 0.0f, 0.0f }, 0,                           /* fixedTurnDirection, turnRateRange, randomAngle */ \
+    }
+
 SpawnOutput g_defaultSpawnOutput = {
     SPAWN_EFFECT_MODE_PARTICLES,
+    PLAIN_PARTICLES(PARTICLE_DEFAULT_MATERIAL, 25.0f),
     {
-        PARTICLE_MOTION_MOVING, 45, { 0 },
-        { 25.0f, 0.0f, 0.0f }, { 0 }, { { 0.0f, 0.0f, 0.0f } }, { 0.0f, 1.0f, 0.0f }, { 0 },
-        1, 0.0f, 0, 0,
-        NULL, 0, OBJECT_ID_NONE, NULL,
-        PARTICLE_SPRITE_PLAIN, 1.0f, 0, { 0.0f, 0.0f }, 0,
-    },
-    {
-        -1, -1, { 1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f }, NULL, NULL, NULL, 0, 0.0f,
+        EFFECT_KIND_NONE, EFFECT_KIND_NONE,     // kind, trailKind
+        { 1.0f, 0.0f, 0.0f }, { 1.0f, 1.0f },   // sizeCurve, scaleRange
+        NULL, NULL, NULL,                       // shownObject, hitMarkObject, collider
+        0, 0.0f                                 // exclusiveSystem, boundsMargin
     },
 };
 LiquidSplashes g_liquidSplashes = {
     { SOUND_EFFECT_SPLASH_1, SOUND_EFFECT_SPLASH_2, SOUND_EFFECT_SPLASH_3, SOUND_EFFECT_SPLASH_4 },
-    {
-        PARTICLE_MOTION_MOVING, 46, { 0 },
-        { 30.0f, 0.0f, 0.0f }, { 0 }, { { 0.0f, 0.0f, 0.0f } }, { 0.0f, 1.0f, 0.0f }, { 0 },
-        1, 0.0f, 0, 0,
-        NULL, 0, OBJECT_ID_NONE, NULL,
-        PARTICLE_SPRITE_PLAIN, 1.0f, 0, { 0.0f, 0.0f }, 0,
-    },
+    PLAIN_PARTICLES(SPLASH_LARGE_DROP_MATERIAL, 30.0f),
     { 0 },
-    {
-        PARTICLE_MOTION_MOVING, 50, { 0 },
-        { 20.0f, 0.0f, 0.0f }, { 0 }, { { 0.0f, 0.0f, 0.0f } }, { 0.0f, 1.0f, 0.0f }, { 0 },
-        1, 0.0f, 0, 0,
-        NULL, 0, OBJECT_ID_NONE, NULL,
-        PARTICLE_SPRITE_PLAIN, 1.0f, 0, { 0.0f, 0.0f }, 0,
-    },
+    PLAIN_PARTICLES(SPLASH_SMALL_DROP_MATERIAL, 20.0f),
 };

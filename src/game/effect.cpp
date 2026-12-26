@@ -1671,7 +1671,7 @@ s32 ComputeProjectedHull(const Mat4A* projection, s32 count, HullPoint* pts)
 void ApplySplatterEffectSettings(Effect* self, SpawnSettings* settings)
 {
     self->hitMarkObject = settings->output.effects.hitMarkObject;
-    self->facesCamera = settings->facesCamera;
+    self->facesCamera = settings->kindParams.splatter.facesCamera;
 }
 
 // Draws a splatter along its velocity, its up toward the camera or the world's up.
@@ -1883,8 +1883,8 @@ void ApplyShardEffectSettings(Effect* self, SpawnSettings* settings)
     TransformPointBetweenFrames(settings->shape.target, NULL, &settings->shape.point, &self->pos);
     self->velocityStep.drag = 0.0f;
     self->spinDrag = 0.0f;
-    self->bounces = settings->bounces;
-    self->strikes = settings->strikes;
+    self->bounces = settings->kindParams.shard.bounces;
+    self->strikes = settings->kindParams.shard.strikes;
 }
 
 // Draws a shard's object along its velocity, or a beam 100 units long when it has none.
@@ -1942,9 +1942,9 @@ void ApplyDebrisEffectSettings(Effect* self, SpawnSettings* settings)
 {
     self->life *= g_debrisLifeScaleRange.Random();
     f32 speed = Vu0::ToFpuFloat(Vu0::Length(Vu0::Q(self->velocity)));
-    self->radius = settings->radius;
-    self->bounce = settings->bounce;
-    self->friction = settings->friction;
+    self->radius = settings->kindParams.debris.radius;
+    self->bounce = settings->kindParams.debris.bounce;
+    self->friction = settings->kindParams.debris.friction;
     f32 maxSpin = g_unitRange.Limit(g_debrisSpinSpeedCurve.Eval(speed)) * 10.0f;
     for (s32 axis = 0; axis < 3; axis++) {
         self->spin[axis] = RandomFloatInRange(-maxSpin, maxSpin);
@@ -2119,8 +2119,8 @@ void ApplyTrailEmitterEffectSettings(Effect* self, SpawnSettings* settings)
 {
     self->trailEffect =
         (TriggeredEffect*)FindFirstObjectById(g_currentWorld, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_NEAREST,
-                                              settings->trailEffectId, settings->shape.target);
-    self->trailRate = settings->trailRate;
+                                              settings->kindParams.trailEmitter.effectId, settings->shape.target);
+    self->trailRate = settings->kindParams.trailEmitter.rate;
 }
 
 // Triggers the trail effect at the emitter's position trailRate times a second.

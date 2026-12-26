@@ -30,6 +30,7 @@ enum DashedOutlinePhase {
 
 // The kinds of effects. There is no kind 1.
 enum EffectKind {
+    EFFECT_KIND_NONE = -1,
     EFFECT_KIND_BASIC = 0,
     EFFECT_KIND_DROPLET = 2,            // a drop of water that splashes up and falls back
     EFFECT_KIND_BUBBLE = 3,             // rises through a liquid, wobbling
