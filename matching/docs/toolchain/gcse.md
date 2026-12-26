@@ -217,7 +217,7 @@ hoists out of the GroupEdgeSpansByVertex loop, `&groupCounts` (sp+28688), `&keys
 (13259 + C) mod T that order needs T = 103, 105, 129, 131, 171 to 175, 257, 261 or 263 (none
 from 201 to 255), and the near miss had 463 insns (T = 233), the path loop's operands named
 479 (T = 241). Three extra calls at the end (511 insns, T = 257) gave retail's slots before
-any source did. What landed is the uniform Vec form of every dot product: a file-local
+any source did. What landed first is the uniform Vec form of every dot product: a file-local
 `DotFloat(Vu0::Vec a, Vu0::Vec b)` (and its ToFpuFloat twin for the last contact, whose
 conversion retail schedules as the compiler's own) costs 4 insns a call over
 `ToFloat(Dot(Vec::Of(x), Vec::Of(y)))` (two movti parameter copies), and the edge test's
@@ -225,7 +225,9 @@ differences named as Vec locals 2 each: 511 insns, T = 257, and the build matche
 of two vectors is the ordinary helper of such code; the per-call cost is the knob. Measured
 deltas on the way, each with the same final code: a Vec param for the point only (+2 a call),
 a named Vec operand (+2), `*(Vu0::Vec*)&x = v` against `Vu0::Set(x, v.q)` (+2), a pointer
-local read twice instead (+0 to +1).
+local read twice instead (+0 to +1). The source now has one `DotProduct` (ToFpuFloat) for all of
+them, a Vec overload that a Vec4 one calls (the call within the call keeps the count, one level
+does not), and `DistanceFromPlane` for the differences, exact in both versions (2026-12-25).
 
 - **The path loop's blends** (`pts[k] = seg[2k] * (1 - t) + seg[2k+1] * t`) are func_00191570's
   shape: retail stores the 1 - t weight, loads the first end, stores t, loads the second, so
