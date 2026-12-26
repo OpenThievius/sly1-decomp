@@ -1215,12 +1215,14 @@ frame); four changes matched it:
   ...; QueueDeferredRequest(&request);` expands each `&request` into a pseudo, and CSE replaces
   the second with the first, which then lives across FillMemory's call in a saved register (s0).
   Retail forms `addiu a0,sp,0xD0` at both calls. A small inline that clears the record
-  (`ClearDeferredRequest(&request)`, as matrix.cpp's ClearMatrix) gives it: integrate.c
+  (as matrix.cpp's ClearMatrix does a matrix) gives it: integrate.c
   substitutes the unmodified parameter's frame address as a constant, so the argument is set
   straight into a0 (`(set (reg a0) (plus fp 208))`), no register holds the address after the
   call, and the second `&request` stays a one-use pseudo that combine folds into a0. Spot it:
   `addiu a0,sp,N` both before FillMemory's call and after it; among US's 170 FillMemory calls
   this shows only at a handful (BuildScaleAboutFrame's ClearMatrix, 0x163218, 0x1CB244, here).
+  The drawing now stands in an inline of its own (DrawPortraitSpeaker), where the source calls
+  `FillMemory` plainly and is EXACT too. Whether the inline is the reason was not tested.
 - **A literal CSE'd into a copy that outlives its source.** Retail's stick arm has
   `mov.s $f4,$f6` (150 copied from `dist`, still 150) before the height's product. With
   `dist = |x|*x*150.0f + dist; height = |y|*y*150.0f + height;` the first 150's pseudo becomes a

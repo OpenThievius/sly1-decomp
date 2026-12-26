@@ -431,9 +431,10 @@ product renumbered. Four separate causes, found from `-dl -dS -dF -dG` dumps (20
   caller's RTL (`.lreg`: `user var`, no `pointer`) and its loads wait. But that q is set after
   the two calls that build the turn, where retail sets s1 in the first call's delay slot (it
   lives across both). Only a pointer variable of an inline, set at the inline's top before
-  those calls, has both properties: `TiltRotation(&rot, &turn, self->rot, goal->r[2], &axis)`,
-  an inline that reads m's rows through q from its first line (the angle from row 2, then the
-  product), matched.
+  those calls, has both properties: an inline that reads m's rows through q from its first line
+  (the angle from row 2, then the product) matched. The source now has
+  `TiltRotationUpright(&upright, &turn, self->rot, goal->r[2], &tiltAxis)`, which takes m by
+  reference and leaves the product to MulRotationDirect: EXACT too.
 - **Q's reference return leaves an address pseudo per row local.** `Vu0::Q(x) = ...` inlines a
   function returning `u128&`; its result is a pseudo set to `(plus fp n)`, dead after cse but
   still in gcse's table, and GCSE then replaces a later `&v` of a block-scope local reusing the
