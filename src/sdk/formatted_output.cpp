@@ -68,11 +68,12 @@ OutputCharFn g_outputHook = WriteConsoleChar;
 // 53-bit mantissa, as an integer, must shift to give the value.
 #define DOUBLE_INTEGER_EXPONENT (1023 + 52)
 
-// Rounds a double, given as its bits, to an integer; 9999 for one that is too large.
+// Turns a double, given as its bits, into an integer without its sign, rounding up only from three
+// quarters. 9999 from 2^65 on; a smaller one that does not fit is cut to its low 32 bits.
 s32 RoundDoubleToInteger(u64 bits)
 {
     u64 mantissa = bits;
-    s64 shift = (mantissa << 1) >> 53;
+    s64 shift = (bits << 1) >> 53;
     shift -= DOUBLE_INTEGER_EXPONENT;
     if (shift < -53) {
         return 0;
@@ -83,7 +84,8 @@ s32 RoundDoubleToInteger(u64 bits)
     mantissa = (mantissa << 12) >> 12;
     mantissa |= (u64)1 << 52;
     if (shift < 0) {
-        // Round on the last two bits before they go.
+        // Round up when the last two bits to go are both set.
+        // Bug: from 2^51 up to 2^52 there is only one to go. The first count is -1, and the result 0.
         shift = -shift;
         mantissa >>= shift - 2;
         if ((mantissa & 3) == 3) {
@@ -102,7 +104,7 @@ void FormatExponent(double value)
 {
     s32 exponent = 0;
     if (value < 0.0) {
-        value = 0.0 - value;
+        value = -value;
         g_outputHook('-');
     }
     if (value < 0.1) {
@@ -127,158 +129,164 @@ void FormatExponent(double value)
     }
 }
 
-// Takes the next argument.
-#define NEXT_FORMAT_ARG(args, T) (args += VA_SLOT_SIZE, *(T*)(args - VA_SLOT_SIZE))
+#define MAX_NUMBER_WIDTH 31     // the most digits a number is printed with, zero padding included
 
 // An unsigned argument, of the size a modifier gives: 'l' for 64 bits, 'h' for 16, 0 for 32.
 static inline u64 NextUnsignedArg(char*& args, s32 sizeModifier)
 {
     if (sizeModifier == 'l') {
-        return NEXT_FORMAT_ARG(args, u64);
+        return VA_ARG_WORD(args, u64);
     } else if (sizeModifier == 'h') {
-        return NEXT_FORMAT_ARG(args, u16);
+        return VA_ARG_WORD(args, u16);
     }
-    return NEXT_FORMAT_ARG(args, u32);
+    return VA_ARG_WORD(args, u32);
+}
+
+// A signed argument, of the size a modifier gives.
+static inline s64 NextSignedArg(char*& args, s32 sizeModifier)
+{
+    if (sizeModifier == 'l') {
+        return VA_ARG_WORD(args, s64);
+    } else if (sizeModifier == 'h') {
+        return VA_ARG_WORD(args, s16);
+    }
+    return VA_ARG_WORD(args, s32);
+}
+
+// Where a number's text starts: at its zero padding, if it has any and that starts before its digits.
+static inline char* PaddedStart(char* digits, char* padding)
+{
+    if (padding && padding < digits) {
+        return padding;
+    }
+    return digits;
+}
+
+static inline bool IsDigit(char c)
+{
+    return c >= '0' && c <= '9';
 }
 
 // Formats a string to the output hook: %d %u %o %x, with l or h, and with 0 and a width for zero
-// padding; %c, %s, %e, and %f, which is %e.
+// padding, which does not count the sign; %c, %s, %e, and %f, which is %e. Any other prints nothing.
 void FormatOutput(const char* format, char* args)
 {
-    char digits[32];        // a number's digits, written from the end back
+    char digits[MAX_NUMBER_WIDTH + 1];    // a number's digits, written from the end back
     char* cursor;
     u64 value;
-    char* padding;
-    s32 sizeModifier;
-    s32 width;
-    char secondDigit;
 
     for (; *format; format++) {
-        padding = NULL;
-        sizeModifier = 0;
+        char* padding = NULL;
+        s32 sizeModifier = 0;
         if (*format == '%') {
-        next:
+        nextSpecifier:
             format++;
             switch (*format) {
-            case '0':
-                width = format[1] - '0';
-                secondDigit = format[2];
-                if ((u8)width < 10) {
-                    if ('0' <= secondDigit && secondDigit <= '9') {
+            case '0': {
+                s32 width = format[1] - '0';
+                char secondDigit = format[2];
+                if (IsDigit(format[1])) {
+                    if (IsDigit(secondDigit)) {
                         width = width * 10 + (secondDigit - '0');
-                        if (width >= 32) {
-                            width = 31;
+                        if (width > MAX_NUMBER_WIDTH) {
+                            width = MAX_NUMBER_WIDTH;
                         }
                         format += 2;
                     } else {
                         format += 1;
                     }
-                    padding = &digits[31 - width];
+                    padding = &digits[MAX_NUMBER_WIDTH - width];
                     for (; width > 0; width--) {
-                        digits[31 - width] = '0';
+                        digits[MAX_NUMBER_WIDTH - width] = '0';
                     }
                 }
-                goto next;
+                goto nextSpecifier;
+            }
             case 'l':
                 sizeModifier = 'l';
-                goto next;
+                goto nextSpecifier;
             case 'h':
                 sizeModifier = 'h';
-                goto next;
+                goto nextSpecifier;
             case 'o':
                 value = NextUnsignedArg(args, sizeModifier);
-                cursor = &digits[31];
+                cursor = &digits[MAX_NUMBER_WIDTH];
                 *cursor = 0;
                 if (value == 0) {
                     *--cursor = '0';
-                } else {
-                    while (value) {
-                        *--cursor = (value & 7) + '0';
-                        value >>= 3;
-                    }
                 }
-                if (padding && padding < cursor) {
-                    cursor = padding;
+                while (value) {
+                    *--cursor = value % 8 + '0';
+                    value /= 8;
                 }
+                cursor = PaddedStart(cursor, padding);
                 while (*cursor) {
                     g_outputHook(*cursor++);
                 }
                 break;
             case 'x':
                 value = NextUnsignedArg(args, sizeModifier);
-                cursor = &digits[31];
+                cursor = &digits[MAX_NUMBER_WIDTH];
                 *cursor = 0;
                 if (value == 0) {
                     *--cursor = '0';
-                } else {
-                    while (value) {
-                        u64 digit = value & 15;
-                        if (digit < 10) {
-                            *--cursor = digit + '0';
-                        } else {
-                            *--cursor = digit + 'a' - 10;
-                        }
-                        value >>= 4;
+                }
+                while (value) {
+                    u64 digit = value % 16;
+                    if (digit < 10) {
+                        *--cursor = digit + '0';
+                    } else {
+                        *--cursor = digit + 'a' - 10;
                     }
+                    value /= 16;
                 }
-                if (padding && padding < cursor) {
-                    cursor = padding;
-                }
+                cursor = PaddedStart(cursor, padding);
                 while (*cursor) {
                     g_outputHook(*cursor++);
                 }
                 break;
-            case 'd':
-                if (sizeModifier == 'l') {
-                    value = NEXT_FORMAT_ARG(args, s64);
-                } else if (sizeModifier == 'h') {
-                    value = NEXT_FORMAT_ARG(args, s16);
-                } else {
-                    value = NEXT_FORMAT_ARG(args, s32);
-                }
-                cursor = &digits[31];
+            case 'd': {
+                s64 number = NextSignedArg(args, sizeModifier);
+                cursor = &digits[MAX_NUMBER_WIDTH];
                 *cursor = 0;
-                if (value == 0) {
+                if (number == 0) {
                     *--cursor = '0';
                 } else {
-                    if ((s64)value < 0) {
-                        value = -value;
+                    if (number < 0) {
+                        number = -number;
                         g_outputHook('-');
                     }
-                    while (value) {
-                        *--cursor = (s64)value % 10 + '0';
-                        value = (s64)value / 10;
+                    while (number) {
+                        *--cursor = number % 10 + '0';
+                        number /= 10;
                     }
                 }
-                if (padding && padding < cursor) {
-                    cursor = padding;
-                }
+                cursor = PaddedStart(cursor, padding);
                 while (*cursor) {
                     g_outputHook(*cursor++);
                 }
                 break;
+            }
             case 'u':
                 value = NextUnsignedArg(args, sizeModifier);
-                cursor = &digits[31];
+                cursor = &digits[MAX_NUMBER_WIDTH];
                 *cursor = 0;
                 if (value == 0) {
                     *--cursor = '0';
-                } else {
-                    while (value) {
-                        *--cursor = value % 10 + '0';
-                        value /= 10;
-                    }
                 }
-                if (padding && padding < cursor) {
-                    cursor = padding;
+                while (value) {
+                    *--cursor = value % 10 + '0';
+                    value /= 10;
                 }
+                cursor = PaddedStart(cursor, padding);
                 while (*cursor) {
                     g_outputHook(*cursor++);
                 }
                 break;
             case 'e':
             case 'f': {
-                f32 number = NEXT_FORMAT_ARG(args, f32);
+                // Bug: a float reaches a variadic function as a double, of which this reads the low word.
+                f32 number = VA_ARG_WORD(args, f32);
                 if (number == 0.0f) {
                     g_outputHook('0');
                 } else {
@@ -287,8 +295,9 @@ void FormatOutput(const char* format, char* args)
                 break;
             }
             case 's': {
-                char* string = NEXT_FORMAT_ARG(args, char*);
+                char* string = VA_ARG_WORD(args, char*);
                 if (*string == 0) {
+                    // Bug: an empty string prints this, and a null pointer is not caught.
                     g_outputHook('(');
                     g_outputHook('n');
                     g_outputHook('u');
@@ -296,16 +305,14 @@ void FormatOutput(const char* format, char* args)
                     g_outputHook('l');
                     g_outputHook(')');
                 } else {
-                    cursor = string;
-                    while (*cursor) {
+                    for (cursor = string; *cursor; cursor++) {
                         g_outputHook(*cursor);
-                        cursor++;
                     }
                 }
                 break;
             }
             case 'c':
-                value = NEXT_FORMAT_ARG(args, char);
+                value = VA_ARG_WORD(args, char);
                 g_outputHook(value);
                 break;
             }

@@ -6,8 +6,8 @@
 
 #define VA_SLOT_SIZE 8
 
-// The next argument, of type T, of the list at ap (a VA_START).
-#define VA_ARG_WORD(ap, T) (*(T*)((ap += VA_SLOT_SIZE) - VA_SLOT_SIZE))
+// The next argument, of type T, of the list in the variable ap (a VA_START).
+#define VA_ARG_WORD(ap, T) (ap += VA_SLOT_SIZE, *(T*)(ap - VA_SLOT_SIZE))
 
 // The first unnamed argument after the parameter `last`.
 #define VA_START(last) \
