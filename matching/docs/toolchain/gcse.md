@@ -64,6 +64,18 @@ func_001F0AE0):
   `u32 v = *p; ... *p = v + d;`). A value read twice where we had a local for it
   (`if (strip->extra != 0) { StripOscillation* e = strip->extra;`) adds the one insn the table
   needed: cse leaves the second load, and later passes delete it.
+- **A set of rewrites that is exact only together** (2026-12-25, ReadPlacedObjectModel). Helpers
+  for its allocate-and-read pairs left the code alone but for the 13 spill slots, whichever were
+  used: each moves the insn count or the pseudo numbers. The last expression before the table
+  wraps is the outline pointer's, `(plus R 24)`, and the first after it `(plus R 28)`, so R must
+  lie in a window of four: 721 to 724 for T = 483 (gcse insns 1014 to 1017), 779 to 782 for
+  T = 485. Measured alone, each candidate gave its change of the count and of R: a typed
+  allocate helper or a read helper +0 insns and about +1 a call, a vector-list reader through an
+  out pointer +8 and +10, a guard moved into FixMovedOscillation -1 and -1, FixMovedPointer with
+  its value in a local +0 and -24. The sums picked the set, and a random product of the same
+  candidates found the exact members of it. What cannot move: `j` (R + 1 must lie between two
+  frame addresses' hashes, so it is declared ahead of the inline readers) and the strip's first
+  four lists (their slots come before vertexCount's, so they are declared before it).
 - **Two spill slots swapped, read off the formula before any compile** (2026-11-08,
   func_001841D0). RebuildLightPacket's last FitFalloffLine call spills two
   addresses PRE hoists above an earlier call: `&self->range`, (plus (reg 116) 816), and

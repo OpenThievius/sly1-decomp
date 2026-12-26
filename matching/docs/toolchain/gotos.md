@@ -208,7 +208,7 @@ loop falls into the test, and cse folds it with what it knows of the flag there.
   loop's reduced offset and gets $a2; with the loop that gathers the candidates in a helper, which
   has a counter of its own, the two change places.
 - **`i++` as a helper's argument, where retail stores the raised value later.** The inliner evaluates the
-  arguments at the helper's entry. ReadPlacedObjectModel passes `packetIndex++` to BuildOutlinePacket and
+  arguments at the helper's entry. ReadPlacedObjectModel passes `batchIndex++` to BuildOutlinePacket and
   stores the new value behind that call, so the body of the outlines' loop has no exact helper: the
   increment comes too early as an argument (43 instructions off) and too late after the helper (13).
 - **A repeated tail that ends in a call and then a label.** flow.c puts `(use (const_int 0))` after

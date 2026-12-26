@@ -5,6 +5,7 @@
 #define VU_PROGRAMS_H
 
 #include "common.h"
+#include "shapes.h"
 
 // particle_outline.vsm
 extern u8 g_outlineEdgeProgram[];
@@ -74,10 +75,31 @@ enum Vu1Address {
 #define VERTEX_PACKET_HEADER_ADDR 0xB
 #define VERTEX_PACKET_PASS_PARAMS_ADDR 0x16
 #define VERTEX_PACKET_ARRAYS_ADDR 0x24
-// The quadwords of a vertex: unlit three (UV, color, position), lit four (normal, then UV; color; light layer;
-// position).
+// How many quadwords a vertex has, and what is in each. The texture coordinates of a lit one take the place of its normal
+// once it is lit; its third quadword is light the programs work out, or a strip's cached light.
 #define VERTEX_PACKET_UNLIT_STRIDE 3
 #define VERTEX_PACKET_LIT_STRIDE 4
+
+enum UnlitVertexQuad {
+    UNLIT_VERTEX_TEX_COORD = 0,
+    UNLIT_VERTEX_COLOR = 1,
+    UNLIT_VERTEX_POSITION = 2,
+};
+
+enum LitVertexQuad {
+    LIT_VERTEX_NORMAL = 0,
+    LIT_VERTEX_TEX_COORD = 0,
+    LIT_VERTEX_COLOR = 1,
+    LIT_VERTEX_LIGHT = 2,
+    LIT_VERTEX_POSITION = 3,
+};
+
+// A position (or a normal) with its fourth word, as the vertex packets hold them.
+struct VifPoint {
+    Vec3 v;
+    f32 w;
+};
+
 // What a vertex position's w adds to the fog term's base: the GS's XYZF2 takes the low bits as fog, and
 // bit 15 keeps the vertex from closing a triangle (the first two of a strip).
 #define VERTEX_W_DRAWN 28672.0f

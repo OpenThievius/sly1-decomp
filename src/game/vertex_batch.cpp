@@ -26,12 +26,6 @@
 #include "functions/render_frame.h"
 #include "vu_programs.h"
 
-// A position with a fourth word, as the vertex packets write them.
-struct VifPoint {
-    Vec3 v;
-    f32 w;
-};
-
 // The headers of the unlit and the lit vertex packet, as VU1 reads them (docs/VU_MICROCODE.md): the
 // addresses of the packet's parts, in quadwords. Each quadword of VU1's takes four of a header's halfwords.
 struct UnlitUnpackHeader {
@@ -56,21 +50,6 @@ struct LitUnpackHeader {
 #define VERTEX_PACKET_HEADER_QUADS (sizeof(UnlitUnpackHeader) / (4 * sizeof(u16)))
 
 typedef char check_LitUnpackHeader[sizeof(LitUnpackHeader) == sizeof(UnlitUnpackHeader) ? 1 : -1];
-
-// The quadwords of a vertex. The texture coordinates of a lit one take the place of its normal once it is lit; its
-// third quadword is light the programs work out.
-enum UnlitVertexQuad {
-    UNLIT_VERTEX_TEX_COORD = 0,
-    UNLIT_VERTEX_COLOR = 1,
-    UNLIT_VERTEX_POSITION = 2,
-};
-
-enum LitVertexQuad {
-    LIT_VERTEX_NORMAL = 0,
-    LIT_VERTEX_TEX_COORD = 0,
-    LIT_VERTEX_COLOR = 1,
-    LIT_VERTEX_POSITION = 3,
-};
 
 VertexBatch::VertexBatch()
 {
