@@ -405,3 +405,14 @@ literals come out ahead of its first caller's, and the image has them after.
 ResolveSubmarineContact kept `Vec4* velocity = &contact->end[index].velocity` beside plain uses of the same
 end, and copied the old velocity before the store. A pointer to the end
 (`ContactEnd* end = &contact->end[index]`) is EXACT with neither: the field's offset is folded into each access.
+
+### Two fields tested by one masked compare: the type's alignment (func_00201D60, func_002023B0, 2026-12-25)
+
+Retail tests the video settings' `interlace` and `field`, two `s16` of one doubleword, with one `ld`, an `and` with
+0x0000FFFF0000FFFF and one compare. The source is the plain `settings->interlace == 1 && settings->field == 0`: the compiler
+joins compares of neighboring fields with constants into one masked compare of a wider word. It does so only if the struct's
+type is aligned for the wide load. `VideoModeSettings` holds nothing wider than an `s32`, so without
+`__attribute__((aligned(8)))` on the type the same source gives two `lh` and two branches. Measured with 2.9-ee-991111 in graph.c.
+
+CountFrameBufferPages gives the same lesson on its result: `sll 16; sra 16` on one return and `sll 17; sra 16` on the other are
+`return n;` and `return n * 2;` of a function that returns `s16`.

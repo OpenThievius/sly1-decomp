@@ -188,7 +188,7 @@ enum GsTransferDirection { GS_TRXDIR_HOST_TO_LOCAL = 0 };
 #define GS_IMR_FINISH_MASK 0x200    // IMR bit 9: masks the FINISH interrupt
 #define GS_CSR_FLUSH 0x100          // a write flushes the GS's FIFO
 #define GS_CSR_RESET 0x200          // a write resets the GS
-#define GS_CSR_ID_SHIFT 16          // bits 16-23: the GS's revision and id
+#define GS_CSR_REVISION_SHIFT 16    // bits 16-23: the GS's revision
 
 // A texel, and half of one (a texel's center), in the GS's texture coordinates (12.4 fixed point).
 #define TEXEL_GS_UNITS 0x10

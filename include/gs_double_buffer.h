@@ -50,6 +50,21 @@ typedef struct GsBit0 {
     u64 pad : 63;
 } GsBit0;
 
+/* SCISSOR: the first and last column and row drawn to, whole or as bit-fields. */
+typedef union GsScissor {
+    u64 word;
+    struct {
+        u64 x0 : 11;
+        u64 pad0 : 5;
+        u64 x1 : 11;
+        u64 pad1 : 5;
+        u64 y0 : 11;
+        u64 pad2 : 5;
+        u64 y1 : 11;
+        u64 pad3 : 5;
+    } fields;
+} GsScissor;
+
 /* The writes that turn drawing to a frame buffer, each a register's value and then its address. */
 typedef struct DrawRegisterWrites {
     u64 frame;
@@ -58,7 +73,7 @@ typedef struct DrawRegisterWrites {
     u64 zbufAddr;
     u64 xyoffset;
     u64 xyoffsetAddr;
-    u64 scissor;
+    GsScissor scissor;
     u64 scissorAddr;
     GsBit0 prmodecont;
     u64 prmodecontAddr;
