@@ -374,8 +374,8 @@ s32 AddFontImagesToFrame(Font* self, GifWriter* writer)
     return added;
 }
 
-// Uploads the font's images if needed and begins the setting of the GS state to draw its glyphs with. The
-// caller sets the primitive last, in place of the tag's.
+// Uploads the font's images if needed and begins the setting of the GS state to draw its glyphs with. The GIF tag it
+// begins names a sprite as the primitive; the caller's own write of GS_PRIM replaces that.
 static inline void BeginFontDrawState(Font* font, GifWriter* writer)
 {
     s32 uploaded = AddFontImagesToFrame(font, writer);
@@ -961,7 +961,7 @@ s32 CountTextChars(GameTextReader* self)
 }
 
 // Cuts a text off after count + 1 of its characters, codes left out.
-// Bug: when the text has no more than count characters, the 0 goes one place past the text's own.
+// Bug: a text of no more than count characters is left whole, and the 0 is written just past its terminating 0.
 void TruncateReaderText(GameTextReader* self, s32 count)
 {
     RewindTextReader(self);
@@ -987,8 +987,8 @@ f32 SumTextWidth(GameTextReader* self)
     return width;
 }
 
-// Gets the text's font ready for its next character: begins the text if no font has been begun yet, or goes on
-// in the font a code has changed to. Returns the font the text was begun with.
+// Before a character is drawn: begins the text if started is null, or goes on in the new font if a code has changed
+// it. Returns the font the text was begun with.
 static inline Font* BeginOrFlushFont(GameTextReader* self, Font* started, Vec4U* clip, GifWriter* writer)
 {
     if (!started) {
@@ -1052,10 +1052,10 @@ void BreakTextIntoLines(PalTextReader* self, PalTextLines* lines, f32 limit)
             width += charWidth;
             trailing = 0.0f;
         }
-        if (!(limit != 0.0f && width > limit)) {
+        if (limit == 0.0f || !(width > limit)) {
             continue;
         }
-        // Never so: the count stays 0 until the text is done
+        // This never happens: the count stays 0 until the loop is over
         if (lines->count >= ARRAY_COUNT(lines->lines)) {
             break;
         }

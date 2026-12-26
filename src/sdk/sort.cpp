@@ -57,8 +57,8 @@ static inline void SwapElements(char* first, char* second, u32 size, SortSwapKin
     }
 }
 
-// Swaps the count bytes at first with the count bytes before secondEnd; count may be 0.
-static inline void SwapRuns(char* first, char* secondEnd, s32 count, SortSwapKind kind)
+// Swaps the count bytes that start at first with the count bytes that end at secondEnd; count may be 0.
+static inline void SwapStartWithEnd(char* first, char* secondEnd, s32 count, SortSwapKind kind)
 {
     if (count > 0) {
         ExchangeBytes(first, secondEnd - count, count, kind);
@@ -126,7 +126,7 @@ void SortElements(void* base, u32 n, u32 size, ElementCompareFn compare)
             right -= size;
         }
         if (!swapped) {
-            // Nothing moved, so the elements are nearly in order: sort them by insertion.
+            // No element had to change sides, so take them to be nearly in order, and sort them by insertion.
             for (middle = elements + size; middle < elements + n * size; middle += size) {
                 for (lower = middle; lower > elements && compare(lower - size, lower) > 0; lower -= size) {
                     SwapElements(lower, lower - size, size, kind);
@@ -136,13 +136,13 @@ void SortElements(void* base, u32 n, u32 size, ElementCompareFn compare)
             // Move the equal elements to the middle, then sort the smaller ones and the larger ones.
             upper = elements + n * size;
             delta = leftEqualEnd - elements < left - leftEqualEnd ? leftEqualEnd - elements : left - leftEqualEnd;
-            SwapRuns(elements, left, delta, kind);
+            SwapStartWithEnd(elements, left, delta, kind);
             if (rightEqualStart - right < upper - rightEqualStart - (s32)size) {
                 delta = rightEqualStart - right;
             } else {
                 delta = upper - rightEqualStart - (s32)size;
             }
-            SwapRuns(left, upper, delta, kind);
+            SwapStartWithEnd(left, upper, delta, kind);
             delta = left - leftEqualEnd;
             if ((u32)delta > size) {
                 SortElements(elements, delta / size, size, compare);

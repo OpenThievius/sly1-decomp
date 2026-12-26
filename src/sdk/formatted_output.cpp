@@ -68,8 +68,8 @@ OutputCharFn g_outputHook = WriteConsoleChar;
 // 53-bit mantissa, as an integer, must shift to give the value.
 #define DOUBLE_INTEGER_EXPONENT (1023 + 52)
 
-// Turns a double, given as its bits, into an integer without its sign, rounding up only from three
-// quarters. 9999 from 2^65 on; a smaller one that does not fit is cut to its low 32 bits.
+// Rounds the magnitude of a double, given as its bits, to an integer: up from three quarters, else down. Returns 9999
+// from 2^65 on; below that, a result of more than 32 bits loses its high ones.
 s32 RoundDoubleToInteger(u64 bits)
 {
     u64 mantissa = bits;
@@ -84,8 +84,9 @@ s32 RoundDoubleToInteger(u64 bits)
     mantissa = (mantissa << 12) >> 12;
     mantissa |= (u64)1 << 52;
     if (shift < 0) {
-        // Round up when the last two bits to go are both set.
-        // Bug: from 2^51 up to 2^52 there is only one to go. The first count is -1, and the result 0.
+        // Round up when the fraction's top two bits are both set: three quarters or more.
+        // Bug: from 2^51 up to 2^52 the fraction has a single bit, and this shifts by -1. C leaves that undefined; the EE
+        // shifts by 63, which gives 0.
         shift = -shift;
         mantissa >>= shift - 2;
         if ((mantissa & 3) == 3) {
@@ -168,7 +169,9 @@ static inline bool IsDigit(char c)
 }
 
 // Formats a string to the output hook: %d %u %o %x, with l or h, and with 0 and a width for zero
-// padding, which does not count the sign; %c, %s, %e, and %f, which is %e. Any other prints nothing.
+// padding, which does not count the sign; %c, %s, %e, and %f, which is %e. Any other
+// character after the % is dropped, and what follows it is printed as text.
+// Bug: a % at the end of the format skips the terminating 0, and the loop reads on past it.
 void FormatOutput(const char* format, char* args)
 {
     char digits[MAX_NUMBER_WIDTH + 1];    // a number's digits, written from the end back
@@ -179,7 +182,7 @@ void FormatOutput(const char* format, char* args)
         char* padding = NULL;
         s32 sizeModifier = 0;
         if (*format == '%') {
-        nextSpecifier:
+        nextSpecifierChar:
             format++;
             switch (*format) {
             case '0': {
@@ -200,14 +203,14 @@ void FormatOutput(const char* format, char* args)
                         digits[MAX_NUMBER_WIDTH - width] = '0';
                     }
                 }
-                goto nextSpecifier;
+                goto nextSpecifierChar;
             }
             case 'l':
                 sizeModifier = 'l';
-                goto nextSpecifier;
+                goto nextSpecifierChar;
             case 'h':
                 sizeModifier = 'h';
-                goto nextSpecifier;
+                goto nextSpecifierChar;
             case 'o':
                 value = NextUnsignedArg(args, sizeModifier);
                 cursor = &digits[MAX_NUMBER_WIDTH];
