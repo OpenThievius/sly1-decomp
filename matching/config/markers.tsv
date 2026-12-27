@@ -47,21 +47,21 @@ src/game/iop_commands.cpp	}	28	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0
 src/game/iop_commands.cpp	}	33	extern const char g_bankLoadInProgressMessage[] = "snd_BankLoad: Load already in progress!\\n";	\nLINKER_REMNANT(func_0011D138);\n\n	\n
 src/game/iop_commands.cpp	}	46	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
 src/game/iop_commands.cpp	}	50	void SetIopMonoOutput(s32 mono)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
-src/game/iop_commands.cpp	}	51	void SetIopFirstCoreReverb(s32 word0, s32 on)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
+src/game/iop_commands.cpp	}	51	void SetIopCoreRouting(s32 splitChannels, s32 firstCoreReverb)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
 src/game/iop_commands.cpp	}	54	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n
 src/game/iop_commands.cpp	}	55	void PauseIopVoice(s32 voice)	\nLINKER_REMNANT(func_0011D630);\n\n	\n
-src/game/iop_commands.cpp	}	57	void SuspendIopVoices(u32 voiceMask)	\nLINKER_REMNANT(func_0011D6A0);\n\n	\n
+src/game/iop_commands.cpp	}	57	void SuspendIopVoices(u32 channelMask)	\nLINKER_REMNANT(func_0011D6A0);\n\n	\n
 src/game/iop_commands.cpp	}	62	void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan)	\nLINKER_REMNANT(func_0011D790);\n\n	\n
 src/game/iop_commands.cpp	}	64	void SetVoicePitch(s32 voice, s32 pitch)	\nLINKER_REMNANT(func_0011D808);\n\n	\n
-src/game/iop_commands.cpp	}	65	void FadeSoundVoice(s32 voice, s32 volume, s32 fadeTime, s32 word3)	\nLINKER_REMNANT(func_0011D848);\n\n	\n
+src/game/iop_commands.cpp	}	65	void FadeSoundVoice(s32 voice, s32 volume, s32 fadeTime, s32 mode)	\nLINKER_REMNANT(func_0011D848);\n\n	\n
 src/game/iop_commands.cpp	}	66	void SetVoiceParam(s32 voice, s32 index, s32 value)	\nLINKER_REMNANT(func_0011D8A0);\n\n	\n
 src/game/iop_commands.cpp	}	68	void SendIopSoundLevel(s32 level)	\nLINKER_REMNANT(func_0011D920);\n\n	\n
 src/game/iop_commands.cpp	}	69	static inline void WaitForCommandCall(void)	\nLINKER_REMNANT(func_0011D958);\n\n	\n
-src/game/iop_commands.cpp	}	94	void StopAllIopSounds()	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011E0C0);\n#endif\n	\n
+src/game/iop_commands.cpp	}	94	void StopIopStreams()	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011E0C0);\n#endif\n	\n
 src/game/iop_commands.cpp	}	95	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E040);\n\n	\n
 src/game/iop_commands.cpp	#endif	10	void PlayIopStreamVoice(s32 voice)	\nLINKER_REMNANT(func_0011E0A8);\n\n	\n
 src/game/iop_commands.cpp	}	115	#ifdef VERSION_EU	\nLINKER_REMNANT(func_0011E3D8);\n\n	\n
-src/game/iop_commands.cpp	}	118	void StopIopMovieStream(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
+src/game/iop_commands.cpp	}	118	void CloseIopRing(void)	\nLINKER_REMNANT(func_0011E488);\n\n	\n
 src/game/iop_commands.cpp	}	123	#endif	\nLINKER_REMNANT(func_eu_0011E650);\n	\n
 src/game/math_helpers.cpp	}	16	f32 ApproachAngleWithRamp(f32 angle, f32 target, f32 dt, RampProfileHead* ramp, f32* outVelocity)	\nLINKER_REMNANT(func_001EA720);\n\n	\n
 src/game/math_helpers.cpp	}	73		\nLINKER_REMNANT(func_001EB458);\n	
