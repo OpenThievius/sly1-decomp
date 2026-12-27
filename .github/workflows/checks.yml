@@ -15,7 +15,8 @@ permissions:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: 26.04's runner reads the amd64v3 packages, which lack binutils-mips-linux-gnu.
+    runs-on: ubuntu-24.04
     steps:
       # The whole history: the check of game data reads each commit of a pull request.
       - name: Fetch the repository
@@ -42,11 +43,6 @@ jobs:
       - name: Check headers and absence of game data
         run: python tests/check_repository.py
 
-      - name: Check each new commit for game data
-        env:
-          SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: python tools/proprietary.py --since "$SINCE"
-
       - name: Byte-compile tools and tests
         run: python -m compileall -q tools tests matching/tools matching/tests
 
@@ -55,6 +51,12 @@ jobs:
         env:
           CLANG: clang
         run: python tools/modern_check.py --check
+
+      # Last, as a failure here is in the history and says nothing of the checks above.
+      - name: Check each new commit for game data
+        env:
+          SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python tools/proprietary.py --since "$SINCE"
 
   makefile-macos:
     # macOS ships GNU Make 3.81, which parses some constructs differently from
