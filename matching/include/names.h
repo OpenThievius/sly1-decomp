@@ -2609,8 +2609,8 @@
 #define SetIopVolumeChannel                         func_0011D480
 #define GetIopVolumeChannel                         func_0011D4B8
 #define SetIopMonoOutput                            func_0011D4E0
-#define QueueIopStartupCommand0D                    func_0011D520
-#define QueueIopChannelConfig                       func_0011D558
+#define SetIopFirstCoreReverb                       func_0011D520
+#define SetIopChannelVoices                         func_0011D558
 #define StartSoundVoice                             func_0011D598
 #define StopSoundVoice                              func_0011D600
 #define PauseIopVoice                               func_0011D640
@@ -2623,7 +2623,7 @@
 #define SetVoiceVolumePan                           func_0011D798
 #define GetSoundPitchBase                           func_0011D7D8
 #define SetVoicePitch                               func_0011D810
-#define FadeOutSoundVoice                           func_0011D860
+#define FadeSoundVoice                              func_0011D860
 #define SetVoiceParam                               func_0011D8B0
 #define GetVoiceParam                               func_0011D8F0
 #define SendIopSoundLevel                           func_0011D928
@@ -2634,7 +2634,7 @@
 #define EnableIopDiscAccess                         func_0011DF58
 #define StopAllIopSounds                            func_0011E010
 #define StartStreamedVoice                          func_0011E048
-#define SendIopStreamVoiceCommand2E                 func_0011E0B0
+#define PlayIopStreamVoice                          func_0011E0B0
 #define RequestStreamCallback                       func_0011E0E0
 #define WaitForIopSoundStop                         func_0011E110
 #define StartDiscRead                               func_0011E138

@@ -92,9 +92,14 @@ enum LevelMusicState {
 // fade times in 1/240ths of a second.
 #define VOICE_VOLUME_SCALE 1024.0f
 #define VOICE_FULL_VOLUME 0x400
+#define VOICE_FADE_OUT_AND_STOP -4   // as a fade's volume: to silence, then the voice ends
 #define VOICE_PITCH_SCALE 1524.0f
 #define FADE_TICKS_PER_MILLISECOND 0.24000001f
 
+// The last of the sound chip's 48 voices, the first of its second core's, and that core in a mask of the two.
+#define IOP_VOICE_LAST 47
+#define IOP_SECOND_CORE_FIRST_VOICE 24
+#define IOP_SECOND_CORE 2
 #define SOUND_BANK_COUNT 7
 #define SOUND_ENTRY_COUNT 771       // the rows of g_soundEntries
 #define MUSIC_PARAM_COUNT 8         // the parameters ClearMusicParams resets
@@ -270,7 +275,7 @@ s32 IsSoundEntryLooping(s32 entry)
     return g_soundEntryLoops[entry];
 }
 
-// IOP reply callback (StartStreamVoice): the stream voice has started, its request is no longer pending.
+// IOP reply callback (StartStreamVoice): the stream voice has loaded, its request is no longer pending.
 void ClearStreamVoicePending(s32 reply, s64 callbackArg)
 {
     g_streamVoicePending = 0;
@@ -279,14 +284,14 @@ void ClearStreamVoicePending(s32 reply, s64 callbackArg)
 // Returns whether the stream voice is locked (StartLockedStreamVoice).
 s32 IsStreamVoiceLocked(void) { return g_streamVoiceLocked; }
 
-// Has the IOP stream a voice file at full volume. Returns the voice, 0 on failure. startAwaited is as in
+// Has the IOP stream a voice file at full volume. Returns the voice, 0 on failure. `cued` is as in
 // StartStreamedVoice.
-static inline s32 StartStreamFromFile(const DiscFileRange& file, s32 startAwaited)
+static inline s32 StartStreamFromFile(const DiscFileRange& file, s32 cued)
 {
 #ifdef VERSION_EU
-    return StartStreamedVoice(file.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, startAwaited);
+    return StartStreamedVoice(file.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, 0, cued);
 #else
-    return StartStreamedVoice(file.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, startAwaited);
+    return StartStreamedVoice(file.sector, 0, 0, 0, VOICE_FULL_VOLUME, 0, VOLUME_CHANNEL_VOICE, 0, cued);
 #endif
 }
 
@@ -359,8 +364,8 @@ void StartStreamVoice(const DiscFileKey* key)
     RequestStreamCallback(voice, ClearStreamVoicePending, (u32)voice);
 }
 
-// Returns whether a spoken line has been asked for and has not started yet; once it has, sends the IOP
-// IOP_CMD_STREAM_VOICE_2E for the voice.
+// Returns whether a spoken line has been asked for and is still loading; once it has loaded, has it play. Until this
+// is called it stays silent.
 s32 CheckStreamVoicePending(void)
 {
     if (g_streamVoiceLocked != 0) {
@@ -370,7 +375,7 @@ s32 CheckStreamVoicePending(void)
         if (g_streamVoicePending != 0) {
             return 1;
         }
-        SendIopStreamVoiceCommand2E(g_streamVoice);
+        PlayIopStreamVoice(g_streamVoice);
     }
     return 0;
 }
@@ -651,8 +656,8 @@ void ReleaseSoundLevelGradually(SoundLevelEntry* self)
 }
 
 // Brings the sound system up at start: clears the bank handles, starts the IOP command channels,
-// loads bank 0, resets the sound level and the volume factors and sends the IOP its channel set-up. What the
-// numbers of the set-up commands mean is not known.
+// loads bank 0, resets the sound level and the volume factors, and gives the volume channels their voices: the effects
+// any, the others the second core's, whose reverb the first core's sounds go through too.
 void InitSoundSystem(void)
 {
     FillMemory(g_soundBankHandles, 0, sizeof(g_soundBankHandles));
@@ -665,11 +670,11 @@ void InitSoundSystem(void)
     EnableIopDiscAccess(1, 0x2000, 1, 1);
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     ResetVolumeChannelFactors();
-    QueueIopStartupCommand0D(0, 1);
-    QueueIopChannelConfig(0, 0, 0x2F);
-    QueueIopChannelConfig(1, 0x18, 0x2F);
-    QueueIopChannelConfig(3, 0x18, 0x2F);
-    QueueIopChannelConfig(2, 0x18, 0x2F);
+    SetIopFirstCoreReverb(0, 1);
+    SetIopChannelVoices(VOLUME_CHANNEL_EFFECTS, 0, IOP_VOICE_LAST);
+    SetIopChannelVoices(VOLUME_CHANNEL_MUSIC, IOP_SECOND_CORE_FIRST_VOICE, IOP_VOICE_LAST);
+    SetIopChannelVoices(VOLUME_CHANNEL_OTHER, IOP_SECOND_CORE_FIRST_VOICE, IOP_VOICE_LAST);
+    SetIopChannelVoices(VOLUME_CHANNEL_VOICE, IOP_SECOND_CORE_FIRST_VOICE, IOP_VOICE_LAST);
     QueueIopStartupCommand51(2, 4);
 }
 
@@ -844,7 +849,8 @@ void EndPlayingSound(PlayingSound* self, s32 fadeMilliseconds)
         if (fadeMilliseconds == 0) {
             StopSoundVoice(self->voice);
         } else {
-            FadeOutSoundVoice(self->voice, -4, (s32)((f32)fadeMilliseconds * FADE_TICKS_PER_MILLISECOND), 2);
+            FadeSoundVoice(self->voice, VOICE_FADE_OUT_AND_STOP,
+                           (s32)((f32)fadeMilliseconds * FADE_TICKS_PER_MILLISECOND), 2);
         }
         FreePlayingSound(self);
     }
@@ -1301,8 +1307,8 @@ void StopWorldSounds(s32 fadeMilliseconds)
 // Sends the IOP a reverb: the type of g_reverbTypes at typeIndex, and `depth` for both the left and the right.
 static inline void SendReverb(s32 typeIndex, s32 depth)
 {
-    SetIopReverbType(2, g_reverbTypes[typeIndex]);
-    SetIopReverbDepth(2, depth, depth);
+    SetIopReverbType(IOP_SECOND_CORE, g_reverbTypes[typeIndex]);
+    SetIopReverbDepth(IOP_SECOND_CORE, depth, depth);
 }
 
 // Pushes a reverb onto the world's stack of four and sends it; does nothing when the stack is full.
@@ -1321,8 +1327,9 @@ void PopReverb(World* self)
 {
     if (self->reverbCount >= 2) {
         self->reverbCount--;
-        SetIopReverbType(2, g_reverbTypes[self->reverbs[self->reverbCount - 1].typeIndex]);
-        SetIopReverbDepth(2, self->reverbs[self->reverbCount - 1].depth, self->reverbs[self->reverbCount - 1].depth);
+        SetIopReverbType(IOP_SECOND_CORE, g_reverbTypes[self->reverbs[self->reverbCount - 1].typeIndex]);
+        SetIopReverbDepth(IOP_SECOND_CORE, self->reverbs[self->reverbCount - 1].depth,
+                          self->reverbs[self->reverbCount - 1].depth);
     }
 }
 

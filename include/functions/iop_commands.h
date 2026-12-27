@@ -17,16 +17,16 @@ void InitIopCommandChannels(void);
 s32 PollIopCommands(void);
 s32 IsIopReplyReady(void);
 void ArmIopReplyBuffer(s32* buffer, s32 wordCount);
-s32 LoadSoundBankAtLocation(s32 sector, s32 word1);
-void StartSoundBankLoad(s32 sector, s32 word1, IopCallbackFn callback, s64 callbackArg);
+s32 LoadSoundBankAtLocation(s32 sector, s32 offset);
+void StartSoundBankLoad(s32 sector, s32 offset, IopCallbackFn callback, s64 callbackArg);
 void NotifyIopBanksChanged(void);
 void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
 void SetIopMonoOutput(s32 mono);
-void QueueIopStartupCommand0D(s32 word0, s32 word1);
-void QueueIopChannelConfig(s32 channel, s32 firstVoice, s32 lastVoice);
-s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 word5);
+void SetIopFirstCoreReverb(s32 word0, s32 on);
+void SetIopChannelVoices(s32 channel, s32 firstVoice, s32 lastVoice);
+s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 pitchBend);
 void StopSoundVoice(s32 voice);
 void PauseIopVoice(s32 voice);
 void ResumeIopVoice(s32 voice);
@@ -38,7 +38,7 @@ s32 TestSoundLoops(s32 bank, s32 sound);
 void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan);
 s32 GetSoundPitchBase(s32 bank, s32 sound);
 void SetVoicePitch(s32 voice, s32 pitch);
-void FadeOutSoundVoice(s32 voice, s32 word1, s32 fadeTime, s32 word3);
+void FadeSoundVoice(s32 voice, s32 volume, s32 fadeTime, s32 word3);
 void SetVoiceParam(s32 voice, s32 index, s32 value);
 s32 GetVoiceParam(s32 voice, s32 index);
 void SendIopSoundLevel(s32 level);
@@ -46,27 +46,27 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
 void QueueIopCommand(s32 id, s32 size, void* data, IopCallbackFn callback, u64 callbackArg);
 void CommitQueuedIopCommand();
 void FlushIopCommandBuffer(void);
-s32 EnableIopDiscAccess(s32 word0, s32 word1, s32 word2, s32 word3);
+s32 EnableIopDiscAccess(s32 streamCount, s32 bufferSize, s32 driveSpeed, s32 word3);
 void StopAllIopSounds();
 #ifdef VERSION_EU
-s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 word6, s32 startAwaited);
+s32 StartStreamedVoice(s32 sector, s32 secondSector, s32 word2Low, s32 word3Low, s32 volume, s32 pan, s32 volumeChannel, s32 word5, s32 word6, s32 cued);
 #else
-s32 StartStreamedVoice(s32 sector, s32 word1, s32 word2Low, s32 word3Low, s32 volume, s32 word3High, s32 volumeChannel, s32 word5, s32 startAwaited);
+s32 StartStreamedVoice(s32 sector, s32 secondSector, s32 word2Low, s32 word3Low, s32 volume, s32 pan, s32 volumeChannel, s32 word5, s32 cued);
 #endif
-void SendIopStreamVoiceCommand2E(s32 voice);
+void PlayIopStreamVoice(s32 voice);
 void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
 void WaitForIopSoundStop(s32 value);
 s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode);
 s32 SyncDiscRead(s32 mode);
 s32 CloseDiscStream();
 s32 GetDiscReadError();
-void SetIopReverbType(s32 channel, s32 type);
-void SetIopReverbDepth(s32 channel, s32 left, s32 right);
-void QueueIopStartupCommand51(s32 word0, s32 word1);
+void SetIopReverbType(s32 coreMask, s32 type);
+void SetIopReverbDepth(s32 coreMask, s32 left, s32 right);
+void QueueIopStartupCommand51(s32 pool, s32 count);
 #ifdef VERSION_EU
-s32 OpenIopRing(s32 size, s32 channelBytes, s32 blockSize, s32 word3, s32 word4, s32 word5);
+s32 OpenIopRing(s32 size, s32 channelBytes, s32 blockSize, s32 pan, s32 volumeChannel, s32 word5);
 #else
-s32 OpenIopRing(s32 size, s32 blockSize, s32 word2, s32 word3, s32 word4);
+s32 OpenIopRing(s32 size, s32 blockSize, s32 pan, s32 volumeChannel, s32 word4);
 #endif
 void ResetIopRing(void);
 void StopIopMovieStream(void);

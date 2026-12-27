@@ -326,10 +326,10 @@ s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieAudioHeader* header)
     if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
         self->capacity = self->channels * MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK;
         self->iopBase = OpenIopRing(MOVIE_AUDIO_CHANNEL_BLOCK, MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK,
-                                    MOVIE_IOP_RING_BLOCK, 0, 2, 3);
+                                    MOVIE_IOP_RING_BLOCK, 0, VOLUME_CHANNEL_VOICE, 3);
     } else {
         self->capacity = MOVIE_IOP_RING_SIZE;
-        self->iopBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0, MOVIE_IOP_RING_BLOCK, 0, 2, 2);
+        self->iopBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0, MOVIE_IOP_RING_BLOCK, 0, VOLUME_CHANNEL_VOICE, 2);
     }
     if (self->iopBase >= 0) {
         ResetIopRingSink(self);
@@ -620,7 +620,7 @@ s32 StartMovieAudio(MovieAudioStream* self)
     InitRingBuffer(&self->headerRing, MOVIE_AUDIO_HEADER_SIZE, self->header);
     InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_sharedBuffers.movie.dataRing);
 #else
-    s32 ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, MOVIE_IOP_RING_BLOCK, 0, 2, 2);
+    s32 ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, MOVIE_IOP_RING_BLOCK, 0, VOLUME_CHANNEL_VOICE, 2);
     if (ringBase < 0) {
         self->state = MOVIE_AUDIO_CLOSED;
     } else {

@@ -5012,7 +5012,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1168776",
-      "demangled_name": "QueueIopStartupCommand0D"
+      "demangled_name": "SetIopFirstCoreReverb"
      }
     },
     {
@@ -5022,7 +5022,7 @@
      "address": "2568",
      "metadata": {
       "virtual_address": "1168832",
-      "demangled_name": "QueueIopChannelConfig"
+      "demangled_name": "SetIopChannelVoices"
      }
     },
     {
@@ -5206,7 +5206,7 @@
      "address": "3352",
      "metadata": {
       "virtual_address": "1169616",
-      "demangled_name": "FadeOutSoundVoice"
+      "demangled_name": "FadeSoundVoice"
      }
     },
     {
@@ -5370,7 +5370,7 @@
      "address": "5576",
      "metadata": {
       "virtual_address": "1171840",
-      "demangled_name": "SendIopStreamVoiceCommand2E"
+      "demangled_name": "PlayIopStreamVoice"
      }
     },
     {
