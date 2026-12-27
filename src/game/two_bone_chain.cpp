@@ -1,215 +1,164 @@
 // SPDX-License-Identifier: CC0-1.0
-// Its name is ours, after the link record's two-segment chain that SolveTwoBoneChain poses,
-// nearly all of its code; the small overrides before it are described below.
+// The solver of two-bone chains, which bends an arm or a leg so that its end reaches a point.
 #include "common.h"
-#include "attack_kind.h"
-#include "transform_object.h"
-#include "draw_forwarding_object.h"
+#include "object_motion.h"
+#include "mul_rotation.h"
 #include "vu0.h"
 #include "placed_object.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "fpu.h"
-#include "draw_forwarding_collider.h"
-#include "globals.h"
-#include "functions/aim_spot.h"
-#include "functions/collider.h"
 #include "functions/matrix.h"
 #include "functions/placed_object.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
+#include "functions/arccosine.h"
+#include "functions/global_tables.h"
+#include "functions/two_bone_chain.h"
 #include "math_constants.h"
+#include "libm.h"
+#include "normalize.h"
 
-// matrix.cpp's, returned by value (headers.py leaves such functions out of the headers).
-Mat3 MultiplyByTransposedMatrix3x3(const Mat3& a, const Mat3& b);
+// Unused.
+extern const f32 g_unusedChainLowestFloat0 = -F32_MAX;
+extern const f32 g_unusedChainLowestFloat1 = -F32_MAX;
 
-// Small overrides of three classes (0x76's set-up and transform read, the draw method of 0x35 and
-// of 0x52) and SolveTwoBoneChain, a two-bone IK solver on VU0.
+// The frames along a chain, from its end up.
+enum ChainFrame {
+    CHAIN_END = 0,      // only a position: the hand's or the ankle's
+    CHAIN_LOWER = 1,    // the lower bone, from the elbow
+    CHAIN_UPPER = 2,    // the upper bone, from the shoulder
+    CHAIN_PARENT = 3,   // the upper bone's parent
+    CHAIN_FRAME_COUNT = 4
+};
 
-extern "C" f32 Arccosine(f32 x);
-
-// Initializer of class 0x76, the hook: the aim spot's, answering only to the cane's reach, with
-// its grab and release sounds and no height limit.
-void InitHookSpot(void* object)
-{
-    HookSpot* self = (HookSpot*)object;
-    InitAimSpot(object);
-    self->attackMask = ATTACK_KIND_HOOK;
-    self->grabSound = 8;
-    self->releaseSound = 9;
-    self->maxHeightAbove = F32_MAX;
-}
-
-// Two limits no code reads.
-extern const f32 g_unusedChainLimitLow = -F32_MAX;
-extern const f32 g_unusedChainLimitHigh = -F32_MAX;
-
-// A hook spot's load: a transform object's.
-void LoadHookSpot(TransformObject* self, void* stream)
-{
-    ReadTransformObject(self, stream);
-}
-
-// Class 0x35's draw: the collider's.
-void ForwardColliderDraw(DrawForwardingCollider* self, void* camera, ScaledTransform* quads)
-{
-    DrawCollider(self, camera, quads);
-}
-
-// Class 0x52's draw: the placed object's.
-void ForwardPlacedObjectDraw(DrawForwardingObject* self, void* camera, ScaledTransform* quads)
-{
-    DrawPlacedObject(self, camera, quads);
-}
-
-// vec made unit length, or fallback when shorter than 0.0001.
-static inline void NormalizeVector(Vec4& vec, const Vec4& fallback)
-{
-    u128 len = Vu0::Length(Vu0::Q(vec));
-    if (Vu0::ToFloatMoved(len) < 0.0001f) {
-        vec = fallback;
-    } else {
-        Vu0::Q(vec) = Vu0::DivX(Vu0::Vec::Of(vec), Vu0::Vec::Of(len)).q;
-    }
-}
-
-// The product outer inner of two rotations, returned: inner's rows each rotated by outer.
-static inline Mat3 MulRotationValue(const Mat3& outer, const Mat3& inner) return product
-{
-    const u128* outerRows = (const u128*)&outer;
-    u128 row0 = outerRows[0];
-    u128 row1 = outerRows[1];
-    u128 row2 = outerRows[2];
-    const u128* innerRows = (const u128*)&inner;
-    Vec4 copy0;
-    Vec4 copy1;
-    Vec4 copy2;
-    Vu0::Q(copy0) = Vu0::Q(product.r[0]) = Vu0::RotateRows(row0, row1, row2, innerRows[0]);
-    Vu0::Q(copy1) = Vu0::Q(product.r[1]) = Vu0::RotateRows(row0, row1, row2, innerRows[1]);
-    Vu0::Q(copy2) = Vu0::Q(product.r[2]) = Vu0::RotateRows(row0, row1, row2, innerRows[2]);
-}
-
-// The product outer inner of two rotations into out: inner's rows each rotated by outer's rows.
-static inline void MulRotationInto(Mat3* out, const Mat3& outer, const Mat3& inner)
-{
-    u128 row0 = Vu0::Q(outer.r[0]);
-    u128 row1 = Vu0::Q(outer.r[1]);
-    u128 row2 = Vu0::Q(outer.r[2]);
-    Vec4 row0Copy;
-    Vec4 row1Copy;
-    Vec4 row2Copy;
-    Mat3 product;
-    *(u128*)&row0Copy = *(u128*)&product.r[0] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[0]));
-    *(u128*)&row1Copy = *(u128*)&product.r[1] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[1]));
-    *(u128*)&row2Copy = *(u128*)&product.r[2] = Vu0::RotateRows(row0, row1, row2, Vu0::Q(inner.r[2]));
-    *out = product;
-}
-
-// Poses the two-segment chain self's link record names (upperBone above lowerBone, under top), so
-// that its end reaches the target point the record holds in self's frame: two-bone
-// inverse kinematics, the bend from the law of cosines on the segment lengths, then a swing toward
-// the target and a twist about it. LINK_CHAIN_LIMIT_REACH first pulls self in when out of reach;
-// LINK_CHAIN_FOLLOW_VELOCITY also sets the spins from the target's velocity. The turning
-// collider's arm and leg parts carry such chains (SetTurningColliderArmReachLimit,
-// BuildFootProbe); UpdateLinkConstraint runs it when due.
-void SolveTwoBoneChain(PlacedObject* self)
+// Pulls an object that is out of its chain's reach back to the chain's full length.
+static inline void LimitChainReach(PlacedObject* self, LinkRecord* record)
 {
     typedef Vu0::Vec Vec;
-    LinkRecord* record = self->linkRecord;
-    s32 flags = record->linkFlags;
-    PlacedObject* upperBone = (PlacedObject*)record->linkParent;
-    PlacedObject* lowerBone = (PlacedObject*)record->chainEnd;
-    PlacedObject* top = (PlacedObject*)record->chainTop;
-    // Out of reach: pull the end back to the chain's full length from the upper bone.
-    if (flags & LINK_CHAIN_LIMIT_REACH) {
-        f32 reach = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerBone->pos))) + Vu0::ToFloatMoved(Vu0::Length(Vec::Of(record->quads[1])));
-        Vec4 to;
-        Vec4 diff;
-        Vu0::Q(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(upperBone->worldPos)).q;
-        f32 distance = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(diff)));
-        if (reach < distance) {
-            Vu0::Q(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance)).q;
-            Vu0::Q(to) = Vu0::Add(Vec::Of(((PlacedObject*)record->linkParent)->worldPos), Vec::Of(diff)).q;
-            SetPlacedObjectVelocity(self, &g_zeroVector);
-            TransformPointBetweenFrames(NULL, (PlacedObject*)self->parent, &to, &to);
-            self->desc02()->setPosition(self, &to);
-        }
+    f32 reach = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(record->lowerSegment->pos)))
+        + Vu0::ToFpuFloat(Vu0::Length(Vec::Of(record->chainTipOffset)));
+    Vec4 to;
+    Vec4 diff;
+    Vu0::V(diff) = Vu0::Sub(Vec::Of(self->worldPos), Vec::Of(record->upperSegment->worldPos));
+    f32 distance = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(diff)));
+    if (reach < distance) {
+        Vu0::V(diff) = Vu0::MulX(Vec::Of(diff), Vec::Scalar(reach / distance));
+        Vu0::V(to) = Vu0::Add(Vec::Of(record->upperSegment->worldPos), Vec::Of(diff));
+        SetPlacedObjectVelocity(self, &g_zeroVector);
+        TransformPointBetweenFrames(NULL, self->parent, &to, &to);
+        self->descriptor()->setPosition(self, &to);
     }
-    // Start from the bones' rest rotations.
-    upperBone->rot = MulRotationValue(upperBone->linkRecord->m[1], upperBone->linkRecord->m[0]);
-    LinkRecord* lowerRecord = lowerBone->linkRecord;
-    if (lowerRecord != NULL && (lowerRecord->flags & (LINK_FIRST_OFFSET | LINK_SECOND_OFFSET))) {
-        lowerBone->rot = MulRotationValue(lowerRecord->m[1], lowerRecord->m[0]);
-    } else {
-        Mat3* lowerRot = &lowerBone->rot;
-        *lowerRot = g_identityMatrix;
-    }
-    if (upperBone->desc->recomputeFrame != NULL) {
-        upperBone->desc->recomputeFrame(upperBone);
-    }
-    // The target and the joints (end, elbow, shoulder) in the top's frame.
-    Vec4 target = *(Vec4*)&record->quads[0];
-    Vec4 vel = g_zeroVector;
-    TransformStateToAncestorFrame(self, top, &target, NULL, &vel, NULL);
-    Vec4 pos[4];
-    Mat3 rot[4];
-    Vec4 vels[4];
-    Vec4 spins[4];
-    AccumulateFrameChain(lowerBone, top, 3, &pos[1], &rot[1], &vels[1], &spins[1]);
-    Vu0::Q(pos[0]) = Vu0::Rotate(rot[1], Vec::Of(record->quads[1])).q;
-    Vu0::Q(pos[0]) = Vu0::Add(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
-    Vec4 upperSeg;
-    Vec4 lowerSeg;
-    Vec4 toTarget;
-    // Bend the elbow so the shoulder-to-end distance equals the distance to the target.
-    Vu0::Q(upperSeg) = Vu0::Sub(Vec::Of(pos[1]), Vec::Of(pos[2])).q;
-    Vu0::Q(lowerSeg) = Vu0::Sub(Vec::Of(pos[0]), Vec::Of(pos[1])).q;
-    Vu0::Q(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[2])).q;
-    f32 upperLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(upperSeg)));
-    f32 lowerLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(lowerSeg)));
-    f32 targetLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(toTarget)));
-    Vec4 axis;
-    f32 angle = ComputeAngleBetweenVectors(&upperSeg, &lowerSeg, &axis);
-    f32 cosine = (targetLen * targetLen - upperLen * upperLen - lowerLen * lowerLen) / (2.0f * upperLen * lowerLen);
-    if (1.0f < cosine) {
+}
+
+// Returns the cosine of the elbow's angle at which the chain's end is at a distance from the shoulder.
+static inline f32 GetElbowCosine(f32 distance, f32 upperLen, f32 lowerLen)
+{
+    f32 cosine = (distance * distance - upperLen * upperLen - lowerLen * lowerLen) / (2.0f * upperLen * lowerLen);
+    if (cosine > 1.0f) {
         cosine = 1.0f;
     } else if (cosine < -1.0f) {
         cosine = -1.0f;
     }
+    return cosine;
+}
+
+// Turns the lower bone of a chain back to its rest rotation.
+static inline void RestLowerBone(PlacedObject* lowerBone)
+{
+    LinkRecord* lowerRecord = lowerBone->linkRecord;
+    if (lowerRecord && (lowerRecord->flags & (LINK_INNER_ROTATION | LINK_OUTER_ROTATION))) {
+        MulRotationInto(&lowerBone->rot, lowerRecord->outerRotation, lowerRecord->innerRotation);
+    } else {
+        CopyMat3(&lowerBone->rot, &g_identityMatrix);
+    }
+}
+
+// Poses the chain of an arm or a leg, given in the link record of the hand or ankle: turns the upper bone at
+// the shoulder and the lower one at the elbow so that the chain's end is at chainTarget. The elbow bends as
+// the law of cosines has it for the distance; the whole chain is then swung toward the target and twisted
+// about the line to it.
+void SolveTwoBoneChain(PlacedObject* self)
+{
+    typedef Vu0::Vec Vec;
+    LinkRecord* record = self->linkRecord;
+    s32 flags = record->chainFlags;
+    PlacedObject* upperBone = record->upperSegment;
+    PlacedObject* lowerBone = record->lowerSegment;
+    PlacedObject* top = record->chainTop;
+    if (flags & LINK_CHAIN_LIMIT_REACH) {
+        LimitChainReach(self, record);
+    }
+    // Start from the bones' rest rotations
+    upperBone->rot = MulRotationDirect(upperBone->linkRecord->outerRotation, upperBone->linkRecord->innerRotation);
+    RestLowerBone(lowerBone);
+    RecomputeObjectFrame(upperBone);
+    // The target, the end of the chain and the frames of its bones, all in top's frame
+    Vec4 target = record->chainTarget;
+    Vec4 vel = g_zeroVector;
+    TransformStateToAncestorFrame(self, top, &target, NULL, &vel, NULL);
+    Vec4 pos[CHAIN_FRAME_COUNT];
+    Mat3 rot[CHAIN_FRAME_COUNT];
+    Vec4 vels[CHAIN_FRAME_COUNT];
+    Vec4 spins[CHAIN_FRAME_COUNT];
+    AccumulateFrameChain(lowerBone, top, CHAIN_FRAME_COUNT - CHAIN_LOWER, &pos[CHAIN_LOWER], &rot[CHAIN_LOWER],
+                         &vels[CHAIN_LOWER], &spins[CHAIN_LOWER]);
+    Vu0::V(pos[CHAIN_END]) = Vu0::Rotate(rot[CHAIN_LOWER], Vec::Of(record->chainTipOffset));
+    Vu0::V(pos[CHAIN_END]) = Vu0::Add(Vec::Of(pos[CHAIN_END]), Vec::Of(pos[CHAIN_LOWER]));
+    // Bend the elbow until the end is as far from the shoulder as the target
+    Vec4 upperSeg;
+    Vu0::V(upperSeg) = Vu0::Sub(Vec::Of(pos[CHAIN_LOWER]), Vec::Of(pos[CHAIN_UPPER]));
+    Vec4 lowerSeg;
+    Vu0::V(lowerSeg) = Vu0::Sub(Vec::Of(pos[CHAIN_END]), Vec::Of(pos[CHAIN_LOWER]));
+    Vec4 toTarget;
+    Vu0::V(toTarget) = Vu0::Sub(Vec::Of(target), Vec::Of(pos[CHAIN_UPPER]));
+    f32 upperLen = Vu0::ToFloat(Vu0::Length(Vec::Of(upperSeg)));
+    f32 lowerLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(lowerSeg)));
+    f32 targetLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(toTarget)));
+    Vec4 axis;
+    f32 angle = ComputeAngleBetweenVectors(&upperSeg, &lowerSeg, &axis);
+    f32 cosine = GetElbowCosine(targetLen, upperLen, lowerLen);
     Mat3 bend;
-    f32 turn = Arccosine(cosine) - angle;
-    BuildAxisAngleMatrix(&axis, turn, &bend);
+    BuildAxisAngleMatrix(&axis, Arccosine(cosine) - angle, &bend);
     Vec4 bent;
     Vec4 reachVec;
-    Vu0::Q(lowerSeg) = Vu0::Q(bent) = Vu0::Rotate(bend, Vec::Of(lowerSeg)).q;
-    Vu0::Q(reachVec) = Vu0::Add(Vec::Of(upperSeg), Vec::Of(bent)).q;
-    // Swing the bent chain onto the target, twisted about it by the record's angle.
+    Vu0::V(bent) = Vu0::Rotate(bend, Vec::Of(lowerSeg));
+    lowerSeg = bent;
+    Vu0::V(reachVec) = Vu0::Add(Vec::Of(upperSeg), Vec::Of(bent));
+    // Swing the bent chain onto the target and twist it by the record's angle
     Mat3 swing;
-    BuildRotationBetweenVectors(&reachVec, &toTarget, (f32*)&swing);
+    BuildRotationBetweenVectors(&reachVec, &toTarget, &swing);
     Mat3 twist;
     Vec4 dir = toTarget;
-    Vu0::Q(dir) = Vu0::DivX(Vec::Of(toTarget), Vu0::Length(Vec::Of(toTarget))).q;
-    BuildAxisAngleMatrix(&dir, self->linkRecord->angle, &twist);
+    Vu0::V(dir) = Vu0::Normalize(Vec::Of(dir));
+    BuildAxisAngleMatrix(&dir, self->linkRecord->chainTwist, &twist);
     Mat3 twistSwing;
-    MulRotationInto(&twistSwing, twist, swing);
+    twistSwing = MulRotation(twist, swing);
     swing = twistSwing;
-    // Back into each bone's parent frame.
+    // Back into each bone's parent frame
     Mat3 upper;
     Mat3 lower;
-    MulRotationInto(&lower, bend, rot[1]);
-    lowerBone->rot = MultiplyByTransposedMatrix3x3(rot[2], lower);
-    MulRotationInto(&upper, swing, rot[2]);
-    upperBone->rot = MultiplyByTransposedMatrix3x3(rot[3], upper);
-    if (upperBone->desc->recomputeFrame != NULL) {
-        upperBone->desc->recomputeFrame(upperBone);
-    }
-    // Spins that follow the target's motion (elbow rate from the closing speed, the
-    // rest of the motion as a swing, plus the twist's rate). The elbow's: from the law of
-    // cosines cos(t) = (L^2 - a^2 - b^2) / (2ab), d(cos t) = L dL / (ab), so
-    // dt = -L dL / (ab sin t), dL the target's speed along the shoulder-to-target line.
+    lower = MulRotation(bend, rot[CHAIN_LOWER]);
+    lowerBone->rot = ComputeRotationInFrame(rot[CHAIN_UPPER], lower);
+    upper = MulRotation(swing, rot[CHAIN_UPPER]);
+    upperBone->rot = ComputeRotationInFrame(rot[CHAIN_PARENT], upper);
+    RecomputeObjectFrame(upperBone);
+    // The spins that follow the target's motion: the elbow's from the speed the target moves away at, the
+    // shoulder's from the rest of its motion and the twist. The elbow's angle t has
+    // cos(t) = (L^2 - a^2 - b^2) / (2ab), so dt = -L dL / (ab sin t)
     if (flags & LINK_CHAIN_FOLLOW_VELOCITY) {
         Vec4 relVel;
+        Vu0::V(relVel) = Vu0::Sub(Vec::Of(vel), Vec::Of(vels[CHAIN_UPPER]));
+        f32 rate;
+        if (AreFloatsNearlyEqual(fabsf(cosine), 1.0f, 1e-4f)) {
+            rate = 0.0f;
+        } else {
+            f32 scale = targetLen / (lowerLen * upperLen);
+            f32 extensionSpeed = Vu0::ToFloat(Vu0::Dot(Vec::Of(relVel), Vec::Of(dir)));
+            rate = -1.0f / Fpu::Sqrt(1.0f - cosine * cosine) * scale * extensionSpeed;
+        }
         Vec4 spin;
-        Vec4 work;
+        Vu0::V(spin) = Vu0::MulX(Vec::Of(axis), Vec::Scalar(rate));
+        Vec4 sweptLower;
         Vec4 sweep;
         Vec4 rest;
         Vec4 swingAxis;
@@ -218,34 +167,23 @@ void SolveTwoBoneChain(PlacedObject* self)
         Vec4 twistSpin;
         Vec4 bendSpin;
         Vec4 rel;
-        Vu0::Q(relVel) = Vu0::Sub(Vec::Of(vel), Vec::Of(vels[2])).q;
-        f32 rate;
-        if (AreFloatsNearlyEqual(__builtin_fabsf(cosine), 1.0f, 1e-4f)) {
-            rate = 0.0f;
-        } else {
-            f32 scale = targetLen / (lowerLen * upperLen);
-            f32 closingSpeed = Vu0::ToFloat(Vu0::Dot(Vec::Of(relVel), Vec::Of(dir)));
-            rate = -1.0f / Fpu::Sqrt(1.0f - cosine * cosine) * scale * closingSpeed;
-        }
-        Vu0::Q(work) = Vec::FromFloat(rate).q;
-        Vu0::Q(spin) = Vu0::MulX(Vec::Of(axis), Vec::Of(work)).q;
-        Vu0::Q(work) = Vu0::Rotate(swing, Vec::Of(lowerSeg)).q;
-        Vu0::Q(bendSpin) = Vu0::RotateUntied(swing, Vec::Of(spin)).q;
-        Vu0::Q(sweep) = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(work)).q;
-        Vu0::Q(rest) = Vu0::Sub(Vec::Of(relVel), Vec::Of(sweep)).q;
-        f32 restLen = Vu0::ToFloatMoved(Vu0::Length(Vec::Of(rest)));
-        Vu0::Q(swingAxis) = Vu0::Cross(Vec::Of(toTarget), Vec::Of(rest)).q;
+        Vu0::V(sweptLower) = Vu0::Rotate(swing, Vec::Of(lowerSeg));
+        Vu0::V(bendSpin) = Vu0::RotateXyz(swing, Vec::Of(spin));
+        Vu0::V(sweep) = Vu0::Cross(Vec::Of(bendSpin), Vec::Of(sweptLower));
+        Vu0::V(rest) = Vu0::Sub(Vec::Of(relVel), Vec::Of(sweep));
+        f32 restLen = Vu0::ToFpuFloat(Vu0::Length(Vec::Of(rest)));
+        Vu0::V(swingAxis) = Vu0::Cross(Vec::Of(toTarget), Vec::Of(rest));
         NormalizeVector(swingAxis, g_unitXVector);
-        Vu0::Q(swingSpin) = Vu0::MulX(Vec::Of(swingAxis), Vec::Scalar(restLen / targetLen)).q;
-        Vu0::Q(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::ScalarAtValue(self->linkRecord->angleSlope)).q;
-        Vu0::Q(total) = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin)).q;
-        Vu0::Q(rel) = Vu0::Sub(Vec::Of(total), Vec::Of(spins[3])).q;
-        Vu0::Q(lowerBone->angularVelocity) = Vu0::RotateTransposed(rot[2], Vec::Of(spin)).q;
-        Vu0::Q(upperBone->angularVelocity) = Vu0::RotateTransposed(rot[3], Vec::Of(rel)).q;
+        Vu0::V(swingSpin) = Vu0::MulX(Vec::Of(swingAxis), Vec::Scalar(restLen / targetLen));
+        Vu0::V(twistSpin) = Vu0::MulX(Vec::Of(dir), Vec::LoadScalar(self->linkRecord->chainTwistRate));
+        Vu0::V(total) = Vu0::Add(Vec::Of(twistSpin), Vec::Of(swingSpin));
+        Vu0::V(rel) = Vu0::Sub(Vec::Of(total), Vec::Of(spins[CHAIN_PARENT]));
+        Vu0::V(lowerBone->spin) = Vu0::RotateTransposed(rot[CHAIN_UPPER], Vec::Of(spin));
+        Vu0::V(upperBone->spin) = Vu0::RotateTransposed(rot[CHAIN_PARENT], Vec::Of(rel));
     } else {
-        lowerBone->angularVelocity = g_zeroVector;
-        upperBone->angularVelocity = g_zeroVector;
+        lowerBone->spin = g_zeroVector;
+        upperBone->spin = g_zeroVector;
     }
-    lowerBone->linkRecord->second = NULL;
-    upperBone->linkRecord->second = NULL;
+    lowerBone->linkRecord->chainDirty = 0;
+    upperBone->linkRecord->chainDirty = 0;
 }

@@ -1,62 +1,84 @@
 // SPDX-License-Identifier: CC0-1.0
-// The parameter block of a ring drawn around a set of anchors by DrawAngleSortedRing
-// (DrawAngleSortedRing, player_hurt.cpp), and the anchors it is given. Written for this project
-// from what the game's code does: the reader's offsets give the layout, and the functions that
-// build a block (DrawPlayerShockRing, DrawPlayerBurnRing, DrawPlayerElectricRollRing, DrawMuggshotBossBurnRing, DrawMzRubyBossBurnRing)
-// give the form of its members, since each builds it once as a function-local static with a
-// brace initializer:
-//  - a color is stored as one word even when it is zero, so it is a member with a constructor
-//    (a constructor call is never skipped as a zero, and it makes the initializer run at run
-//    time behind a guard); the reader copies it as four unaligned bytes;
-//  - a row's radius terms are a Quadratic16 (include/shapes.h).
+// A ring drawn around a set of anchors (DrawRingAroundAnchors): a strip along the outline that encloses
+// them, such as the shock around the player or a burning boss. Its parameters are function-local
+// statics of the functions that draw one.
 #ifndef RING_PARAMS_H
 #define RING_PARAMS_H
 
 #include "common.h"
+#include "object_finder.h"
+#include "functions/heap.h"
+#include "functions/object_finder.h"
 #include "shapes.h"
 #include "point2.h"
 
-struct AnimRecord;
+struct Material;
 struct PlacedObject;
 struct DeferredRequest;
 struct Vec4;
 
-// A point the ring goes around: an object's position (+0x140) and how far its offsets reach.
+// An object the ring goes around.
 struct RingAnchor {
-    s32 objectId;           // 0x00: the id the object is found by (FindFirstObjectById)
-    f32 scale;              // 0x04
-    PlacedObject* obj;      // 0x08
+    s32 objectId;           // the id of obj
+    f32 scale;              // how far around it the ring runs
+    PlacedObject* obj;
 };
 
-// A row's color: four bytes, set as one word.
-struct RingColor {
-    u8 r, g, b, a;
-    RingColor(u32 rgba) { *(u32*)this = rgba; }
+// A row's radius, a quadratic of the outline's distance from the ring's center.
+struct __attribute__((aligned(16))) RingRadius {
+    union {
+        f32 x;
+        u32 bits;
+    };
+    f32 y;
+    f32 z;
+    f32 w;
+
+    f32 Eval(f32 t) const { return x + t * (y + t * z); }
 };
 
-// A row of the ring's strip.
+// A row of points along the ring.
 struct RingRow {
-    Quadratic16 shape;      // 0x00: the radius, x over the depth plus y and z times the length
-    f32 v;                  // 0x10: the texture's v
-    f32 lift;               // 0x14: along +z
-    RingColor color;        // 0x18
+    RingRadius shape;
+    f32 v;                  // the texture's v
+    f32 lift;               // how much farther from the camera it is, along the view
+    WordColor color;
+};
+
+// The rows of a ring, and the strips between them, one per texture.
+#define RING_ROW_COUNT 3
+#define RING_STRIP_COUNT 2
+
+// How a ring's textures run round it (RingParams::mode).
+enum RingTextureMode {
+    RING_TEXTURE_AROUND = 0,    // once round by the angle
+    RING_TEXTURE_FROM_TOP = 1,  // from the top down either side
 };
 
 struct RingParams {
-    s32 mode;               // 0x00: 1, u from the angle's distance to pi/2; otherwise from the angle
-    f32 uScale;             // 0x04
-    f32 rate;               // 0x08: u's scroll per second
-    RingRow rows[3];        // 0x10
-    AnimRecord* textures[2]; // 0x70: one strip drawn for each that is set
+    s32 mode;               // a RingTextureMode
+    f32 uScale;
+    f32 rate;               // how fast u scrolls, per second
+    RingRow rows[RING_ROW_COUNT];
+    Material* textures[RING_STRIP_COUNT]; // a strip without one is not drawn
 };
 
 typedef char check_RingRow[sizeof(RingRow) == 0x20 ? 1 : -1];
 typedef char check_RingParams[sizeof(RingParams) == 0x80 ? 1 : -1];
 
-// Point2 (point2.h) is a point of the ring's outline around an anchor, before the anchor's scale.
+// The points of the two outlines around an anchor (g_ringSevenPoints, g_ringSeventeenPoints).
+#define RING_SEVEN_POINT_COUNT 7
+#define RING_SEVENTEEN_POINT_COUNT 17
 
-// DrawAngleSortedRing (player_hurt.cpp). Its callers pass the request they draw for, which it
-// does not read.
-void DrawAngleSortedRing(Vec4* at, s32 nOffsets, Point2* offsets, s32 nAnchors, RingAnchor* anchors, RingParams* params, DeferredRequest* request);
+// Copies an object's table of ring anchors to the object and finds the parts of it that they name.
+template <class Owner> inline void CreateRingAnchors(Owner* self, s32 count, RingAnchor* table)
+{
+    self->ringAnchorCount = count;
+    self->ringAnchors = (RingAnchor*)CopyToFrontMemory(count * sizeof(RingAnchor), table);
+    for (s32 i = 0; i < self->ringAnchorCount; i++) {
+        RingAnchor* anchor = &self->ringAnchors[i];
+        anchor->obj = (PlacedObject*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS, anchor->objectId, self);
+    }
+}
 
 #endif

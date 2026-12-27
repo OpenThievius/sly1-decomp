@@ -25,7 +25,7 @@ func_00204350 = 0x00204350; // type:func
 func_0020ACA8 = 0x0020ACA8; // type:func
 
 // The two nops after func_0013E730's return, as after func_0013E430's in US: the words the linker
-// left of a stripped function. Named so that switch.cpp can hold them (LINKER_REMNANT).
+// left of a stripped function. Named so that face_tree.cpp can hold them (LINKER_REMNANT).
 func_0013E950 = 0x0013E950; // type:func
 
 // The same throw function, at PAL's address.

@@ -1,11 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* What a call to an abstract method does: it runs the exception runtime's terminate hook. C,
- * built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv, docs/TOOLCHAIN.md). */
+/* What the C++ runtime puts in a vtable for a pure virtual method. */
+#include "functions/throw.h"
 
-void RunTerminateHook(void);
-
-/* What a method table's unimplemented (abstract) slot holds: a call through it ends the program
- * by the terminate hook. */
+/* Ends the program: a pure virtual method was called. */
 void HandleAbstractCall(void)
 {
     RunTerminateHook();

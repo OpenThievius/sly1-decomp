@@ -17,7 +17,7 @@ The folder this writes is what the permuter reads:
 - base.c: FILE preprocessed by the toolchain's cpp, with a `typedef struct X X;` for each struct
   it names, so that the permuter's C parser reads our C++ (wrap anything else C++ in
   PERM_IGNORE(...));
-- compile.sh: compiles a candidate through tools/compile.py with the compiler and flags of the
+- compile.sh: compiles a candidate through matching/tools/mcompile.py with the compiler and flags of the
   src/ file that holds FUNC (Sony's for the library), as matching/tools/check.py does;
 - settings.toml: the function's name and compiler type.
 
@@ -518,7 +518,6 @@ def class_body(item_texts, name):
 def static_returns(body, prefix, out):
     """{prefix + name: {return types}} for the static functions at body's own level and,
     as prefix + Nested__, in a nested struct's."""
-    depth, i, level = 0, 0, []
     for m in STATIC_FN.finditer(body):
         before = body[:m.start()]
         if before.count("{") - before.count("}") != 0:
@@ -650,10 +649,10 @@ def readable_by_permuter(base_c, func):
 def base(path, dest, func):
     """FILE preprocessed, with a typedef for each struct, as dest/base.c."""
     import mcompile as cc
-    run, cpp, _cc1plus, _as = cc.tools()
+    cpp = cc.tools().cpp
     ii = dest / "base.ii"
-    proc = subprocess.run(run + [str(cpp)] + cc.CPP_DEFINES + [asm_func.MATCHING % "us", "-P", str(Path(path).resolve().relative_to(ROOT)),
-                                                             str(ii.relative_to(ROOT))],
+    proc = subprocess.run(cpp + cc.CPP_DEFINES + [asm_func.MATCHING % "us", "-P", str(Path(path).resolve().relative_to(ROOT)),
+                                                str(ii.relative_to(ROOT))],
                           cwd=ROOT, capture_output=True, text=True)
     if proc.returncode:
         raise SystemExit("cpp failed:\n" + proc.stderr)

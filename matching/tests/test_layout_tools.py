@@ -46,6 +46,10 @@ class VersionsTest(unittest.TestCase):
             table.write_text("file\tshared\nsrc/asm/a.s\tsrc/game/a.cpp\n")
             with mock.patch.object(versions, "ROOT", root), mock.patch.object(versions, "ASM_FILES", table):
                 self.assertEqual(versions.asm_files(), [(asm / "a.s", game / "a.cpp")])
+                self.assertEqual(versions.replaced_files(), [])
+                table.write_text("file\tshared\twhole\nsrc/asm/a.s\tsrc/game/a.cpp\twhole\n")
+                self.assertEqual(versions.asm_files(), [(asm / "a.s", game / "a.cpp")])
+                self.assertEqual(versions.replaced_files(), [game / "a.cpp"])
                 (asm / "b.cpp").write_text("")
                 with self.assertRaisesRegex(ValueError, r"has no row for src/asm/b\.cpp$"):
                     versions.asm_files()
@@ -246,8 +250,8 @@ class WholeFileTest(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path = Path(d) / "files.tsv"
             path.write_text(
-                "file\ttext\tend\trodata\tdata\tbss\nsrc/game/value.cpp\t0011AE78\t0011C128\t002492F0\t0025C250\t-\n")
-            row = layout_tables.read_whole_files(path)["src/game/value.cpp"]
+                "file\ttext\tend\trodata\tdata\tbss\nsrc/game/script_value.cpp\t0011AE78\t0011C128\t002492F0\t0025C250\t-\n")
+            row = layout_tables.read_whole_files(path)["src/game/script_value.cpp"]
         self.assertEqual((row["text"], row["end"], row["rodata"]), (0x11AE78, 0x11C128, 0x2492F0))
         self.assertIsNone(row["bss"])
 

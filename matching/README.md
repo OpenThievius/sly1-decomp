@@ -26,7 +26,7 @@ lists of `link/` name nothing under it. Paths below are relative to the reposito
 |---|---|
 | [`AGENTS.md`](AGENTS.md) | the matching rules, the tables and every command of this build |
 | `tools/`, `tests/` | its tools (setup, splat, rebuild and verify, check, the searches, the tables, the compile) and their unit tests |
-| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the globals and fields still named by address (`unnamed.tsv`), the flags of `matching/src/` and retail's flags of the files the game builds with others (`cflags.tsv`), and the globals retail leaves to the linker as common symbols (`commons.txt`) |
+| `config/` | the splat configurations, retail's symbols, the class and function-pointer maps, the results of the PAL checks; the readable names (`names/`), each version's serial and checksums (`versions.json`), the assembly markers (`markers.tsv`), the original assembly each file of `src/asm/` replaces (`asm_files.tsv`), the fields that have no role name (`unnamed.tsv`), the flags of `matching/src/` and retail's flags of the files the game builds with others (`cflags.tsv`), and the globals retail leaves to the linker as common symbols (`commons.txt`) |
 | `layout/` | retail's link layout, one folder per version (`us`, `eu`): the functions, the source files and where their sections start, the regions of the executable, the runtime's names, the original assembly and linker leftovers, the linker script's skeleton, the labels, the code checksums, and for PAL its pairing with US's |
 | `include/` | `names.h` (the address name of each readable name) and `asm_func.h` (the markers' macros), included before every unit this build compiles, and `macro.inc` (the disassembly listings' label macros) |
 | `src/` | the files of retail that hold nothing but original assembly, at their `src/` paths |
@@ -62,18 +62,21 @@ it names no address of retail. This build compiles the same files through
   the constructor list (`src/sdk/constructor_list.cpp`), which the game's build writes from its
   objects instead (`tools/constructors.py`).
 - **Common symbols.** Retail leaves some globals to the linker as common symbols, after every
-  file's `.bss`; `src/` defines each in the file that uses it, and the game's flags give those
-  files `-fconserve-space`. `matching/config/commons.txt` lists them: `mcompile.py` drops their
+  file's `.bss`; `src/` defines each in the file that uses it, and the game's flags give the files
+  with large ones `-fconserve-space`. `matching/config/commons.txt` lists them: `mcompile.py` drops their
   definitions from each unit, so the unit refers to retail's symbol, and
   `matching/config/cflags.tsv` gives those files retail's flags.
 - **Retail's assemblers.** Retail's code went through assemblers that never padded a short loop
   that needs no padding and, in Sony's libraries, moved a volatile store into the delay slot of
-  the call after it. `mcompile.py` rewrites the assembler's input the same way
-  (`matching/tools/short_loops.py`, `matching/tools/volatile_slots.py`), gives what the compiler
-  makes for a file retail's names (`matching/layout/us/generated.tsv`, `statics.tsv`), and places
-  each global of a file that is not yet whole at its own address (`-fdata-sections`).
-  `matching/tools/exact_compile.py` is `tools/compile.py` with the two assembler rewrites alone:
-  the game's own build, with retail's code.
+  the call after it. Where a probe shows that the toolchain's assembler does otherwise,
+  `mcompile.py` rewrites its input: for the first with `matching/tools/short_loops.py`, for the
+  second, where the toolchain lacks Sony's June-2000 assembler, with
+  `matching/tools/volatile_slots.py`. With retail's assemblers it rewrites nothing.
+  It also gives what the compiler makes for a file retail's names
+  (`matching/layout/us/generated.tsv`, `statics.tsv`), and places each global of a file that is
+  not yet whole at its own address (`-fdata-sections`).
+  `matching/tools/exact_compile.py` is `tools/compile.py` with those two assembler changes alone,
+  under the same conditions: the game's own build, with retail's code.
 
 ## Progress
 
@@ -82,8 +85,8 @@ Live figures: **[bytematch.dev/OpenThievius/sly1-decomp](https://bytematch.dev/O
 <!-- progress:begin (matching/tools/progress.py) -->
 | Version | Region | Target | Code | Functions | In the committed report |
 |---|---|---|---|---|---|
-| v1.00 | NTSC-U (North America) | `SCUS_971.98` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | 4,807 of 4,807 functions, 100.00% of code (4,541 exact C, 266 original assembly; 0 C with inline assembly to match) |
-| v1.00 | PAL (Europe; En, Fr, De, Es, It) | `SCES_509.17` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | 4,832 of 4,832 functions, 100.00% of code (4,565 exact C, 267 original assembly; 0 C with inline assembly to match) |
+| v1.00 | NTSC-U (North America) | `SCUS_971.98` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCUS_971.98)](https://bytematch.dev/OpenThievius/sly1-decomp/SCUS_971.98) | 4,807 of 4,807 functions, 100.00% of code (4,547 exact C, 260 original assembly; 0 C with inline assembly to match) |
+| v1.00 | PAL (Europe; En, Fr, De, Es, It) | `SCES_509.17` | [![Code](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Code&measure=matched_code_percent&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | [![Functions](https://bytematch.dev/OpenThievius/sly1-decomp.svg?mode=shield&label=Functions&measure=matched_functions&version=SCES_509.17)](https://bytematch.dev/OpenThievius/sly1-decomp/SCES_509.17) | 4,832 of 4,832 functions, 100.00% of code (4,571 exact C, 261 original assembly; 0 C with inline assembly to match) |
 
 A US function counts when the build links its C and still prints `MATCH`; a PAL function when that same C also builds PAL's bytes at its counterpart (`matching/tools/version_check.py`) and PAL's build, linking it, still prints `MATCH`. Original assembly (hand-written code and the linker's leftovers, `matching/docs/ASM_CLASSIFICATION.md`) counts as finished too and is shown apart from the exact C. C with inline assembly (compiled C around a few instructions the compiler cannot emit) is C still to match, with shared helpers (matching/AGENTS.md).
 <!-- progress:end -->
@@ -92,14 +95,14 @@ A US function counts when the build links its C and still prints `MATCH`; a PAL 
 
 - **Every function of both versions is matched**, and `matching/nonmatching/` holds no near
   misses. Every C function of `src/` builds PAL's bytes at its PAL counterpart too
-  (`matching/tools/version_check.py`: 4,565 match; 21 have no PAL counterpart), and every
+  (`matching/tools/version_check.py`: 4,571 match; 21 have no PAL counterpart), and every
   function only PAL has is defined (under `VERSION_EU`, or in `src/eu/only/`).
 - **All data counts as complete** in both versions: US 431,059 bytes, PAL 464,563. That is the
   globals the C defines (`matching/config/<version>/c_data.tsv`), the alignment padding between
   them and the VU microprograms ([ASM_CLASSIFICATION.md](docs/ASM_CLASSIFICATION.md)).
-- **Original assembly**: the functions not made from C and the linker's leftovers, 266 in US
+- **Original assembly**: the functions not made from C and the linker's leftovers, 260 in US
   (`matching/layout/us/original_asm.tsv`, plus PAL's own in `matching/config/eu/original_asm.tsv`).
-- **File boundaries**: every byte of code, 0x100000 to 0x211E0C, is in one of the 198 source
+- **File boundaries**: every byte of code, 0x100000 to 0x211E0C, is in one of the 288 source
   files of `matching/layout/us/files.tsv`, each proved by building it whole. Where retail does not
   prove an edge, [FILE_EDGES.md](docs/FILE_EDGES.md) gives the range it could lie in and why.
 - **Declarations** agree with their functions' definitions in parameters and return type
@@ -129,6 +132,10 @@ the disassembly; splat writes it with the n32 register names they read.
    venv/bin/python matching/tools/setup_asm.py --version us
    venv/bin/python matching/tools/setup_asm.py --version eu    # PAL only
    ```
+
+`matching/tools/classify_asm.py` also needs the SDK's library archives (`ee/lib/libc.a`, `libm.a`) in one
+of the toolchain's trees: add the SDK's `ee/gcc` folder to `SLY1_TOOLCHAIN` after the others. No build
+reads them.
 
 ## Verify
 
@@ -192,8 +199,9 @@ readable names through `matching/config/names/`, PAL's through `matching/layout/
 and compares it with what retail holds at the same place. Every other word of a function or of
 the data is compared as it is, and a word that holds the address of one of retail's functions as
 a plain number is reported: the build moves what it names. Functions of our own writing
-(`src/asm/`) have no retail place; `--own` lists what they use. It prints `0 problems` for both
-versions. It found why the first PAL build did not boot: PAL's table of the third kernel patch's
+(`src/asm/`) have no retail place; `--own` lists what they use. Every other function must be
+retail's code, whatever its size (AGENTS.md, "Rules"): one that is not is a problem unless
+`matching/config/other_code.tsv` gives the reason. It prints `0 problems` for both versions. It found why the first PAL build did not boot: PAL's table of the third kernel patch's
 handlers held retail's addresses as numbers (`0x1FBC30`, `0x1FC000`), as US's once did, so the
 kernel's word copy ran in the middle of another function. PAL now builds the shared table, which
 takes both addresses from the functions.
@@ -213,7 +221,23 @@ replacements make 0x4B4 bytes longer, and `.vutext`, our own microprograms.
 Each function of `src/asm/` was checked against retail's: the computing ones by running retail's
 instructions in a simulator and the new code side by side on thousands of random and edge-case
 inputs (equal in every case), the system ones by a written comparison of what each instruction
-does. The microprograms of `src/vu/` were run side by side with retail's in the VU simulator
+does. The patch of the TLB's system calls (`g_tlbPatchCode`, 2026-12-24) was run side by side with
+retail's on a model of the TLB and COP0's registers: 60,000 calls with random entries, wired counts
+and arguments, the refused ones among them, gave the same result, the same 48 entries, the same COP0
+registers and the same stores, and every number from 0 to 0xFF finds a handler in both or in
+neither. The patch of the alarms (`g_alarmPatchCode` and `g_alarmHandlerCallerCode`, 2026-12-24) was
+run the same way on a model of timer 3, INTC and the kernel's way into and out of an alarm's
+function: 3,200 sessions of 120 random calls and interrupts, with up to 64 alarms set, times across
+the counter's wrap, alarms due together, and functions that set and cancel alarms themselves, gave the
+same 1,098,720 events (each result, each function run with its arguments, `$gp`, stack and Status, and the
+timer's mode and compare value while it interrupts), and nine faults put into ours were each found.
+The two differ in one case the kernel should never meet: on an interrupt with no alarm set, retail's
+runs a stale one and ours turns the interrupt off. In PCSX2 2.8.2 on 2026-12-24 both patches were
+in the kernel's memory in both builds. The US build (BIOS 1.60) formatted a memory card, played into
+the first level and saved, its card waits running on the alarm patch; the PAL build (BIOS 1.60) ran
+past the boot videos; and each, made to end through TerminateProgram, came back to the console's
+menu, for which the TLB patch writes the entries. Neither patch has run on a console. The
+microprograms of `src/vu/` were run side by side with retail's in the VU simulator
 ([VU_RETAIL.md](docs/VU_RETAIL.md)).
 
 Speed was measured the same way, side by side. For the EE's C, by a cost model run on the
@@ -230,7 +254,8 @@ played a movie with the same picture, speed and sound.
 
 To find which replacement a difference in behavior comes from, build the game with a file's
 original assembly taken from the disassembly:
-`python3 matching/tools/rebuild.py --game --retail-asm src/sdk/pad.c` (repeatable), into
+`python3 matching/tools/rebuild.py --game --retail-asm src/sdk/command_channel.cpp` (repeatable;
+a file of the column `shared` of `matching/config/asm_files.tsv`), into
 `matching/build/game/SCUS_971.98`. For the microprograms, `python3 matching/tools/build.py
 --vu-source FILE` links the game's source in retail's layout (the tables of
 `matching/layout/<version>/`) with another section source, such as one including parts of

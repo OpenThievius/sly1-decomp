@@ -465,6 +465,16 @@ class VersionInlineTest(unittest.TestCase):
         self.assertEqual(lined, '#define VERSION_EU 1\n#line 1 "shared.cpp"\n'
                          + text.replace("INCLUDE_ASM(func_00100040);\n", "\n"))
 
+    def test_the_markers_go_back_into_the_primarys_unit_alone(self):
+        shared = versions.ROOT / "src" / "game" / "world_load.cpp"     # a file with a marker of PAL's
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(asm_func.paths, "BUILD", Path(tmp) / "build"):
+            unit = Path(tmp) / "world_load.cpp"
+            unit.write_text(version_units.unit_text(shared))
+            self.assertEqual(asm_func.unit_of(unit, shared), (unit, unit.read_text()))
+            self.assertFalse((Path(tmp) / "build").exists())
+            _path, text = asm_func.unit_of(shared)
+        self.assertIn("LINKER_REMNANT(func_eu_001E6350);", text)
+
 
 class BlockerTest(unittest.TestCase):
     def test_permanent_blockers_come_first(self):
@@ -624,12 +634,16 @@ class ProgressCountTest(unittest.TestCase):
         self.assertLessEqual(len(pal), len(progress.original_asm("us")))
 
     def test_original_data_is_whole_data_units_apart_from_c(self):
-        # Data that is original assembly (the .vutext microprograms) counts as matched data: each
-        # row is a whole data unit of the layout, and no global C defines lies inside it.
+        # Data that is original assembly (the .vutext microprograms, the patches for the kernel)
+        # counts as matched data: each row is a whole data unit of the layout or a whole label of
+        # one, and no global C defines lies inside it.
         for key in ("us", "eu"):
             rows = progress.original_data(key)
             self.assertTrue(rows)
             units = {(s, e) for kind, _n, s, e, _c, _f in todo.layout(key) if kind == "data"}
+            labels = sorted(int(line.split("\t")[2], 16)
+                            for line in paths.table(key, "labels.tsv").read_text().splitlines()[1:])
+            units |= set(zip(labels, labels[1:]))
             for addr, size in rows:
                 self.assertIn((addr, addr + size), units)
                 self.assertFalse([a for a, _s in progress.c_data(key) if addr <= a < addr + size])
@@ -1159,10 +1173,10 @@ class RodataGlobalTest(unittest.TestCase):
 
 class WholeFileTest(unittest.TestCase):
     def test_an_address_in_a_whole_file_belongs_to_it(self):
-        rows = {"src/game/value.cpp": {"text": 0x11AE78, "end": 0x11C128, "rodata": 0x2492F0,
+        rows = {"src/game/script_value.cpp": {"text": 0x11AE78, "end": 0x11C128, "rodata": 0x2492F0,
                                        "data": 0x25C250, "bss": None, "except": None}}
         with mock.patch.object(layout_tables, "whole_files", return_value=rows):
-            self.assertEqual(todo.source_of(0x11C0A8), "src/game/value.cpp")
+            self.assertEqual(todo.source_of(0x11C0A8), "src/game/script_value.cpp")
 
 
 class MapFixesTest(unittest.TestCase):

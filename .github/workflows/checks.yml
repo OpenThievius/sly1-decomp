@@ -15,17 +15,24 @@ permissions:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: 26.04's runner reads the amd64v3 packages, which lack binutils-mips-linux-gnu.
+    runs-on: ubuntu-24.04
     steps:
+      # The whole history: the check of game data reads each commit of a pull request.
       - name: Fetch the repository
         uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
 
       - name: Install Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      # GNU as checks the VU assembler's encodings (tests/test_vu.py skips that without it).
+      - name: Install GNU binutils for MIPS
+        run: sudo apt-get update && sudo apt-get install -y binutils-mips-linux-gnu
 
       - name: Run the test suite
         run: python -m unittest discover -s tests -v
@@ -39,8 +46,17 @@ jobs:
       - name: Byte-compile tools and tests
         run: python -m compileall -q tools tests matching/tools matching/tests
 
+      # CLANG set: a runner without Clang fails here instead of skipping the check.
       - name: Parse the source with Clang (syntax check)
+        env:
+          CLANG: clang
         run: python tools/modern_check.py --check
+
+      # Last, as a failure here is in the history and says nothing of the checks above.
+      - name: Check each new commit for game data
+        env:
+          SINCE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python tools/proprietary.py --since "$SINCE"
 
   makefile-macos:
     # macOS ships GNU Make 3.81, which parses some constructs differently from

@@ -1,54 +1,52 @@
 // SPDX-License-Identifier: CC0-1.0
-// The output buffer (output_buffer.h), a buffered writer into memory, a file or the debug print,
-// from InitOutputBuffer to FlushOutputBuffer. Its name is ours, after the type.
+// The output buffer, a buffered writer into memory, a file or the debug print.
 #include "common.h"
 #include "output_buffer.h"
+#include "scalar_math.h"
 #include "functions/formatted_output.h"
 #include "functions/heap.h"
 #include "functions/iop_file_client.h"
 #include "functions/output_buffer.h"
 
-// The size of the output buffer's staging area (AppendToOutputBuffer flushes when it holds this
-// many bytes) and the most FlushOutputBuffer prints at once.
-#define OUTPUT_BUFFER_STAGING_SIZE 0x400
+// The most FlushOutputBuffer prints at once.
 #define OUTPUT_BUFFER_PRINT_PIECE 0x80
 
-// Sets the buffer up to write through the given handle, with no target memory; gives the buffer
-// back.
-OutputBuffer* InitOutputBuffer(OutputBuffer* self, s32 handle)
+// A buffer that writes to a file, or to the debug print when file is negative.
+OutputBuffer::OutputBuffer(s32 file)
 {
-    self->handle = handle;
-    self->targetWord = 0;
-    self->capacity = 0;
-    self->used = 0;
-    self->count = 0;
-    self->pending = 0;
-    return self;
+    this->file = file;
+    target = NULL;
+    capacity = 0;
+    used = 0;
+    count = 0;
+    pending = 0;
 }
 
-// Sets the buffer up to write into a memory target of the given capacity (no file handle, handle
-// -1); gives the buffer back.
-OutputBuffer* InitStringOutputBuffer(OutputBuffer* self, u8* target, s32 capacity) { self->target = target; self->capacity = capacity; self->used = 0; self->handle = -1; self->count = 0; self->pending = 0; return self; }
-
-// Flushes the buffer, and frees its memory when bit 0 of the flags is set (the delete form of the
-// destructor).
-void DestroyOutputBuffer(OutputBuffer* self, s32 flags)
+// A buffer that writes into memory of the given capacity.
+OutputBuffer::OutputBuffer(u8* target, s32 capacity)
 {
-    FlushOutputBuffer(self);
-    if (flags & 1) FreeObjectMemory(self);
+    this->target = target;
+    this->capacity = capacity;
+    used = 0;
+    file = -1;
+    count = 0;
+    pending = 0;
 }
 
-// Appends size bytes to an output buffer: straight into its target memory when it has one (up to
-// its capacity), otherwise into its 0x400-byte staging area, flushing each time that fills. Gives
-// back the count taken.
-s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
+OutputBuffer::~OutputBuffer()
 {
-    s32 length = size;
+    FlushOutputBuffer(this);
+}
+
+// Appends size bytes to an output buffer: straight into its target memory when it has one,
+// otherwise into its staging area, flushing each time that fills. Returns how many bytes it took.
+s32 AppendToOutputBuffer(OutputBuffer* self, const void* src, s32 size)
+{
     s32 done = 0;
+    s32 length = size;
 
-    // Into target memory: only what still fits. (A bug: the room left is subtracted from the
-    // length where clamping the length to it was meant.)
-    if (self->target != NULL && self->capacity != 0 && length != 0) {
+    // Bug: this takes the room left off the length, instead of limiting the length to it.
+    if (self->target && self->capacity != 0 && length != 0) {
         s32 room = self->capacity - self->used;
         if (room < length) {
             length -= room;
@@ -57,16 +55,13 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
     if (length == 0) {
         return 0;
     }
-    if (self->target != NULL) {
+    if (self->target) {
         CopyMemory(self->target + self->used, src, length);
         self->used += length;
         done = length;
-    } else if (length > 0) {
-        // Into the staging area, written out each time it fills.
-        do {
-            s32 room = OUTPUT_BUFFER_STAGING_SIZE - self->pending;
-            s32 left = length - done;
-            s32 take = (room < left) ? room : left;
+    } else {
+        while (done < length) {
+            s32 take = MinInt(OUTPUT_BUFFER_STAGING_SIZE - self->pending, length - done);
             if (take != 0) {
                 CopyMemory(self->buf + self->pending, (u8*)src + done, take);
                 done += take;
@@ -75,44 +70,32 @@ s32 AppendToOutputBuffer(OutputBuffer* self, void* src, s32 size)
             if (self->pending == OUTPUT_BUFFER_STAGING_SIZE) {
                 FlushOutputBuffer(self);
             }
-        } while (done < length);
+        }
     }
     self->count += done;
     return length;
 }
 
-// Writes the pending staged bytes out: to the debug print in 0x80-byte pieces when the buffer has
-// no file handle, otherwise to its file; does nothing when it writes to a target memory.
+// Writes the staged bytes out to the file, or to the debug print a piece at a time when there is
+// none; does nothing for a buffer that writes into memory.
 void FlushOutputBuffer(OutputBuffer* self)
 {
-    u8 piece[0x90];
-    s32 done;
-    u8* read;
-    s32 chunk;
-    s32 left;
-
-    if (self->pending == 0) {
+    u8 piece[OUTPUT_BUFFER_PRINT_PIECE + 1];
+    if (self->pending == 0 || self->target) {
         return;
     }
-    if (self->targetWord != 0) {
-        return;
-    }
-    // With no file, print in pieces of at most 0x80 bytes, each made a string.
-    if (self->handle < 0) {
-        read = self->buf;
-        for (done = 0; done < self->pending; done += chunk) {
-            left = self->pending - done;
-            chunk = OUTPUT_BUFFER_PRINT_PIECE;
-            if (left < OUTPUT_BUFFER_PRINT_PIECE) {
-                chunk = left;
-            }
+    if (self->file < 0) {
+        u8* read = self->buf;
+        s32 chunk;
+        for (s32 done = 0; done < self->pending; done += chunk) {
+            chunk = MinInt(self->pending - done, OUTPUT_BUFFER_PRINT_PIECE);
             CopyMemory(piece, read, chunk);
             read += chunk;
             piece[chunk] = 0;
             PrintBuffered("%s", piece);
         }
     } else {
-        WriteFile(self->handle, self->buf, self->pending);
+        WriteFile(self->file, self->buf, self->pending);
     }
     self->pending = 0;
 }

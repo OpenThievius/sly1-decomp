@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: CC0-1.0
-// How a velocity changes over a step (BuildVelocityStepMatrix): a drag, an acceleration, and a
-// swirl that turns the velocity about an axis, so that what moves by it curls around the axis. An
-// effect keeps one at +0xB0 (Effect::drag), a particle system one for all its moving particles
-// (ParticleSystem::velocityStep); FillVelocityStep fills both from a spawn record. Written for this
-// project from what the game's code does.
+// VelocityStep: how the velocity of an effect or of a system's particles changes over time
+// (BuildVelocityStepMatrix): a drag, an acceleration, and a swirl that turns the velocity about an
+// axis, so that what moves by it curls around the axis. FillVelocityStep fills one from a spawn
+// record.
 #ifndef VELOCITY_STEP_H
 #define VELOCITY_STEP_H
 
 #include "common.h"
 #include "shapes.h"
+#include "placed_object.h"
 
-struct BaseObject;      // base_object.h
+// Whose axes a swirl's axis is given in.
+enum SwirlMode {
+    SWIRL_AXIS_IN_WORLD = 0,
+    SWIRL_AXIS_IN_TARGET = 1,   // those of the spawn's target (VelocityStep::swirlFrame), or the world's without one
+};
 
 struct VelocityStep {
-    f32 drag;           // 0x00: the velocity's change per second, as a share of it (negative slows it)
-    u8 pad4[0xC];
-    f32 ax, ay, az;     // 0x10: the acceleration, added per second
-    u8 pad1C[4];
-    f32 swirlRate;      // 0x20: the turn of the velocity about swirlAxis, in radians a second
-    u8 pad24[0xC];
-    Quad16 swirlAxis;   // 0x30: unit length
-    s32 swirlMode;      // 0x40: 1 takes swirlAxis in swirlFrame's axes
-    BaseObject* swirlFrame; // 0x44: the object the axis is given in (LookSource::swirlFrame, the spawn record's
-                        // target; FillVelocityStep); BuildVelocityStepMatrix turns the axis by its frame
+    f32 drag;           // the velocity's change per second, as a share of it (negative slows it)
+    Vec4 acceleration;  // added per second
+    f32 swirlRate;      // the turn of the velocity about swirlAxis, in radians a second
+    Vec4 swirlAxis;     // unit length
+    s32 swirlMode;      // SwirlMode
+    PlacedObject* swirlFrame; // the object the axis is given in
 };
 
 typedef char check_VelocityStep[sizeof(VelocityStep) == 0x50 ? 1 : -1];

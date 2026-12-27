@@ -1,0 +1,7 @@
+symbol	name	evidence
+func_00159680	LoadCrossfadeAnimator	the load method in g_crossfadeAnimatorMethods: runs LoadMaterialAnimator, copies the flags to secondCursor, reads secondMaterialKey and the crossfade parameters (passTime, waitMin, waitMax, noWaitChance) from the AnimatorParams
+func_001596E0	BindCrossfadeAnimator	the bind method in g_crossfadeAnimatorMethods: binds both materials, takes ownership of the second if it owns the first and the second has no animator, sets frameCount to the larger frameCount of the two and mode to CROSSFADE_WAITING
+func_00159770	SetCrossfadeMode	switches the animator's mode (0 to 3), initializing pos, step and level for the new mode and stamping the time
+func_00159890	StepCrossfadeAnimator	the step method in g_crossfadeAnimatorMethods: advances framePosition by mode and sets the frames of both cursors
+func_00159A00	SetCrossfadeRatio	stores the ratio, selects mode 2 when it is at least 1 else mode 0, and sets both cursors' frames from pos
+func_00159A80	FindCrossfadeCursor	the findCursor method in g_crossfadeAnimatorMethods: the first cursor by FindAnimatorCursor, else secondCursor when the key matches secondMaterialKey

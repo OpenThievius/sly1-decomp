@@ -1,0 +1,5 @@
+symbol	name	evidence
+func_0013DFD8	CollectFaceTreeSpans	queries a collider's tree nodes for spans, writing up to a maximum of 0x70-byte records and returning their count: the tree case of CollectColliderSpans, FindFirstFreeSpan, CollectMeshEdgeSpans and CollectSphereMeshHits
+func_0013E430	ClassifySphereInFaceTree	walks a face tree from the node, descending in front or behind by the signed distance of the sphere's center and recursing into both sides when the plane is within its radius, writing the cut nodes at the output cursor; returns the side (a FaceTreeSide, FACE_TREE_CUT when the sides differ)
+func_0013E658	FindFaceTreeNodeForPoint	follows the nodes' plane tests (dot of the point with the plane normal minus its offset against 1e-4) down the first or second child link and returns the node where the walk ends, 0 when it runs out; collider tests call it with the point and a collider's tree
+func_0013E6C8	CloneFaceTree	copies the counts of a node tree, allocates count * 12 bytes and rebases each node's face, back and front pointers onto the new array

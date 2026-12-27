@@ -68,8 +68,8 @@ Measured with `-dL` dumps (2026-11-10, the armed notifier's push loop, src/game/
   `for` it is set before the call; a literal `0.0f >? push.z` stays in the loop (life 1).
 - **The loop's size.** The body's vectors as Vu0::Vec values make pass 1 109 insns and pass 2
   97, so 250000.0f and 99 (life 1) stay in the loop as retail's; with u128 values (87 and 76)
-  pass 2 moved both into saved registers, and the weight's ScalarAt (a reference, life 7) moved
-  D_00261BE0's `%hi`. The weight is `Vec k = Vec::ScalarAtValue(D_00261BE0);` named before the
+  pass 2 moved both into saved registers, and the weight's LoadScalar (a reference, life 7) moved
+  D_00261BE0's `%hi`. The weight is `Vec k = Vec::LoadScalar(D_00261BE0);` named before the
   product: its slot is stored before `lqc2` of the velocity and the product takes its register.
 - **Slot order.** The message is declared in the listener's `if`, as the file's other senders
   do: the weight's temporary then gets the slot before it (112, the message 128).
@@ -88,7 +88,7 @@ the count in s8) is retail's only when loop.c reduces nothing in it:
   reversed either (retail's `addiu s4,1; slt; bnez`, not a countdown).
 - **The size.** Written with u128 helpers the loop is 122 insns (`list[i]` becomes a walking
   pointer and `i` a countdown); with the parent arm's vectors as Vu0::Vec values 237; with
-  AddLimited (the inline that adds a vector cut to a limit) over Vec values as well, 245 and 243+
+  AddClampedVector (the inline that adds a vector cut to a limit) over Vec values as well, 245 and 243+
   in pass 2. Every part of the inline as Vec is needed: any of its three statements left as u128
   stays under 243.
 - **The weight named before the vector.** In the Vec form, `MulAddX(a, Vec::Of(*v),
@@ -111,7 +111,7 @@ The two functions before it in the file (2026-11-10):
   bottom is PRE's copy of `axes + 1`, as for a counter, where `axes[i]` gives an indexed
   store); the zero written at each use (`Q(out[j]) = Vu0::Zero();`), which loop.c moves to the
   preheader after the entry test as retail (a `zero` local before the loop is scheduled into the
-  prologue); and the early-out first (`if (body == 0 || body->f4BC < 0) zero; else if (end 0)
+  prologue); and the early-out first (`if (body == 0 || body->solverIndex < 0) zero; else if (end 0)
   ...; else if (end 1) ...; else zero;`), whose two zero stores reload into the same register
   and cross-jump into one tail. The first loop reads `contact->end[i].body` by index, not
   through a walked `end` pointer, for retail's s4/s5. With the axes walk, a1 keeps s7 and the
@@ -122,8 +122,8 @@ The two functions before it in the file (2026-11-10):
 
 ### jump.c's copy of a loop test has a life of 2: three constants, two moved (func_00192DD0)
 
-Measured with `-dL` dumps (2026-11-10, the switched collider's segment walk,
-src/game/switched_collider.cpp). Retail's outer loop over the segments holds 1.0 (the walk's guard) and
+Measured with `-dL` dumps (2026-11-10, the controllable's segment walk,
+src/game/controllable.cpp). Retail's outer loop over the segments holds 1.0 (the walk's guard) and
 0.0001 (the length test) in f24 and f23, in that order in the preheader, and loads 5.0 in the
 else arm before the divide.
 
@@ -141,7 +141,9 @@ else arm before the divide.
   written `*(Vu0::Vec*)&msg.vb = Vu0::Vec::Of(b)`, pass 1 counts 82 insns: 0.0001 (80) and 5.0
   stay, 1.0 (160) moves; pass 2 counts 79: 0.0001 moves, the threshold falls to 77 and 5.0
   stays. The same with a plain `msg.vb = b` is 78 and 74 (5.0 moves in pass 2); the final store
-  to the collider also as a Vec makes 86 and 83 (0.0001 never moves).
+  to the collider also as a Vec makes 86 and 83 (0.0001 never moves). Superseded 2026-12-24:
+  `Vu0::Distance` names its two points now and leaves more copies, so the plain copy
+  (`msg.point = end`) gives 80 and 77 and matches (see "An inner loop of 80 insns" below).
 - **The prologue's save order** followed from `target = 0` being set before the `if (sink)`:
   its `move s4,zero` in the first block ties `sq s4` to it in sched2. Declared inside the `if`
   (reorg still fills the branch's delay slot with it) the saves come in retail's order.
@@ -182,7 +184,7 @@ s5/s4) mean those two never were pseudos:
   loop.c moves ours out: after CSE the asm's output is the variable itself, set once with an
   invariant source, so it is moved whatever its lifetime; retail's set was not invariant to
   loop.c (a partial or second set). And retail loads the scale into vf4 right after
-  TestOwnerGraphSpan, before the branch (so not reorg's: vf4 is live into the exit), and after
+  CollectPointGraphObjectSpans, before the branch (so not reorg's: vf4 is live into the exit), and after
   the loop stores vf4 to rot's freed slot and divides by it: a value set in the loop after the
   last call and live only to the exit. A separate copy written there is moved out with the
   scale; a union of a float and a u128 stays in memory (swc1, lq), not a register.
@@ -254,8 +256,8 @@ dumps:
   q4, rotations, positions) say positions' giv came first: its address in case 1 is a memory
   giv, so the rotations' surviving giv (the add of the base) has to be found after case 1.
 - **Both at once: the multiply ahead, the add in case 2.** Computing the offsets at the top of
-  the body, `s32 quad = i * sizeof(ScriptVectorRow); s32 rot = i * sizeof(Mat3);`,
-  and adding them to the buffers in the cases (`rotations + rot`), puts the `li 48` first in
+  the body, `s32 vectorOffset = i * sizeof(Vec4); s32 rotationOffset = i * sizeof(Mat3);`,
+  and adding them to the buffers in the cases (`rotations + rotationOffset`), puts the `li 48` first in
   the movables (moved at 79) and the add giv in case 2: pass 1 reduces every giv, pass 2
   reverses the counter, and the registers are retail's. The buffers are AllocateBackMemory's
   untyped memory, so they are `u8*` and the cases cast at the read. Ruled out: a pointer local
@@ -269,7 +271,7 @@ dumps:
 ### The threshold falls as loop.c moves: which invariant wins a saved register (func_001CF158)
 
 Read from loop.c (move_movables) and global.c with `-dL -dG` dumps (2026-11-08,
-ChoosePlayerTargetByCost's curve loop, matching/nonmatching/func_001CF158.cpp):
+ChoosePlayerLeapTarget's curve loop, matching/nonmatching/func_001CF158.cpp):
 
 - **Each move costs 3.** move_movables lowers `threshold` by 3 after every invariant it moves,
   in the loop's order, so an invariant late in a big loop faces a smaller limit: the curve loop
@@ -294,7 +296,7 @@ ChoosePlayerTargetByCost's curve loop, matching/nonmatching/func_001CF158.cpp):
 
 ### Solved: the weight and the limit named at the top of the loop (func_001CF158)
 
-ChoosePlayerTargetByCost matched on 2026-11-09 (src/game/player_target.cpp). The count was
+ChoosePlayerLeapTarget matched on 2026-11-09 (src/game/player_target.cpp). The count was
 never the lever; the lifetime was:
 
 - **A movable's lifetime is in luids, not insns.** `threshold * savings * lifetime` uses the
@@ -331,8 +333,19 @@ never the lever; the lifetime was:
   `%hi` reloaded in round-robin registers, against a later hoisted one that took the saved
   register) points to a name bound to the global earlier in the body: a reference or pointer
   local, or a `const T&` parameter of an inline function.
-- **PAL fixes the declaration order (2026-11-09).** The results bestPointT, bestCurveT and
-  bestVectorT are each used 3 times over about 730 insns, so global-alloc's integer priority
+- **Why no plain form does it (2026-12-24).** With the two globals written at their uses the loop
+  has 138 insns, and four movables come before them: `&targetPos`, `&search`, the step's `%hi` and
+  30.0. The threshold is 79 less 3 for each, so the weight meets `67 * 2 = 134`, the limit
+  `64 * 2 = 128`, and both stay for pass 2, where the limit is moved last and takes fp from the
+  scorer. Both would move in pass 1 in a loop of 128 insns, or of 134 with one movable less ahead
+  of them. No form was found for either: all four are in retail's preheader, and nearly every insn
+  of the loop is one of retail's. A wider VU0 range does not help: the limit needs vf20 (`69 * 2`),
+  and from vf19 on the climbables' loop moves its own limit in pass 2 (`77 * 2 >= 154`), which
+  retail's does not. The references can sit anywhere in the body ahead of the four, or in helpers
+  with a `const f32&` parameter or result; one pair of them for both sneak loops, declared before
+  the loops, is far off.
+- **PAL fixes the declaration order (2026-11-09).** The results bestPlace, bestCurveLength and
+  bestClimbLength are each used 3 times over about 730 insns, so global-alloc's integer priority
   (`floor_log2(refs) * refs / live length * 10000`) is 41 or 40 and ties fall to the pseudo
   number, that is the declaration order. In US the point's life is 732 insns (priority 40),
   so only curve before vector showed. PAL's shorter checksum tail (RandomIntInRange instead of
@@ -398,7 +411,7 @@ REGNO_POINTER_FLAG (the rule in "Alias classes": a pointer parameter's base neve
 frame stores; seen in the output, not traced in alias.c), so the read may alias the frame stores:
 sched1 kept the load after the normal's stores, and the body's order, the VU0 registers
 and global-alloc's ranking (every register one too high from the first insn) followed. Typed as a
-pointer (`GridCell* cell`), the read has the argument's base, never conflicts with a frame store,
+pointer (`AimGridCell* cell`), the read has the argument's base, never conflicts with a frame store,
 and the whole first loop matches (100 lines to 7). The tell: a word read through a parameter
 scheduled late behind `sqc2 ...(sp)` stores in ours and early in retail; check the parameter's
 type before anything else. The same function needed one `i` for both outer loops (retail keeps
@@ -584,7 +597,7 @@ D_00262474's `%hi` (t8); the UNPACK command words 0x6C0BC000 and 0x6C01C01A are 
   no entry jump: retail's order, EXACT. The middle test reads `else if (radius < d) next =
   n->back; else { next = n->back; ... }` (retail branches out to the bottom test on `radius <
   d`), and the recursive call's argument moves (`mov.s $f12` before `move a3`) need the radius
-  before `out` in the prototype, as the caller QueryVisibilityAreaMask's own `(self, radius, vec,
+  before `out` in the prototype, as the caller FindVisibilityAreasOfSphere's own `(self, radius, vec,
   out)` has it.
 - **Spotting it.** A `bgez`/`bltz` where retail keeps `and` with a register holding
   0x80000000 (or any constant that needs a `lui`): read `-dL` for "phony", and look for a PRE'd
@@ -592,13 +605,13 @@ D_00262474's `%hi` (t8); the UNPACK command words 0x6C0BC000 and 0x6C01C01A are 
 
 ### Two passes in the preheader, and a loop 15 insns too big (func_001D9488, near miss)
 
-Read from `-dL` dumps (2026-11-10, AdvancePathFollowerEntry, matching/nonmatching/func_001D9488.cpp).
+Read from `-dL` dumps (2026-11-10, UpdateVehicleMarkers, matching/nonmatching/func_001D9488.cpp).
 Retail's preheader, after the entry test, is `li s8,1; addiu s2,s0,0x874; li s7,-1; li s6,0x42F;
 li s5,0x430; lui s4,%hi(D_00261EF0)`, with `move s3,zero` in the `blez` delay slot.
 
 - **The marker is taken by index.** `addiu s2` after the entry test is a reduced giv's start
-  value (loop.c puts it in the preheader), not a walked pointer's (`e = self->f874; ... e++`
-  sets it before the test, in the first block). `PathMarker* e = &self->f874[i];` at the top of
+  value (loop.c puts it in the preheader), not a walked pointer's (`e = self->markers; ... e++`
+  sets it before the test, in the first block). `PathMarker* e = &self->markers[i];` at the top of
   the body is retail's: `li 40; mult` reduced to s2, and the prologue's save order then matches
   too.
 - **1 in pass 1, the rest in pass 2.** The giv's start sits between 1 and -1, so pass 1 moved
@@ -619,7 +632,7 @@ li s5,0x430; lui s4,%hi(D_00261EF0)`, with `move s3,zero` in the `blez` delay sl
   moved constants, four call-result copies that combine removes, the `&key` copy, flow's
   `(use (const_int 0))`, two single-use pseudos pass 1 substitutes, a jump: ours' 91 is the
   final code's 74 plus exactly these. Statement forms change one insn at most (an if/else for
-  the key's switch: 90; `self->f874 + i` and byte-offset index forms: 91). Lifetimes can't do it:
+  the key's switch: 90; `self->markers + i` and byte-offset index forms: 91). Lifetimes can't do it:
   a compare's constant is forced into its register right before the jump (life 1), and a named
   constant at the loop's top moves in pass 1, before the giv's start, against retail's order.
 
@@ -653,7 +666,7 @@ is a PRE copy of an address the original wrote inside the inner loop's body.
 
 ### A pointer set in an inner loop too is no giv of the outer loop (func_00187260)
 
-CollectMeshHits's vertex pass searches the edge hits (`out[q]`, an inner loop) and then writes
+CollectSphereMeshHits's vertex pass searches the edge hits (`out[q]`, an inner loop) and then writes
 a hit through `o = &out[n++]`. Ours reduced the whole address `out + n * 48` into one register
 (`addiu a3,a3,48`, stores at -48(a3)); retail reduces `n * 48` alone (`mult t3,s2,v1` in the
 preheader, `addiu t3,t3,48` per hit) and adds the base in the loop (`addu a1,s8,t3`). The .loop
@@ -713,7 +726,7 @@ the `-dL -dl -dg` dumps (2026-11-10):
   keeps its life (s4, as retail).
 - **Retail's shape is a reduced giv.** Retail sets i = 0 before the guard and the frame pointer
   after it, and PRE does not hoist `&fade` (sp+112, also the first loop's rotation): exactly
-  what `for (i...) { ViewedFrame* f = &frames[i]; ... }` gives when strength reduction finds f
+  what `for (i...) { ParticlePlacement* f = &frames[i]; ... }` gives when strength reduction finds f
   (the reduced giv's start value is emitted by loop.c in the preheader, after GCSE; a source
   `f = frames` inside the guard instead gives PRE a block to insert &fade in). Measured by
   removing calls: the giv is found once the `li 80` before the `mult` moves, which at life 1
@@ -724,7 +737,7 @@ the `-dL -dl -dg` dumps (2026-11-10):
   retail's tree and 7 insns fewer).
 
 - **The `li 80` needs a life of 2, not a second movable (w37-f2, 2026-11-12).** Three compiles
-  of the `for` form with `-dL`. (1) `ViewedFrame* f = &frames[i];` at the top of the body: the
+  of the `for` form with `-dL`. (1) `ParticlePlacement* f = &frames[i];` at the top of the body: the
   `li 80` is the loop's first movable in both passes (threshold 79), life 1, 95 and 84 insns:
   `not desirable` twice, the mult stays (1720 bytes). By my count the 84 are the final code
   plus three argument copies (`t0 = hdr[0] + n`) and two of flow's `(use (const_int 0))`. (2) A second index expression behind a CSE path break (a probe:
@@ -850,7 +863,7 @@ records, was not re-tried with named pointers.
 
 ### Three invariants ranked by their place in loop.c's move list (func_001D7778, solved below)
 
-Measured on 2026-11-10 with matching/tools/globalalloc.py and matching/tools/sched1.py (StepPathFollower's wheel
+Measured on 2026-11-10 with matching/tools/globalalloc.py and matching/tools/sched1.py (StepVehicle's wheel
 loop, matching/nonmatching/func_001D7778.cpp). The loop's saved registers s6, s7, s8 go to three
 invariants moved in pass 1: the push curves' addresses D_002753D0 (pseudo 288) and D_002753E0
 (316), and the copy of PRE's `&spin` (381, `381 = 966`, 966 being PRE's `sp+112` inserted
@@ -883,7 +896,7 @@ fourth candidate, B0's address (227, also 5 refs, born first), loses and is rema
   order (E0, D0, spin, then B0 left without a register) also follows if D0 and E0 each had one
   more use in the loop (7 refs, floor_log2 2: priority 14 per life against spin's 10). Retail's
   code rules it out: c[0] is read through the symbol's own %hi/%lo and only c[1] and c[2] through
-  the pointer, as in ours. The along and sum conversions as the "*r" ToFloatMoved change nothing.
+  the pointer, as in ours. The along and sum conversions as the "*r" ToFpuFloat change nothing.
 
 ### Solved: a curve indexed in place has a life of 3, and loop.c's second pass moves it (func_001D7778)
 
@@ -939,7 +952,7 @@ when D0's and E0's `lo_sum` are left by the first pass and moved by the second
 
 ### Named constants that lose their registers: five loads reload forms again in the loop (func_00131F60)
 
-Matched on 2026-11-12 (w38-f6). The gauge loop of DrawBinocucomZoomGaugeAndLabels loads 1/9, 1/15, 55,
+Matched on 2026-11-12 (w38-f6). The gauge loop of DrawBinocucomZoomGaugeAndStickHints loads 1/9, 1/15, 55,
 0.5 and 372.8 inside the loop (`lui at; mtc1`) and keeps 1.0, 9, 60, 320, 1728, 16, 0.4545 and
 1936 in $f27, $f31, $f30, $f26, $f25, $f23, $f29 and $f28. The near miss read the five loads as
 the loop's own: two scratch floats set more than once (`d` = 1/15, then a product, then 372.8;
@@ -1063,11 +1076,14 @@ what that loop does and which sources cannot stand in for it.
   statement macro. Which macro held two assignments is not known; no plain form exists.
 
 Landed (2026-11-13): func_00130C58 is EXACT on US and PAL in curve_segment.cpp (vf30) with the
-two statements as a statement macro, `BEGIN_WINDOW_SCAN(found, k, w, windows)`, which expands to
-`do { (count) = (end) - (base); (cursor) = -1; } while (0)`. The maintainer judged a macro of
-that form plausible for this function; the search after it, with its `next:` label and gotos,
-reads like code written around such macros. Its only caller, func_0015B7B8, now declares it
-variadic as the definition is, and is still EXACT on both versions.
+two statements in a run-once loop. Its only caller, func_0015B7B8, declares it variadic as the
+definition is, and is still EXACT on both versions.
+
+The plain form that also is EXACT on both, and is the source now, reuses one variable instead: the
+number of roots each SolveQuadratic call returns and the number of window ends are the same
+`s32 count` (`count = SolveQuadratic(...)` in the `switch`, `count = windowEnd - windows;` after
+the loops), and the search is a `for` over `cursor`. No loop note is needed around the two
+statements, so "What is left" above no longer holds.
 
 ### What loop.c counts: a `use` after a call that ends a block, an argument through a local, and an ADDRESSOF variable's read (func_0013A618, matched 2026-11-13)
 
@@ -1076,7 +1092,7 @@ Measured and read from flow.c (find_basic_blocks) and loop.c on 2026-11-12 (w40-
 kinds of insn are in that count that the final code never shows:
 
 - **An extension between a load and its use** (func_0013A618, w44-fb 2026-11-13). A value read
-  into a local of another width (`s16 mode = self->f618;`) or passed to a parameter of another
+  into a local of another width (`s16 mode = self->spriteKind;`) or passed to a parameter of another
   width (`s64 mode` in the callee's prototype) is a load and a `sign_extend` until combine, which
   folds the two into one load: one counted insn that leaves no code when the load's width is
   retail's. Check the width against retail's load (lw, lh, lb) and against the callee's own
@@ -1178,6 +1194,25 @@ blez v0`, `li s1,4` for the first loop's counter, `slti s2,s1,4` in the second. 
   select test, the mode test or the range test holding the body instead, `if (busy) return 1;`
   above it becomes a `bnezl` (one line each).
 
+### A constant that only a local ahead of the loop gives (PAL func_eu_0015E7E0)
+
+DrawWrappedAlignedText's draw loop compares the alignment with 2. Retail keeps the 2 as a register
+set ahead of the loop, which gets no hard register and is loaded again at the compare. The 0.5 a few
+lines on is loaded in the loop too, but by a register that lives only there. Written in place, both
+constants have life 1 and savings 1, and the loop, with the draw call written out, has 95 insns in
+pass 1:
+
+- at the file's threshold of 94 neither moves: six words differ, all of them registers;
+- at 95 (vf31) the 2 moves in pass 1 and the 0.5 in pass 2, and the function is 12 bytes longer.
+
+No size of the loop moves the first and not the second, since pass 2 starts with the full threshold
+and a smaller loop. So the 2 stays in a local, `alignEnd`. Some forty forms were tried with the 2 in
+place: `switch`, the comparison in a helper by value, reference and pointer, and the helper US calls.
+None is nearer than six words, but for a helper that takes the 2 as a parameter, two words off.
+With the local, the loop needs 95 insns or more, or the 0.5 moves. The call that draws a character,
+written out with the color in place, leaves one too few; as a helper that moves the pen
+(DrawTextChar) it is EXACT, and US's DrawAlignedText is too.
+
 ### A threshold of 94: functions that only a wider VU0 range builds (func_0013AD80, matched; func_001D9488, func_00130C58)
 
 Measured on 2026-11-12 (w38-f5) with `matching/tools/check.py --flags` and `-dL` dumps. loop.c's
@@ -1191,7 +1226,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   insns and moves the `li 40` and the 1 and leaves the -1, so `T >= 91`, `T - 3 >= 91` and
   `T - 6 < 91`: T is 94, 95 or 96. Pass 2 (87 insns) then moves the rest at 94, 91, 88.
 - **func_0013AD80** (the section "A count-up loop with no vtop" above). The plain form that
-  section names as retail's shape, `for (s32 i = 0; i < count; i++) { ViewedFrame* f =
+  section names as retail's shape, `for (s32 i = 0; i < count; i++) { ParticlePlacement* f =
   &frames[i]; ... }`, is EXACT for every N from 23 to 30 (on US and PAL at 30), and not at 22
   or below (15, 18 to 22 tried) nor at 31. The `li 80` is the loop's first movable, life 1:
   it must stay in pass 1 (95 insns: `T < 95`) and move in pass 2 (84 insns), after which the
@@ -1210,9 +1245,9 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   func_001CC120 and func_001DDE90 at 16 already (T = 80), fourteen more by 20, and every one
   of them by 30 (func_00138C00 only there). Those functions hold retail's decisions of a
   threshold of 79 to 93 the same way the three above hold 94.
-- **Both kinds sit in one file.** src/game/path_follower.cpp has func_001D66A8 (matches up to
+- **Both kinds sit in one file.** src/game/vehicle.cpp has func_001D66A8 (matches up to
   N = 28), func_001D7778 (up to 16 to 19) and func_001D9AC8 (up to 24 or 25) around
-  func_001D9488 (30 or 31 only), all four methods of the path follower's family;
+  func_001D9488 (30 or 31 only), all four methods of the vehicle's family;
   src/game/placed_object.cpp has func_00127B20 (up to 20 or 21) and func_0012CD78 (up to 24 or
   25) before func_00130C58, which is its last function. src/game/particle_system.cpp has
   no function that changes for any N from 15 to 31, so its row in config/cflags.tsv now reads
@@ -1221,7 +1256,7 @@ vf31. Three near misses whose notes all read "a life-1 constant moved out of a l
   once from the options (init_reg_sets_1) and only falls afterwards, by one for each file-scope
   register variable that names a register not yet fixed (globalize_reg). Nothing raises it
   inside a compilation. So two thresholds in one file mean either two translation units built
-  with different options (path_follower.cpp "could be several", its header says), or one unit
+  with different options (vehicle.cpp "could be several", its header says), or one unit
   whose threshold falls partway down at file-scope register declarations. The second is ruled
   out for this compiler (the next section): only the first remains, and it is not proved.
   Not the cause: whether the function uses VU0 or the FPU (func_001D9488 uses neither,
@@ -1249,11 +1284,11 @@ near misses that reach retail or come closest at some N (marked *), by address:
 
 | Function | File | EXACT for N |
 | --- | --- | --- |
-| func_00120470 | pose_source.cpp | 8-17 |
+| func_00120470 | anim_curve.cpp | 8-17 |
 | func_00127B20 | placed_object.cpp | 9-21 |
-| func_0012CD78 | placed_object.cpp | 9-25 |
+| func_0012CD78 | animation.cpp | 9-25 |
 | func_00130C58* | placed_object.cpp | none; 6 lines off at 29-31 (49 at 26-28, 179 at 15-25) |
-| func_00138C00 | world_contacts.cpp | 8-29 |
+| func_00138C00 | world_contacts.cpp | 8-29 (with its constants in locals; plain, 24-31: row at vf30) |
 | func_0013AD80* | particle_system.cpp | 23-30 (matched there, row at vf30) |
 | func_0013BF68 | explosive.cpp | **15**-17 |
 | func_00140258 | switch.cpp | 8-17 |
@@ -1265,23 +1300,23 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_00154370 | active_set_solver.cpp | 10-17 |
 | func_00157B88 | effect_spawner.cpp | 9-18 |
 | func_0015E318 | font.cpp | 14-31 |
-| func_0015FD78 | game_progress.cpp | 8-17 |
+| func_0015FD78 | activation_group.cpp | 8-17 |
 | func_0016C528 | two_bone_chain.cpp | 13-31 |
 | func_00177990 | player.cpp | **15**-31 |
 | func_00178678 | player.cpp | 9-20 |
 | func_0017D5D8 | player_air.cpp | 10-19 |
-| func_00180108 | colored_triangle_set.cpp | 8-25 |
+| func_00180108 | raccoon_logo.cpp | 8-25 |
 | func_001821B0 | aim_reticle.cpp | 11-31 |
 | func_00188B48 | matrix.cpp | 10-31 |
-| func_00192DD0 | switched_collider.cpp | **15**-17 |
+| func_00192DD0 | controllable.cpp | **15**-17 |
 | func_001971B8 | swamp_skiff.cpp | 11-22 |
 | func_0019CF68 | aim_blend_grid.cpp | 14-31 |
 | func_001A15D8 | effect.cpp | 13-**15** |
 | func_001AF108 | security_device.cpp | 8-22 |
-| func_001B2140 | range_record.cpp | 9-31 |
-| func_001B55C0 | state_walker.cpp | 8-20 |
+| func_001B2140 | texture_projector.cpp | 9-31 |
+| func_001B55C0 | material_animator.cpp | 8-20 |
 | func_001BC978 | collider.cpp | 9-17 |
-| func_001C57C8 | turning_collider.cpp | 8-17 |
+| func_001C57C8 | character.cpp | 8-17 |
 | func_001C9AF8 | agent.cpp | 10-31 |
 | func_001CC120 | guard_squad.cpp | 9-**15** |
 | func_001CC490 | player_swing.cpp | 9-19 |
@@ -1289,11 +1324,11 @@ near misses that reach retail or come closest at some N (marked *), by address:
 | func_001CFFD0 | player_target.cpp | 12-31 |
 | func_001D5678 | player_hurt.cpp | 14-31 |
 | func_001D66A8 | player_contact.cpp | 9-28 |
-| func_001D7778 | path_follower.cpp | 9-19 |
-| func_001D8E40 | path_follower.cpp | 12-31 |
-| func_001D9488* | path_follower.cpp | 30-31 |
-| func_001D9AC8 | path_follower.cpp | 9-24 |
-| func_001DDE90 | hover_blaster.cpp | 9-**15** |
+| func_001D7778 | vehicle.cpp | 9-19 |
+| func_001D8E40 | vehicle.cpp | 12-31 |
+| func_001D9488* | vehicle.cpp | 30-31 |
+| func_001D9AC8 | vehicle.cpp | 9-24 |
+| func_001DDE90 | chain_link.cpp | 9-**15** |
 | func_001DF520 | hover_blaster.cpp | 10-31 |
 | func_001F2840 | oscillator.cpp | 9-24 |
 | func_001F2EF0 | oscillator.cpp | 9-20 |
@@ -1323,7 +1358,7 @@ other 32 do not change.
   files.** Taking the proved file edges (matching/layout/us/files.tsv) as free cuts, every file but two
   has a common N: particle_system.cpp (23-30, with func_0013AD80's plain form) and every
   other file at 15. placed_object.cpp needs one cut between func_0012CD78 (at most 25) and
-  func_00130C58 (29 or more); path_follower.cpp needs two, one between func_001D7778 (at most
+  func_00130C58 (29 or more); vehicle.cpp needs two, one between func_001D7778 (at most
   19) and func_001D9488 (30-31) and one between func_001D9488 and func_001D9AC8 (at most 24).
   func_001D8E40 (12-31) and the insensitive functions between can go either way. So the units
   would take two values of N, 15 everywhere and 30 for three short stretches (30 is the only
@@ -1339,7 +1374,7 @@ other 32 do not change.
     shows a boundary either: no padding gap, no vtable, no `_GLOBAL_$I$`. func_00130C58 is
     called by func_00130C20 just before it and by func_0015B7B8 (bee.cpp), so it is
     not file-local, and func_00130C20 would go with it.
-  - path_follower.cpp around func_001D9488: allowed only with a cost. func_001D9488 reads no
+  - vehicle.cpp around func_001D9488: allowed only with a cost. func_001D9488 reads no
     data of the file; it is called by func_001D9338 before it and by func_001D9C98 after it
     (class 0x19's method at +0x54, a class whose method at +0x80 is func_001D7778, on the other
     side of the first cut). For every cut between func_001D7778 and func_001D9AC8 the best
@@ -1381,7 +1416,7 @@ other 32 do not change.
     the limit named at the top of the loop" above) goes from 17 lines at 15 to 6 at every N
     from 20 to 31; what is left is the round-robin of the spilled `%hi` reloads (v0, v1 against
     v1, a0). The matched form is EXACT at 13-18 only. The strongest candidate.
-  - func_001C57C8 (turning_collider.cpp): two versions (907d7889, 9981717e) go from 86 lines to
+  - func_001C57C8 (character.cpp): two versions (907d7889, 9981717e) go from 86 lines to
     31 at N = 23-24 only, and back to 86 at 25. Weak.
   - func_0017D5D8 (player_air.cpp): ce5e76ad goes from 304 lines to 270 at 20-22. Weak.
   The other 27 (and func_00177990, which has no history) show nothing. This does not show
@@ -1390,7 +1425,7 @@ other 32 do not change.
   depends on N, and func_0013AD80's plain form needs 23-30, so the row costs nothing that is
   matched; its two other near misses do not support it (func_0013A618 is worse at 29-30 than
   at 15, func_0013A940 the same). placed_object.cpp could take a vf30 unit for func_00130C58
-  alone (with func_00130C20, or from any function after func_0012CD78), and path_follower.cpp one
+  alone (with func_00130C20, or from any function after func_0012CD78), and vehicle.cpp one
   for func_001D9488 between two vf15 units; neither has a data edge to show it, and
   func_00130C58 also has an EXACT form at the file's own threshold (the two loop notes of the
   section "The 3's second set"), which the rules do not allow but which shows the threshold is
@@ -1404,19 +1439,19 @@ proving a file") shows these edges, and none excludes them. The new units build 
 `-mvu0-use-vf0-vf30`, as particle_system.cpp; every other unit keeps the default. Each was
 built whole and the full builds print `MATCH` on US and PAL.
 
-- **path_follower.cpp in three.** path_follower.cpp (0x1D62E0 to 0x1D8E40, vf15),
-  path_follower_helpers.cpp (0x1D8E40 to 0x1D9AC8, vf30) and world.cpp (0x1D9AC8 to 0x1DDCE0,
-  vf15). func_001D9488 is matched in the middle one from its near miss, unchanged. The calls
+- **vehicle.cpp in three.** vehicle.cpp (0x1D62E0 to 0x1D8E40, vf15),
+  vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, vf30) and vehicle_update.cpp (0x1D9AC8 to 0x1DB480,
+  vf15; world.cpp and world_builtins.cpp were cut from its end later). func_001D9488 is matched in the middle one from its near miss, unchanged. The calls
   give no edge: func_001D9488 calls func_001D9338 before it, and it, func_001D8E40 and
-  func_001D9678 are called only by UpdatePathFollower (func_001D9C98, class 0x19's method at
-  +0x54) after it, func_001D92F0 only by ControlPathFollower (+0x134). The edges are the data's.
+  func_001D9678 are called only by UpdateVehicle (func_001D9C98, class 0x19's method at
+  +0x54) after it, func_001D92F0 only by ControlVehicle (+0x134). The edges are the data's.
   The middle unit holds the 16-aligned Vec4 at 0x275530 (retail has eight zero bytes before it,
   after D_00275524: an object on 16, or a new file's `.data`), so its `.data` starts on 16;
   0x275518, the place with the fewest crossings, would need D_00275524 to be a 12-byte object
   that no reader shows. Of the places on 16, 0x275500 (the middle unit from func_001D8E40, whose
-  three range pairs start there) leaves three globals defined in path_follower.cpp and read only
+  three range pairs start there) leaves three globals defined in vehicle.cpp and read only
   across (D_00275240 by func_001D8E40; D_002751D4 and D_002751DC, 60 and 0.75, by
-  func_001D9D78 and func_001DAF08 in world.cpp), and D_002751D8 read on both sides;
+  func_001D9D78 and func_001DAF08 in vehicle_update.cpp), and D_002751D8 read on both sides;
   0x275530 (from func_001D92F0) leaves four (D_00275518 and D_00275524, read only by
   func_001D9678, and the same two). The middle unit has no `.rodata` and world.cpp's
   starts at 0x24DC98, its pairs (on 8; the unit has no jump table). The functions that
@@ -1433,7 +1468,7 @@ built whole and the full builds print `MATCH` on US and PAL.
   and the unit reads no `.data` or `.bss` of the file, so nothing crosses the cut; the earlier
   starts (0x249B20, 0x249C10) would carry func_0012D5D0's or func_0012E4E0's jump table across
   with no reason. The edge is where the role changes, from the object helpers (IsObjectOfKind,
-  EnsureKeyedList, GetObjectClassId) to the curves. func_00127B20 and func_0012CD78 EXACT at
+  EnsureCustomPropertyList, GetObjectClassId) to the curves. func_00127B20 and func_0012CD78 EXACT at
   vf15; the six matched curve helpers EXACT at vf30 (US, and func_00130540 and func_00130C20 on
   PAL).
 
@@ -1507,6 +1542,23 @@ loads; a goto walk keeps them but has no loop notes, so no alignment. What match
 says "Loop from 13 to 125 is phony." for both passes (every exit leaves the function), so it
 moves nothing, while the notes still give the label its `.p2align 3`.
 
+### A loop's size counts the copies of Vec values (func_001A15D8)
+
+DrawDashedOutlineEffect forms its dash's place from three points and three weights. With all six as u128 the
+code is retail's but for one `lui`: the first dash loop then has 68 insns in loop.c's first pass, and all four
+of its invariants move there, in the order they stand in. Retail moves the billboard's address and the
+transform's, and leaves `%hi` of the x axis and the 1.0 to the second pass, behind them: with a threshold of
+79 that falls by 3 for each move, the loop has 77 to 79 insns. Each `Vec::Of` in the sum adds 4 or 5 insns,
+which cse2 removes after the loop pass, and each `Vec::Scalar` as many. All the EXACT forms of 1,584 have two
+Vec values among the six (the two points in src/); all six as Vec give 93 insns. Helpers for the dash's
+fraction or its spacing add nothing by then: cse1 has removed their copies.
+
+The mix is not needed if MulRotation reads its second matrix's rows as Vec (`Vu0::Vec::Of(b.r[0]).q`): that adds 8 insns a
+call, and with the heading named too, all six as u128 are EXACT in US (2026-12-24). mul_rotation.h can not take
+it: SimulateChain, ControlJetpack, ApplyColliderLiquidContact and MovePickup then lose their spill slots or
+saved registers, and MovePickup's three calls take it to 471 insns, T = 237, where only 223, 291 and 297
+from 201 to 419 give its slots (gcse.md, "A helper that misses only by its spill slots").
+
 ### Below the threshold by two: what keeps two masks in a loop (func_001B8540, matched 2026-12-07)
 
 UpdateColliderBounds rebuilds its two flag masks inside its first loop. loop.c moves an invariant
@@ -1519,7 +1571,7 @@ edit inside this loop can tip it back.
 
 ### Two leaf exits and the node in v0: loop rolling and copy propagation (func_001EEBB0, matched 2026-12-07)
 
-LookupVisibilityTreeLeaf walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
+FindVisibilityAreasAtPoint walks a plane tree to a leaf (a child word with bit 31 set). Retail tests the
 root before the loop and jumps into the body; each arm has its own leaf exit, the above arm's
 building 0x7FFFFFFF again in the block it shares with the root's test, the below arm's using a
 0x7FFFFFFF hoisted to v1; and the node lives in v0.
@@ -1532,3 +1584,50 @@ building 0x7FFFFFFF again in the block it shares with the root's test, the below
   pointer away and the node lands in a0 (with -fno-gcse it is already retail's). The above arm
   loads into its own `child`, the below arm reuses `node`, and the pointer is assigned inside the
   null test's condition, which gives retail's `move v0,a0` in the `bnez` delay slot.
+
+### An inner loop of 80 insns leaves its stride for the outer loop to share (func_0014C858, matched in plain C++ 2026-12-24)
+
+ReleaseBombRoosterPair searches `self->spawns` for the best index and then takes
+`&self->spawns[best]`. Retail's `li v1,20; mult v0,s4,v1` there, with the constant and the product
+apart, is a stride hoisted over the whole outer loop and rematerialized by reload. Under a threshold
+of 79 (a loop with a call, vf15) the stride's one-insn load (life 1) cannot leave an outer loop of
+178 insns by itself, so the source had a named size and byte arithmetic (about 3,000 forms of the
+statement itself never matched).
+
+- **The cause is in the search loop.** Its own `li 20`, for `&self->spawns[i]`, has life 1 too. At 74
+  insns loop.c moves it out of the inner loop in pass 1, strength-reduces the index, and nothing of it is
+  left. At 80 or more it stays ("not desirable"), and the scan of the outer loop finds two single-block
+  loads of 20: combine_movables adds them up ("done move-insn matches 115"), savings 2 and life 2,
+  and `73 * 4 >= 180` moves the pair. Pass 2 then reduces the index by the hoisted register, and reload
+  puts the 20 back as an immediate.
+- **What makes 80.** The copies of Vec values. `Vu0::Distance` was
+  `ToFloat(Length(Sub(Vec::Of(a), Vec::Of(b))))`; with the two points named (`Vec from = Vec::Of(a);
+  Vec to = Vec::Of(b);`) each call is longer, and the search loop with its two calls has 82
+  insns. The plain `&self->spawns[best]` is then EXACT.
+- **It is the shared helper that was short.** With the two names in include/vu0.h every caller in the US
+  and PAL games stays exact but two, and in those a workaround goes: OpenKeyLock (in func_00170960) no
+  longer needs its minimum distance in a local, and func_00192DD0 stores `msg.point = end` as a
+  plain copy.
+- **The tell.** A constant or stride that only matches when it is named, after or inside a loop that
+  calls VU0 helpers: read the insn counts of ALL loops around it in the `-dL` dump, the inner ones
+  too. If one is a few insns under 80, look for a helper that copies its vectors once more, not at the
+  statement that differs.
+
+### A constant argument tested past: the null test belongs to the caller (func_001A6DE0, func_001A72B0, 2026-12-24)
+
+An inline `f(effect, ev, lift)` that starts with `if (effect)` and is called with a literal `lift`
+loads the literal ahead of the test: integrate.c copies the argument into its parameter at the
+inline's entry. Retail loaded 3000.0 at its use, behind the test. A `const f32&` parameter gave
+that (the literal is loaded where the parameter is read) but reads as a trick. With the test in the
+callers, `if (effect) { f(effect, ev, 3000.0f); }`, a plain `f32` matches.
+
+### When a constant's local outside a loop is needed: count first (func_001CC490, func_00134B48, 2026-12-24)
+
+A local set above a loop to a constant or a global's address is only needed where loop.c would not
+move the plain form. Read the loop's size in the `-dL` dump before trying forms:
+
+- SolveHookSwingImpulse's `opposite`: the literal in the body has a life of 1, and the body has 97 insns. It
+  would need about 73. The one form short enough (68, every vector a u128) strength-reduces the addresses of
+  the responses, which retail does not.
+- DrawBinocucomLabels' `alphaCurve` and `unitRange`: plain is EXACT in PAL. US's loop has 281 insns, and after
+  18 moves the threshold is 26, so an address needs a life of 11; the plain form gives 5.

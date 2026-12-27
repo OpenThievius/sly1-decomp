@@ -52,7 +52,7 @@ is `lq; li v1,3; sq; swc1 $f0,8(a1); lw v0,0x2220(a2); lwc1 $f1,0x158(a2); lwc1 
 max.s`: a dead constant, a dead load, and out->z read back right after it was stored.
 
 - **The dead pair is a compare whose branch reorg deleted.** The source is `out->z = z; if
-  (self->f2220 == 3) out->z = z; else out->z = z;` (the arms equal). reload_cse_regs deletes
+  (self->state == 3) out->z = z; else out->z = z;` (the arms equal). reload_cse_regs deletes
   the then-arm's store (the fall-through keeps its record that 8(a1) holds $f0; the else arm
   starts at a label and is kept); jump2 inverts the branch over the else store; reorg finds
   that store redundant with the one before the test, deletes it and then the branch to the
@@ -60,7 +60,7 @@ max.s`: a dead constant, a dead load, and out->z read back right after it was st
   store and the branch; the `-dp` assembly does not.
 - **Other forms lose the pair.** An `if` without an else (`if (s == 3) out->z = z;`) has its
   store deleted by reload_cse and its branch by jump2's delete_jump, whose delete_computation
-  deletes the load and the constant too. A mode test (`f224C`) held in a local dies earlier.
+  deletes the load and the constant too. A mode test (`jumpKind`) held in a local dies earlier.
 - **The join forgets memory.** At the if/else's join label (two uses) CSE starts with no
   memory, so out->z is loaded again for the max. With the max inside each arm instead, CSE
   forwards the stored z in both arms (the fall-through arm is in the same extended block, the
@@ -68,8 +68,8 @@ max.s`: a dead constant, a dead load, and out->z read back right after it was st
 - **Registers by widened lifetimes.** block_alloc first tries each quantity's life widened by
   one insn at each end (INSN_SCHEDULING). With only the copy before the test and the z store in
   the arms, sched1 issues `li 3` beside the `lq` and the TImode copy's widened life covers the
-  `lw`'s: f2220 takes v1, the constant a0. With `*out = velocity; out->z = z;` before the test, the
-  `lw` waits for the swc1, the copy's widened life ends before it, and f2220 takes v0, the
+  `lw`'s: state takes v1, the constant a0. With `*out = velocity; out->z = z;` before the test, the
+  `lw` waits for the swc1, the copy's widened life ends before it, and state takes v0, the
   constant v1, as retail. With the copy in each arm, the test block holds only the lw and the
   li, and the li (shorter span) is placed first, in v0.
 - Plausibility: the test is retail's own (the dead `li 3`, `lw 0x2220`); the arms must be
@@ -105,6 +105,9 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
   stride in a named local. The middle loop counts down with `for (k = count * 2; --k > 0; p++)`:
   its `sll a1,v0,1; addiu a1,a1,-1` sets the counter itself, where `k = count * 2 - 1` puts the
   doubled count in a temporary that local-alloc ties to the loaded count.
+- **Superseded (2026-12-23).** The file is built with `-mvu0-use-vf0-vf30`, and at that threshold loop.c
+  hoists the stride of the plain `self->sweepAxes[axis].entries`: no named size is needed
+  ([README.md](README.md), "Flags and options").
 
 ### A copy into a longer-lived variable becomes the canonical register (func_001C57C8)
 
@@ -116,7 +119,7 @@ Read from local-alloc.c (block_alloc, combine_regs), loop.c, jump.c and stmt.c w
   each (flow weights references with the loop depth, 3 in a nested loop), which raises the
   variable's global-alloc priority (floor_log2(refs) * refs / live length).
 - func_001C57C8's first walk saved the contact (`best = c`) before storing the pivot's
-  fields from `c->end[1 - j]` and `c->v80`. Both reads went through best: 13 refs over 382
+  fields from `c->end[1 - j]` and `c->normal`. Both reads went through best: 13 refs over 382
   insns, priority 0.102, allocated before freed (0.061) and the second walk's
   &D_00274AD0 (0.042), so best took $s6 where retail has $s8. Written as the body's last
   statement, best has only its sets and the later compare (7 refs, 0.037): freed takes $s6,
@@ -173,7 +176,7 @@ each read off the diff's registers (2026-11-09):
   not it: loop.c turns it into a counted loop with no top compare.
 - **A pointer initialized with a sum keeps the source order** (see "The operand order of an
   address sum"): retail's `addu a0,a0,v0` (base first, into the base's register) is
-  `SpanOther* other = &set->others[l->other]; if (other->flags & 0x100)`; the member read
+  `MeshFace* other = &set->others[l->other]; if (other->flags & 0x100)`; the member read
   straight off the element (`set->others[l->other].flags`) puts the index first.
 - **A call's result stored to an address-taken local, then copied.** Retail stores the
   allocation into the record end whose address the next call takes (`sw v0,32(sp)`) and copies
@@ -205,9 +208,9 @@ declared once at function scope and assigned in every loop (`RingEntry* e;` ... 
   it (`addu a1,s2,s1`, s1 the pointer's last value), which only `e[n]` reproduced.
 
 Also from this function: a member read as the weight of a long-lived pointer's last loop
-(`Vec::ScalarAtValue(params->rows[r].lift)` against `Vec::ScalarAt`) changes the pointer's life
+(`Vec::LoadScalar(params->rows[r].lift)` against `Vec::LoadScalar`) changes the pointer's life
 in insns, and with it global-alloc's ranking of the parameters (`floor_log2(refs) * refs / life`):
-params at 4*17/438 = 0.155 against nOffsets at 2*5/68 = 0.147 took s8 from it.
+params at 4*17/438 = 0.155 against outlineCount at 2*5/68 = 0.147 took s8 from it.
 
 ### A weight's address hoisted out of the loop: a reference's block notes (func_0017E3C8)
 
@@ -215,14 +218,14 @@ func_0017E3C8 (src/game/player_air.cpp) went from 92.5% to EXACT on one change, 
 weight passed to its helper by value instead of by reference (2026-11-09). Its loop body
 ends `p = from + tmp * -D_00264020 + unitZ * D_00264024` (MulAddX2); retail loads the second
 weight `lui v1; lw v1, %lo(D_00264024)(v1); qmtc2 v1, vf5`, and gives `from` and the result
-vf2 and the first weight vf3. With `Vu0::ScalarAt(D_00264024)` ours swapped vf2 and vf3 and
+vf2 and the first weight vf3. With `Vu0::LoadScalar(D_00264024)` ours swapped vf2 and vf3 and
 built the address in a0, and the a0 carried on to `*outEnd`'s reload after the call.
 
 - **loop.c counts notes in a lifetime.** A movable's lifetime is the luid distance from its
-  set to its last use, and loop.c gives every insn a luid, notes included. ScalarAt takes
+  set to its last use, and loop.c gives every insn a luid, notes included. LoadScalar takes
   `const f32&`: the inliner computes the argument, the address (`high` and `lo_sum` into a
-  pseudo), at the call, and the inline bodies' NOTE_INSN_BLOCK_BEG/END notes (ScalarAt's,
-  its Slot's scope, FromFloatAt's) follow before the asm that uses it: `regno 227 (life 9),
+  pseudo), at the call, and the inline bodies' NOTE_INSN_BLOCK_BEG/END notes (LoadScalar's,
+  its Slot's scope, LoadX's) follow before the asm that uses it: `regno 227 (life 9),
   move-insn savings 1 moved` (80 x 1 x 9 >= the loop's 135 insns). The hoisted `high` lives
   through the loop and calls, global-alloc spills it, and reload rebuilds it at the asm. Its
   memory operand then needs two reload registers ("Spilling for insn 528: reg 3, reg 4"),
@@ -236,8 +239,8 @@ built the address in a0, and the a0 carried on to `*outEnd`'s reload after the c
   register, and the round robin goes on as retail's. The load in the block also moves
   sched1's order, so the combined `from` and result quantity outranks the first weight in
   local-alloc (vf2 to `from` and the result, vf3 to the weight), as retail has it.
-- **The helpers.** include/vu0.h's `FromFloatAtCall`, `ScalarAtCall` and
-  `Vec::ScalarAtCall` take the float by value with FromFloatAt's `"rV"`. Changing ScalarAt
+- **The helpers.** include/vu0.h's `FromFloatAtCall`, `LoadScalar` and
+  `Vec::LoadScalar` take the float by value with LoadX's `"rV"`. Changing LoadScalar
   itself to by value breaks other matched functions (func_001DDE90's spill slots move), so
   both forms stay: the reference where retail's address was formed before the helper's body
   (outside a loop, or hoisted as retail's are), the value where retail's `lui` sits just
@@ -298,7 +301,7 @@ depth 3). The forms:
 - `if (cur->owner != owner) { cur++; continue; } if (cur->flag == 0) start = cur; else break;
   cur++;`: the region ends at the else's unconditional `break`, so `start = cur` rolls with the
   tests, the skip's label keeps jump.c from copying them, and only `cur++` stays at the top.
-  EXACT. With SweepAxisSlot pointers, the first count `(cur - start) * 12 - 12` written in one
+  EXACT. With SweepEntry pointers, the first count `(cur - start) * 12 - 12` written in one
   expression is folded to the byte difference; counted into a local first (`s32 n = cur -
   start;`) it keeps retail's exact division.
 
@@ -319,7 +322,7 @@ differed (37.4%).
   so jump.c's conditional move (jump.c, "x = a; if (...) x = b;") refuses it. Its label survives
   the first jump pass, and duplicate_loop_exit_test refuses any test with a CODE_LABEL. `a <? b`
   (MIN_EXPR) does no better: its `target = op1` is still the member's MEM.
-- **Lever.** An inline `MinOfCounts(s32 a, s32 b) { return a < b ? a : b; }` (as player.cpp has):
+- **Lever.** An inline `MinInt(s32 a, s32 b) { return a < b ? a : b; }` (as player.cpp has):
   the parameters are pseudos, so the arm is a register move, jump.c turns it into `movz` in its
   first round, the label is deleted, and the next round copies the test in front of the loop
   (the copy is the `movn` form, the bottom the `movz` one: retail's two shapes are the tell).
@@ -328,7 +331,7 @@ differed (37.4%).
   pass so that the life-1 invariants (`self + 92`, a `%hi`) wait for the second pass, while
   PRE's long-lived copies (`self + 228`, `&rot`) move in the first. `Vu0::Distance` (Vec values)
   for the inner loop's distance brings the outer loop from 72 to 80 insns, which does it;
-  the u128 `ToFloatMoved(Length(Sub(..)))` does not.
+  the u128 `ToFpuFloat(Length(Sub(..)))` does not.
 - Two other differences: the second loop written `for (; i < n; i++) { m = found[i]; ... }`
   (loop.c's reduced giv: `addu s2,v0,s3`, index first) rather than a walking pointer, and
   `radius` declared before `step` (retail loads 1/(2pi) before 2pi).
@@ -370,7 +373,9 @@ Retail's code has only the `m != 0` test rolled (`bnezl s0` at the bottom, the m
 loop's head, the constants in a2 and a3 in the inner preheader): its exits did not jump to the
 loop's end label. A `goto done;` to a label after the loop (the same place) gives exactly that,
 and so would any exit that is not the loop's own `break` (an inline function's `return` also
-avoids the roll, but its own pseudos for the pointer and the result do not match here). Spot it:
+avoids the roll, but its own pseudos for the pointer and the result do not match here). A `break`
+does too when the loop ends in its test: the function is `if (m) { do { ... } while (m); }` now
+(gotos.md). Spot it:
 "ignored due to multiple entry points" in the .loop dump, or retail's inner loop with its
 early exits at the head and only the continuation test at the bottom.
 
@@ -416,13 +421,13 @@ against the 30 in the `.rtl` dump.
 
 ### A search loop that loop.c leaves alone: a member read at each use (func_00165AE8)
 
-Retail's strip search in CopyAttachmentPart (src/game/placed_object_model.cpp) is a rolled `break`
+Retail's strip search in CopyModelPart (src/game/placed_object_model.cpp) is a rolled `break`
 loop (`b` into the test, the increment above it) that reloads the mesh's count, its strips and
-its frame on every pass: loop.c moved nothing. Ours, with `StripMesh* mesh = e->mesh;` before
+its frame on every pass: loop.c moved nothing. Ours, with the mesh in a local before
 the loop, had the count hoisted (`Insn 485 ... moved`), and jump2 then copied the test in
 front of the loop (`blez`), 8 bytes longer (2026-11-10).
 
-- **Mechanism.** Written `e->mesh->nstrips`, `e->mesh->strips[n]` at each use, the load of
+- **Mechanism.** Written `e->mesh->stripCount`, `e->mesh->strips[n]` at each use, the load of
   `e->mesh` is partially redundant around the back edge, and PRE inserts it at the end of the
   loop's entry block: after NOTE_INSN_LOOP_BEG, before the entry jump (retail's `lw t1,24(s2)`
   in the `b`'s delay slot). scan_loop then finds an insn, not the entry jump or a label, as the
@@ -430,8 +435,8 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
   retail. It is the barrier of func_0014D680 used the other way.
 - **Two more forms in the same function.** The comparison against the strip's end was named
   first (`u32 limit = base + ((frame * stride) << 4);` then the two tests): retail computes the
-  end before the first branch. `D_0027DC20[m].dstAddr` in a search over the queue expands as
-  `(D + 8) + m*16` and hoists `&D[0].dstAddr` into a saved register; `FrameTarget* q =
+  end before the first branch. `D_0027DC20[m].dstAddr` in a search over the copies expands as
+  `(D + 8) + m*16` and hoists `&D[0].dstAddr` into a saved register; `PacketCopy* q =
   &D_0027DC20[m]; q->dstAddr` gives retail's `(m*16 + D) + 8` (expr.c's address order).
 - **Spot it.** A loop in retail that reloads invariant members every pass while ours keeps one
   in a register: read the pointer at each use instead of through a local, and look for "is
@@ -440,7 +445,7 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
 ### The value read before a store, kept in its own variable (func_00165AE8)
 
 - Retail's `lw v0,20(s1); move s0,v0` before `sw zero,20(s1)` (take a list, clear the head,
-  walk it): `FrameLink* links = cursor->links; cursor->links = 0; for (FrameLink* link = links;
+  walk it): `CursorLink* links = cursor->links; cursor->links = 0; for (CursorLink* link = links;
   ...)`. combine cannot merge the load into the copy across the store to the same memory, and
   the block-local `links` (v0) and the loop's `link` (s0) stay apart. One variable for both
   loads straight into s0.
@@ -465,38 +470,40 @@ front of the loop (`blez`), 8 bytes longer (2026-11-10).
   it, so the address is computed once, before the test, and sched1 orders the block around it.
   A read written `*(const u128*)&target->worldPos` at the use is a plain `mem` with the sum inside
   it: no register holds the sum, so the call's address is expanded afresh where it is used.
-- **The form.** The read side of the rule `Set`'s comment in include/vu0.h gives for stores
-  (`*(u128*)&v = x` at the use): where retail forms an address afresh for a call after the
-  vector was read, read it with the cast at the use; where retail keeps the address (self's
-  `s2` here), read it through `Q`. Different statement orders, a pointer local and a
-  re-read of `data->f18` keep the CSE'd pseudo and do not help.
+- **The form.** The call names the object through its owner again: `&collector->pickupReachObject->worldPos`,
+  not `&target->worldPos`. The pointer is then a second load, which cse1 cannot tell from a new value, so the
+  sum is expanded at the call, and no second load is left in the final code (2026-12-24; seen in the bytes, the
+  passes between were not dumped). The distance is the plain `Vu0::DistanceSquared`; its own pointer may be the local or read
+  again. Before, the function read the vector with a cast at the use (`*(const u128*)&target->worldPos`),
+  which leaves no register holding the sum either. Reading the owner again only in the test, with
+  the call on the local, does not help: the call is what must not find the sum.
 
 ### A loop test's reference pseudo, hoisted by PRE, takes a saved register (func_001C8590)
 
 Read from the -dj/-dF/-dG/-dl dumps (2026-11-10). `BuildAgentPath` walks a point toward the
-goal while it is still within reach of the agent (`while (IsNearPoint(c, self->worldPos, reach))`,
-the test at the bottom, the body calling `SnapPointToOwnerGraph(f928, &c, &c)`). Ours was 12
+goal while it is still within reach of the agent (`while (Vu0::DistanceXY(landing, self->worldPos) < reach)`,
+the test at the bottom, the body calling `SnapPointToPointGraphObject(pathGraph, &landing, &landing)`). Ours was 12
 bytes long: an `addiu s1,sp,32` before the loop, a `nop` after the entry `b`, and the clock's
 `lui` twice (retail keeps it in `s8` from before the first branch).
 
-- **The chain.** The test's `Vu0::Q(c)` is an inline taking `c` by reference: its parameter
-  is a pseudo set to `&c` in the test. CSE follows the entry jump into the test and the
-  branch back into the body, so the call's `&c` arguments become that pseudo; PRE then
+- **The chain.** The test's `Vu0::Q(landing)` is an inline taking `landing` by reference: its parameter
+  is a pseudo set to `&landing` in the test. CSE follows the entry jump into the test and the
+  branch back into the body, so the call's `&landing` arguments become that pseudo; PRE then
   hoists it, loop-invariant, into the preheader. Live across the loop's call, it takes a
   saved register, and the clock's high part (PRE's pseudo from the entry block to the end,
   the lowest priority of all) gets none: reload rematerializes the `lui` at both reads.
 - **Not loop.c.** The loop is "phony" in the .loop dump; nothing there moved it.
-- **The form.** Pass the points to the test as `Vu0::Vec` values (`Vu0::Vec::Of(c)`) with the
-  helper over Vec: CSE's table then has no register holding `&c` at the body, the body
-  expands `&c` itself (retail's `addiu a1,sp,32`, reorg's delay-slot copy, and `move a2,a1`),
+- **The form.** Pass the points to the test as `Vu0::Vec` values (`Vu0::DistanceXY(Vu0::Vec::Of(landing), ..)`):
+  CSE's table then has no register holding `&landing` at the body, the body
+  expands `&landing` itself (retail's `addiu a1,sp,32`, reorg's delay-slot copy, and `move a2,a1`),
   and the clock's pseudo takes `s8`. Vec values are the project's convention.
 - **Two smaller lessons.** GCSE numbers expressions in the order it first meets them, and
-  PRE's insertions in the preheader follow that index: `Vu0::Q(d1) = MulAddX(..)` expands
-  `&d1` before the operands, `Vu0::Set(d1, MulAddX(..))` the operands (the global's high part)
+  PRE's insertions in the preheader follow that index: `Vu0::Q(probeBelow) = MulAddX(..)` expands
+  `&probeBelow` before the operands, `Vu0::Set(probeBelow, MulAddX(..))` the operands (the global's high part)
   first, as retail's `lui s6,0x25` before `addiu s2,sp,48` shows. And two floats tied in
   global-alloc's ranking (11 refs each, lives of 66 and 67 insns; a `min` counts each operand
-  twice) swapped with the order of the first statements: `pos`, its store to the path,
-  `maxLen`, then `goal` and the length.
+  twice) swapped with the order of the first statements: `start`, its store to the path,
+  `leapLength`, then `goal` and the length.
 
 ### A vector stored in each arm is read back after the join (func_001D8E40)
 
@@ -515,7 +522,7 @@ local-alloc.c's update_equiv_regs):
   loads, the asm's pseudo is only stored (GPR, `sq`), and jump2's cross-jumping merges the two
   arms' identical tails after reload, leaving only the loads of f610 and f614 in the arms.
 - **An untied rotate where the result takes row 0's register.** The velocity's `vmaddz` writes
-  vf2 (row 0, last used there) from an input in vf4: RotateUntied. The tied Rotate made combine
+  vf2 (row 0, last used there) from an input in vf4: RotateXyz. The tied Rotate made combine
   merge the result into the input's pseudo (".lreg: set 2 times"), which also keeps the input
   out of update_equiv_regs.
 - **loop.c's count picks the hoisted `%hi`.** With a nested `RandomFloatInRange` argument, `&m`
@@ -533,7 +540,7 @@ local-alloc.c's update_equiv_regs):
   arms' `vsub` and store were merged by cross-jumping. One `Set(dir, Sub(a, b))` after the
   join, with `a` and `b` chosen in the arms, is forwarded by CSE (no reload, 4 bytes short);
   `Set(dir, Sub(..))` written in each arm leaves the join's read to memory. The remaining
-  `lwc1` order in the pitch arm was the conversion: ToFloatMoved for the distance.
+  `lwc1` order in the pitch arm was the conversion: ToFpuFloat for the distance.
 
 ### One address, two adds: which forms CSE merges (func_001C3C98, unsolved)
 
@@ -541,7 +548,7 @@ Observed in the `.rtl`, `.cse` and `.lreg` dumps of func_001C3C98 (three accesse
 `c->end[end]`: two loads and a store), 2026-11-10:
 
 - **Index first means no pointer local.** An address expanded as an inline's reference argument
-  or inside a memory reference (`Vu0::Q(c->end[end].v10)`, `Vec::Of`, `*(Vu0::Vec*)&...`) is
+  or inside a memory reference (`Vu0::Q(c->end[end].point)`, `Vec::Of`, `*(Vu0::Vec*)&...`) is
   `(plus index c)`, retail's `addu v0, v1, a1`. A reference or pointer local
   (`ContactEnd& e = c->end[end]`) folds `&c->end[end]` into pointer arithmetic: `(plus c index)`.
 - **CSE never reuses a user variable's address for a later one.** Q's and Of's reference
@@ -550,7 +557,7 @@ Observed in the `.rtl`, `.cse` and `.lreg` dumps of func_001C3C98 (three accesse
   retail shows. The other way round, a temporary's address first and a Q later, CSE replaces the
   Q's parameter with the temporary and deletes it: one register for everything.
 - **So retail's `addu v0; move v1, v0`, both loads on v0 and the store on v1** is the store's
-  user-variable address expanded first (`Q(...v30) = MulAddX(...)` in one statement, the left
+  user-variable address expanded first (`Q(...velocity) = MulAddX(...)` in one statement, the left
   side expanded before the arguments) and both loads as temporaries (a cast and `*(Vec*)&`)
   after it. Spot it: an address copied with `move` right after its add, the copy used only by
   the store.
@@ -579,8 +586,8 @@ by one), 2026-11-10:
 - **Two pointers from one base, copied: an inline's parameters.** Retail's `addu a0,s0,s1;
   move a1,a0; addiu a0,a0,996; addiu a1,a1,980` is two equal sums that CSE kept apart, the
   second made a `move` by reload_cse, as in RemovePatrolStopFromGroup (patrol_stop.cpp, its
-  MoveItemsDown helper) and the section above: MoveMemory called through a small inline whose
-  parameters are the two entry pointers (`MoveEntriesUp::Of(&self->stack[i + 1],
+  MovePatrolStops helper) and the section above: MoveMemory called through a small inline whose
+  parameters are the two entry pointers (`MoveControllerEntries(&self->stack[i + 1],
   &self->stack[i], n)`). Called directly, CSE shares one `i*16 + self` and combine folds the adds
   into the argument moves (`addiu a1,a0,980`, one insn short).
 - Spot it: a search loop whose count is loaded into one register and copied to another after
@@ -601,7 +608,7 @@ Solved (2026-11-10, EXACT): the three globals are not alike. `g_frameDt` is the 
 `dt` member, and read as `g_gameClock.dt` (include/game_clock.h) its load is MEM_IN_STRUCT_P
 with a fixed address, so it conflicts with the Vec4 assignment's in-struct store at a varying
 address, while `D_00261924` and `D_00261920` stay scalars that pass it. With the store keeping
-the class (`*(Vec4*)self->f40 = *a2;`), only the scalar loads may cross it, and retail's
+the class (`*(Vec4*)self->position = *a2;`), only the scalar loads may cross it, and retail's
 order and registers follow: sched2 lifts `$f13` above the `sq`, `$f14` waits behind it. A
 float read through a struct global and one read as a plain scalar differ exactly here; check
 whether a global is a member of a known struct before blaming the store's alias class.
@@ -883,7 +890,7 @@ The near miss (indexing `c->end[e]` in every statement, nested ifs for kinds 4 t
 bytes against 348. Three source properties gave retail's code:
 
 - **A pointer to the end, `ContactEnd* end = &c->end[e];`.** Under `if (e == 0)` CSE records
-  e = 0 (record_jump_equiv) and folds `&c->end[e].v20` to c + 32, so our end-0 calls used fixed
+  e = 0 (record_jump_equiv) and folds `&c->end[e].localPoint` to c + 32, so our end-0 calls used fixed
   addresses from c. CSE does not refold the value of a register already set from e, so through
   `end` the end-0 arm keeps `end + 32` and `end + 16`, and loop.c gives each call site its own
   pair of reduced registers (retail's s4/s5, initialized as copies of s2/s3). With this the
@@ -971,7 +978,7 @@ Matched 2026-11-10 from the -dG dumps. ComputeBlendedDuration has four loops ove
 ### A weight slot's address must not outlive the statement (func_0017BCD0)
 
 Read from cse.c (cse_end_of_basic_block, cse_basic_block) and the `.cse`/`.greg` dumps of
-StartNextQueueEntry (2026-11-10):
+StartNextPlayerCommand (2026-11-10):
 
 - **What differed.** Kind 5 builds a goal (`goal += drift * rise`, a MulAddX whose weight slot
   is 64(sp)), skips a lift for kind 0x76 (`if (IsObjectOfKind(obj, 0x76)) goal.z += D;`), calls
@@ -1001,7 +1008,7 @@ StartNextQueueEntry (2026-11-10):
   the state argument and a store (`li a1,2; move s7,a1`), where `sub = 2; if (..) sub = 0;` does
   not. The drift update written with Vu0::Vec values (`MulAddX(Vec::Of(goal), Vec::Of(drift),
   Vec::Scalar(rise))`) puts the goal's load first in the luid order, which sched1's tie-break
-  needs for retail's vector registers. CreateAnimationPlayerWithoutPresetTargets declared void
+  needs for retail's vector registers. CreateAnimationPlayerForObject declared void
   (as five other files do) lets local-alloc give the next load v0.
 
 ### A float constant declared in the loop body: loop.c's hoist, cse2's copy (func_001D36F0)
@@ -1025,11 +1032,11 @@ func_001D36F0 (2026-11-10, src/game/player_blend.cpp):
 - **Spot it.** A constant loaded once before a loop and copied (`mov.s`) into a saved register
   the loop's calls read: the constant was a local of the loop body. Compare func_0016BEA0
   above, where an inline's parameter keeps the copy from forming.
-- **Also in this function.** Vu0::ScalarAt returned `Q((s128)r)`, a reference, which left the
+- **Also in this function.** Vu0::LoadScalar returned `Q((s128)r)`, a reference, which left the
   weight slot's address in a pseudo, as Vu0::Scalar's did (func_0017BCD0 above): the division's
   slot (32(sp)) is reused by the block-scope `Vec4 a20` declared after it, and CSE then read
   `&a20` through that pseudo, which loop.c hoisted into a saved register (s6) for the whole loop.
-  ScalarAt now ends `return *(u128*)&(s128)r;`, the same slot and store; every matched function
+  LoadScalar now ends `return *(u128*)&(s128)r;`, the same slot and store; every matched function
   builds the same (full US and PAL builds MATCH). The two Vec4 results read last (a20, a30)
   are declared in the body before their calls, where the slot order shows them (the division's
   slot shared with a20, the 0.5's slot after a30, `&blend` last); the second loop has its own
@@ -1105,12 +1112,12 @@ Retail had a second pseudo q, a copy of d, in vf6 (w44-fb, 2026-11-13).
 - **Searched again (2026-12-07): no live form.** It is decided in cse2: gcse's copy
   propagation turns the first call's `q` into `d`, and cse2 turns it back because q is again
   first in the class. Two facts, each measured: the later mention need not be in the second
-  fade block (the same statement after the `if (fadeDistanceNear < fadeDistanceFar)` block is
+  fade block (the same statement after the `if (innerFadeDistance < outerFadeDistance)` block is
   EXACT; with no later mention, 1 word off); and the first fade block must set q or end cse2's
   path. A live set there would leave a 128-bit instruction retail lacks (or make q live across
   both calls, so q is spilled); ending the path needs a label or a second jump there, code
   retail lacks. The later mention can be real code (q reused as the parent rotation's middle
-  row, passed to `MulRotationRowsXW`: EXACT with only the first block's store), but that
+  row, passed to a rotation-product helper that takes the rows as values: EXACT with only the first block's store), but that
   reuse is no likelier source than the landed form. Also measured, each 1 word off or worse:
   the offset as `Vu0::Vec` throughout; as a `Vec4` in memory (an expand-time slot, 263 lines);
   the plane test and first call in an inline taking the offset or position (+8 bytes).
@@ -1172,17 +1179,17 @@ combine.c (try_combine, find_split_point) and cse.c (make_regs_eqv) with `-dc -d
   `s32 n = 4; ... self->font = GetFontById(n);` (CSE folds the constant into the argument, flow
   deletes the set, so nothing reaches the allocator, as with the dead `n = 0`). The product's
   temporary is an inline setter's own local, returned after its other statements:
-  `s32 cells = g->f260 * g->f264; g->f26C = g->f260; g->f270 = g->f264; return cells;`.
-  `n = StartGaugeCount(self);` makes the inline's return target n itself (expand_inline_function
+  `s32 cells = g->segmentCount * g->cellsPerSegment; g->segmentsLeft = g->segmentCount; g->cellsLeft = g->cellsPerSegment; return cells;`.
+  `n = FillBossGauge(self);` makes the inline's return target n itself (expand_inline_function
   maps the result to a register target of its mode), so the return is the copy `n = cells`, two
-  stores after the mult; `self->f268 = n;` after the letter stores. Ruled out on the way: the
-  inline stored straight into the member (`self->f268 = StartGaugeCount(self);`, a fresh return
-  pseudo, mult3) and declared at its use (`s32 n = StartGaugeCount(self);`, no early reference,
+  stores after the mult; `self->cellCount = n;` after the letter stores. Ruled out on the way: the
+  inline stored straight into the member (`self->cellCount = FillBossGauge(self);`, a fresh return
+  pseudo, mult3) and declared at its use (`s32 n = FillBossGauge(self);`, no early reference,
   mult3); the switch's value as n's first job (the tail matches, but n is global-alloc's and the
   head swaps v0/a0/v1). The prologue holds only two ints, the font id and the switch's value, so
   the font id is the one early job that leaves the registers alone.
 - The other nine `mult $zero` sites in US are products by a constant or with an operand that
-  dies (MoveAnimationTrackToEnd's `(count - idx) * 0x1C`, EnterLaserState's `* 1000`) copied
+  dies (MakeRootMotionTrack's `(count - idx) * 0x1C`, EnterLaserState's `* 1000`) copied
   to an argument register: a three-insn combine whose split leaves the bare SET.
 
 ### Frame addresses and a constant's copy in the arc's frame (func_001E7C60)
@@ -1208,12 +1215,14 @@ frame); four changes matched it:
   ...; QueueDeferredRequest(&request);` expands each `&request` into a pseudo, and CSE replaces
   the second with the first, which then lives across FillMemory's call in a saved register (s0).
   Retail forms `addiu a0,sp,0xD0` at both calls. A small inline that clears the record
-  (`ClearArcQueueRequest(&request)`, as matrix.cpp's ClearMatrix) gives it: integrate.c
+  (as matrix.cpp's ClearMatrix does a matrix) gives it: integrate.c
   substitutes the unmodified parameter's frame address as a constant, so the argument is set
   straight into a0 (`(set (reg a0) (plus fp 208))`), no register holds the address after the
   call, and the second `&request` stays a one-use pseudo that combine folds into a0. Spot it:
   `addiu a0,sp,N` both before FillMemory's call and after it; among US's 170 FillMemory calls
   this shows only at a handful (BuildScaleAboutFrame's ClearMatrix, 0x163218, 0x1CB244, here).
+  The drawing now stands in an inline of its own (DrawPortraitSpeaker), where the source calls
+  `FillMemory` plainly and is EXACT too. Whether the inline is the reason was not tested.
 - **A literal CSE'd into a copy that outlives its source.** Retail's stick arm has
   `mov.s $f4,$f6` (150 copied from `dist`, still 150) before the height's product. With
   `dist = |x|*x*150.0f + dist; height = |y|*y*150.0f + height;` the first 150's pseudo becomes a
@@ -1221,9 +1230,9 @@ frame); four changes matched it:
   finds that pseudo still holding 150 after `dist` changed, so it is read through it and the copy
   stays. Written `* dist` in the first line, or height first, there is no copy (the 150s are
   `dist` itself); the else arm, off CSE's path from the initialization, loads 150 afresh.
-- Also: the first aim term as `Vu0::Vec::Of(cam->f40).q` puts the load before the height's slot
+- Also: the first aim term as `Vu0::Vec::Of(cam->position).q` puts the load before the height's slot
   store (an inline call, integrate.c's first pass; above, "A weighted sum's operands in insn
-  order"), so the fA0 load after it anti-depends on the store, the store keeps its place before
+  order"), so the up load after it anti-depends on the store, the store keeps its place before
   the vmulx and the weight dies at the vmulx, which takes its register as retail's does
   (`vmulx vf3, vf1, vf3x`). `place.scaleX = place.scaleY = 1.0f;` stores scaleX first.
 
@@ -1247,7 +1256,7 @@ tails). The mechanism, from the .rtl and .cse dumps:
   class whose copy constructor calls CopyBytes and an inline function that scales into its own
   matrix and returns it: `M r; ScaleMatrix(&r, m, s); return r;`, the return copy-constructing the
   caller's `M c = ScaledMatrix(m, s)` (the helper over the asm routine that a matrix class would
-  have; func_001C75B0 and ComputeColliderInverseInertia copy their scaled 3x3 matrices with
+  have; func_001C75B0 and ScaleColliderInertia copy their scaled 3x3 matrices with
   CopyBytes the same way).
 - **A pseudo for the freed slot's address does the same.** Where the weight's slot (ScalarInGpr's
   temporary) was freed and the inline's matrix took the same offset (0x50 in the matrix case),
@@ -1257,14 +1266,14 @@ tails). The mechanism, from the .rtl and .cse dumps:
   pseudo holding the slot's address. Bound to a local reference instead (`const s128& slot =
   (s128)r; return *(const u128*)&slot;`), the address is a set-once frame address that
   integrate.c substitutes into the load, and no pseudo holds it: ScalarInGpr and the new
-  ScalarInGprAt end so (include/vu0.h). Every other ScalarInGpr caller is unchanged (full build).
+  LoadScalarInGpr end so (include/vu0.h). Every other ScalarInGpr caller is unchanged (full build).
 - **A callee's v0.** CopyBytes declared `void*` sets v0 at the call (unused), and the lq/sq copy
   after it then starts in v1 where retail's starts in v0; declared void, as the file does, v0 is
   free. Likewise StoreFloatAsQuadword (func_00118CF0, defined in the same file) returns its out
   pointer: declared so, sched1 orders `mov.s $f12` before `move s6, v0` as retail.
 - **A float in memory into a 128-bit GPR.** Retail loads the float operand's word with lw straight
   into the GPR it passes (`lw v0, 4(s2); por a2, zero, v0; sq v0, 0x50(sp)`); ScalarInGpr's
-  operand would be lwc1 then mfc1. Vu0::ScalarInGprAt is that lw, as FromFloatAt is to FromFloat.
+  operand would be lwc1 then mfc1. Vu0::LoadScalarInGpr is that lw, as LoadX is to FromFloat.
   It has one site: a scan of every `lw` in retail whose register then reaches a `por` argument
   move, `qmtc2`, `sq` or a 128-bit MMI operand found only this function's 0x112F90 (the other
   hits are false, the register redefined by a call or across a branch), and of ScaleMatrix's
@@ -1279,7 +1288,7 @@ and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 
 - **The size was a wrong constant.** In its inner switch, retail's case 0x2DA is `b S; li s3,2`,
   where S is the `sw v0,3160(s1)` shared with cases 0x2D9 and 0x2DB, and v0 seemed to hold the
-  tree's 730 (`li v0,730; beq v1,v0`). The near miss wrote `self->fC58 = 0x2DA;`, and CSE, which
+  tree's 730 (`li v0,730; beq v1,v0`). The near miss wrote `self->phase = 0x2DA;`, and CSE, which
   follows the tree's jump into the case (the label has one use and a barrier before it),
   merged the index (reg 168, which lives on to the next compare) with the constant's register:
   make_regs_eqv keeps the longer-lived index as the class's canonical register, so the store
@@ -1293,10 +1302,10 @@ and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
 - **Two loops, two counters.** Both loops counted with one `u32 i` declared at the top, so both
   got s2; retail's first loop counts in s0 and the second in s2. A `for (u32 i = 0; ...)` in
   each case gives each loop its own pseudo, and global-alloc places them as retail does.
-- **A constant hoisted by jump.c moves in sched1.** `v = ... ? 8 : 5; self->fC5C = v;` lets jump.c
+- **A constant hoisted by jump.c moves in sched1.** `v = ... ? 8 : 5; self->bouncesLeft = v;` lets jump.c
   hoist `v = 8` in front of the float test, where sched1 places it first in the block (low priority, ready
   from the start); retail's `bc1t X; li v0,8` needs it next to the branch. A store in each arm
-  (`self->fC5C = 8;` / `= 5;`, merged by cross-jumping after reload) gives that, and the
+  (`self->bouncesLeft = 8;` / `= 5;`, merged by cross-jumping after reload) gives that, and the
   annulled `beql ...; li v0,5` of the test above it.
 - **key = 0 in the else arm.** `key = 0; if (near) key = Find(..);` lets sched1 put the zero before
   the first call; written as `if (near) key = Find(..); else key = 0;`, reorg moves the zero into
@@ -1313,13 +1322,20 @@ and reorg.c with `-dj -dJ -dd` dumps (2026-11-10):
   position read: cross-jumping merges the two after reload, but global-alloc has already
   counted both (one shared read left the position two references short of the table pointer,
   and their saved registers swapped).
+- **A value copied to a second register right after it is computed, and used only much later, is an
+  expression written twice.** The search for a break starts with `sub.s fs0,ft8,fs0; mov.s fs1,fs0`:
+  fs0 is the width up to the place tried, fs1 is kept for the break before the character. A local
+  for the second (`f32 fitting = width - charWidth; f32 breakWidth = fitting;`) has the two
+  registers the other way round, unless the first reuses `charWidth`. With `breakWidth = width -
+  charWidth;` at the top and `width -= charWidth;` at the end, gcse's PRE makes the copy itself, in
+  retail's registers.
 
 
 ### A short return value is a promoted copy, and its definition's IOR order (func_001E4C48, func_00137D10)
 
-ReadMeshTables (func_001E4C48) compares each link index with -1 in $v0 but multiplies a copy of
+ReadVolumeTree (func_001E4C48) compares each link index with -1 in $v0 but multiplies a copy of
 it (`move v1,v0` in the branch's delay slot), with the point count and -1 in s6 and s7. It is
-EXACT only when its file declares ReadBufferedS16 (func_00137D10) as returning `s16`: MIPS
+EXACT only when its file declares ReadStreamS16 (func_00137D10) as returning `s16`: MIPS
 defines PROMOTE_FUNCTION_RETURN, so expand_call copies $v0 into a fresh promoted pseudo and the
 variable is set from that by a second move; the compare reads the older pseudo, the multiply the
 variable (one variable per read, `s32 a = ...; s32 b = ...;`). With an `s32` declaration no caller
@@ -1328,9 +1344,9 @@ form gives the copy: `s16 a = f()` and `s32 a = (s16)f()` add an `sll`/`sra` pai
 ternary, an inline taking the index or returning the link) read one pseudo.
 
 Every other caller is indifferent (2026-11-10): the 22 functions of src/game that call it
-(ReadSequenceSteps, LoadGroupMembers, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
+(ReadSequenceSteps, LoadTriggeredEffectGroup, ReadPlacedObjectModel, LoadPointGraph, LoadObjectGroup,
 LoadAimBlendGrid, LoadCollider, LoadWorld, LoadArrivalPoint, LoadLevelExit, LoadAnimation,
-LoadFollowRecord, ReadAnimationEvents, func_001289C0, the seven readers of pose_source.cpp and
+LoadLinkRecord, ReadAnimationEvents, func_001289C0, the seven readers of object_loading.cpp and anim_curve.cpp and
 LoadStateGraph) print EXACT with every declaration of their file changed to `s16`, as with `s32`.
 So `s16` is the likely real type, and only the definition holds it back.
 
@@ -1351,9 +1367,9 @@ byte first), with no extension after the OR. As `s16`, two things go wrong:
   combination is never split) and the order stays.
 - `s32 hi = (s8)p[1]; ... lo | (hi << 8)` keeps the order but loads with `lb` and shifts by 8.
 
-Twenty-two definition forms were tried. ReadMeshTables matched later with the `s32` declaration
+Twenty-two definition forms were tried. ReadVolumeTree matched later with the `s32` declaration
 (commit 8489d90a): each link is set through a static inline function that takes the index as a
-parameter (`SetLink`, src/game/camera_zone.cpp).
+parameter (`SetChild`, src/game/volume_tree.cpp).
 
 ### A vector local declared, then assigned: which copy cse2 makes canonical (func_001ED738, matched 2026-12-07)
 

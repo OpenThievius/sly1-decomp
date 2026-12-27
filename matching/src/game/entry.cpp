@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
 // The first object of the game's code, from 0x100000 to 0x1000C8, built whole
-// (layout/us/files.tsv): the program's entry, the exit ExitProgram (TerminateProgram with 0) and
+// (matching/layout/us/files.tsv): the program's entry, the exit ExitProgram (TerminateProgram with 0) and
 // EndMainThread, the thread's return address set up by the entry, which ends it with a system
 // call. EnterProgram, the ELF's entry point:
 //   1. clears .sbss and .bss a quadword at a time, from 0x27B300 to the end of the main thread's
@@ -12,7 +12,7 @@
 //   4. runs InitKernelLibrary and SyncDataCache, then enables interrupts;
 //   5. calls RunMainLoop with the argument block's count and the address of its words, and
 //      leaves through TerminateProgram with what RunMainLoop returns (it never does).
-// All of it is original assembly (layout/us/original_asm.tsv), with the two words of padding
+// All of it is original assembly (matching/layout/us/original_asm.tsv), with the two words of padding
 // before the entry (func_00100000). No .rodata or .data of its own. Named after what it holds:
 // the program's entry.
 

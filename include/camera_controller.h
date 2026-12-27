@@ -1,163 +1,133 @@
 // SPDX-License-Identifier: CC0-1.0
-// The camera controllers (CameraController), five sub-objects embedded in class 0x6D (include/camera.h)
-// at +0x454, +0x460, +0x4C0, +0x510 and +0x520, and the stack of the ones in action. Written for
-// this project from what the game's code does (src/game/pickup.cpp,
-// camera.cpp, camera_zone.cpp).
-//
-// InitCamera (class 0x6D's init method) stores each table and calls the base set-up SetCameraControllerOwner
-// (it keeps the owner) or a derived one. The camera keeps its controllers in a stack ordered by a key
-// (PushCameraController pushes, RemoveCameraControllers removes; count at +0x3D0, entries from +0x3D4): the
-// first entry is in action, and UpdateCamera gives it the frame (its update method).
-//
-// The tables are g_cameraControllerMethods, g_targetCameraControllerMethods, g_frameCameraControllerMethods, g_valueCameraControllerMethods and g_followCameraControllerMethods, defined in
-// src/game/class_descriptors.cpp as arrays of function pointers; CameraControllerVt gives their slots types, and
-// every object's first field points to its table (cast from the array where it is stored).
+// The camera's controllers (CameraController), five sub-objects of Camera (camera.h) that each move it in
+// one way: the idle controller leaves it alone, the target controller looks and zooms from a target's place,
+// the mounted controller rides on one, the shot controller holds a placed camera's view, and the follow
+// controller keeps behind the target. The camera keeps the ones pushed by priority (PushCameraController,
+// RemoveCameraControllers) and UpdateCamera runs the first.
 #ifndef CAMERA_CONTROLLER_H
 #define CAMERA_CONTROLLER_H
 
 #include "common.h"
 #include "placed_object.h"   // Vec4
+#include "value_range.h"
 
-struct Camera;     // the camera, class 0x6D (include/camera.h), the owner of its controllers
+struct Collider;   // collider.h
+struct Camera;     // camera.h
+struct CameraShot; // camera_shot.h
+struct CameraZone; // camera_zone.h
 struct CameraController;
-struct CameraPlacement;    // the target's placement record (include/camera.h)
+struct CameraTargetPose;   // camera.h
 struct PadRecord;
 struct PlayingSound;       // playing_sound.h
 
 typedef void (*CameraControllerFn)(CameraController* self, void* arg);
+typedef void (*CameraControllerUpdateFn)(CameraController* self, CameraTargetPose* targetPose, PadRecord* pad, f32 dt);
 
-// The slots of a controller's table (6 slots, slot 5 empty in all five).
+// A controller's methods, each null where it has none. All but update get the argument it was pushed with.
 struct CameraControllerVt {
-    CameraControllerFn activate;    // 0x00: it has become the top
-    CameraControllerFn deactivate;  // 0x04: it has stopped being the top
-    CameraControllerFn pushed;      // 0x08: it was pushed (PushCameraController)
-    CameraControllerFn removed;     // 0x0C: it was removed (RemoveCameraControllers)
-    void (*update)(CameraController* self, CameraPlacement* placement, PadRecord* pad, f32 dt); // 0x10: every frame, the top one
-    void* m05;                      // 0x14: 0 in all five tables; no code calls it
+    CameraControllerFn activate;    // it now moves the camera
+    CameraControllerFn deactivate;  // it no longer does
+    CameraControllerFn pushed;
+    CameraControllerFn removed;
+    CameraControllerUpdateFn update; // each frame while it moves the camera
+    void* reserved;
 };
 
-// The base: the table, the camera, and a word that ActivateValueCameraController sets (g_valueCameraControllerMethods) and a
-// controller of g_followCameraControllerMethods uses as a pointer (its target, a class 0x63 object).
 struct CameraController {
-    const CameraControllerVt* vt;       // 0x00
-    Camera* owner;                      // 0x04: SetCameraControllerOwner sets it; IsTopCameraController asks whether it is the top
-    union {
-        s32 value;          // 0x08: SetCameraControllerValue, ActivateValueCameraController set it, DeactivateValueCameraController clears it
-        f32 yaw;            // 0x08 as a float: a TargetCameraController's yaw
-        PlacedObject* ptr;  // 0x08: g_followCameraControllerMethods's target (DeactivateFollowCameraController clears it)
-    };
+    const CameraControllerVt* vt;
+    Camera* owner;
 };
 
-// g_valueCameraControllerMethods's: the base with a word of padding to the next object.
-struct ValueCameraController : CameraController {
-    u8 pad0C[0x10 - 0x0C];  // 0x0C
+// Leaves the camera where it is.
+struct IdleCameraController : CameraController {
+    s32 unusedValue;
 };
 
-// The modes of the target camera controller, the value on top of its stack (PeekStackValue).
+// The target controller's modes. The sticks' up is the pause menu's choice for the Binocucom or for turrets.
 enum TargetCameraMode {
-    TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms
-    TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view, Up by the Turrets option; the zoom keeps the kept object in view (a turret's camera mode at set-up)
-    TARGET_CAMERA_MODE_AIM = 2,         // aim from the active collider (a turret) within its ranges, Up by the Turrets option, zoom as mode 1
-    TARGET_CAMERA_MODE_LOOK_AT = 3,     // look at g_binocucomScreen.subject, zoom to g_binocucomScreen.targetZoom (a step sequence's subject and zoom)
-    TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of the line's subject, else the talking arc's partner, placed by the talking speaker's close-up settings (an in-engine cutscene, SEQUENCE_MODE_CUTSCENE)
+    TARGET_CAMERA_MODE_FREE_LOOK = 0,   // the sticks turn the view and the right stick's y zooms (the Binocucom)
+    TARGET_CAMERA_MODE_KEEP_IN_VIEW = 1, // the sticks turn the view; the zoom keeps the framed object in it (a turret)
+    TARGET_CAMERA_MODE_AIM = 2,         // the same zoom; the left stick aims, within the turret's aiming range
+    TARGET_CAMERA_MODE_LOOK_AT = 3,     // looks and zooms at the Binocucom screen's subject (a conversation)
+    TARGET_CAMERA_MODE_CLOSE_UP = 4,    // a close-up of whoever talks in an in-engine cutscene
 };
 
-// g_targetCameraControllerMethods's, 0x60 bytes: the aimed camera of the Binocucom, the turrets and the step
-// sequences' look-at and close-up shots (keyed 6 on the stack), with a stack of four mode numbers
-// (PushStackValue pushes, PopStackValue pops, PeekStackValue reads the top). ActivateTargetCameraController
-// (its activate method) sets it up from the camera's rotation and fieldOfViewGoal,
-// DeactivateTargetCameraController (its deactivate method) hands the camera its place back. The eye sits
-// behind the target point (g_cameraEyeOffset, 150 units; g_binocucomEyeOffset, 25, while Sly looks through
-// the Binocucom) along the view the controller's yaw and pitch give.
+// Looks from behind an anchor point: a point above the active controllable, or another object's place. It
+// is the camera of the Binocucom, the turrets, conversations and in-engine cutscenes. It runs in the mode
+// pushed last, a free look when nothing pushed one.
+#define TARGET_CAMERA_MODE_CAPACITY 4
+#define TARGET_CAMERA_MAX_MAGNIFICATION 10.0f // a turret allows more while it is active
 struct TargetCameraController : CameraController {
-    f32 yawSpeed;           // 0x0C: the yaw speed (UpdateTargetCameraController), 0 at activation
-    f32 pitch;              // 0x10: the view's pitch, g_cameraStartPitch at activation
-    f32 pitchSpeed;         // 0x14: the pitch speed (UpdateTargetCameraController), 0 at activation
-    f32 zoomFraction;       // 0x18: 0 (fieldOfViewMax) to 1 (fieldOfViewMin), the Binocucom's zoom;
-                            // TestStepWaitConditions waits until it equals the Binocucom screen's targetZoom,
-                            // DrawBinocucomReticle scales text by it (the camera's +0x478)
-    f32 zoomSpeed;          // 0x1C: zoomFraction's speed (UpdateTargetCameraController)
-    f32 maxMagnification;   // 0x20: the greatest magnification: the narrowest field of view is the
-                            // widest over it (10.0 at set-up, 100.0 while a turret is manned)
-    f32 fieldOfViewMin;     // 0x24: the camera's fieldOfViewGoal divided by maxMagnification, fully zoomed in
-    f32 fieldOfViewMax;     // 0x28: the camera's fieldOfViewGoal at activation, not zoomed;
-                            // DeactivateTargetCameraController gives it back
-    f32 savedNearDistance;  // 0x2C: the camera's nearDistance; DeactivateTargetCameraController gives it back
-    s32 items[4];           // 0x30: the stack of numbers: TargetCameraMode values
-    s32 count;              // 0x40: how many
-    s32 soundPaused;        // 0x44: set while zoomSound's voice is paused (UpdateTargetCameraController)
-    PlayingSound* zoomSound; // 0x48: the zoom's looping sound (effect 0x71, StartCameraSounds), heard while the zoom moves;
-                            // stopped at deactivation (DeactivateTargetCameraController)
-    PlayingSound* secondSound; // 0x4C: the second looping sound StartCameraSounds starts (effect 0x70), stopped with
-                            // a 500 fade at deactivation (DeactivateTargetCameraController)
-    union {
-        s32 keptObjectBits; // 0x50: the same as an integer: cleared at set-up, set from a script's
-                            // value (SetCameraControllerSettings)
-        u8* keptObject;     // 0x50: an object kept in view, its position at +0x140 (UpdateTargetCameraController)
-    };
-    f32 distanceFactor;     // 0x54: 0.5
-    f32 sizeOverride;       // 0x58: -1.0
-    BaseObject* anchorObject; // 0x5C: the object whose place GetCameraControllerTargetPoint reads, or 0
+    f32 yaw;                // the view's direction
+    f32 yawSpeed;
+    f32 pitch;
+    f32 pitchSpeed;
+    f32 zoomFraction;       // 0 not zoomed (fieldOfViewRange.hi), 1 fully zoomed in (its lo)
+    f32 zoomSpeed;
+    f32 maxMagnification;   // fieldOfViewRange.hi over its lo
+    ValueRange fieldOfViewRange; // its hi is the camera's own field of view, restored at the end
+    f32 savedNearDistance;  // the camera's own near distance, restored at the end
+    s32 modes[TARGET_CAMERA_MODE_CAPACITY]; // a stack of TargetCameraMode; the last one runs
+    s32 modeCount;
+    s32 zoomSoundPaused;
+    PlayingSound* zoomSound; // a loop heard while the zoom moves
+    PlayingSound* ambientSound; // a loop heard all the while Sly looks through the Binocucom
+    PlacedObject* framedObject; // the object the zoom keeps in view, or null
+    f32 frameFraction;      // the share of the view's height it fills
+    f32 framedRadius;       // its size when positive, instead of its bounding radius
+    BaseObject* anchorObject; // the object to look from, or null
 };
 typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
 
-// g_frameCameraControllerMethods's, 0x50 bytes: InitFrameCameraController copies g_identityMatrix to +0x20.
-struct FrameCameraController : CameraController {
-    u8 pad0C[0x10 - 0x0C];  // 0x0C
-    Vec4 mountOffset;       // 0x10: rotated by the target's frame and added to the eye and the
-                            //       point looked at (UpdateFrameCameraController); no code writes it
-    Mat3 frame;             // 0x20: a rotation InitFrameCameraController sets to the identity
+// Rides on the target, looking along its frame.
+struct MountedCameraController : CameraController {
+    Vec4 mountOffset;       // the camera's place in the target's frame
+    Mat3 frame;             // turns the view in the target's frame
 };
-typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
+typedef char check_MountedCameraController[sizeof(MountedCameraController) == 0x50 ? 1 : -1];
 
-// g_followCameraControllerMethods's, 0x70 bytes (up to the end of class 0x6D): +0x08 is a pointer (CameraController::ptr).
-// ActivateFollowCameraController sets it up and UpdateFollowCameraController (camera_zone.cpp)
-// moves the camera with it.
+// Holds a camera shot's view.
+struct ShotCameraController : CameraController {
+    CameraShot* shot;
+    u8 reserved[4];
+};
+
+// The third-person camera: keeps at a distance and height around the target's look point, turned by the right
+// stick and by the target's own motion, on the rail and with the settings of its camera zone, if any
+// (camera_zone.h).
 struct FollowCameraController : CameraController {
-    f32 angle;              // 0x0C: the camera's angle around the point it looks at
-    f32 distance;           // 0x10: its distance from that point, across
-    f32 height;             // 0x14: and its height above it
-    s32 turningToGoal;      // 0x18: set while the angle turns to goalAngle
-    f32 goalAngle;          // 0x1C
-    s32 mode;               // 0x20: the view's mode: 0 at start, 1 or 2 the orbit side, 4 free;
-                            // set to 4 when no free span is found
-    s32 active;             // 0x24: ActivateFollowCameraController sets it to 1
-    s32 userTurned;         // 0x28: set when the stick turned the camera
-    f32 angleVelocity;      // 0x2C
-    f32 lastTurnTime;       // 0x30: the game time the stick last turned it
-    f32 frameAngle;         // 0x34
-    f32 lastAngle1;         // 0x38
-    f32 lastAngle2;         // 0x3C
-    f32 holdStartTime;      // 0x40: the latest of the start, a snap and the target pose's stamp time;
-                            // the limit branch ramps in from 0.75 s after it
-    f32 turnScale;          // 0x44: the free turn's scale, eased toward the settings' turnRate, or 0
-                            // while the target's pose sets flag 1
-    f32 distanceVelocity;   // 0x48
-    f32 heightVelocity;     // 0x4C
-    Vec4 placedPosition;    // 0x50: where the camera was placed last, from which it is pushed out
-                            // of geometry
-    f32 lastMoveTime;       // 0x60: the game time the camera last moved or was held
-    u8 pad64[0x70 - 0x64];  // 0x64
+    CameraZone* zone;       // the zone that pushed it, or null for the default settings
+    f32 angle;              // the camera's place around the look point: its angle, its distance on the ground
+    f32 distance;           // and its height
+    f32 height;
+    s32 recentering;        // turning to recenterAngle, behind the target
+    f32 recenterAngle;
+    s32 mode;               // a FollowCameraMode: where on the zone's rail it is
+    s32 justActivated;      // set until the first update is done
+    s32 enterDriftDone;     // the zone's enter drift is over: the player turned the camera, or it got to its side
+    f32 angleVelocity;
+    f32 lastTurnTime;       // the game time the player last turned the camera
+    f32 frameAngle;         // the target's angle in the zone's cylindrical frame
+    f32 lastForwardAngle;   // the angles of the rail's two sides last frame
+    f32 lastBackwardAngle;
+    f32 returnDelayStart;   // the zone's return drift waits from here: the start, a snap, or the pose's own stamp
+    f32 turnScale;          // eased share of the free turn: 0 while the target's pose forbids it
+    f32 distanceVelocity;
+    f32 heightVelocity;
+    Vec4 placedPosition;    // where the camera was placed last, from which it is pushed out of geometry
+    f32 lastSeenTime;       // the game time the target was last in sight
 };
 
-// One entry of the camera's stack (Camera::stack), sorted by key.
+// A controller pushed on the camera (Camera::controllers).
 struct CameraControllerEntry {
-    s32 key;                // 0x00: the entries are ordered by it (PushCameraController)
-    CameraController* ctl;  // 0x04: the controller
-    Collider* target;       // 0x08: an object it works on (UpdateCamera calls its capture-pose method)
-    void* arg;              // 0x0C: passed to the controller's slots (CameraControllerFn), its kind the
-                            //       controller's: the CameraShot PushObjectCameraController pushes the value
-                            //       controller with (ActivateValueCameraController keeps it), the CameraZone
-                            //       SetCameraZoneState pushes the follow controller with
-                            //       (ActivateFollowCameraController reads it); 0 from the other pushers
-                            //       (ResetCamera's idle controller, the target controller's pushers,
-                            //       HandleSwitchedColliderActivation's follow controller)
+    s32 priority;           // a CameraControllerPriority
+    CameraController* controller;
+    Collider* target;       // whose pose it gets, or null
+    void* argument;         // passed to its methods: the shot controller's CameraShot, a zone's CameraZone
 };
 
-typedef char check_CameraController[sizeof(CameraController) == 0xC ? 1 : -1];
-typedef char check_ValueCameraController[sizeof(ValueCameraController) == 0x10 ? 1 : -1];
-typedef char check_TargetCameraController[sizeof(TargetCameraController) == 0x60 ? 1 : -1];
-typedef char check_FrameCameraController[sizeof(FrameCameraController) == 0x50 ? 1 : -1];
+typedef char check_CameraController[sizeof(CameraController) == 0x8 ? 1 : -1];
+typedef char check_ShotCameraController[sizeof(ShotCameraController) == 0x10 ? 1 : -1];
 typedef char check_FollowCameraController[sizeof(FollowCameraController) == 0x70 ? 1 : -1];
 typedef char check_CameraControllerEntry[sizeof(CameraControllerEntry) == 0x10 ? 1 : -1];
 

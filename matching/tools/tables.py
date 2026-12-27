@@ -4,7 +4,7 @@
     python3 matching/tools/tables.py            # writes matching/config/us/tables.tsv, members.tsv, installers.tsv, dispatch.tsv
     python3 matching/tools/tables.py --check    # fails when a committed table is out of date
 
-Reads asm/<version>/data/*.s (splat's .rodata and .data) and asm/<version>/text.s.
+Reads matching/asm/<version>/data/*.s (splat's .rodata and .data) and matching/asm/<version>/text.s.
 A table is a run of words, under one of spimdisasm's labels, that holds at least
 one function address (`.word func_X`). Each label is one table, except that a
 label holding several GCC vtables one after the other is cut at each vtable's

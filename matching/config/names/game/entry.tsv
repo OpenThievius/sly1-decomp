@@ -1,4 +1,4 @@
 symbol	name	evidence
-func_00100008	EnterProgram	the program's first code (original assembly, entry.cpp): clears .bss from g_vectorPayloadRefCounts, sets up the main thread and the heap with two system calls, runs InitKernelLibrary and SyncDataCache, calls RunMainLoop with g_programArguments' count and words and leaves through TerminateProgram
+func_00100008	EnterProgram	the program's first code (original assembly, entry.cpp): clears .bss from g_vectorPayloadRefCounts, sets up the main thread and the heap with two system calls, runs InitKernelLibrary and SyncCache, calls RunMainLoop with g_programArguments' count and words and leaves through TerminateProgram
 func_001000B8	ExitProgram	jumps to TerminateProgram with 0 in a0 whatever it is passed; the C library's abort (AbortProgram) calls it with 1 after raising signal 6
 func_001000C0	EndMainThread	system call 0x23; EnterProgram sets its address up as the main thread's return address

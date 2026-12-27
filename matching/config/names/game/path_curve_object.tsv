@@ -1,0 +1,3 @@
+symbol	name	evidence
+func_001B2840	LoadPathCurveObject	PathCurveObject's load method: creates a path curve from a stream byte, lets the curve read its data through its read method, then reads the property records
+func_001B28A8	ReparentPathCurveObject	builds the old parent's and the new parent's matrices, passes both to the curve's transformPoints method, then calls ReparentObject

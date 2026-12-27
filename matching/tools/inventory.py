@@ -34,7 +34,7 @@ names). A pair is made only when it clears SIMILAR_MIN and each side's best is t
 margin over the runner-up (PAL's own changes, a wider layout or an extra call, change the bytes
 and so the fingerprint, not the shape).
 
-Reads asm/<version>/, which matching/tools/setup_asm.py writes; --check reads only the
+Reads matching/asm/<version>/, which matching/tools/setup_asm.py writes; --check reads only the
 committed tables and the asm when it is there.
 """
 
@@ -57,7 +57,7 @@ RELOCATED = re.compile(r"%(hi|lo|gp_rel)\(|\bfunc_|\bD_|\bjtbl_")
 
 
 def functions_from_asm(key):
-    """[(name, address, size, kind, fingerprint)] in address order, from asm/<key>/."""
+    """[(name, address, size, kind, fingerprint)] in address order, from matching/asm/<key>/."""
     out = []
     files = sorted((paths.ASM / key).rglob("*.s"))
     if not files:
@@ -85,9 +85,8 @@ def functions_from_asm(key):
                 continue
             m = INSN.match(line)
             if m and current is not None:
-                vram, word, mnemonic, operands = int(m.group(1), 16), m.group(2), m.group(3), m.group(4)
                 if current[1] is None:
-                    current[1] = vram
+                    current[1] = int(m.group(1), 16)
                 words.append(masked_word(m))               # opcode kept on a call, relocated fields masked
         close()
     out = [f for f in out if f[1] is not None]
@@ -212,7 +211,7 @@ MASK = re.compile(r"0x[0-9A-Fa-f]+|-?\b\d+\b|\b(?:func|D|jtbl)_\w+|\.L\w+|%(?:hi
 
 
 def bodies_from_asm(key):
-    """{name: ([normalized instruction], [callee name])} from asm/<key>/: each instruction is its
+    """{name: ([normalized instruction], [callee name])} from matching/asm/<key>/: each instruction is its
     mnemonic and operands with immediates, symbols and labels masked."""
     out = {}
     for path in sorted((paths.ASM / key).rglob("*.s")):
@@ -314,7 +313,7 @@ FIXES = paths.table("eu", "map_fixes.tsv")
 def apply_fixes(pairs, us, fixes=None):
     """`pairs` with the pairings matching/config/eu/map_fixes.tsv corrects: where PAL moved a function,
     position pairs the wrong ones, and retail's callers and strings show the right ones (`fixed`).
-    A US function may end up paired once only."""
+    `-` for the US name leaves the PAL function unpaired. A US function may end up paired once only."""
     if fixes is None:
         fixes = {}
         if FIXES.exists():
@@ -323,7 +322,14 @@ def apply_fixes(pairs, us, fixes=None):
                     eu_name, us_name = line.split("\t")[:2]
                     fixes[eu_name] = us_name
     by_name = {r[0]: r for r in us}
-    out = [(e, by_name[fixes[e[0]]], "fixed") if e[0] in fixes else (e, u, how) for e, u, how in pairs]
+    out = []
+    for e, u, how in pairs:
+        name = fixes.get(e[0])
+        if name == "-":
+            u, how = None, "none"
+        elif name:
+            u, how = by_name[name], "fixed"
+        out.append((e, u, how))
     seen = [u[0] for _, u, _ in out if u]
     twice = sorted({n for n in seen if seen.count(n) > 1})
     if twice:

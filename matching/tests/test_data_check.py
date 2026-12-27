@@ -103,6 +103,15 @@ class CheckGlobalTests(unittest.TestCase):
         self.assertEqual((eu, status), (0x210010, "differs"))
         self.assertIn("+0x0", note)
 
+    def test_a_word_the_build_computes_is_compared_too(self):
+        obj = FakeElf((1).to_bytes(4, "little") + bytes(4), [], [])
+        theirs = (1).to_bytes(4, "little") + b"\x11\x22\x33\x44"
+
+        def status(word):
+            return data_check.check_global(obj, ROW, Resolver(), Image(0x210010, theirs), None, {0x210014: word})[1]
+        self.assertEqual(status(b"\x11\x22\x33\x44"), "match")
+        self.assertEqual(status(b"\x11\x22\x33\x45"), "differs")
+
     def test_unplaced_global_is_absent(self):
         eu, status, _ = self.check(bytes(8), ("D_00200100", 0x200100, 8, ".data.D_00200100", "x"))
         self.assertEqual((eu, status), (None, "absent"))

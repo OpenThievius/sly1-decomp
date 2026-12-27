@@ -8,7 +8,6 @@ from unittest import mock
 sys.path[:0] = [str(Path(__file__).resolve().parents[1] / "tools"), str(Path(__file__).resolve().parents[2] / "tools")]
 import layout_tables  # noqa: E402
 import symbols  # noqa: E402
-import todo  # noqa: E402
 import version_units  # noqa: E402
 
 PAIRS = [("func_0016F588", "RegisterButtonCodes"), ("func_0016F188", "AdvanceButtonCodes"),

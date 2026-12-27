@@ -1,42 +1,35 @@
 // SPDX-License-Identifier: CC0-1.0
+// The ring buffers the movie player streams through, and the sources of bytes that fill them.
 #include "common.h"
 #include "memory_reader.h"
 #include "stream_sink.h"
 #include "ring_buffer.h"
+#include "scalar_math.h"
 #include "functions/ring_buffer.h"
-#include "fn_table.h"
-
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-
-// The file's constants: the vtable of the reader's base (its one virtual,
-// ReadNothing, returns 0; nothing builds that class) and the memory reader's (g_memoryReaderMethods).
-extern const Fn_Table g_baseReaderMethods[6] = { NULL, NULL, NULL, (Fn_Table)ReadNothing, NULL, NULL };
-extern const Fn_Table g_memoryReaderMethods[6] = { NULL, NULL, NULL, (Fn_Table)ReadMemoryReader, NULL, NULL };
+#include "functions/memory_copy.h"
 
 // Sets the ring's size and buffer and resets it.
-void InitRingBuffer(RingBuffer* ring, s32 size, u8* buffer)
+void InitRingBuffer(RingBuffer* self, s32 size, u8* buffer)
 {
-    ring->size = size;
-    ring->buf = buffer;
-    ResetRingBuffer(ring);
+    self->size = size;
+    self->buf = buffer;
+    ResetRingBuffer(self);
 }
 
 // Empties the ring: all its space free and its positions at 0.
-void ResetRingBuffer(RingBuffer* ring)
+void ResetRingBuffer(RingBuffer* self)
 {
-    ring->written = 0;
-    ring->held = 0;
-    ring->filled = 0;
-    ring->readPos = 0;
-    ring->writePos = 0;
-    ring->space = ring->size;
+    self->written = 0;
+    self->held = 0;
+    self->filled = 0;
+    self->readPos = 0;
+    self->writePos = 0;
+    self->space = self->size;
 }
 
-// Reads up to maxBytes bytes (all of the free space where maxBytes is not positive or exceeds it)
-// from the reader into the ring buffer, one contiguous run at a time up to the wrap point. Advances
-// writePos and the filled/written/space counters; gives back the bytes read. A non-positive
-// maxBytes makes it do a single pass.
-s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
+// Fills the ring from the source with up to maxBytes bytes, one contiguous run at a time; with
+// maxBytes 0 or less, with a single run of as many as fit. Returns the count read.
+s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, ByteSource* source)
 {
     s32 total = 0;
     s32 remaining = maxBytes;
@@ -44,10 +37,8 @@ s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
         remaining = self->space;
     }
     while (remaining != 0) {
-        s32 untilWrap = self->size - self->writePos;
-        s32 chunk = remaining < untilWrap ? remaining : untilWrap;
-        // The reader's virtual read, called on the reader adjusted by the vtable's this-offset
-        s32 got = reader->methods->read((MemoryReader*)((u8*)reader + reader->methods->adj1), chunk, self->buf + self->writePos);
+        s32 chunk = MinInt(remaining, self->size - self->writePos);
+        s32 got = source->Read(chunk, self->buf + self->writePos);
         if (got == 0) {
             break;
         }
@@ -65,46 +56,45 @@ s32 FillRingBuffer(RingBuffer* self, s32 maxBytes, MemoryReader* reader)
     return total;
 }
 
-// Moves up to maxBytes bytes (all of the filled bytes where maxBytes is not positive or exceeds
-// them) from the ring buffer into the sink, one contiguous run at a time up to the wrap point.
-// Advances readPos; the moved bytes stay held (until ConsumeSpan) when the sink reads them in
-// place (ReadsInPlace: a DMA from the ring's memory), else they are free space at once. Gives back
-// the bytes moved. A non-positive maxBytes makes it do a single pass.
+// Moves up to maxBytes bytes from the ring into the sink, one contiguous run at a time; with
+// maxBytes 0 or less, a single run of all there are. The bytes are free space again at once, or
+// once ReleaseRingBufferBytes is called when the sink reads them in place. Returns the count
+// moved.
 s32 DrainRingBuffer(RingBuffer* self, s32 maxBytes, TransferSink* sink)
 {
     s32 total = 0;
     s32 remaining = maxBytes;
-    if (remaining <= 0 || self->filled < remaining)
+    if (remaining <= 0 || self->filled < remaining) {
         remaining = self->filled;
+    }
     while (remaining != 0) {
-        s32 chunk = self->size - self->readPos;
-        if (remaining < chunk)
-            chunk = remaining;
+        s32 chunk = MinInt(remaining, self->size - self->readPos);
         s32 moved = sink->Put(chunk, self->buf + self->readPos);
-        if (moved == 0)
+        if (moved == 0) {
             break;
+        }
         self->readPos += moved;
         self->readPos %= self->size;
         self->filled -= moved;
-        if (sink->ReadsInPlace() != 0)
+        if (sink->ReadsInPlace() != 0) {
             self->held += moved;
-        else
+        } else {
             self->space += moved;
+        }
         remaining -= moved;
         total += moved;
-        if (maxBytes <= 0)
+        if (maxBytes <= 0) {
             break;
+        }
     }
     return total;
 }
 
-// Puts count bytes from memory into the ring buffer, through a memory reader; gives back the
-// number taken, 0 for count 0.
+// Fills the ring with up to count bytes from memory. Returns the number taken.
 s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src)
 {
     if (count != 0) {
         MemoryReader reader;
-        reader.methods = (const MemoryReaderMethods*)g_memoryReaderMethods;
         reader.base = (u8*)src;
         reader.remain = count;
         reader.size = count;
@@ -114,35 +104,31 @@ s32 FillRingBufferFromMemory(RingBuffer* self, s32 count, void* src)
     return 0;
 }
 
-// Releases count held bytes (all of them for 0) back as free space, once the sink is done with them.
-void ConsumeSpan(RingBuffer* ring, s32 count)
+// Frees count of the bytes held for a sink that reads them in place (all of them for 0), once it is
+// done with them.
+void ReleaseRingBufferBytes(RingBuffer* self, s32 count)
 {
     if (count == 0) {
-        count = ring->held;
+        count = self->held;
         if (count == 0) {
             return;
         }
     }
-    ring->space += count;
-    ring->held -= count;
+    self->space += count;
+    self->held -= count;
 }
 
-// Reads up to want bytes from the memory reader into dst, advances it and gives back the count
-// read.
-s32 ReadMemoryReader(MemoryReader* self, s32 want, void* dst)
+// Copies up to want of the block's next bytes. Returns the count copied.
+s32 MemoryReader::Read(s32 want, void* dst)
 {
-    s32 count = self->remain;
-    if (want < count) {
-        count = want;
-    }
-    CopyBytes(dst, self->base + self->pos, count);
-    self->pos += count;
-    self->remain -= count;
+    s32 count = MinInt(want, remain);
+    CopyBytes(dst, base + pos, count);
+    pos += count;
+    remain -= count;
     return count;
 }
 
-// A reader that gives back no data: always 0.
-int ReadNothing()
+s32 EmptySource::Read(s32, void*)
 {
     return 0;
 }

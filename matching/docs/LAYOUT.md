@@ -27,10 +27,13 @@ reaches them.
 The files are linked in retail's order, from the tables of `matching/layout/us/`, and no address
 is pinned but the program's start: each section follows the one before it at its object's own
 alignment, and the sections of `src/asm/` go after the last code. A data label that no C global
-covers is defined as zeros of its size; the build fails if such a label holds anything else. Each
-such label keeps the alignment of its retail address (up to the section's 128 bytes) wherever the
-build moves it: a run of these labels starts on its address's alignment, and a new run starts at
-each label aligned further than that.
+covers is defined as zeros of its size. One that holds anything else has to be data that a file of
+`src/asm/` defines (a patch for the kernel, matching/docs/ASM_CLASSIFICATION.md), which goes after
+the last `.data`, or data nothing in the build names, which is left out; else the build fails. A
+shared file that one of `src/asm/` stands in for (`whole` in `matching/config/asm_files.tsv`:
+src/sdk/launch_patch.cpp) has no place. Each label of zeros keeps the alignment of its retail address
+(up to the section's 128 bytes) wherever the build moves it: a run of these labels starts on its
+address's alignment, and a new run starts at each label aligned further than that.
 
 The ELF header is written from the ELF and MIPS ABI specifications (`ELF_HEADER` in
 matching/tools/build.py), with no section header table. The code checksums are
@@ -79,15 +82,24 @@ matching/tools/c_layout.py):
 
 ## The assembler's corrections
 
-The matching compile (matching/tools/mcompile.py) corrects for two differences between the
-toolchain's assembler and the ones that built retail:
+The matching compile (matching/tools/mcompile.py, through `correct` of
+matching/tools/exact_compile.py) corrects for two differences there may be between the toolchain's
+assemblers and the ones that built retail. Each correction depends on the assembler a file goes
+through, which a probe tests, and with assemblers that work as retail's did neither is made:
 
-- **matching/tools/short_loops.py**, on every compiled file. This assembler miscounts a loop's
-  length where its internal list of code fragments breaks (roughly every 4 KB of code) and then
-  pads loops that need no padding. The tool assembles each loop by itself, writes the nops it
-  gets there into the text, and points the branch at a forward alias of its label so that the
-  assembler adds none of its own.
-- **matching/tools/volatile_slots.py**, on every file compiled with 2.9-ee-991111. Sony's
-  libraries went through an assembler that moved a volatile store or load (or the end of a
-  64-to-32-bit truncation) into the delay slot of the next call or return; this assembler leaves
-  a `nop` there. The tool makes the same moves.
+- **matching/tools/short_loops.py**, on every compiled file whose assembler miscounts. The SDK's
+  as.exe miscounts a loop's length where its internal list of code fragments
+  breaks (roughly every 4 KB of code) and then pads loops that need no padding. The tool
+  assembles each loop by itself, writes the nops it gets there into the text, and points the
+  branch at a forward alias of its label so that the assembler adds none of its own. An
+  assembler that counts across the break needs none of this: the tool assembles a probe once
+  per assembler (`miscounts`) and leaves the text alone when the probe's loop gets no padding.
+- **Sony's library assembler**, on every file compiled with 2.9-ee-991111 but src/sdk/graph.c.
+  Sony's libraries went through an assembler, Sony's own June-2000 build of 2.9-ee-991111-01's,
+  that moved a volatile store or load (or the end of a 64-to-32-bit truncation) into the delay
+  slot of the next call or return; 2.9-ee-991111b's leaves a `nop` there. Where
+  tools/toolchain.py finds that assembler (slot_filling_assembler), tools/compile.py gives it those
+  files in both builds; elsewhere matching/tools/volatile_slots.py makes the same moves in the text. The graphics
+  library went through one that, as 2.9-ee-991111b's, moves nothing: ResetGsPaths
+  (func_002018E8) keeps its last volatile store before its return and the slot empty, and the
+  rest of that file's code is the same either way.

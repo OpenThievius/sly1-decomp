@@ -8,9 +8,15 @@
 compiler	2.95.3
 default	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/particle_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
-src/game/path_follower_helpers.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/vehicle_effects.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/curve_segment.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/aim_reticle.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/trail_ribbon.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/game/font.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/world_contacts.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/script_builtins.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/portrait_window.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
+src/game/object_group.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf30
 src/sdk/divide.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/divide_unsigned.c	-O2 -G0	2.9-ee-991111-01
 src/sdk/remainder.c	-O2 -G0	2.9-ee-991111-01
@@ -68,9 +74,9 @@ src/sdk/sort.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/random.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/substring.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/tlb.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/patch_installer_3.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/patch_installer_2.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/sdk/patch_installer_1.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/tlb_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/launch_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
+src/sdk/alarm_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/request_thread.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/formatted_output.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/frame_info_registration.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
@@ -102,30 +108,29 @@ src/sdk/iop_module_loader.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/sdk/iop_reset.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/command_channel.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/global_constructors.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/asm/graph.c	-O2 -G0	2.9-ee-991111
+src/asm/launch_patch.cpp	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_copy.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_move.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/memory_set.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/mpeg_motion_compensation.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
-src/asm/pad.c	-O2 -G0	2.9-ee-991111
 src/asm/string_compare.c	-O2 -G0 -fno-exceptions	2.9-ee-991111
 src/asm/strncpy.c	-O2 -G0	2.9-ee-991111-01
+src/game/code_checksum.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/disc_access.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/display.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/game_progress.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/group_marker.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/draw_requests.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/heap.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/iop_commands.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/memory_card.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/movie_player.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/mz_ruby_boss.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/object_list.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/placed_object.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/render_frame.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/render_frame.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15
 src/game/sound_system.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/text_format.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/threads.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/texture_upload.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/turning_collider.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
-src/game/value_pools.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/character.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
+src/game/script_memory.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space
 src/game/world_update.cpp	-O2 -G0 -fno-exceptions -fno-rtti -mvu0-use-vf0-vf15 -fconserve-space

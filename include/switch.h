@@ -1,142 +1,119 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x28 (descriptor g_switchClass, 0x890 bytes), the switch: a collider that turns on and off
-// by kind (SwitchKind): slid between point markers, turned on a hinge between rotation markers
-// (a lever), pressed by an object touching it, struck by an attack, or pulled by Sly swinging on
-// its hook. Its zone record at +0x554 (TriggerZoneRecord) does what the switch drives: turning on
-// plays the clips it lists on their objects (a door's or gate's opening, for one [inference]),
-// sends state walkers to their on states and steps a step sequence; turning off plays the other
-// side's clips and sends the walkers to their off states. Four lists of ids and kinds say which
-// objects press it (PassesSwitchFilters). The trigger volume (class 0x29, trigger_volume.h) embeds
-// the same record. Written for this project from what the game's code does
-// (src/game/switch.cpp).
+// Switch: a collider that turns on and off by its kind (SwitchKind) and drives other
+// objects through its trigger: a door opens, a guard's walker changes state, a scene starts.
+//
+// Trigger, which the trigger volume (trigger_volume.h) holds too, is the on and off state and what
+// each change of it does.
 #ifndef SWITCH_H
 #define SWITCH_H
 
 #include "collider.h"
-#include "walker_target_entry.h"
+#include "walker_target.h"
+struct Animation;
 struct BufferedStream;
 struct HookSpot;
 
-// Up to sixteen values, counted (AppendToObjectQueue appends).
-struct IdQueue {
-    s32 count;              // 0x00
-    s32 values[16];         // 0x04
+#define TRIGGER_CLIP_CAPACITY 16
+#define TRIGGER_WALKER_TARGET_CAPACITY 8
+
+struct TriggerIdList {
+    s32 count;
+    s32 values[TRIGGER_CLIP_CAPACITY];
 };
 
-// The objects queued for one side of the zone (AppendToQueuedObjects appends, a function of the zone code runs them).
-struct ZoneObjectQueue {
-    s32 count;              // 0x00
-    BaseObject* values[16]; // 0x04
+struct TriggerClipList {
+    s32 count;
+    BaseObject* values[TRIGGER_CLIP_CAPACITY]; // Animation objects
 };
 
-// The ids one side of the zone has seen and the objects queued for it.
-struct ZoneSideRecord {
-    IdQueue seen;           // 0x00: IsObjectInIdList looks an object up in it
-    ZoneObjectQueue queued; // 0x44: AppendToQueuedObjects appends
+// The clips one side of a trigger plays: the ids the level lists, and the objects found for them.
+struct TriggerClips {
+    TriggerIdList ids;
+    TriggerClipList clips;
 };
 
-// TriggerZoneRecord::pairs: the clips each side runs (RunZoneRecordEntries's mode).
-enum ZoneSide {
-    ZONE_SIDE_ACTIVATE = 0,
-    ZONE_SIDE_DEACTIVATE = 1,
+// Trigger::sides.
+enum TriggerSide {
+    TRIGGER_SIDE_ON = 0,        // played on turning on
+    TRIGGER_SIDE_OFF = 1,       // played on turning off
+    TRIGGER_SIDE_COUNT = 2,
 };
 
-// TriggerZoneRecord::mode (SetZoneMode).
-enum ZoneMode {
-    ZONE_MODE_UNSET = -1,                   // before the first SetZoneMode
-    ZONE_MODE_OFF = 0,
-    ZONE_MODE_ON = 1,                       // going from off to on activates the record
-    ZONE_MODE_DONE = 2,                     // activated; times out after duration
-    ZONE_MODE_FROZEN = 3,                   // nothing changes it [inference: set by a script]
-    ZONE_MODE_RESETTING = 4,                // goes back to off or on by where the zone stands
+// Trigger::mode (SetTriggerMode).
+enum TriggerMode {
+    TRIGGER_MODE_UNSET = -1,    // before the first SetTriggerMode
+    TRIGGER_MODE_OFF = 0,
+    TRIGGER_MODE_ON = 1,        // reached from off, turns the trigger on
+    TRIGGER_MODE_DONE = 2,      // turned on; resets after Trigger::duration
+    TRIGGER_MODE_FROZEN = 3,    // only a script changes it
+    TRIGGER_MODE_RESETTING = 4, // a switch on its way back to off or on
 };
 
-// The zone record (0x1CC bytes) the switch and the trigger volume embed, at +0x554 in 0x28 (and
-// +0x5C0 in 0x29): what turning on (side 0) and off (side 1) does. Its helpers take the record's
-// address.
-struct TriggerZoneRecord {
-    u8 pad00[4];
-    Collider* owner;        // 0x04: the switch or volume it is in (CollectZoneChildren)
-    ZoneSideRecord pairs[2]; // 0x08, 0x90: the clips each side plays (ZONE_SIDE_ACTIVATE, ZONE_SIDE_DEACTIVATE)
-    f32 clipSpeed;          // 0x118: the speed the zone plays its clips at (FindOrCreateSeekedAnimationPlayer's speed, RunZoneRecordEntries)
-    s32 persistent;         // 0x11C: set, activating sets its flag-table bit, and a reload activates it again (StartZoneRecord)
-    s32 flagIndex;          // 0x120: an index of the table at g_flagTable (TakeFlagTableIndex)
-    f32 stamp;              // 0x124: the clock when the mode changed (g_gameTime)
-    f32 duration;           // 0x128: how long it stays done (ZONE_MODE_DONE) before it resets; negative, for good
-    s32 mode;               // 0x12C: a ZoneMode; SetZoneMode changes it
-    u8 pad130[4];
-    s32 silent;             // 0x134: set, activating plays no sound
-    s32 reversed;           // 0x138: non-zero reverses the direction (RunZoneRecordEntries)
-    s32 staysActive;        // 0x13C: set, activating leaves it on instead of done
-    s32 sequenceId;         // 0x140: the step sequence activating triggers and deactivating resets; -1 at set-up
-    u8 pad144[4];
-    s32 walkerTargetCount;  // 0x148: the entries of walkerTargets (UpsertKeyedEntry)
-    WalkerTargetEntry walkerTargets[8]; // 0x14C: objects' state walkers and their on and off states (SetGatheredWalkerTargets)
+struct Trigger {
+    u8 reserved[4];
+    Collider* owner;        // the switch or volume it is in
+    TriggerClips sides[TRIGGER_SIDE_COUNT];
+    f32 clipSpeed;          // the speed its clips play at
+    s32 persistent;         // set, it stays on across reloads (StartTrigger)
+    s32 flagIndex;          // its flag-table bit: turned on, when persistent
+    f32 modeStartTime;      // the clock when the mode was set
+    f32 duration;           // the seconds it stays done; negative, for good
+    s32 mode;               // a TriggerMode
+    u8 modeReserved[4];
+    s32 silent;             // set, turning on plays no sound
+    s32 reversed;           // set, a clip starts from the end it plays away from, not from where it is
+    s32 staysOn;            // set, turning on leaves it on instead of done
+    s32 sequenceId;         // the step sequence turning on starts and turning off resets, or OBJECT_ID_NONE
+    u8 sequenceReserved[4];
+    s32 walkerTargetCount;
+    WalkerTarget walkerTargets[TRIGGER_WALKER_TARGET_CAPACITY];
 };
 
-// A slider's point marker position (its parent's frame).
-struct __attribute__((aligned(16))) SwitchSlidePoint {
-    s32 a, b, c, d;
-};
-
-// A rotation a lever turns between (FindNearestSwitchLeverRotation measures it).
-struct ZoneRotationEntry {
-    Mat3 rot;
-};
-typedef char check_ZoneRotationEntry[sizeof(ZoneRotationEntry) == 0x30 ? 1 : -1];
-
-// Switch::kind: what turns a switch on and off (UpdateSwitch).
+// Switch::kind: what turns a switch on. The game's levels place the last three.
 enum SwitchKind {
-    SWITCH_KIND_SLIDER = 0,                 // slides between point markers; on at the second one
-    SWITCH_KIND_LEVER = 1,                  // turns on a hinge between rotation markers; on at the second one
-    SWITCH_KIND_PRESSURE_PLATE = 2,         // on while an object that passes the filters touches it [inference: a pressure plate]
-    SWITCH_KIND_STRUCK = 3,                 // on when an event (an attack) reaches it (HandleSwitchEvent); off again after its done time
-    SWITCH_KIND_HOOK = 4,                   // on while Sly swings on its hook
+    SWITCH_KIND_SLIDER = 0,         // pushed along a line of point markers; on at the second one
+    SWITCH_KIND_LEVER = 1,          // turned on a hinge between two rotation markers; on at the second one
+    SWITCH_KIND_PRESSURE_PLATE = 2, // on while an object that passes its filters touches it
+    SWITCH_KIND_STRUCK = 3,         // turned on by an attack
+    SWITCH_KIND_HOOK = 4,           // on while Sly swings on its hook
 };
+
+#define SWITCH_FILTER_CAPACITY 8        // each of the four lists of a pressure plate's filters
+#define SWITCH_SLIDE_POINT_CAPACITY 8
 
 struct Switch : Collider {
-    s32 kind;               // 0x550: a SwitchKind, what turns it on and off (UpdateSwitch)
-    TriggerZoneRecord zone; // 0x554
-    s32 countIdsIn;         // 0x720: ids an object must have, if any (PassesSwitchFilters); AddSwitchIncludedId appends
-    s32 idsIn[8];           // 0x724
-    s32 countIdsOut;        // 0x744: ids it must not have; AddSwitchExcludedId appends
-    s32 idsOut[8];          // 0x748
-    s32 countKindsIn;       // 0x768: kinds it must be, if any; AddSwitchIncludedKind appends
-    s32 kindsIn[8];         // 0x76C
-    s32 countKindsOut;      // 0x78C: kinds it must not be; AddSwitchExcludedKind appends
-    s32 kindsOut[8];        // 0x790
-    s32 targetIndex;        // 0x7B0: the end a slider or lever springs toward: 0 off, 1 on (StepSwitch)
-    s32 slidePointCount;    // 0x7B4: the number of slidePoints
-    u8 pad7B8[0x7C0 - 0x7B8];
+    s32 kind;               // a SwitchKind
+    Trigger trigger;
+    // What may press a pressure plate (PassesSwitchFilters). A list of what counts, when it has
+    // entries, takes the place of the list of what does not.
+    s32 includedIdCount;
+    s32 includedIds[SWITCH_FILTER_CAPACITY];
+    s32 excludedIdCount;
+    s32 excludedIds[SWITCH_FILTER_CAPACITY];
+    s32 includedKindCount;
+    s32 includedKinds[SWITCH_FILTER_CAPACITY];
+    s32 excludedKindCount;
+    s32 excludedKinds[SWITCH_FILTER_CAPACITY];
+    s32 targetIndex;        // the end a slider or lever springs toward: 0 off, 1 on
+    s32 slidePointCount;
+    u8 slideReserved[8];
     union {
-        SwitchSlidePoint slidePoints[8]; // 0x7C0: a slider's points, the off end first (AddSwitchSlidePoint inserts)
+        Vec4 slidePoints[SWITCH_SLIDE_POINT_CAPACITY]; // a slider's points in its parent's frame, the off end first
         struct {
-            u8 pad7C0[0x7E0 - 0x7C0];
-            s32 leverRotationCount; // 0x7E0: a lever's rotations
-            u8 pad7E4[0x7F0 - 0x7E4];
-            ZoneRotationEntry leverRotations[2]; // 0x7F0: a lever's rotations, the off end first (StartSwitch reads the last one's rows)
+            u8 leverReserved[32];
+            s32 leverRotationCount;
+            u8 leverCountReserved[12];
+            Mat3 leverRotations[2]; // a lever's rotations in its parent's frame, the off end first
         };
     };
-    Vec4 testPoint;         // 0x850: a lever's: the up axis picked by the hinge axis, times 100 (StartSwitch):
-                            //        the point, in the switch's frame, its limits are tested at
-    Vec4 firstLimitNormal;  // 0x860: the normal of the limit at the first point (a contact of kind 10 is
-                            //        made along it when the switch is past it): a slider's: the unit line
-                            //        through the points; a lever's: a row of the last rotation
-                            //        (StartSwitch); negated so that it faces away from secondLimitNormal
-    Vec4 secondLimitNormal; // 0x870: the same at the second point: a slider's: -firstLimitNormal; a lever's:
-                            //        the next row (StartSwitch)
-    HookSpot* hook;         // 0x880: the last hook (class 0x76) among its children (StartSwitch); a hook switch is on while the player swings on it (Player::swingHook, UpdateSwitch), and its done time waits while he does
-    u8 pad884[0x890 - 0x884];
+    // The two planes that stop a slider at its first two points and a lever at its end rotations
+    // (RebuildSwitchLimitContacts), their normals facing each other, into the range allowed.
+    Vec4 testPoint;         // the point of a lever tested against them, in its own frame
+    Vec4 limitNormals[2];
+    HookSpot* hook;         // a hook switch's hook
 };
 
-typedef char check_Zone28[sizeof(TriggerZoneRecord) == 0x1CC ? 1 : -1];
+typedef char check_Trigger[sizeof(Trigger) == 0x1CC ? 1 : -1];
 typedef char check_Switch[sizeof(Switch) == 0x890 ? 1 : -1];
-
-void InitSwitch(Switch* self);                          // init
-void CopySwitch(Switch* self, Switch* src);        // copy
-void LoadSwitch(Switch* self, BufferedStream* stream);  // load
-void StepSwitch(Switch* self, f32 t);                   // step
-void UpdateSwitch(Switch* self, f32 dt);                // update
-s32 HandleSwitchEvent(Switch* self, ObjectEvent* ev);   // event handler
 
 #endif

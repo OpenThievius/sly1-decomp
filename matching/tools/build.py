@@ -142,9 +142,9 @@ def main(argv=None):
 def check_hand_written(objects, flow):
     """The objects define every original assembly function (matching/layout/us/original_asm.tsv, kind
     handwritten, Flow.original_asm) and every function named by address outside the disassembly's
-    labels (layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
+    labels (matching/layout/<version>/symbols.tsv), each once: one left to its retail address would point into nothing.
     The hand-written files of src/asm/ define them, or a shared file whose own object does
-    (Flow.own_original_asm)."""
+    (Flow.own_original_asm); those of a file the flow leaves out (Flow.replaced) nothing calls."""
     import c_layout
     hand = {src for src, _ in flow.hand_written()}
     owners = {}
@@ -154,7 +154,7 @@ def check_hand_written(objects, flow):
         for s in elf_file.Elf(obj.read_bytes()).symbols:
             if s["name"] and s["bind"] in (1, 2) and s["shndx"] not in (elf_file.SHN_UNDEF, 0xFFF1):
                 owners.setdefault(s["name"], []).append(src.relative_to(ROOT))
-    need = {n for n, kind in flow.original_asm().items() if kind == "handwritten"}
+    need = {n for n, kind in flow.original_asm().items() if kind == "handwritten"} - c_layout.replaced_functions(flow)
     need |= {l.split("=")[0].strip() for l in layout_tables.symbols_text("func").splitlines() if "=" in l}
     missing = sorted(n for n in need if n not in owners)
     twice = sorted(n for n, srcs in owners.items() if len(srcs) > 1)
@@ -170,7 +170,7 @@ VU_SOURCE = ROOT / "src" / "vu" / "section.vsm"
 
 def assemble_vutext(key, flow, source):
     """Assembles the VU microprograms' section source for `key` into the flow's vu/vutext.s.o.
-    Each name the source exports goes by its address name (matching/config/names/: g_flushBatchProgram is
+    Each name the source exports goes by its address name (matching/config/names/: g_batchTransformProgram is
     D_000018C0): its section labels mark the EE's addresses in the section, its image labels are
     absolute symbols, the VU addresses the EE passes to MSCAL. Returns (the object as the script
     names it, {address name: section label or absolute})."""
@@ -245,7 +245,7 @@ def finish(image, linked):
     """The linked executable as the loader takes it. Its headers start as the ones the link gave
     (the build's own, or the disassembly's elf_header.s): the program header gets the entry point
     and the sizes of the link, the loaded part ending before the zeros at its end; the game's code
-    checksum words are computed again (layout/<version>/checksums.tsv). The section header table after
+    checksum words are computed again (matching/layout/<version>/checksums.tsv). The section header table after
     the image (the disassembly's elf_tail.s) describes retail's layout: where anything moved, it is
     left out."""
     import c_layout

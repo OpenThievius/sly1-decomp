@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x14-byte record at g_backgroundJob (memory_card.cpp defines it as zeros), read by InitBackgroundJob,
-// RunBackgroundJob (memory_card.cpp) and UpdatePauseMenu, ActivatePauseMenuSelection (pause_menu.cpp). Written for
-// this project from what the game's code does.
-//
-// A job that runs on a thread of its own: StartBackgroundJob stores the job and its argument and
-// starts a thread at RunBackgroundJob, which calls the job, keeps its result and clears the thread.
+// The background job: a job of the memory card, whose calls take long, run on a thread of its own so
+// that the game goes on meanwhile (StartBackgroundJob).
 #ifndef BACKGROUND_JOB_H
 #define BACKGROUND_JOB_H
 
@@ -12,16 +8,16 @@
 
 struct MemoryCard;      // memory_card.h
 
+typedef s32 (*MemoryCardJob)(MemoryCard* card);
+
 struct BackgroundJob {
-    s32 semaphore;          // 0x00: InitBackgroundJob stores the semaphore it creates, RunBackgroundJob waits on it
-    s32 thread;             // 0x04: InitBackgroundJob, RunBackgroundJob (-1 when no thread runs)
-    s32 (*job)(void* a);    // 0x08: RunBackgroundJob calls it
-    MemoryCard* arg;        // 0x0C: the job's argument (RunBackgroundJob passes it to the job): every job the game starts (StartBackgroundJob's callers in memory_card.cpp and pause_menu.cpp) is a memory card job given the MemoryCard
-    s32 result;             // 0x10: InitBackgroundJob, RunBackgroundJob, UpdatePauseMenu
+    s32 semaphore;          // taken while a job runs
+    s32 thread;             // the thread's id, or -1 when no job runs
+    MemoryCardJob run;
+    MemoryCard* card;
+    s32 result;             // what the last job returned, a MemoryCardResult
 };
 
 typedef char check_BackgroundJob[sizeof(BackgroundJob) == 0x14 ? 1 : -1];
-
-extern BackgroundJob g_backgroundJob;      // memory_card.cpp
 
 #endif

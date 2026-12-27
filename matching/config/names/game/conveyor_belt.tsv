@@ -1,0 +1,7 @@
+symbol	name	evidence
+func_00146100	InitConveyorBelt	ConveyorBelt's init method: runs the base init InitCollider and sets speed to 100.0 (ResolveConveyorBeltContact, SetConveyorBeltSpeed and ApplyConveyorBeltScroll use it)
+func_00146130	LoadConveyorBelt	ConveyorBelt's load method: runs the base load LoadCollider and reads scrollScaleU and scrollScaleV, the texture-scroll factors, as two floats from the stream
+func_00146178	StartConveyorBelt	ConveyorBelt's start method: runs StartPlacedObject then ApplyConveyorBeltScroll
+func_001461A8	ResolveConveyorBeltContact	ConveyorBelt's resolveContact method (called for the belt's own end of each contact): takes the cross product of its Y axis (worldRot.r[1]) and the contact's normal and, when it is not shorter than 1e-4, adds it, normalized and times speed, to the velocity of its end's touching point, so the surface carries the other body
+func_00146240	SetConveyorBeltSpeed	the setter of the belt's speed property: stores a new speed only when it differs, then clears its root's settled state (InvalidateContactState), sets the texture scrolling again (ApplyConveyorBeltScroll) and resets the root's rest frames
+func_00146298	ApplyConveyorBeltScroll	finds its first texture animator of type 6 (a ScrollAnimator) and sets its velocityU and velocityV to the negated product of the speed and scrollScaleU / scrollScaleV, so the texture moves with the belt

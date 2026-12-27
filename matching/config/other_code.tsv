@@ -1,0 +1,5 @@
+# The functions of the game's build (make) that compile to other code than retail's, and why
+# (AGENTS.md, "Rules"). matching/tools/address_check.py fails on any function that is not
+# retail's code and has no row here; src/asm/ and the VU section are our own and need none.
+# version: us or eu; function: the readable name (no argument types); file: the source file.
+version	function	file	reason

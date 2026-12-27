@@ -1,8 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The C library memory copy (CopyBytes) of src/sdk/memory_copy.cpp.
- * Written for this project. */
+/* The C library memory copy (CopyBytes) of src/sdk/memory_copy.cpp. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_copy.h"
 
 /* A quadword, moved by one 128-bit load and store (lq, sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));
@@ -28,7 +28,7 @@ void* CopyBytes(void* dst, const void* src, u32 n)
     const u8* s = (const u8*)src;
     u32 blocks;
 
-    if ((u32)((uptr)d - (uptr)s) < n) {
+    if ((uptr)d - (uptr)s < n) {
         goto overlapping;   /* dst inside the source range (or the same address) */
     }
     if (n < 16) {

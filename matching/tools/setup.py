@@ -77,7 +77,8 @@ def main(argv=None):
         if v["role"] != "reference" and key not in found and not paths.boot_path(key).exists():
             print("missing: %-6s %s (%s)" % (key, v["serial"], v["role"]))
     if versions.primary() in found or paths.boot_path(versions.primary()).exists():
-        print("next: python3 matching/tools/setup_asm.py --version %s" % versions.primary())
+        print("next: venv/bin/python matching/tools/setup_asm.py --version %s, with matching/tools/requirements.txt "
+              "installed in venv (matching/README.md, \"Setup\")" % versions.primary())
         return 0
     return 1
 

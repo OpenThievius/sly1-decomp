@@ -1,21 +1,17 @@
 // SPDX-License-Identifier: CC0-1.0
-// How ApproachValueWithRamp moves a value to a target: at most maxSpeed a
-// second, slowing to endSpeed over the last rampTime seconds; ApproachValueClampingVelocity also limits the
-// change of speed to maxAccel. The 16-byte records of .data (g_worldValueFallRamp, g_warpMarkRampFromMenu ...) are
-// read as these. Written for this project from what the game's code does.
+// How a value is moved to a target (ApproachValueWithRamp and the functions like it for points, angles and
+// rotations): at a top speed, slowing down over the last stretch.
 #ifndef RAMP_PROFILE_H
 #define RAMP_PROFILE_H
 
 #include "common.h"
 
-struct RampProfile {
-    f32 maxSpeed;           // 0x00
-    f32 endSpeed;           // 0x04: the speed at the target
-    f32 rampTime;           // 0x08: the seconds it takes to slow from maxSpeed to endSpeed
-    f32 maxAccel;           // 0x0C: 0 for none (ApproachValueClampingVelocity)
+// The ramp.
+struct RampProfileHead {
+    f32 maxSpeed;
+    f32 endSpeed;           // the speed at the target
+    f32 rampTime;           // the seconds it takes to slow from maxSpeed to endSpeed
 
-    // The first three fields, as a caller fills a profile of its own on the stack
-    // (UpdateChestHuntKeyHolder).
     void Set(f32 max, f32 end, f32 time)
     {
         maxSpeed = max;
@@ -24,12 +20,19 @@ struct RampProfile {
     }
 };
 
-// The first three fields of a RampProfile, all ApproachValueWithRamp reads: a ramp kept in 12
-// bytes and copied whole (TurningCollider's sink, rest and turn ramps, and their defaults).
-struct RampProfileHead {
-    f32 maxSpeed;           // 0x00
-    f32 endSpeed;           // 0x04
-    f32 rampTime;           // 0x08
+// A ramp whose speed takes time to change (ApproachValueLimitingAcceleration).
+struct RampProfile {
+    RampProfileHead ramp;
+    f32 maxAccel;           // unused by the functions that take a ramp alone
+
+    void Set(f32 max, f32 end, f32 time)
+    {
+        ramp.maxSpeed = max;
+        ramp.endSpeed = end;
+        ramp.rampTime = time;
+    }
 };
+
+typedef char check_RampProfile[sizeof(RampProfile) == 0x10 ? 1 : -1];
 
 #endif

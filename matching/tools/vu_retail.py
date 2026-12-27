@@ -40,11 +40,11 @@ ROOT = paths.ROOT
 SECTION_REGIONS = (
     (0x0000, "chain", "g_vu0ProgramChain", None, "vu0"),
     (0x0300, "chain", "g_vu1ProgramChain", None, "vu1"),
-    (0x0350, "vif", "g_groupMicroprogram", 0x3E40, "vu1"),
-    (0x3E50, "vif", "g_alternateMicroprogram", 0x5538, "vu1"),
+    (0x0350, "vif", "g_meshMicroprogram", 0x3E40, "vu1"),
+    (0x3E50, "vif", "g_particleOutlineMicroprogram", 0x5538, "vu1"),
 )
 IMAGE_NAMES = {"g_vu0ProgramChain": "vu0_main", "g_vu1ProgramChain": "vu1_init",
-               "g_groupMicroprogram": "vu1_group", "g_alternateMicroprogram": "vu1_alternate"}
+               "g_meshMicroprogram": "vu1_group", "g_particleOutlineMicroprogram": "vu1_particle_outline"}
 
 
 def read_section(version="us"):
@@ -1810,9 +1810,9 @@ def dma_chain_vif(data, offset):
 
 
 # The EE's names for the section's parts (docs/VU_MICROCODE.md), and the block of each VU1 image.
-SECTION_NAMES = ("g_vu0ProgramChain", "g_vu1ProgramChain", "g_groupMicroprogram",
-                 "g_groupMicroprogramEnd", "g_alternateMicroprogram", "g_alternateMicroprogramEnd")
-BLOCKS = {"vu1_group": "g_groupMicroprogram", "vu1_alternate": "g_alternateMicroprogram"}
+SECTION_NAMES = ("g_vu0ProgramChain", "g_vu1ProgramChain", "g_meshMicroprogram",
+                 "g_meshMicroprogramEnd", "g_particleOutlineMicroprogram", "g_particleOutlineMicroprogramEnd")
+BLOCKS = {"vu1_group": "g_meshMicroprogram", "vu1_particle_outline": "g_particleOutlineMicroprogram"}
 
 
 class Programs:
@@ -2038,7 +2038,7 @@ def scenario_unlit(prog, kind4=False, extras=False, mode1=False, bones=0, deltas
 
 
 def light_packet(P, mode, view=None):
-    """RefreshLightShape's packet for a light of `mode`: color, falloff lines, the mode's
+    """RebuildLightPacket's packet for a light of `mode`: color, falloff lines, the mode's
     data (a spot light's `view`: CAMERA by default), MSCAL of the mode's program, FLUSHE."""
     P.v4f(0x16, [(200.0, 180.0, 160.0, 1.0)])
     P.v4f(0x17, [(0.5, 0.5, 0.5, 0.0), (0.2, 0.2, 0.2, 0.0)])
@@ -2060,7 +2060,7 @@ def light_packet(P, mode, view=None):
 def scenario_lit(prog, lights=(0, 1, 2), strip=False, lighting_mode=4, quad=None, normals=None, ribbon=0,
                  light_view=None):
     """FlushVertexBatch and BuildLitVertexPacket (strip: BuildLitStripMeshPacket's packets and
-    BuildPartVifPackets' finish): positions, normals, colors, the first program, one light
+    BuildStripLightingPackets' finish): positions, normals, colors, the first program, one light
     packet per light, the second and third programs, UVs, tags and the finish. quad: the
     vertices (no strip restarts unless a vertex says so), normals: one per vertex."""
     vu, vif = prog.vu(1)
@@ -2144,10 +2144,10 @@ PARTICLES_SPINNING = [((-2.1, 0.4, -1.0, 0.8), (0.8, -2.6, 1.1, 8.4)), ((-1.9, -
 
 
 def scenario_particles(prog, mode, flags=0, points=None):
-    """WriteParticlePacket for one record of points (three by default) in particle
+    """DrawParticleSystem for one record of points (three by default) in particle
     mode `mode`; `flags`: the draw parameters' first word (bit 0: the colors blended along the
     curve); `points`: per point its slot's quadwords 2 and 3 (from 0x36, 0x37)."""
-    vu, vif = prog.vu(1, "vu1_alternate")
+    vu, vif = prog.vu(1, "vu1_particle_outline")
     P = VifPacket(prog.entry)
     constants_packet(P)
     points = points or [((0.5, 0.1, 0.0, 0.0), (float(k), 0.0, 5.0, 9.0)) for k in range(3)]
@@ -2175,7 +2175,7 @@ def scenario_particles(prog, mode, flags=0, points=None):
 
 def scenario_outline(prog, mode=0, weights=1):
     """A model part's header, then BuildOutlinePacket (an outline) with `weights` morph weights."""
-    vu, vif = prog.vu(1, "vu1_alternate")
+    vu, vif = prog.vu(1, "vu1_particle_outline")
     P = VifPacket(prog.entry)
     constants_packet(P)
     n = len(QUAD)
@@ -2209,14 +2209,14 @@ def scenario_outline(prog, mode=0, weights=1):
 
 
 def scenario_range_record(prog, quad=None):
-    """BuildRangeRecordPacket: the uniforms, the linked mesh's unlit strip data, MSCAL."""
+    """BuildTextureProjectorPacket: the uniforms, the linked mesh's unlit strip data, MSCAL."""
     vu, vif = prog.vu(1)
     P = VifPacket(prog.entry)
     constants_packet(P)
     quad = quad or QUAD
     n = len(quad)
     batch_header(P)
-    # The uniforms (RangeUniforms): the view-projection, the color, near, far and clip depths;
+    # The uniforms (ProjectorUniforms): the view-projection, the color, near, far and clip depths;
     # then the linked mesh's data from TOP+0x1C, which starts with a GIF packet the program kicks.
     P.v4f(0x16, CAMERA + [(64, 64, 64, 128), (1.0, 100.0, 0.0, 0.5)])
     P.unpack(0xC, 0x1C, gif_tag(1, 0xE, 1) + struct.pack("<QQ", 0, 0x06), 2)
@@ -2233,7 +2233,7 @@ def scenario_range_record(prog, quad=None):
 
 
 def scenario_vu0(prog):
-    """The VU0 entries as FilterParticleVerticesVu0 and CollectLightsForSphere start them."""
+    """The VU0 entries as StepParticlesVu0 and CollectLightsForSphere start them."""
     vu, vif = prog.vu(0)
     runs = []
     vu.set_vf(31, (1.0, 0.0, 0.0, 0.0))
@@ -2325,7 +2325,7 @@ VU0_OUTPUTS = {
     0x168: [("vi", 2)],
 }
 # The entries whose outputs the EE reads without waiting for the program to end: the particle
-# filter's, with SQC2 and QMFC2 after its vcallms (include/vu0.h, Vu0::ParticleFilter). The light
+# step's, with SQC2 and QMFC2 after its vcallms (include/vu0.h, Vu0::ParticleStep). The light
 # tests' mask is read after a CTC2.I, which waits (Vu0::NextLightGroup).
 VU0_UNSYNCED = {0x10}
 
@@ -2373,7 +2373,7 @@ def compare_runs(ref, ours, vu0=False):
                 if state_value(r.after, key) & mask != state_value(o.after, key) & mask:
                     out.append((k, "output", "%s = 0x%x, retail 0x%x" % (
                         _key_text(key), state_value(o.after, key) & mask, state_value(r.after, key) & mask)))
-                # The EE may read it without waiting for the program to end (FilterParticleVerticesVu0
+                # The EE may read it without waiting for the program to end (StepParticlesVu0
                 # stores vf25 and vf26 with SQC2 after its last vcallms): ours must have it as soon.
                 theirs, mine = r.ready_at.get(key), o.ready_at.get(key)
                 if r.entry in VU0_UNSYNCED and mine is not None and theirs is not None and mine > theirs:

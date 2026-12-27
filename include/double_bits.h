@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The double bits record.
+// A double and its bits.
 #ifndef DOUBLE_BITS_H
 #define DOUBLE_BITS_H
 

@@ -1,0 +1,3 @@
+symbol	name	evidence
+func_00191E70	SetScreenOwner	stores which activity draws to the screen in g_screenOwner, syncing the data cache (SyncCache) when it changes: the startup loading screen (1), BeginRenderFrame (3) and PlayMovie (4)
+func_00191EB0	ClearScreenOwner	sets g_screenOwner back to 0; the startup loading screen, DrainRenderFrames (after BeginRenderFrame's 3) and PlayMovie call it when they finish

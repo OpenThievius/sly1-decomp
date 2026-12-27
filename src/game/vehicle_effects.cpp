@@ -1,0 +1,288 @@
+// SPDX-License-Identifier: CC0-1.0
+// More of the vehicle: the particles of its wheels, its nitros, its way past the race's markers, and the
+// sounds of its engine and tires.
+#include "common.h"
+#include "game_clock.h"
+#include "vu0.h"
+#include "mul_rotation.h"
+#include "vehicle.h"
+#include "level_data_ids.h"
+#include "world.h"
+#include "game_progress.h"
+#include "value_range.h"
+#include "object_finder.h"
+#include "state_graph.h"
+#include "effect_spawner.h"
+#include "object_message.h"
+#include "functions/game_clock.h"
+#include "functions/signal_repeater.h"
+#include "functions/matrix.h"
+#include "functions/placed_object.h"
+#include "functions/assist_controller.h"
+#include "functions/sound_system.h"
+#include "functions/state_walker.h"
+#include "functions/controllable.h"
+#include "functions/math_helpers.h"
+#include "functions/object_finder.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/memory_set.h"
+#include "functions/vehicle.h"
+#include "functions/world.h"
+#include "scalar_math.h"
+#include "state_walker.h"
+
+// A spinning wheel throws up particles only while the vehicle wants to go faster than this.
+#define WHEEL_PARTICLE_MIN_SPEED 500.0f
+// The sound bank of the levels where they fly low.
+#define WHEEL_PARTICLE_LOW_SOUND_BANK 3
+
+// How many of the last places always raise the assist level when a race is lost in them. A better place does so
+// only if it had been reached before.
+#define RACE_ASSIST_PLACES 3
+
+ValueRange g_wheelParticleRiseRange = { 0.4f, 0.8f };       // the angle they are thrown up at, in radians
+ValueRange g_wheelParticleLowRiseRange = { 0.05f, 0.3f };
+ValueRange g_wheelParticleSpreadRange = { 0.1f, 0.4f };     // the angle to the outer side
+RampProfileHead g_engineSoundSpeedRamp = { 10.0f, 0.0f, 0.1f };
+f32 g_engineSoundFullSpeed = 4000.0f;
+PaddedQuadratic g_engineIdlePitchCurve = { { -0.5f, 0.7f, 0.0f } };
+PaddedQuadratic g_engineIdleVolumeCurve = { { 1.0f, -0.5f, 0.0f } };
+ValueRange g_engineIdleVolumeRange = { 0.0f, 1.0f };
+PaddedQuadratic g_engineRevPitchCurve = { { -0.5f, 2.0f, 0.0f } };
+PaddedQuadratic g_engineRevVolumeCurve = { { 0.5f, 4.0f, 0.0f } };
+ValueRange g_engineRevVolumeRange = { 0.0f, 2.0f };
+PaddedQuadratic g_engineSoundMixCurve = { { 1.0f, -0.6f, 0.0f } };
+ValueRange g_engineSoundMixRange = { 0.25f, 1.0f };
+f32 g_engineSoundBoost = 1.1f;
+f32 g_tireSlideFullSpeed = 1000.0f;
+PaddedQuadratic g_tireSlidePitchCurve = { { 0.5f, 0.25f, 0.0f } };
+PaddedQuadratic g_tireSlideVolumeCurve = { { 0.0f, 2.0f, -1.0f } };
+ValueRange g_tireSlideVolumeRange = { 0.0f, 1.0f };
+PaddedQuadratic g_tireSlideGainCurve = { { 0.0f, 1.0f, 0.0f } };
+ValueRange g_tireSlideGainRange = { 0.0f, 1.0f };
+f32 g_tireSlideForwardFactor = 0.75f;
+
+// Fades the nitro's effect out with the boost, and takes it out of the world once it is gone.
+static inline void FadeNitroEffect(Vehicle* self)
+{
+    if (self->nitroEffect) {
+        f32 boostFraction = (g_gameClock.time - self->nitroTime) / g_nitroBoostTime;
+        self->nitroEffect->rateScale = g_unitRange.Limit(g_nitroEffectFadeCurve.Eval(boostFraction));
+        if (self->nitroEffect->rateScale == 0.0f) {
+            self->nitroEffect->desc->removeFromParent(self->nitroEffect);
+        }
+    }
+}
+
+// Returns the angle about z at which a wheel throws its particles: a random one to the vehicle's outer side, turned
+// with the front wheels.
+static inline f32 GetWheelThrowHeading(Vehicle* self, s32 wheel)
+{
+    f32 spread = g_wheelParticleSpreadRange.Random();
+    switch (wheel) {
+    case VEHICLE_WHEEL_FRONT_RIGHT:
+        spread += self->steerAngle;
+        break;
+    case VEHICLE_WHEEL_FRONT_LEFT:
+        spread = self->steerAngle - spread;
+        break;
+    case VEHICLE_WHEEL_REAR_RIGHT:
+        break;
+    case VEHICLE_WHEEL_REAR_LEFT:
+        spread = -spread;
+        break;
+    }
+    return spread;
+}
+
+// Fades the nitro's effect, and spawns the particles the wheels owe: those of a spinning wheel are thrown back from
+// its rim, and those of its trail come up where it touches the ground.
+void EmitVehicleWheelParticles(Vehicle* self)
+{
+    FadeNitroEffect(self);
+    SpawnFrame spawn;
+    for (s32 i = 0; i < ARRAY_COUNT(self->wheels); i++) {
+        VehicleWheel* wheel = &self->wheels[i];
+        if (wheel->spinParticlesOwed >= 1.0f) {
+            if (self->targetSpeed > WHEEL_PARTICLE_MIN_SPEED) {
+                Vec4 radiusOffset;
+                Vec4 direction;
+                Mat3 rotation;
+                Mat3 spreadRotation;
+                ValueRange* riseRange = (g_currentWorld->soundBank == WHEEL_PARTICLE_LOW_SOUND_BANK)
+                    ? &g_wheelParticleLowRiseRange : &g_wheelParticleRiseRange;
+                f32 rise = riseRange->Random();
+                BuildAxisAngleMatrix(&g_unitYVector, rise, &rotation);
+                f32 spread = GetWheelThrowHeading(self, i);
+                BuildAxisAngleMatrix(&g_unitZVector, spread, &spreadRotation);
+                rotation = MulRotation(spreadRotation, rotation);
+                TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
+                // From the point of the rim that moves the way the particle flies
+                if (IsFrontWheel(i)) {
+                    Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->frontWheelRadius);
+                } else {
+                    Vu0::Q(radiusOffset) = Vu0::FromFloats(0.0f, 0.0f, self->rearWheelRadius);
+                }
+                Vu0::Q(spawn.pos) = Vu0::Sub(Vu0::Add(Vu0::Q(spawn.pos), Vu0::Q(radiusOffset)),
+                                             Vu0::Rotate(rotation, Vu0::Q(radiusOffset)));
+                TransformDirectionBetweenFrames(NULL, self, &wheel->contactNormal, &direction);
+                BuildBasisFromX(&direction, &spawn.rot);
+                Vu0::Q(spawn.vel) = Vu0::FromFloats(-self->targetSpeed, 0.0f, 0.0f);
+                Vu0::Q(spawn.vel) = Vu0::RotateXyz(rotation, Vu0::Q(spawn.vel));
+                ObjectMessage emission;
+                emission.flags = SPAWN_MESSAGE_FRAME | SPAWN_MESSAGE_COUNT;
+                emission.count = (s32)wheel->spinParticlesOwed;
+                emission.frame = &spawn;
+                BaseObject* emitter = (self->activeZone) ? self->activeZone->spinEmitter : self->spinEmitter;
+                // Bug: the spin of the frame is not set here, and changes the velocity of what spawns off its center.
+                if (emitter) {
+                    if (!emitter->parent) {
+                        TransformStateToAncestorFrame(self, NULL, &spawn.pos, &spawn.rot, &spawn.vel, NULL);
+                    }
+                    emitter->desc->receiveMessage(emitter, &emission);
+                }
+            }
+            wheel->spinParticlesOwed -= (f32)(s32)wheel->spinParticlesOwed;
+        }
+        if (wheel->trailParticlesOwed >= 1.0f) {
+            Vec4 direction;
+            ObjectMessage emission;
+            spawn.Clear();
+            TransformPointBetweenFrames(NULL, self, &wheel->contactPoint, &spawn.pos);
+            TransformDirectionBetweenFrames(NULL, self, &wheel->contactNormal, &direction);
+            BuildBasisFromX(&direction, &spawn.rot);
+            emission.flags = SPAWN_MESSAGE_FRAME | SPAWN_MESSAGE_COUNT;
+            emission.count = (s32)wheel->trailParticlesOwed;
+            emission.frame = &spawn;
+            BaseObject* emitter = (self->activeZone) ? self->activeZone->trailEmitter : self->trailEmitter;
+            // Bug: for an emitter without a parent the frame is not brought to the world, as it is for a spinning
+            // wheel.
+            if (emitter) {
+                emitter->desc->receiveMessage(emitter, &emission);
+            }
+            wheel->trailParticlesOwed -= (f32)emission.count;
+        }
+    }
+}
+
+void UseNitro(Vehicle* self)
+{
+    self->nitroTime = g_gameClock.time;
+    self->nitros--;
+    if (self->nitroEffect) {
+        self->nitroEffect->desc->addToParent(self->nitroEffect);
+    }
+}
+
+// Counts a race the player lost or restarted: records the place he was in, and raises the assist level by how far he
+// got. The assist level stays as it is when the place is a good one that he had never reached before.
+void RecordLostRace(Vehicle* self)
+{
+    f32 progress = GetRaceProgress(self);
+    // The level's record has a bit for each place reached, counted from the last one
+    s32 placeMark = self->placeCount - self->place;
+    s32 reachedBefore = 0;
+    if (placeMark >= RACE_ASSIST_PLACES) {
+        reachedBefore = IsProgressMarked(g_currentLevel, placeMark);
+    }
+    if (placeMark < RACE_ASSIST_PLACES || reachedBefore) {
+        RaiseAssistForFailure(&g_assistController, progress);
+    }
+    for (; placeMark >= 0; placeMark--) {
+        MarkProgress(g_currentLevel, placeMark);
+    }
+}
+
+// Ends the vehicle's race. The player wins when no rival finished before, and loses otherwise.
+static inline void FinishRace(Vehicle* self)
+{
+    StateGraph* raceGraph =
+        (StateGraph*)FindFirstObjectById(self->world, OBJECT_SEARCH_NEAREST, RACE_GRAPH_ID, self);
+    StateWalker* walker = (StateWalker*)raceGraph->walkers.head;
+    s32 key;
+    GetStateWalkerDestinationKey(walker, &key);
+    if (self == GetActiveControllable()) {
+        self->lap = self->lapCount;
+    }
+    switch (key) {
+    case RACE_KEY_RACING:
+        if (self == GetActiveControllable()) {
+            SetStateWalkerTarget(walker, RACE_KEY_WON);
+            ResetAssist(&g_assistController);
+        } else {
+            SetStateWalkerTarget(walker, RACE_KEY_RIVAL_FINISHED);
+        }
+        break;
+    case RACE_KEY_RIVAL_FINISHED:
+        if (self == GetActiveControllable()) {
+            SetStateWalkerTarget(walker, RACE_KEY_LOST);
+            RecordLostRace(self);
+        }
+        break;
+    }
+}
+
+// Follows the vehicle past the markers of the track. The lap markers count only in their order, and the end of the
+// last lap finishes the race. A zone holds until the vehicle enters another or leaves any. aheadCount is not used.
+void UpdateVehicleMarkers(Vehicle* self, s32 aheadCount)
+{
+    for (s32 i = 0; i < self->markerCount; i++) {
+        PathMarker* marker = &self->markers[i];
+        s32 inside = IsPointInsideZoneShape(marker->item, &self->pos);
+        if (inside == marker->inside) {
+            continue;
+        }
+        marker->inside = inside;
+        switch (marker->kind) {
+        case PATH_MARKER_KIND_LAP:
+            if (inside != 0 && marker->previous == self->currentMarker) {
+                self->currentMarker = marker;
+                if (marker == self->firstMarker) {
+                    self->lap++;
+                    if (self->lapCount < self->lap) {
+                        FinishRace(self);
+                    }
+                }
+            }
+            break;
+        case PATH_MARKER_KIND_ZONE:
+            if (inside != 0) {
+                self->activeZone = marker;
+            } else {
+                self->activeZone = NULL;
+            }
+            break;
+        }
+    }
+}
+
+// Sets the sound of the engine by how fast the vehicle drives, and that of the tires by how much they slide. With
+// weight on the wheels the engine mostly follows the vehicle's own speed; the less they carry, the more it follows the
+// speed the vehicle wants.
+void UpdateVehicleSound(Vehicle* self, f32 dt)
+{
+    if (!self->engineIdleSound) {
+        return;
+    }
+    f32 targetFraction = ClampBetween(self->targetSpeed / g_engineSoundFullSpeed, 0.0f, 1.0f);
+    self->soundSpeed = ApproachValueWithRamp(self->soundSpeed, targetFraction, dt, &g_engineSoundSpeedRamp, NULL);
+    f32 forwardSpeed = Vu0::ToFloat(Vu0::Dot(Vu0::Vec::Of(self->velocity), Vu0::Vec::Of(self->worldRot.r[0])));
+    f32 forwardFraction = ClampBetween(forwardSpeed / g_engineSoundFullSpeed, 0.0f, 1.0f);
+    f32 mix = g_engineSoundMixRange.Limit(g_engineSoundMixCurve.Eval(self->wheelLoad));
+    mix = (1.0f - mix) * forwardFraction + mix * g_engineSoundBoost * self->soundSpeed;
+    SetSoundPitch(self->engineIdleSound, g_engineIdlePitchCurve.Eval(mix) + self->engineIdlePitchOffset);
+    SetSoundVolume(self->engineIdleSound, g_engineIdleVolumeRange.Limit(g_engineIdleVolumeCurve.Eval(mix)));
+    SetSoundPitch(self->engineRevSound, g_engineRevPitchCurve.Eval(mix) + self->engineRevPitchOffset);
+    SetSoundVolume(self->engineRevSound, g_engineRevVolumeRange.Limit(g_engineRevVolumeCurve.Eval(mix)));
+    Vec4 localVelocity;
+    Vec4 drift;
+    TransformDirectionBetweenFrames(NULL, self, &self->velocity, &localVelocity);
+    Vu0::Q(drift) = Vu0::MulAddX(Vu0::Q(localVelocity), Vu0::Q(g_unitXVector),
+                                 Vu0::Scalar(-self->targetSpeed));
+    drift.x *= g_tireSlideForwardFactor;
+    f32 slide = ClampBetween(Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(drift))) / g_tireSlideFullSpeed, 0.0f, 1.0f);
+    slide *= g_tireSlideGainRange.Limit(g_tireSlideGainCurve.Eval(self->wheelLoad));
+    SetSoundPitch(self->slideSound, g_tireSlidePitchCurve.Eval(slide) + self->slidePitchOffset);
+    SetSoundVolume(self->slideSound, g_tireSlideVolumeRange.Limit(g_tireSlideVolumeCurve.Eval(slide)));
+}

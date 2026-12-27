@@ -1,32 +1,30 @@
 // SPDX-License-Identifier: CC0-1.0
-// The records the placed objects' model builders and attachments read (placed_object_model.cpp,
-// and the declarations of game_progress.cpp, whose range holds the same prototypes): a strip's
-// extra pointers, the attachment block and a part's packets. The parts, their strips, outlines
-// and link records are model_part.h's.
+// What an oscillator needs of a strip's packets, and the frame the draw methods take a model's bones in.
 #ifndef MODEL_BUILD_H
 #define MODEL_BUILD_H
 
 #include "common.h"
 #include "placed_object.h"
+#include "packet_writer.h"
 struct Oscillator;      // oscillator.h
 
-// A linked part's pointers into a strip's packets (ModelStrip::extra), moved with the packets.
-struct StripExtra {
-    s32 positions;
-    s32 secondStreamTags[4]; // 0x04: per extra stream, the DMA reference tag of its second stream's input (WriteVifUnpack); an oscillator points it at its framesA
-    s32 firstStreamTags[4]; // 0x14: the same for the first stream; an oscillator points it at its framesB
-    s32 streamData[4];      // 0x24: per extra stream, its unpacked vertex data (ReserveVifUnpack)
+// The oscillator frames a strip has room for (OSCILLATOR_FRAME_CAPACITY).
+#define STRIP_OSCILLATION_FRAME_CAPACITY 4
+
+// What the rows of an oscillator frame are multiplied by for a vertex, its weight in them already: the cosine and sine
+// of each of two waves' phases, or a wobble's offset from the pivot.
+struct VertexTerms {
+    f32 f[4];
 };
 
-typedef void (*AnimatorStepFn)(void* self, f32 f);
-struct AnimatorStep {
-    AnimatorStepFn* vtbl;
-    u8 pad4[0x8];
-    Oscillator* oscillator;
-    u8 pad10[0x70];
-    AnimatorStep* nextStep;
+// An oscillated part's pointers into a strip's packets (ModelStrip::oscillation), moved with the packets. For each
+// oscillator frame: the DMA references the oscillator points at its frames (AttachPartToOscillator), which
+// displace the positions and the texture coordinates, and the terms of each vertex they are multiplied by.
+struct StripOscillation {
+    Vec4* positions;        // the strip's vertex positions
+    DmaRefAddress* positionFrameTags[STRIP_OSCILLATION_FRAME_CAPACITY];
+    DmaRefAddress* texCoordFrameTags[STRIP_OSCILLATION_FRAME_CAPACITY];
+    VertexTerms* vertexTerms[STRIP_OSCILLATION_FRAME_CAPACITY]; // one a vertex (RefreshOscillatorVertexTerms)
 };
-
-struct ParentFrame { Mat3 rot; Vec4 pos; };
 
 #endif

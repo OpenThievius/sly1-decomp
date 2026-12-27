@@ -40,12 +40,20 @@ and in the else arm is one pseudo across all three lives, which global-alloc giv
 the else arm's row pointer, took v1 in local-alloc first). Retail's v1 in the first arm and
 a0 in the else arm are two variables: the else arm declares its own `parent`.
 
+### Two free slots are no room for a helper of three vectors (func_0019ED58)
+
+HandleEffectContact's search for the touching vertex has three Vec4 locals at 0, 0x10 and 0x20. As a helper that returns
+the vertex, its code is retail's but the frame is 16 bytes bigger and the slots move: the helper's frame is one block of 48
+bytes, the free slots before it (the liquid helper's 32 bytes) are too small for it, and it goes to 0x20. Declared in the
+caller the three are allocated one by one, the first two in the free slots. The reverse holds too: locals that fill a
+gap smaller than their sum were declared in the function itself.
+
 ### A by-value inline passed to a call: the call's return slot comes first (func_001DEBE8)
 
 From calls.c and integrate.c of GCC 2.95.3 and the frames of func_001DEBE8 (2026-11-10):
 
 - **expand_call allocates the return temporary before it expands the arguments.** For
-  `rot = MultiplyByTransposedMatrix3x3(a, RotatedRows(m, a))`, the out-of-line call's
+  `rot = ComputeRotationInFrame(a, MulRotationByRow(m, a))`, the out-of-line call's
   hidden return slot (a 48-byte BLKmode temporary) is taken first; the inline argument's
   frame (its local `t` and its named return value `out`, one BLKmode temporary of its saved
   size) is taken while the argument is expanded, after it. Retail's frame shows exactly that:
@@ -57,6 +65,51 @@ From calls.c and integrate.c of GCC 2.95.3 and the frames of func_001DEBE8 (2026
   expression (an inline returning by value), not a local.
 - The call's slot is freed at the end of the statement, so a later Vec4 (the velocity at
   0xE0) and its Scalar slots (0xF0) reuse it.
+
+### A block that fills freed slots piece by piece is no helper (func_001C57C8)
+
+CollectCharacterContacts has a search loop whose block takes 0 and 16, then a loop whose block has three
+Vec4 at 0, 16 and 32 and a Scalar's slot at 48. Declared in the function, each takes the best free slot in
+turn, so the first two reuse the search's. As an inline helper the block is one 64-byte temporary, which
+the 32 free bytes cannot hold: it goes to 32, and the frame grows by 32 bytes with nothing else changed
+(18 forms). So a block whose slots begin inside those of an earlier, smaller block was written in the
+function itself, or its first locals were.
+
+The search cannot be a helper either, for another reason: both loops walk the same variable `row`. As one
+variable it conflicts in the search with the value that has s2, and is s3 in both loops as in retail. With a
+`row` of its own the second loop has no such conflict: that one takes s2, and the hoisted constant 1 gets s3.
+
+### A helper's vector gives its slot to the next local (AimVehicleAlongPath)
+
+The heading from one point to another is GetHeadingBetween (heading_direction.h) at most places, whose Vec4 is freed
+at the end of the statement. AimVehicleAlongPath declares a Vec4 in a block after it: with the helper that local
+takes the freed slot, and the frame is 128 bytes where retail has 144. So the difference was a local of
+the function there, and so it is wherever retail's frame has a slot of its own for it before a later local.
+
+### A local's dead first value can be an inline's frame in the same slot (func_001DEBE8)
+
+Found 2026-12-24. ControlHoverBlaster stores the product of the tilt and the turn three times: into
+headingMatrix (rows 1, 2, 0), into the 48 bytes at 0x80 and, behind the transposed rotation that
+follows, into the 48 bytes at 0xB0. Both frame copies are written again before anything reads
+them, the second as the rider's rotation. The source said so: `Mat3 lean = self->headingMatrix; ...
+Mat3 riderRot = lean;` with a note that neither value is used.
+
+- **Neither is a statement.** A block of its own, `{ Mat3 heading; MulRotationThenSet(&heading, tilt, turn);
+  self->headingMatrix = heading; }`, makes the first copy (and the order of the rows in self: a struct
+  copy whose first row CSE forwards); `Mat3 lean`, declared after the block, takes its slot. The second is
+  MulRotationThenSet's own frame, the three
+  `(s128)` temporaries of its rows. That frame is freed at the end of the statement ("An inline
+  function's frame is one temporary of its saved size"), and `Mat3 riderRot`, declared later, takes it.
+- **The dead stores sink.** Nothing reads them, so sched1 issues them last, among the next
+  statement's instructions, where they look like a copy made by that statement. How far they sink depends
+  on what that statement's loads wait for: with RotateTransposed they stay with the first copy (5
+  instructions off), with RotateTransposedVecRows, whose rows are structure members, the code
+  is retail's.
+- **Spot it:** a local set to a value that is never read and set again later, of the size of a product's rows (48
+  bytes) or of a Scalar's slot (16), stored after a call of an inline whose temporaries have that size.
+  Delete the dead value, declare the local at its first real use, and try the inline's variants
+  (mul_rotation.h) with both readings of the rows. A dead *computation* (an asm whose result goes
+  nowhere else) is not of this kind: explosive_shot.cpp's facing and player_swing.cpp's place are real.
 
 ### A local's size is the frame (func_00203FD0)
 
@@ -96,10 +149,10 @@ off the rest of a BLKmode slot, and otherwise makes a new slot at the frame's en
 neighbors are combined at each block's end (combine_temp_slots, always at -O2). So the
 offsets of a block's locals depend on how far earlier, finished blocks pushed the frame's end,
 not only on their own sizes and order: with earlier blocks reaching 0x120, a block declaring
-an 80-byte ScaledTransform, a 64-byte Mat4A and an 80-byte one gets 0x50, 0xA0 and a new
+an 80-byte FadedTransform, a 64-byte Mat4A and an 80-byte one gets 0x50, 0xA0 and a new
 0x120 (0xE0..0x120 is too small), where retail had 0x50, 0xA0, 0xE0. Retail's frame reached
 0x130: the earlier block's rotation product is the 112-byte inline frame of the entry above
-(MulRotationIntoWorld's unset fourth row, in the same file). Read a shifted block's offsets
+(SetWorldRotationToProduct's unset fourth row, in the same file). Read a shifted block's offsets
 as "which earlier allocation was bigger", and simulate the free list before adding locals.
 
 ### A by-value result's slot is a movable; an address passed once is not (func_00125C90)
@@ -256,6 +309,26 @@ the `-dr -ds` dumps of UpdateChestHuntKeyHolder (src/game/chest_hunt.cpp, 2026-1
   too. Spot it: in a record filled with constants, a zero store frame-relative among stores
   through the record's address register means an inline call's arguments.
 
+### A context struct filled by its constructor (func_001CF158)
+
+ChoosePlayerLeapTarget fills six small structs on the stack and passes each to a search
+(2026-12-24, `passes.py` dumps). A constructor with an initializer list, called where the struct
+is declared, has the code of the assignments written out, under these rules:
+
+- **Read the members of an argument inside.** `GrabLeapScoreContext(Player* p, AimSpot* hook) :
+  player(p), frame(hook->parent), point(hook->pos) {}` is retail's. With `spot->parent` as an
+  argument by value, its load comes before the store of the first member (13 words). A
+  `T* const&` parameter is exact too, being read at its use.
+- **The same for a vector.** `velocity(player->velocity)` from the player is retail's, and
+  `const Vec4&` fits a local (its address is a frame address, which the inliner writes in place).
+- **The place of the declaration is the slot.** The struct has to be declared, and so built, in its
+  place among the block's vectors.
+- **Not a brace initializer.** `LandingScoreContext search = { self, rail, launchVel };` clears
+  a temporary with memset, fills it and copies it, since the values are not constants.
+- **Not a constructor that also samples a curve into the struct** (4 lines). The inliner writes
+  the vector's address into the call's argument, where retail's has a register of its own (gotos.md,
+  "Helpers that keep a register").
+
 ### One layout helper for three layouts, and what each difference was (func_001366A0)
 
 DrawBinocucomScreen (src/game/binocucom.cpp, matched 2026-11-10) was a near miss 72 bytes too long,
@@ -266,7 +339,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
   before each of the five setter calls and passes the color buffer from a fresh `addiu a1`.
   Written out at each layout, our `&box` stayed in a saved register (18 insns more over three
   layouts). One inline helper, `SetPlacedLayout(l, x, y, w, h, color)` (Pos, Size, the color
-  through a four-word buffer, the two words cleared; as PAL func_001316E8's ResetScreenLayout),
+  through a four-word buffer, the two words cleared; as PAL func_001316E8's),
   substitutes the unchanged pointer parameter at each use ("Integration: an inline function's
   parameters and results"). The glyph's layout, whose two words are then set to 1 through the
   pointer retail keeps in v0 (`addiu v0,sp,80; sw v1,24(v0)`), takes the helper's result:
@@ -281,8 +354,8 @@ and the `-dr -ds -dG -dl -dg` dumps:
   box (`drawBox` through the style's first word) written in place left the `lwl/lwr` copies of
   the colors (movstrsi with four scratches) choosing their scratches from {v0 .. a2}: retail
   uses a3 for several copies and a1/a0 for the style's, so a3 is one of retail's spill registers.
-  The file's FrameStyleBox::Draw (the inline other files use, `Draw(Font** h, out, tbl)`), called
-  as `FrameStyleBox::Draw(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
+  The file's DrawFrameStyleBox (the inline other files use, `Draw(Font** h, out, tbl)`), called
+  as `DrawFrameStyleBox(self->frame, &box, &g_gsPacketWriter)`, gives retail's `lui v0` before
   the frame word's reload and `addiu a3,v0,%lo` at the call, and with it every scratch register
   of the copies (reload's round robin, "The reload register's round robin"); 40 lines at once.
 - **A two-character string from an aggregate initializer.** `char glyph[2] = { c, 0 };` builds a
@@ -303,7 +376,7 @@ and the `-dr -ds -dG -dl -dg` dumps:
 - **Constants the near miss had wrong.** The glyph's x in state 4 is 532.0 (`lui at,0x4405`), not
   533, and the cursor's string (D_00249D58) is `"&.~ffffff|"` with six f's: read both from the
   bytes (the `.word`s of a string are little-endian). The glyph's byte is a `char` (`lb` for the
-  test), BinocucomScreen::f2F8 in include/screen_element.h.
+  test), BinocucomScreen::buttonGlyph in include/binocucom.h.
 
 ### Reading a frame's slots back to the declarations (func_0019B378)
 
@@ -336,7 +409,7 @@ retail's layout once its rules are applied:
   f32 hi = 1.0f;`): retail loads 1.0 before the first test and branches on both. And the
   position named before the weighted sum that reads it (`u128 pos = Q(act->worldPos);`), so its
   `lqc2` comes before the Scalar's slot store (the two-pass argument rule, func_00191570). A
-  method called through desc02() rather than a cast table, and an `if (any != 0)` written in
+  method called through descriptor() rather than a cast table, and an `if (any != 0)` written in
   retail's block order, finished it.
 
 ### A block's local slot taken by a Scalar's copy; a frame address named before a call (func_00158480)
@@ -366,10 +439,13 @@ retail's frame offsets and registers:
   register means the source named the address before the call: `Mat4A* result = &scaled;`
   above the MultiplyMatrices line, then `ScaleMatrix(result, ...)`. Placed after the call, the
   same pointer is propagated away (one use) and changes nothing.
+- **What the pointer stood for (2026-12-23): ScaleMatrix returns its matrix by value**, as MultiplyMatrices does. A
+  call's return slot is taken before its arguments are expanded, so `term = ScaleMatrix(MultiplyMatrices(turn, change),
+  scale);` gives the slots, the early address and the copy with no pointer and no named temporary.
 
 ### Ramp copies live through a tail: a goto over function-scope locals (func_001C54D0, near miss)
 
-func_001C54D0 (a turning collider's contact push) had a frame 16 bytes short of retail's 208,
+func_001C54D0 (a character's contact push) had a frame 16 bytes short of retail's 208,
 every frame offset after the ground push wrong, and 8 bytes too many. Read from function.c
 (assign_stack_temp_for_type, combine_temp_slots, free_temp_slots), stmt.c (expand_decl) and
 integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with the -dr dumps
@@ -390,9 +466,24 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
   locals have no initializers), gives retail's 208 bytes and every offset. The 16 untouched
   bytes of the ground push are the second difference vector, declared at the top with the
   first, which the ground push reuses for its own difference (C-style scratch locals).
+- **An `if`/`else` has the same slots if the tail asks for another mode.** A free slot is reused
+  only for its own machine mode, and only BLKmode slots are combined
+  (assign_stack_temp_for_type, combine_temp_slots). An inline's frame is always BLKmode, so
+  Vu0::Scalar's takes the freed profiles' slot. The same store and reload written in the function
+  itself, `u128 backSlot = *(u128*)&(s128)back;`, is a TImode temporary: none is free, so it gets a
+  new slot at 64, and the headingWeight's, in a statement of its own, uses it again. With both
+  weights written so and the profiles in the `else` arm the function matches in us and eu
+  (2026-12-22). The source keeps the `goto`, since the casts say nothing to a reader. A `const
+  u128&`, a Vu0::Vec or an s128 local read through Vu0::Q gets its slot from purge_addressof
+  instead, after the out-parameters.
+- **No block, arm or helper keeps the slots.** expand_start_bindings (stmt.c) opens a level of temporaries
+  (push_temp_slots) for every `{`, for the arms of an `if` with or without braces and for each inlined
+  body, and expand_end_bindings frees that level. So with the profiles in an inline helper that returns 0
+  early, its frame is free again at the tail too (measured: the weight at 0, a frame of 176 bytes). Slots that
+  outlive the part some path skips are declared at the tail's own level, and what skips them is a jump.
 - **Two copies of one address: an argument read first.** Retail's `addu a0,s3,s2; move a1,a0`
   (loads through a0, the store through a1) is the address expanded inside each memory reference
-  (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].v10);` at the
+  (multiplication first) with the vector read into a named `u128 v = Q(c->end[e].point);` at the
   block's top; `ContactEnd* end = &c->end[e]` gives `addu a0,s2,s3` and one register. The read
   first also puts the load before the weight's computation, which gives the block's VU0
   registers.
@@ -402,40 +493,40 @@ integrate.c (the inline frame's `assign_stack_temp (BLKmode, size, 1)`), with th
 - **sched2's tie between profile loads and dot loads.** With the dots written before the
   profile copies (after them, the copies' BLKmode move kills CSE's knowledge of the
   differences and they are reloaded: 8 bytes), each dot's load ranks by its chain to the first
-  call: an asm mtc1 (ToFloatMoved) costs 1, the compiler's (ToFloat's reload) 2, and the
+  call: an asm mtc1 (ToFpuFloat) costs 1, the compiler's (ToFloat's reload) 2, and the
   push's division waits for the call (anti dependence on $f0). Both conversions as
-  ToFloatMoved give the dot loads priority 18 against the profile loads' 19, and the profile
+  ToFpuFloat give the dot loads priority 18 against the profile loads' 19, and the profile
   loads go first as retail's do; with either ToFloat one dot load ties at 19 and wins on its
   dependents count (six against five).
-- **Still open: the tail's sched1 order.** Ours loads v640 first (its Vec::Of argument is
+- **Still open: the tail's sched1 order.** Ours loads headingVelocity first (its Vec::Of argument is
   expanded before Rotate's rows, so its LUID is lower), then rows 2 and 1 (their address
   pseudo has no known base, so they conflict with the weight-slot stores and have four
-  dependents against row 0's two), then row 0, and puts the f63C weight's qmtc2 early as
+  dependents against row 0's two), then row 0, and puts the headingWeight's qmtc2 early as
   filler. The lalloc2 emulator gives retail's VU0 registers for row 0 first, then row 2, then
-  row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the f63C one after
+  row 1 (v anywhere before row 1), with the -push weight's qmtc2 early and the headingWeight one after
   the dot. Row 0 has to beat v at the first cycle (rows 1 and 2 wait for the addiu of the
-  matrix's address); Vec or u128 forms, RotateMembers, RotateRowsTied over the rows, v named
-  first, and ScalarAtValue or ScalarAtCall for the f63C weight do not give it.
+  matrix's address); Vec or u128 forms, RotateVecRows, RotateRowsKeepW over the rows, v named
+  first, and LoadScalar or LoadScalar for the headingWeight do not give it.
 - **The rows read before v: rows as Vec values through a pointer (2026-11-10, w15).** Rotate's
   `u128 v` is a register parameter, and integrate.c's process_reg_param copies any memory
-  argument into a pseudo at the call, `const` or not, so v640's load always gets a lower LUID
+  argument into a pseudo at the call, `const` or not, so headingVelocity's load always gets a lower LUID
   than the rows the asm reads (it was the LUID that let it beat row 0 in the first cycle; row 2
   wins the second on INSN_REG_WEIGHT, being the last use of the matrix's address). Written as
-  `const Vu0::Vec* m = (const Vu0::Vec*)&self->m660;` and
-  `RotateRowsTied(m[0], m[1], m[2], Vec::Of(self->v640))`, the rows are loaded first, keep
+  `const Vu0::Vec* m = (const Vu0::Vec*)&self->headingMatrix;` and
+  `RotateRowsKeepW(m[0], m[1], m[2], Vec::Of(self->headingVelocity))`, the rows are loaded first, keep
   retail's `addiu v0, s1, 0x660` (a reference local or `Vec::Of(m.r[k])` lets CSE fold every row
   into `s1` offsets), and as Vec values they no longer wait for the weight-slot stores (two
   dependents each, not four): sched1 takes row 0, row 2, row 1, v and local-alloc gives
   retail's vf5, vf3, vf4 and vf2 (97.6%).
-- **Still open: the f63C weight's qmtc2 is ready at the block's start.** It is one insn (FromFloatAt's
-  memory operand, ScalarAtValue and ScalarAtCall alike, since combine folds the load back in),
+- **Still open: the headingWeight's qmtc2 is ready at the block's start.** It is one insn (LoadX's
+  memory operand, LoadScalar and LoadScalar alike, since combine folds the load back in),
   the block's last use of `self` (weight 0, as the -push weight's qmtc2, which kills the negated
   float), and has three dependents (its slot store, the sum, and an anti dependence on the
-  end->v30 store, as parameters may alias) against the -push qmtc2's two, so it takes the free
-  slot in the fourth cycle. The emulator wants it after the dot and before the end->v30 load.
+  end->velocity store, as parameters may alias) against the -push qmtc2's two, so it takes the free
+  slot in the fourth cycle. The emulator wants it after the dot and before the end->velocity load.
   Passing worldRot.r[2] as a plain `*(const u128*)&` argument (evaluated after the weights' inline
   calls) lets the -push qmtc2 go first, but then `self` dies at worldRot's load, which wins the
-  sixth cycle on weight; the f63C weight takes vf4 and its reload takes s1 (17 lines). Naming
+  sixth cycle on weight; the headingWeight takes vf4 and its reload takes s1 (17 lines). Naming
   the weights as Vec locals changes the frame (224 bytes).
 
 ### Which induction variable loop.c keeps: combine_givs' totals (func_001575D8)
@@ -459,7 +550,7 @@ combine statistics" line says why:
   ...;` at the top of the body, used for every access including the copy, leaves no CSE pseudo
   after the join; `rec` (benefit 10 against p's 7+1) then wins and absorbs every memory
   reference; p and v die.
-- **A copy through a pointer of its own.** `ParticleState* last = &chunk->prev;` before the inner
+- **A copy through a pointer of its own.** `ParticleBank* last = &chunk->prev;` before the inner
   loop makes `last + k*16` a giv whose addend is a register, not `chunk + constant`, so it
   cannot be combined with the record's: loop.c moves `chunk + 0x840` out and reduces a second
   register, retail's s2. Written as `chunk->prev.pos[k]`, get_inner_reference folds 0x840 into
@@ -472,7 +563,7 @@ combine statistics" line says why:
   entry test as retail's does; `k++; i++;` reloads i.
 - **`x & 0xFFFFFFFE` is `lui; ori`.** An unsigned constant above 0x7FFFFFFF is not a SMALL_INT
   here; `~1` gives `li -2`.
-- **A 32-byte record taken by index.** `ParticleExtra* x = &chunk->extra[k]; x->a = ..; x->b =
+- **A 32-byte record taken by index.** `ParticleSecondEnd* x = &chunk->extra[k]; x->a = ..; x->b =
   ..;` gives retail's `addu a0, a0, v0` (base first); `chunk->extra[k].a = ..` repeated costs
   8 bytes, and the byte-offset form puts the index first.
 
@@ -494,7 +585,7 @@ combine statistics" line says why:
 ### A product written out in the caller: its matrix in the freed vector slots (func_0012CD78)
 
 func_0012CD78 (the chain walk that samples positions, rotations, velocities and spins, in
-placed_object.cpp) ends each step with the product of two rotations, as MulRotation does: each
+animation.cpp) ends each step with the product of two rotations, as MulRotation does: each
 row rotated, stored to a vector and then to a matrix. Retail's frame has the matrix at 0x130
 and the three row vectors at 0x160, 0x170, 0x180, and the rotated vectors of the blocks before
 it (0x130, 0x140, 0x150; the spin's at 0x130 again) in the matrix's bytes. With MulRotation
@@ -541,7 +632,7 @@ of GCC 2.95.3 (2026-11-10), with the frame dumped (`-dr`; virtual-stack-vars is 
   that the surviving code never writes. In func_0017D5D8, retail's 0x50 is created after
   bestLand and stays allocated through both list walks (the second walk's position reuses the
   first walk's freed slots from 0x60): the walks' ListFrame, declared after the best values,
-  which matching/AGENTS.md's list-walk rule allows (SelectEarliestDart walks g_barrelList with one
+  which matching/AGENTS.md's list-walk rule allows (FreeEarliestStuckDart walks g_barrelList with one
   too). Retail's 0xA0 is created in the point-object walk after the relative velocity (0x90)
   and is still allocated when the segment end (0xB0) and the weight's Scalar frame (0xC0) are:
   only a local declared there gives that, and no walk frame belongs inside a loop's body. The
@@ -597,3 +688,12 @@ routine. US and PAL are EXACT.
 What this gives other functions: an untouched hole below a slot aligned to 4, 8 or 16 bytes
 that no declared record explains may be a one-byte object of this kind; a u128 or record slot
 after it starts at the next 16, so it reads as an untouched 16-byte slot.
+
+### Which case of a switch can be a helper: read the holes (func_001CFFD0)
+
+ControlPlayerInContext's two long cases cannot be inline helpers (2026-12-24). The sneak case has
+its vectors at 0x00 to 0x50 and a Scalar's copy at 0x60. The rail case, after it, has 0x00 to
+0x50, then 0x70: its seventh vector passes over 0x60, which is free but TImode. With the sneak
+case as a helper, all of 0x00 to 0x6F is one BLKmode slot and the vector takes 0x60. With the rail
+case as one, its frame is a single slot, larger than the free 0x60 bytes, and starts at 0x70.
+Both were compiled and do so.

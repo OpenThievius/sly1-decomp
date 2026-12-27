@@ -1,0 +1,3 @@
+symbol	name	evidence
+func_001BE068	SwapSortRecords	swaps two fixed-size records of a byte array (rows rowA and rowB, word by word over stride bytes); only the heap sort HeapSortRecords calls it
+func_001BE0A8	HeapSortRecords	array sort of n records of given size with a compare callback: builds the heap with sift-down loops and swaps the root to the end via SwapSortRecords

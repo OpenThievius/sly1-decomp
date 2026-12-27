@@ -13,7 +13,7 @@ The progress report's `matched_functions` and `matched_code` include the listed 
 kinds `handwritten` and `remnant`; the kind `inline` is C still to match (below).
 The progress table of matching/README.md and `matching/tools/progress.py` show the two apart:
 
-    4,807 of 4,807 functions, 100.00% of code (4,541 exact C, 266 original assembly; 0 C with inline assembly to match)
+    4,807 of 4,807 functions, 100.00% of code (4,547 exact C, 260 original assembly; 0 C with inline assembly to match)
 
 A function is exact C when `src/` defines it and the build links it and still prints `MATCH`
 (`matching/tools/version_check.py` for PAL). A function cannot be both: `matching/tools/progress.py` stops if
@@ -23,13 +23,34 @@ A PAL function is original assembly when its US counterpart (`matching/layout/eu
 same source, built for the other region.
 
 Data can be original assembly too. `matching/config/<version>/original_data.tsv` (by hand) lists the
-data units no compiler made, and the reports count their bytes as matched data, as they count
-original-assembly functions as matched code. Its one row in each version is the `.vutext`
+data no compiler made, and the reports count its bytes as matched data, as they count
+original-assembly functions as matched code. The first row in each version is the `.vutext`
 section (0x5550 bytes; US 0x211E10, PAL 0x2132D0): the VU microprograms, an executable section
 (flags `AX` in both executables' section headers) made by the VU assembler, since cc1plus
 cannot emit VU micro instructions. Its bytes still come from the disassembly. Decided by the
 maintainer on 2026-11-11; `matching/tests/test_matching_tools.py` checks that each row is a whole
-data unit with no C global inside it.
+data unit, or a whole label of one, with no C global inside it.
+
+The other rows are machine code for the kernel, which this program holds as bytes and never runs
+where it is linked. They are the same bytes in both versions:
+
+| Global | Bytes | US | PAL | Copied to | By |
+|---|---|---|---|---|---|
+| `g_alarmPatchCode` | 1856 | 0x276980 | 0x2800E0 | 0x80076000 | InstallAlarmPatch |
+| `g_alarmHandlerCallerCode` | 40 | 0x2770C0 | 0x280820 | 0x82000 | InstallAlarmPatch |
+| `g_launchPatchCode` | 1960 | 0x2771F0 | 0x280950 | 0x80074000 | InstallLaunchPatch |
+| `g_tlbPatchCode` | 880 | 0x2779C0 | 0x281120 | 0x80075000 | InstallTlbPatch |
+
+The three patches are programs of their own, linked there (their call tables hold addresses of the
+copies). Parts are assembly, for the TLB's instructions, COP0, `ei` and `eret`; the rest, and most of
+the launch patch, reads as compiled C [inference]. But no C of this program can give their bytes other
+than as numbers, which is retail's code in the source: until 2026-12-24 src/sdk/alarm_patch.cpp,
+launch_patch.cpp and tlb_patch.cpp held them so, as arrays. Now this build takes them from the
+disassembly, and the game's build has its own alarm and TLB patches (src/asm/alarm_patch.s and
+tlb_patch.s) and no launch patch (src/asm/launch_patch.cpp). The arrays begin their files' `.data` in
+retail, so the files' rows in `files.tsv` start their data at the next global, `g_alarmPatchCalls`,
+`g_launchPatchCalls` and `g_tlbPatchCalls`: the labels before it, which no C covers, come from the
+disassembly like any other.
 
 **Changing what the report counts is a policy change and needs the maintainers' review.** The
 exact C count is kept visible so that nothing is hidden by it.
@@ -54,15 +75,17 @@ after the test for US's bytes: on 2026-11-13 one more remnant, func_0020A870 (68
 own "rom0:ROMVER" routines, `insn; nop` pairs of stack increments, stores and an `andi`, like US's
 func_001F9638 and func_0020B208).
 
-The US table holds 266 functions today: 115 `handwritten` and 151 `remnant`.
+The US table holds 260 functions today: 109 `handwritten` and 151 `remnant`.
 
 ### handwritten
 
 The function holds an instruction the compiler cannot emit, or other evidence says it was
 written as assembly. The rules, with the functions each holds today:
 
-- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): 2 (563 on 2026-11-01; the
-  others became leftovers on 2026-11-13, see "remnant", or were matched in C, see "inline");
+- a VU0 macro-mode instruction (COP2: `vaddx`, `lqc2`, `ctc2`, ...): none (563 on 2026-11-01;
+  they became leftovers on 2026-11-13, see "remnant", or were matched in C, see "inline"; the
+  last two, the graphics library's ResetGsPaths and WaitGsPaths, on 2026-12-13, see "Two
+  graphics-library functions examined");
 - a 128-bit multimedia (MMI) instruction that no function matched in C contains: 19 (40 at
   first), all in the libraries (game code's last two, ComputeJetpackAnchor and
   ConvertRgbToHsv, matched in C on 2026-12-07 over `Vu0::FromFloats`). `mult1`
@@ -78,11 +101,13 @@ written as assembly. The rules, with the functions each holds today:
   constant from `.text` (0x20DED0). ResumeFromSavedContext (func_001FAC00) reloads every
   register from the frame at `$k0` with `lq` and returns with `eret`: an exception return no C
   function can be;
-- the disassembler's own "handwritten" mark: 86 (103 on 2026-11-01), among them the crt0 entry
-  (func_00100008), func_001000C0 at the start of game code and the library's kernel call stubs;
+- the disassembler's own "handwritten" mark: 83 (103 on 2026-11-01), among them the crt0 entry
+  (func_00100008), func_001000C0 at the start of game code and the library's kernel call stubs
+  (EnableInterrupts and WriteBackDataCacheRangeByTag, which it marked too, were matched in C on
+  2026-12-13: "Three more library functions examined"; DisableInterrupts on 2026-12-18);
 - a kernel, cache or system-control instruction (`syscall`, `ei`, `di`, `eret`, `mfc0`, `mtc0`,
-  `cache`, `sync`) or a paired-pipeline instruction (`multu1`, `mtsa`, ...): 1 (35 on
-  2026-11-01). Neither compiler emits them from plain C; a function matched in C holds one only
+  `cache`, `sync`) or a paired-pipeline instruction (`multu1`, `mtsa`, ...): none (35 on
+  2026-11-01; the last, FillClearSpritePacket, matched in C on 2026-12-13). Neither compiler emits them from plain C; a function matched in C holds one only
   through a helper of `include/` (include/system.h);
 - stores and `nop`s before the stack frame is set up (`swc1`, `nop`, then `addiu $sp`): none
   today (5 on 2026-11-01). Neither compiler ever schedules a store before its prologue, and no
@@ -237,7 +262,7 @@ s32 func_001FAA00(void)
     s32 n, j;
     PrintToOutputHook(D_0024EC30, t.n0 - 1, t.n0, t.n0 + t.n1 - 1, t.n0 + t.n1,
                       t.n0 + t.n1 + t.n2 - 1);              // t is D_00277FE0's record
-    SetWired(0);                                            // mtc0 $zero, $6; sync.p
+    SetTlbWired(0);                                         // mtc0 $zero, $6; sync.p
     i = 0;
     n = t.n0;
     if (n > 0x30) { PrintToOutputHook(D_0024EC68); TerminateProgram(1); }
@@ -246,7 +271,7 @@ s32 func_001FAA00(void)
     if (n > 0x30) { PrintToOutputHook(D_0024EC80); TerminateProgram(1); }
     for (e = t.t1; i < n; i++, e++) func_001FA9B0(i, e->mask, e->hi, e->lo0, e->lo1);
     t.wired = i;
-    SetWired(i);
+    SetTlbWired(i);
     if (t.n2 > 0) {
         n = i + t.n2;
         if (n > 0x30) { PrintToOutputHook(D_0024EC98); TerminateProgram(1); }
@@ -315,6 +340,108 @@ Decision (2026-11-08, the maintainer): both are matched as the C they were, with
 own forms allowed for these two functions only (matching/AGENTS.md, "Plain C++"): func_001FAA00's
 register variable in $t9, and the two system sequences as helpers in include/system.h
 (`SetTlbWired`, `CurrentThreadIdFromInterrupt`). They are out of the table.
+
+### Two graphics-library functions examined (2026-12-13)
+
+func_002018E8 (ResetGsPaths, 160 bytes) and func_00201988 (WaitGsPaths, 140 bytes) of
+src/sdk/graph.c were `handwritten` for their VU0 macro instructions (`cfc2`, `ctc2`) and as
+frameless leaves, which the `inline` rule cannot judge. Both are compiled C, around one
+function-specific asm statement each, by experiment: the file's own flags (`-O2 -G0`,
+2.9-ee-991111) give EXACT in US and in PAL (func_00202C28, func_00202CC8).
+
+For C:
+
+- WaitGsPaths loads its four register addresses into `$t0`-`$t2` and `$a3`, and the constant 1
+  into `$t3`, once before its loop, puts a `nop` before the loop label where the label would
+  not otherwise be 8-byte aligned (the compiler's loop alignment), turns each status test into a
+  conditional move (`movz`, then four `movn`) and fills the loop branch's slot with `return 0`'s
+  `move $v0,$zero`. The C is five
+  `if`s on the statuses; the first must be `busy = 1` after `busy = 0`, not `busy |= 1` nor a
+  `?:` (other conditional-move orders), and the read of VPU-STAT is the helper
+  `cfc2 %0,$vi29; nop` (`ReadVpuStat`, include/system.h): neither assembler puts the `nop` after
+  `cfc2` itself.
+- ResetGsPaths keeps the constant 1 in `$a3` from its first register store (VIF1_FBRST) to its
+  last (GIF_CTRL), across the asm, and interleaves the two quadword copies to VIF1's FIFO with
+  the `lui`/`addiu` of their sources, as the scheduler does.
+
+For one asm statement in ResetGsPaths:
+
+- the loop that waits for VU1 has no alignment `nop` before its label (0x201924 is not 8-byte
+  aligned), and three `nop`s after its `cfc2`; the compiler aligns its own loops (as in
+  WaitGsPaths). Written with one-instruction helpers and a C loop, 34 of 43 words differ;
+- the statement begins with retail's `move $a0,$zero`: given to the asm as an input instead
+  (`"0"(0)`, an initialized variable, a register variable), that move is scheduled before the
+  store to VIF1_ERR, 2 words off. The statement is `ResetVu1` in include/system.h.
+
+The return of ResetGsPaths is `sw $a3,0($a0); jr $ra; nop`: a volatile store left before a
+reorder-mode return. The toolchain's as.exe, its bin/ee-as.exe and the released source of
+2.9-ee-991111-01's assembler leave that slot empty; Sony's own June-2000 ee-as and
+matching/tools/volatile_slots.py move the store into it. So the graphics library went through
+an assembler that, unlike the one volatile_slots.py stands for, moves no volatile store:
+src/sdk/graph.c takes the toolchain's own assembler and no rewrite (`SLOTS_LEFT_EMPTY` in tools/compile.py),
+and the file's other code is the same either way.
+
+Decision (2026-12-13, the maintainer): both are matched as C, with `ResetVu1` and `ReadVpuStat`
+allowed for these two functions only (matching/AGENTS.md, "Plain C++"). They are out of the
+table.
+
+### Three more library functions examined (2026-12-13)
+
+The same day, every `handwritten` function was looked at again for code the compiler shaped
+around its special instructions. Three are compiled C over include/system.h's helpers, EXACT in
+US and in PAL under their files' own flags (2.9-ee-991111, `-O2 -G0`):
+
+- FillClearSpritePacket (func_00202660, src/sdk/graph.c; PAL func_002039A0), held for its one
+  `sync`, is FillDrawRegisterWrites' sibling: sign extensions, a scheduled run of stores and
+  `Sync()` before the return. Each register's address is written before its value, as in
+  FillDrawRegisterWrites, and the corners are computed in 12.4 fixed point first (shifting them
+  inside the XYZ2 words swaps two `sll`s).
+- EnableInterrupts (func_001F9DA8, src/sdk/iop_reset.cpp; PAL func_001FB138): `mfc0`, the mask,
+  `ei`, and the compare in the return's delay slot. The mask must be its own statement before
+  the `ei` (`(status & EIE) != 0` in one expression folds to a shift and `andi`). It uses
+  `SetStatusEie`.
+- WriteBackDataCacheRangeByTag (func_00204E20, src/sdk/pad.c; PAL func_00206160): a C loop over
+  the cache's sets, with `LoadDataCacheTag`, `ReadCop0TagLo` and
+  `WriteBackInvalidateDataCacheIndex`, each cache operation between two `sync`s, and the loop's
+  alignment `nop` is the compiler's. It matched as first written.
+
+Two stayed `handwritten` that day:
+
+- DisableInterrupts (func_001F9D60), EnableInterrupts' sibling, has the compiler's shape (the
+  compare in a delay slot, the loop's alignment `nop`, the two returns) but loads its mask
+  again inside its loop, and every C loop tried then moved the constant out of the loop. It was
+  matched on 2026-12-18 (below).
+- WriteBackDataCacheRange (func_001FA7D8, src/sdk/command_channel.cpp) puts a label on a branch's
+  delay slot (its eight-line loop starts in the slot of the test before it) and keeps its mask
+  in `$t9`, which neither compiler does.
+
+The kernel call stubs (`li $v1, N; syscall; jr $ra; nop`), the crt0 entry, the toolchain's
+`.S` members and the MPEG library's routines show nothing of a compiler and stay too.
+
+Decision (2026-12-13, the maintainer): the three are matched as C, with the helpers each needs
+(matching/AGENTS.md, "Plain C++"). They are out of the table; src/asm/graph.c and src/asm/pad.c
+are gone.
+
+### DisableInterrupts matched (2026-12-18)
+
+DisableInterrupts (func_001F9D60, src/sdk/iop_reset.cpp; PAL func_001FB0F0) is C over
+include/system.h's `ReadCop0Status`, `ClearStatusEie` (`di`) and `SyncPipeline` (`sync.p`),
+EXACT in US and in PAL under the file's own flags. The form that keeps the mask's `lui` inside
+the loop returns `enabled != 0` after the `if` that holds the loop:
+
+    u32 enabled = ReadCop0Status();
+    enabled &= COP0_STATUS_EIE;
+    if (enabled) {
+        do { ClearStatusEie(); SyncPipeline(); } while (ReadCop0Status() & COP0_STATUS_EIE);
+    }
+    return enabled != 0;
+
+Global CSE moves the comparison to the loop's entry, between its start note and its first
+label; the loop optimizer then finds no label to start its scan at, takes the loop for one it
+cannot scan, and moves nothing out of it, while the label keeps its alignment. Reorg puts the
+comparison (`sltu`) in the delay slot of the first branch. Computing the result before the `if`,
+or returning from inside it, leaves the loop to the optimizer, which hoists the constant.
+src/asm/iop_reset.s keeps the two kernel calls.
 
 ## What is not classified
 

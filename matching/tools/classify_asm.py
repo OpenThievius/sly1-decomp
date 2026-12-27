@@ -244,27 +244,27 @@ def sdk_assembly(funcs):
 
     The member's code is compared with retail's word for word, apart from the fields its
     relocations fill in. Only the .S or .c of the source is used: no code, name or header of the
-    archive is taken.
+    archive is taken. Without the archives the tables would lose rows, so that is an error.
     """
     import subprocess
     import tempfile
+    import build
     import check
     import elf
     import toolchain
-    root = toolchain.toolchain_dir()
-    if root is None:
-        return {}
+    trees = toolchain.trees()
     image = check.retail_image("us")
     by_size = {}
     for name, addr, size, _kind in funcs:
         by_size.setdefault(size, []).append((name, addr))
     out = {}
     for archive in ARCHIVES:
-        path = root / "ee" / "lib" / archive
-        if not path.exists():
-            continue
+        path = next((t / "ee" / "lib" / archive for t in trees if (t / "ee" / "lib" / archive).exists()), None)
+        if path is None:
+            raise SystemExit("error: no tree of the toolchain holds ee/lib/%s, which the tables rest on: add the "
+                             "SDK's ee/gcc folder to SLY1_TOOLCHAIN, after the others (matching/README.md, \"Setup\")" % archive)
         with tempfile.TemporaryDirectory(prefix="sly1-sdk-") as tmp:
-            subprocess.run(["mips-linux-gnu-ar", "x", str(path)], cwd=tmp, check=True)
+            subprocess.run([build.tool("ar"), "x", str(path)], cwd=tmp, check=True)
             for member in sorted(Path(tmp).glob("*.o")):
                 obj = elf.Elf(member.read_bytes())
                 debug = next((obj.contents(s) for s in obj.sections if s["name"] == ".mdebug"), b"")

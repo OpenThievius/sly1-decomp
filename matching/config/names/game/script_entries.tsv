@@ -1,0 +1,4 @@
+symbol	name	evidence
+func_001C1190	LoadScriptEntryTable	LoadWorld's step: reads a count and the name and debug-block counts from the stream, allocates scriptEntryCount 8-byte entries in scriptEntries, reads one script value chain per entry, makes the world's scriptScope with the delayed-call list under the name count's key (scheduledCallsKey), then evaluates each entry through EvalScriptEntry
+func_001C1390	GetScriptEntryScope	returns NULL for index -1, else the scope of entry index in World::scriptEntries after AddScriptRootScope
+func_001C13E8	EvalScriptEntry	for entry index of World::scriptEntries creates its scope (NewScriptScope) once and evaluates the entry's expr in it with EvalScriptExpression

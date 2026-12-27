@@ -23,7 +23,7 @@ A complete **decompilation** of the PlayStation 2 game *Sly Cooper and the Thiev
 | Python 3.9 or later, `make` and git | |
 | GNU binutils for MIPS | `brew install mips-linux-gnu-binutils`, or `binutils-mips-linux-gnu` from the distribution |
 | The compiler | SN Systems' GCC 2.95.3, which built the game, and Sony's 2.9-ee-991111, which built its libraries, both from Sony's PlayStation 2 SDK 2.4 |
-| [wibo](https://github.com/decompals/wibo) or Wine | Runs the compiler, which is a Windows program |
+| [wibo](https://github.com/decompals/wibo) or Wine | Runs the compiler where it is a Windows program (the SDK's); native Linux builds of the compilers need none ([`docs/TOOLCHAIN.md`](docs/TOOLCHAIN.md)) |
 
 ### Building
 

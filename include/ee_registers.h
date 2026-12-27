@@ -1,10 +1,6 @@
 // SPDX-License-Identifier: CC0-1.0
-// The EE's hardware registers, from the public EE documentation: the IPU's registers, the fields
-// of its control register and of its commands, the DMA channels by number and their registers
-// (the GIF's, the IPU's, the IOP's and the scratchpad's), the DMA controller's status and enable
-// registers, the GIF's and VIF1's control registers, the VIF codes, the address segments, the DMA
-// source-chain tags, and the wait for the IPU. Each is a plain constant, so the code is the
-// constant written out.
+// The EE's hardware registers, from the public EE documentation: the IPU, the DMA controller and its
+// channels, the GIF and VIF1, with the codes and tags they take, and the address segments.
 #ifndef EE_REGISTERS_H
 #define EE_REGISTERS_H
 
@@ -75,7 +71,7 @@ enum VifCode {
     VIF_CODE_STCYCL = 0x01000000,    // the unpacks' cycle: write length (bits 8-15), cycle length (bits 0-7)
     VIF_CODE_OFFSET = 0x02000000,    // the second buffer starts at BASE plus this
     VIF_CODE_BASE = 0x03000000,      // the double buffer's base in VU1 memory
-    VIF_CODE_ITOP = 0x04000000,      // the value the microprogram reads with XTOP
+    VIF_CODE_ITOP = 0x04000000,      // the value the microprogram reads with XITOP
     VIF_CODE_STMOD = 0x05000000,     // the unpacks' addition mode (0: none)
     VIF_CODE_MSKPATH3 = 0x06000000,  // masks PATH3 (bit 15 set) or unmasks it
     VIF_CODE_FLUSHE = 0x10000000,    // wait for the microprogram to end
@@ -153,18 +149,21 @@ enum DmaChannelNumber {
 #define DMA_ENABLE_SUSPEND 0x10000          // D_ENABLE's bit that holds every channel
 #define DMA_MADR_SPR 0x80000000             // MADR's bit: the address is in the scratchpad
 #define EE_PHYSICAL_MASK 0x0FFFFFFF         // an address without its segment bits
+#define DMA_PHYSICAL_ADDRESS(p) ((void*)((uptr)(p) & EE_PHYSICAL_MASK))  // memory at p, as the DMA controller takes it
 #define EE_UNCACHED 0x20000000              // the uncached segment
+#define UNCACHED(p) ((void*)((uptr)(p) | EE_UNCACHED))  // memory at p, read and written past the data cache
 #define EE_SCRATCHPAD 0x70000000            // the scratchpad's address
 #define SPR_BUFFER_SIZE 0x2000              // half the scratchpad, one transfer buffer's room
 #define VU1_DATA_MEMORY 0x1100C000          // VU1's data memory as the EE sees it
 
-// A DMA source-chain tag's id, in bits 28 to 30 of its first word (the quadword count in the low
-// 16 bits, the address in the high word); the tag's second dword is zero or a VIF code.
+// The first dword of a DMA source-chain tag: the quadword count in the low 16 bits, the tag's id in bits 28 to 30
+// and the address in the high word. The second dword is zero or a VIF code.
+#define DMA_TAG(id, qwc, address) ((u64)(qwc) | (u64)(id) | (u64)(sptr)(address) << 32)
 #define DMA_TAG_ID_SHIFT 28
 #define DMA_TAG_REFE 0x00000000      // the data is at the tag's address, and the chain ends after it
 #define DMA_TAG_CNT 0x10000000       // the data follows the tag
 #define DMA_TAG_REF 0x30000000       // the data is at the tag's address
-#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (stalls on the VIF)
+#define DMA_TAG_REFS 0x40000000      // the data is at the tag's address (sent with stall control)
 #define DMA_TAG_CALL 0x50000000      // the tag's address holds a chain ending in a RET tag
 #define DMA_TAG_RET 0x60000000       // back after the CALL tag
 #define DMA_TAG_END 0x70000000       // the chain ends after this tag's data

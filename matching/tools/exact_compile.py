@@ -3,11 +3,15 @@
 
     make COMPILE="python3 matching/tools/exact_compile.py" BUILD=matching/build/game/us
 
-The game's build assembles with the toolchain's as.exe as it is. Retail's code went through
-assemblers that differ in two ways (matching/tools/mcompile.py): they never padded a short loop
-that needs no padding, and Sony's libraries had a volatile store moved into the delay slot of the
-call after it. This compile makes the same two changes and nothing else, so that a function the
-game's source shares with retail has retail's words (matching/tools/address_check.py).
+The game's build assembles with the toolchain's assemblers as they are. Those that built retail
+never padded a short loop that needs no padding, and the one that built Sony's libraries, all but
+the graphics library, moved a volatile store into the delay slot of the call after it. Some
+toolchains hold assemblers that do the same, some do not: correct() tests the one a unit goes
+through and changes the unit's text only where it differs, by matching/tools/short_loops.py for the
+first and matching/tools/volatile_slots.py for the second. So a function the game's source shares
+with retail has retail's words with either toolchain (matching/tools/address_check.py), and with
+retail's assemblers this compile is tools/compile.py's. The matching build's own compile
+(matching/tools/mcompile.py) corrects its units with correct() too.
 """
 
 import sys
@@ -19,11 +23,19 @@ import short_loops  # noqa: E402
 import volatile_slots  # noqa: E402
 
 
-def rewrite(asm, unit):
-    if unit.release == "2.9-ee-991111":
+def correct(asm, unit):
+    """The assembly of `unit` (tools/compile.py's Unit), changed where its assembler would not
+    make of it what the one that built retail did."""
+    if volatile_slots.needed(unit):
         asm = volatile_slots.fill(asm)
-    loops = short_loops.oracle(asm)
-    return short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
+    if short_loops.miscounts(unit):
+        loops = short_loops.oracle(asm)
+        asm = short_loops.rewrite(asm, short_loops.padding(unit.assemble(loops)) if loops else {})
+    return asm
+
+
+def compile_file(src, out, defines):
+    cc.compile_file(src, out, defines=defines, rewrite=correct, depfile=True)
 
 
 def main(argv=None):
@@ -35,7 +47,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        cc.compile_file(args.src, args.out, defines=["-D" + d for d in args.defines], rewrite=rewrite, depfile=True)
+        compile_file(args.src, args.out, ["-D" + d for d in args.defines])
     except cc.CompileError as e:
         print("error: %s: %s" % (args.src, e), file=sys.stderr)
         Path(args.out).unlink(missing_ok=True)

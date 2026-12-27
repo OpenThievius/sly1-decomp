@@ -13,7 +13,7 @@ turns it back, so the objects are byte for byte the same, and the tools find a s
 name (matching/tools/symbols.py).
 
 A function's row is in the table of the source file that holds it (matching/layout/us/files.tsv):
-src/game/value.cpp's in matching/config/names/game/value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
+src/game/script_value.cpp's in matching/config/names/game/script_value.tsv. A function only PAL has (func_eu_XXXXXXXX) is
 in the table of the file that defines it (a shared file, under VERSION_EU, or a whole file only PAL
 links, src/eu/only/). A global's
 row is in matching/config/names/data.tsv, and so is a global only PAL has (D_eu_XXXXXXXX: PAL's own data,
@@ -32,6 +32,7 @@ and the objects are byte for byte the same. The tools find a definition under ei
 
 import argparse
 import bisect
+import functools
 import re
 import sys
 from pathlib import Path
@@ -119,12 +120,12 @@ def table_for(symbol, files, own=None):
     i = bisect.bisect_right([f[0] for f in files], addr) - 1
     if i < 0 or addr >= files[i][1]:
         return _relative(OTHER_TABLE)
-    return source_table(files[i][2])                    # src/game/value.cpp
+    return source_table(files[i][2])                    # src/game/script_value.cpp
 
 
 def source_table(source):
     """The table of a source file, in matching/config/names/ as the file is in src/
-    (src/game/value.cpp -> matching/config/names/game/value.tsv; src/eu/only/sdk/x.c ->
+    (src/game/script_value.cpp -> matching/config/names/game/script_value.tsv; src/eu/only/sdk/x.c ->
     matching/config/names/eu/only/sdk/x.tsv)."""
     source = Path(_relative(source))
     return _relative(TABLES / source.parent.relative_to("src") / (source.stem + ".tsv"))
@@ -132,7 +133,7 @@ def source_table(source):
 
 def own_functions():
     """[(version key, func_<key>_XXXXXXXX, the address of the closest function before it that
-    the version shares with US, or None)] of the functions only a version has (layout/<key>/map.tsv
+    the version shares with US, or None)] of the functions only a version has (matching/layout/<key>/map.tsv
     rows without a US name)."""
     out = []
     for path in sorted(LAYOUTS.glob("*/map.tsv")):
@@ -205,7 +206,7 @@ def known_functions():
 
 def own_keys():
     """The versions that can have data of their own (D_<key>_XXXXXXXX): those paired with US by a
-    layout/<key>/map.tsv."""
+    matching/layout/<key>/map.tsv."""
     return {path.parent.name for path in LAYOUTS.glob("*/map.tsv")}
 
 
@@ -265,38 +266,56 @@ def problems(rows, functions=None, idents=None, header=None, files=None, own=Non
             errs.append("%s: %s belongs in %s: run python3 matching/tools/names.py header"
                         % (where, sym, table_for(sym, files, own)))
     if idents is not None:
+        code_of = functools.lru_cache(maxsize=None)(_source_code)
         for r in rows:
             other = idents.get(r["name"])
-            if other is not None and not _is_use(r, other):
+            if other is not None and not _is_use(r, other, code_of):
                 errs.append("%s: %s is already an identifier in %s" % (_where(r), r["name"], other))
     if header is not None and header != header_text(rows):
         errs.append("matching/include/names.h is not what matching/config/names/ gives: run python3 matching/tools/names.py header")
     return errs
 
 
-def _is_use(row, path):
+def _source_code(path):
+    return code_only((ROOT / path).read_text(errors="replace"))
+
+
+def _is_use(row, path, code_of=_source_code):
     """Whether the readable name's appearance in `path` is a use of the macro, not another identifier.
     A source that uses a name includes names.h through common.h; a name the source defines as a
     struct, a field or a local would shadow the macro, so the check looks for its definition forms.
     A global's name (g_) is never a type, and a type's name never reaches past a cast's bracket."""
-    return not declares_name(row["name"], code_only((ROOT / path).read_text(errors="replace")))
+    return not declares_name(row["name"], code_of(path))
 
 
 def declares_name(name, text):
     """Whether `text` declares `name` as a type, field, local or parameter (so the macro would
     rewrite that declaration too). A declaration of the symbol itself, which starts in the first
-    column (`extern u8 g_packetBufferMemory[];`, `EntryPool g_pool;`), is not one. A `*` with a space on both
-    sides is a product (`radius * g_scale)`), never a declaration's pointer."""
+    column (`extern u8 g_movieDisplayThreadStack[];`, `EntryPool g_pool;`), is not one. A `*` with a space on both
+    sides is a product (`radius * g_scale)`), never a declaration's pointer. Only the statement around
+    each occurrence is matched: neither pattern crosses the delimiter before it."""
+    spots = [m.span() for m in re.finditer(r"%s\b" % re.escape(name), text)
+             if m.start() == 0 or not (text[m.start() - 1].isalnum() or text[m.start() - 1] == "_")]
     name = re.escape(name)
     declares = re.compile(r"(?:^|[;{}(,])\s*(?P<decl>(?!(?:return|case|goto|else|delete|throw|sizeof)\b)"
                           r"(?:(?:extern|static|const|volatile|unsigned|signed|struct)\s+)*(?!g_)[A-Za-z_]\w*"
                           r"(?:[\*&]+\s+|\s+[\*&]*)%s)\s*[;=\[,)]" % name, re.M)
-    for m in declares.finditer(text):
-        at = m.start("decl")
-        if at == 0 or text[at - 1] == "\n":
-            continue
-        return True
-    return re.search(r"\b(struct|class|union|enum|typedef)\s+[^;{()]*\b%s\b" % name, text, re.M) is not None
+    for start, end in spots:
+        after = NOT_SPACE.search(text, end)
+        for m in declares.finditer(text, _last(text, ";{}(,", start), after.end() if after else end):
+            at = m.start("decl")
+            if at != 0 and text[at - 1] != "\n":
+                return True
+    keyword = re.compile(r"\b(struct|class|union|enum|typedef)\s+[^;{()]*\b%s\b" % name)
+    return any(keyword.search(text, _last(text, ";{()", start), end) for start, end in spots)
+
+
+NOT_SPACE = re.compile(r"\S")
+
+
+def _last(text, chars, end):
+    """Where the last of `chars` before `end` is, or 0."""
+    return max(0, *(text.rfind(c, 0, end) for c in chars))
 
 
 # ---- apply: the address names of named symbols become their readable names ----
@@ -312,7 +331,7 @@ SOURCE_SUFFIXES = (".c", ".cpp", ".h")
 
 def names_from(path, text):
     """The offset from which `text` has names.h in effect: everywhere, as every compile of the
-    matching build includes it first (tools/compile.py)."""
+    matching build includes it first (matching/tools/mcompile.py)."""
     return 0
 
 

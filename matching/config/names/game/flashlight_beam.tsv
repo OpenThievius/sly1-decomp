@@ -1,0 +1,6 @@
+symbol	name	evidence
+func_0015A8B8	InitFlashlightBeam	FlashlightBeam's init method: runs InitPlacedObject, sets targetScale and currentScale to 1 and scaleRamp to 1, 0.2, 0.1
+func_0015A918	LoadFlashlightBeam	FlashlightBeam's load method: runs LoadPlacedObject and reads its planes and nodes with their counts (ReadVolumeTree)
+func_0015A960	UpdateFlashlightBeam	FlashlightBeam's update method: runs UpdatePlacedObject and moves currentScale toward targetScale (ApproachValueWithRamp)
+func_0015A9A8	DrawFlashlightBeam	FlashlightBeam's draw method: draws the object with its transform scaled by currentScale
+func_0015AA50	IsPointInFlashlightBeam	returns 0 for a tiny currentScale, else moves the point into the object's frame, divides by currentScale and tests it with IsPointInsideFaceTree against the face tree in nodes

@@ -89,11 +89,37 @@ class VersionPrototypeTest(unittest.TestCase):
         self.assertNotEqual(headers.shape("u32 F(const u16* s)"), headers.shape("s32 F(const u16* s)"))
 
 
+class DataItemsTest(unittest.TestCase):
+    def test_a_global_is_declared_by_its_type_whatever_initializes_it(self):
+        text = ('#include "common.h"\n'
+                "s32 g_plain = 3;\n"
+                "GsColor g_built(0x2F, 0x72, 0x3E, 0x80);\n"
+                "void (*g_function)(s32 a);\n"
+                "u8 g_sized[sizeof(GsColor)];\n"
+                "s32 g_first, g_second;\n"
+                "static GsColor g_hidden(1, 2, 3, 4);\n")
+        with tempfile.TemporaryDirectory() as tmp:
+            src = Path(tmp) / "unit.cpp"
+            src.write_text(text)
+            headers.LEFT.clear()
+            self.assertEqual(headers.data_items(src), [
+                ("g_plain", "s32 g_plain"), ("g_built", "GsColor g_built"),
+                ("g_function", "void (*g_function)(s32 a)"), ("g_sized", "u8 g_sized[sizeof(GsColor)]")])
+            self.assertEqual(list(headers.LEFT), ["g_second"])
+
+
 class CommittedHeadersTest(unittest.TestCase):
     def test_the_headers_agree_with_the_definitions(self):
-        texts, _ = headers.generate()
-        stale = [p.name for p, t in texts.items() if not p.exists() or p.read_text() != t]
-        self.assertEqual(stale, [], "run python3 tools/headers.py write")
+        texts, exported = headers.generate()
+        self.assertEqual([p.name for p in headers.stale(texts)], [], "run python3 tools/headers.py write")
+        self.assertEqual(headers.redeclared(exported), [], "include the header of include/functions/ instead")
+
+    def test_a_header_no_source_generates_is_stale(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(headers, "OUT", Path(tmp)):
+            kept, left = Path(tmp) / "kept.h", Path(tmp) / "left.h"
+            kept.write_text("x")
+            left.write_text("y")
+            self.assertEqual(headers.stale({kept: "x"}), [left])
 
 
 if __name__ == "__main__":

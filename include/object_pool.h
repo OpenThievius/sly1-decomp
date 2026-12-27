@@ -1,183 +1,153 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x8C, the object pool (descriptor g_objectPoolClass, 0x170 bytes), a direct child of the root class 0x01, and
-// no class under it. Written for this project from what the game's code does. Its own methods are InitObjectPool (init), UnregisterObjectPool (unregister),
-// CopyObjectPool (copy), StartObjectPool (start) and ClearObjectPoolChoiceIfFlag (freeze); the functions
-// LoadAnimatorBase..FindAnimatorCursor that the table lists after slot 27 take other objects (records
-// and nodes of other classes) and are not this class's.
-//
-// Fields follow the root's and end at the descriptor's size; pads keep each at its offset.
+// ObjectPool: a pool of objects placed in a level that its owner throws or shoots (a guard's
+// projectiles, Muggshot's guns, Mz. Ruby's notes, a turret's shots) or lets out (the chicken hunt's
+// birds). It chooses a free object from its entries and launches it: from where, at what and with
+// what heading are records of their own, which the level fills in with values or with the ids of
+// objects to follow.
 #ifndef OBJECT_POOL_H
 #define OBJECT_POOL_H
 
 #include "base_object.h"
-#include "placed_object.h"   // Vec4, Mat3, PlacedObject
-#include "time_polynomial.h"
+#include "placed_object.h"
+#include "quadratic_curve.h"
 #include "value_range.h"
 
-struct Quad16;
-struct PointObject;       // class 0x7E (point_object.h)
-struct TransformObject;   // class 0x73 (transform_object.h)
-struct AimSpot;           // class 0x75 (transform_object.h)
+struct Collider;        // collider.h
+struct PointObject;     // point_object.h
+struct TransformObject; // transform_object.h
+struct AimSpot;
 struct ObjectPool;
 
-// How an object pool aims its shot at the target (ObjectPoolTarget::aimMode, the mode
-// ComputeObjectPoolTargetPoint reads). Only level data and scripts set it.
+// Where a pool's shot is aimed (ObjectPoolTarget::aimMode).
 enum ObjectPoolAimMode {
-    OBJECT_POOL_AIM_MODE_CURRENT = 0,   // at the target point as it is now
-    OBJECT_POOL_AIM_MODE_LEAD = 1,      // where the target's frame will be after a lead time
-    OBJECT_POOL_AIM_MODE_HOMING = 2,    // as LEAD, and the shot (class 0x3E) is handed the target's frame to follow
+    OBJECT_POOL_AIM_MODE_CURRENT = 0,   // at where the target is now
+    OBJECT_POOL_AIM_MODE_LEAD = 1,      // at where the target will be when the shot gets there
+    OBJECT_POOL_AIM_MODE_HOMING = 2,    // the same, and a homing shot follows the target
 };
 
-// ObjectPoolHeading::flags: which parts of the launch heading the record gives.
+// Which parts of a shot's heading the heading record gives; the target gives the rest.
 enum ObjectPoolHeadingFlag {
-    OBJECT_POOL_HEADING_FLAG_PITCH = 0x1,   // the pitch, from the record or its objects
+    OBJECT_POOL_HEADING_FLAG_PITCH = 0x1,   // the pitch
     OBJECT_POOL_HEADING_FLAG_YAW = 0x2,     // the yaw
-    OBJECT_POOL_HEADING_FLAG_SPEED = 0x4,   // the record's speed in place of the shot's own
+    OBJECT_POOL_HEADING_FLAG_SPEED = 0x4,   // the speed
 };
 
-// ObjectPoolShare::role: the pool's place among the pools sharing one set of objects.
+// A pool's place among the pools that share one set of objects.
 enum ObjectPoolShareRole {
     OBJECT_POOL_SHARE_ROLE_NONE = 0,    // not shared yet
-    OBJECT_POOL_SHARE_ROLE_OWNER = 1,   // the original: sharers lists the copies' records
-    OBJECT_POOL_SHARE_ROLE_SHARER = 2,  // a copy: sharers is the original
+    OBJECT_POOL_SHARE_ROLE_OWNER = 1,   // the pool the others were copied from
+    OBJECT_POOL_SHARE_ROLE_SHARER = 2,  // a copy
 };
 
-// The starting pose a shared pool saves for each entry's original object (SpawnObjectPoolCopies)
-// and gives back to the object it launches (LaunchChosenPoolObject).
+// The initial pose of an entry's object, given back to each object launched from a shared pool.
 struct ObjectPoolPose {
-    Vec4 pos;               // 0x00: PlacedObject::initialPos
-    Vec4 angles;            // 0x10: PlacedObject::initialAngles
+    Vec4 pos;
+    Vec4 angles;
 };
 
 struct ObjectPoolShare;
 
-// A sharer's link in its owner's list of sharers (ObjectPoolShare::sharers, whose link offset is
-// this link's, 0x18): the next and the previous sharer's record (CopyObjectPool appends it,
-// IsObjectPoolItemFree walks the list).
+// A sharer's link in its owner's list of sharers.
 struct ObjectPoolShareLink {
-    ObjectPoolShare* next;  // 0x00
-    ObjectPoolShare* prev;  // 0x04
+    ObjectPoolShare* next;
+    ObjectPoolShare* prev;
 };
 
-// 0x20 bytes: a record a pool shares with the pools copied from it (GetObjectPoolShare, CopyObjectPool).
+// What a pool shares with the pools copied from it, a record for each: guards made from one another
+// throw the same set of objects.
 struct ObjectPoolShare {
-    ObjectPool* owner;      // 0x00: the pool
-    s32 shared;             // 0x04: nonzero on a copy that shares its original's objects
-    s32 role;               // 0x08: ObjectPoolShareRole
-    ObjectPoolPose* savedPoses; // 0x0C: one per entry, allocated by SpawnObjectPoolCopies
-    ObjectPoolPose* chosenPose; // 0x10: the saved pose of the chosen object's entry
+    ObjectPool* owner;      // the pool the record is of
+    s32 shared;             // whether the pool shares its objects with its copies
+    s32 role;               // ObjectPoolShareRole
+    ObjectPoolPose* savedPoses; // one for each entry
+    ObjectPoolPose* chosenPose; // the one of the chosen object's entry
     union {
-        ObjectList sharers; // 0x14: the owner's list of its sharers' records
+        ObjectList sharers; // the owner's: its sharers' records
         struct {
-            ObjectPool* original; // 0x14: a sharer's original
-            ObjectPoolShareLink link; // 0x18: a sharer's link in its owner's list
+            ObjectPool* prototype; // a sharer's: the pool it was copied from
+            ObjectPoolShareLink link;
         };
     };
 };
 
 typedef char check_ObjectPoolShare[sizeof(ObjectPoolShare) == 0x20 ? 1 : -1];
 
-// ObjectPoolEntry::flags.
-enum ObjectPoolEntryFlag {
-    OBJECT_POOL_ENTRY_FLAG_KEEP = 0x1,      // a chosen object stays in the list (ChooseObjectPoolItem)
-    OBJECT_POOL_ENTRY_FLAG_ENABLED = 0x2,   // the entry can be chosen from
-};
-
-// One entry of an object pool: an object found by id and the copies of it SpawnObjectPoolCopies makes.
+// An entry of a pool: an object of the level and its copies.
 struct ObjectPoolEntry {
-    s32 id;                 // 0x00: the id of the object (AddObjectPoolEntry, SpawnObjectPoolCopies)
-    s32 count;              // 0x04: the objects in use; SetObjectPoolEntryCount caps it at total
-    PlacedObject** objects; // 0x08: the object and its copies (SpawnObjectPoolCopies: FindFirstObjectById, CreateObjectCopy)
-    s32 total;              // 0x0C: the objects SpawnObjectPoolCopies made
-    s32 flags;              // 0x10: ObjectPoolEntryFlag
+    s32 id;                 // the object's id
+    s32 count;              // how many can be chosen now, from the first on: total or fewer
+    Collider** objects;     // the object and its copies, less those that left the entry when they were chosen
+    s32 total;              // all the objects there are
+    u32 keepsObjects : 1;   // a chosen object stays in the entry, to be launched again
+    u32 enabled : 1;        // objects can be chosen from the entry
 };
 
 typedef char check_ObjectPoolEntry[sizeof(ObjectPoolEntry) == 0x14 ? 1 : -1];
 
-// The launch record of a pool (ObjectPool+0x60, cleared as 0x80 bytes), where its shots start: a
-// point object's world position, an object's world frame, a placed object's worldRot and worldPos, or its
-// own copy of both (GetObjectPoolLaunchTransform); and what a shot is given.
+// Where a pool's shots start: at the point object, in the frame of the frame object or of the placed
+// object, or at a position and rotation of its own; and what a shot is given.
 struct ObjectPoolLaunch {
-    PointObject* pointObject;       // 0x00: class 0x7E (StartObjectPool),
-    TransformObject* frameObject;   // 0x04: class 0x73, whose frame it takes,
-    PlacedObject* placedObject;     // 0x08: or a placed object, whose frame and motion it takes
-    u8 pad0C[0x10 - 0x0C];
-    Vec4 pos;                       // 0x10: its own position and rotation (identity by default)
-    Mat3 rot;                       // 0x20
-    Vec4 velocity;                  // 0x50: the shot's velocity, preset or aimed (LaunchChosenPoolObject)
-    Vec4 spin;                      // 0x60: the shot's spin when spinRange gives none
-    ValueRange spinRange;           // 0x70: the size of a random spin, when its upper end is above 0
-    f32 lifetime;                   // 0x78: the time after which a shot of class 0x3B blows at the latest (its blastTime; 5 s by default)
-    u8 pad7C[0x80 - 0x7C];
+    PointObject* pointObject;       // gives the position
+    TransformObject* frameObject;   // gives the position and rotation
+    PlacedObject* placedObject;     // gives the position, the rotation and the motion
+    Vec4 pos;
+    Mat3 rot;
+    Vec4 velocity;                  // the shot's velocity, set by the level or aimed at the target
+    Vec4 spin;                      // the shot's spin, when spinRange gives none
+    ValueRange spinRange;           // the size of a random spin; none while its upper end is 0
+    f32 lifetime;                   // the longest time until an explosive shot goes off; 0 for no limit
 };
 
 typedef char check_ObjectPoolLaunch[sizeof(ObjectPoolLaunch) == 0x80 ? 1 : -1];
 
-// The target record of a pool (ObjectPool+0xE0, cleared as 0x70 bytes): a point in the target's
-// frame, or an aim spot's, and how to aim at it; the reach is a clamped quadratic of the distance
-// to the target, and in the lead modes the lead time is one too (ComputeObjectPoolTargetPoint).
+// What a pool aims at: a point in the target object's frame, or an aim spot.
 struct ObjectPoolTarget {
-    PlacedObject* frameObject;      // 0x00: the target's frame (class 0x02),
-    AimSpot* aimSpot;               // 0x04: or an aim spot (class 0x75): its parent's frame and its local point
-    u8 pad08[0x10 - 0x08];
-    Vec4 point;                     // 0x10: the target point, in the frame
-    s32 aimMode;                    // 0x20: ObjectPoolAimMode
-    u8 pad24[0x30 - 0x24];
-    TimePolynomial reachPolynomial; // 0x30: the reach as a quadratic of the distance ((0, 1, 0) by default: the distance itself)
-    u8 pad3C[0x40 - 0x3C];
-    ValueRange reachRange;          // 0x40: the reach's clamp (0 to 20000 by default)
-    u8 pad48[0x50 - 0x48];
-    TimePolynomial leadPolynomial;  // 0x50: the lead time as a quadratic of the distance
-    u8 pad5C[0x60 - 0x5C];
-    ValueRange leadTime;            // 0x60: the lead time's clamp (its upper end the largest float by default)
-    u8 pad68[0x70 - 0x68];
+    PlacedObject* frameObject;      // the target
+    AimSpot* aimSpot;               // or an aim spot
+    Vec4 point;                     // the point, in the target's frame
+    s32 aimMode;                    // ObjectPoolAimMode
+    u8 aimModePadding[12];
+    QuadraticCurve reachCurve;      // how far a shot is thrown over the distance to the target
+    u8 reachCurvePadding[4];
+    ValueRange reachRange;          // the reach's limits; 0 to 20000 at set-up
+    u8 reachRangePadding[8];
+    QuadraticCurve leadCurve;       // the time to aim ahead over the distance
+    u8 leadCurvePadding[4];
+    ValueRange leadTime;            // its limits
 };
 
 typedef char check_ObjectPoolTarget[sizeof(ObjectPoolTarget) == 0x70 ? 1 : -1];
 
-// The heading record of a pool (ObjectPool+0x150): what its flags (ObjectPoolHeadingFlag) say
-// comes from the record, with the object or collider whose rotation gives the yaw and pitch.
+// The heading a pool's shot is given in place of one toward the target.
 struct ObjectPoolHeading {
-    u32 flags;                      // 0x00: ObjectPoolHeadingFlag
-    f32 pitch;                      // 0x04
-    f32 yaw;                        // 0x08
-    f32 speed;                      // 0x0C
-    TransformObject* object;        // 0x10: class 0x73, whose yaw and pitch it takes,
-    PlacedObject* collider;         // 0x14: or a placed object's
+    u32 flags;                      // ObjectPoolHeadingFlag bits
+    f32 pitch;
+    f32 yaw;
+    f32 speed;
+    TransformObject* frameObject;   // gives the yaw and the pitch
+    PlacedObject* placedObject;     // gives the yaw
 };
 
 typedef char check_ObjectPoolHeading[sizeof(ObjectPoolHeading) == 0x18 ? 1 : -1];
 
-// Class 0x8C: a pool of objects placed in a level that its owner launches (a guard's projectiles,
-// Muggshot's guns, Mz. Ruby's notes, the turret's shots) or spawns (the chicken hunt's birds):
-// the entries it chooses from, where a shot starts (the launch record), what it aims at (the
-// target record) and in which heading (the heading record). Ids from level data name the
-// objects of the records (StartObjectPool).
 struct ObjectPool : BaseObject {
-    s32 entryCount;         // 0x34: the entries
-    ObjectPoolEntry* entries; // 0x38
-    ObjectPoolShare* share; // 0x3C: GetObjectPoolShare
-    s32 holdsEntry;         // 0x40: 0 moves to the next enabled entry for each choice [inference: else it stays on entryIndex]
-    s32 entryIndex;         // 0x44: the entry the last choice came from
-    PlacedObject* chosenObject; // 0x48: the object chosen (ChooseObjectPoolItem); HasObjectPoolChoice tests it, ClearObjectPoolChoice clears it
-    s32 launchSourceId;     // 0x4C: object ids from level data, -1 for none (InitObjectPool):
-    s32 targetId;           // 0x50  StartObjectPool files each found object into its record
-    s32 headingSourceId;    // 0x54
-    s32 frameId;            // 0x58
-    BaseObject* launchFrame; // 0x5C: the frame the whole launch is in, and the shot's
-    ObjectPoolLaunch launch; // 0x60
-    ObjectPoolTarget target; // 0xE0
-    ObjectPoolHeading heading; // 0x150
-    s32 idsResolved;        // 0x168: set once the ids are looked up
-    u8 pad16C[0x170 - 0x16C];
+    s32 entryCount;
+    ObjectPoolEntry* entries;
+    ObjectPoolShare* share; // null until it is asked for (GetObjectPoolShare)
+    s32 holdsEntry;         // choose from the same entry each time instead of going on to the next one
+    s32 entryIndex;         // the entry the last choice came from
+    Collider* chosenObject; // the object to launch next, or null
+    s32 launchSourceId;     // the ids of the objects the records follow
+    s32 targetId;
+    s32 headingSourceId;
+    s32 frameId;
+    PlacedObject* launchFrame; // the moving frame the whole launch is in, and the shot stays in; or null
+    ObjectPoolLaunch launch;
+    ObjectPoolTarget target;
+    ObjectPoolHeading heading;
+    s32 idsResolved;        // the objects of the ids were looked up
 };
 
 typedef char check_ObjectPool[sizeof(ObjectPool) == 0x170 ? 1 : -1];
-
-void InitObjectPool(ObjectPool* self);                  // init method
-void UnregisterObjectPool(ObjectPool* self);            // unregister method
-void CopyObjectPool(ObjectPool* self, ObjectPool* other); // copy method
-void StartObjectPool(ObjectPool* self);                 // start method
-void ClearObjectPoolChoiceIfFlag(ObjectPool* self, s32 flag); // freeze method
 
 #endif

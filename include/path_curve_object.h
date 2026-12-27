@@ -1,118 +1,91 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x6E (descriptor g_pathCurveObjectClass, 0x38 bytes), a path curve object: an object that keeps a
-// key-frame curve (include/path_curve.h) read from the level stream and moves it with its frame,
-// and the four classes under it: 0x6F (0x60), 0x70, 0x71 (0x5C) and 0x72 (0x40).
-// Written for this project from what the game's code does.
-//
-// Each class's fields follow its parent's and end at the size its descriptor gives; the
-// pads keep every field at its offset. Fields are named for what the code does with
-// them.
+// PathCurveObject: a curve placed in the level, which moves with its parent's frame, and the classes
+// under it that the player climbs, sneaks and rides along.
 #ifndef PATH_CURVE_OBJECT_H
 #define PATH_CURVE_OBJECT_H
 
 #include "base_object.h"
 #include "path_curve.h"
 #include "placed_object.h"
-struct CameraZone;    // class 0x63 (camera_zone.h)
 
-// The link (next, previous) of a subclass in its list, at offset 0x38 (g_targetCurveList,
-// g_climbables, World::rails, World::perchCurves), which a copy keeps (the copy method: saved, the
-// parent's copy, restored); the copy moves it as one unaligned doubleword, and a walk of the list
-// reads its first word as the next object (ChoosePlayerTargetByCost).
-struct __attribute__((packed)) PathCurveObjectLink { u64 bits; };
+struct CameraZone;      // camera_zone.h
 
-// 0x6E: LoadPathCurveObject makes the curve of the kind the stream names and lets it read itself
-// (the curve's read method); ReparentPathCurveObject tells it (transformPoints) the frames of the
-// old parent and of the new one.
+// The link of a subclass in the list of its class; a copy of the object keeps its own.
+struct PathCurveObject;
+struct PathCurveObjectLink {
+    PathCurveObject* next;
+    PathCurveObject* prev;
+};
+
 struct PathCurveObject : BaseObject {
-    PathCurve* curve;           // 0x34
+    PathCurve* curve;
 };
 
-// 0x6F, a target curve: registers itself in the list g_targetCurveList (register and unregister
-// methods); an object id (-1 for none) resolved after loading (post-load method) into an object
-// whose 0x398 it clears.
-struct TargetCurve : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in g_targetCurveList
-    s32 sneakMode;          // 0x40: the context mode the player takes on it, PLAYER_CONTEXT_MODE_SNEAK (0) or _SNEAK_REVERSED (1): how far the placement stands off and which way it faces (PlaceOnTargetCurve, ChooseNearbyPlayerTarget)
-    s32 targetId;           // 0x44: -1 for none
-    CameraZone* target;     // 0x48: the object targetId names (its forcedState cleared after loading)
-    s32 sneakUsesCameraZone; // 0x4C: 1 at setup: sneaking along it, the player hands his camera zone to target, or to his own following the curve (SetPlayerState)
-    s32 openEnds;           // 0x50: bit 0, the player may go on past the curve's start, bit 1 past its end: the
-                            // stick then leaves it there (ControlPlayerInContext) and the push point goes 100 beyond (FillPlayerPushRecord); 3 at setup
-    s32 revealsPlayer;      // 0x54: nonzero, the player sneaking along it is not hidden from agents on either
-                            // side (IsPlayerHiddenFromAgent)
-    f32 maxHeightAbove;     // 0x58: how far the player may be above it for it to be a landing
-                            // target, the largest float at setup (a constant of target_lists.cpp, ChoosePlayerTargetByCost)
-    s32 skipsTargetMemo;    // 0x5C: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
+// SneakCurve::openEnds: at an open end the camera may look past it, and the player takes the end's stance
+// while the stick still pushes toward it (StopSneaking).
+enum SneakCurveOpenEnds {
+    SNEAK_CURVE_OPEN_START = 0x1,
+    SNEAK_CURVE_OPEN_END = 0x2,
+    SNEAK_CURVE_BOTH_ENDS_OPEN = 0x3,
 };
 
-// 0x70, a climbable: a curve the player takes hold of with the cane (PLAYER_STATE_CLIMB: pipes,
-// ropes, poles [inference: the climb on public content's climbables]); registers itself in the list
-// g_climbables (register and unregister methods); a side axis, its grab and release sounds, the way
-// it is climbed, a height limit and a steering guide's id resolved when it starts.
+// A wall or ledge the player sneaks along.
+struct SneakCurve : PathCurveObject {
+    PathCurveObjectLink link; // in g_sneakCurveList
+    s32 sneakMode;          // PLAYER_CONTEXT_MODE_SNEAK, his back to it, or _SNEAK_REVERSED, farther off and facing it
+    s32 cameraZoneId;       // OBJECT_ID_NONE for none
+    CameraZone* cameraZone; // off until the player sneaks here
+    s32 sneakUsesCameraZone; // set (at set-up), sneaking along the curve gives the camera to cameraZone, or to a zone
+                            // of the player's own that follows the curve
+    s32 openEnds;           // SneakCurveOpenEnds, both at set-up
+    s32 revealsPlayer;      // set, the player is not hidden from agents while he sneaks along it
+    f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace), which in
+                            // PLAYER_CONTEXT_MODE_SNEAK_REVERSED are on the ground instead
+};
+
+// Climbable::climbFlip: which way the player climbs it.
+enum ClimbFlip {
+    CLIMB_FLIP_BY_SLOPE = -1,   // flipped when it runs steeply down
+    CLIMB_FLIP_NONE = 0,        // climbed as it runs
+    CLIMB_FLIP_FLIPPED = 1,     // climbed against its direction
+};
+
+// A pipe, rope or pole that the player takes hold of with the cane and climbs.
 struct Climbable : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in g_climbables
-    Vec4 sideAxis;          // 0x40: unit X at setup (InitClimbable); turned with the curve from its start, it is the x axis of the player's frame on it, the climbable's direction being z and their cross product y (ComputeClimbFrameAt)
-    s32 grabSound;          // 0x50: 8 at setup, played as the player takes hold (SetPlayerState)
-    s32 releaseSound;       // 0x54: 9 at setup, played as the player lets go (SetPlayerCaneMode)
-    s32 climbFlip;          // 0x58: 0, the player climbs it as it runs; 1, flipped; otherwise (-1 at setup) chosen by its slope where he takes hold (SetPlayerState)
-    f32 maxHeightAbove;     // 0x5C: how far the player may be above it for it to be a landing
-                            // target, no limit at setup (ChoosePlayerTargetByCost)
-    s32 skipsTargetMemo;    // 0x60: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
-    s32 steerGuideId;       // 0x64: the id of steerGuide, -1 for none
-    PathCurveObject* steerGuide; // 0x68: the curve whose direction on screen ControlPlayerClimbing reads the stick against in place of the climbable's own, when set (StartClimbable resolves it)
-    u8 pad6C[0x70 - 0x6C];
+    PathCurveObjectLink link; // in g_climbableList
+    Vec4 frontAxis;         // the player's front at the start of the curve, x at set-up; the curve's direction is his
+                            // up and its cross product with the front his left
+    s32 grabSound;          // played as the player takes hold
+    s32 releaseSound;       // and as he lets go
+    s32 climbFlip;          // a ClimbFlip; CLIMB_FLIP_BY_SLOPE at set-up
+    f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
+    s32 steerGuideId;       // the id of steerGuide, -1 for none
+    PathCurveObject* steerGuide; // the curve whose direction on the screen the stick follows, when set
 };
 
-// 0x71, a rail: a curve the player leaps onto (PLAYER_SUBSTATE_LEAP_TO_RAIL) and rides in
-// PLAYER_CONTEXT_MODE_RAIL, walking along it with the stick, or sliding along a slick one to its
-// end; on the world's list World::rails (register and unregister methods).
+// A rail the player leaps onto and walks along, or slides down when it is slick.
 struct Rail : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in World::rails
-    s32 slides;             // 0x40: nonzero on a slick rail: the player slides, the stick is ignored and he runs off the end
-    f32 slideSpeedLimit;    // 0x44: the largest speed along a slick rail (StepPlayerInContext)
-    f32 slideGravityScale;  // 0x48: the slide's push along a slick rail is gravity's pull along it times this (StepPlayerInContext)
-    f32 maxHeightAbove;     // 0x4C: how far the player may be above it for it to be a landing
-                            // target, no limit at setup (ChoosePlayerTargetByCost)
-    s32 skipsTargetMemo;    // 0x50: nonzero keeps the player's memo of places from recording it (RecordPlayerTargetMemo)
-    s32 steerGuideId;       // 0x54: the id of steerGuide, -1 for none
-    PathCurveObject* steerGuide; // 0x58: the curve whose direction the stick is compared with to choose the way along the rail in place of the rail's own, when set (ControlPlayerInContext)
+    PathCurveObjectLink link; // in World::rails
+    s32 slides;             // set on a slick rail: gravity slides the player along it, whatever the stick does
+    f32 slideSpeedLimit;
+    f32 slideGravityScale;  // scales gravity's pull along a slick rail
+    f32 maxHeightAbove;     // how far above it the player may be to land on it; no limit at set-up
+    s32 isUnsafePlace;      // set, it is never one of the player's safe places (RecordPlayerSafePlace)
+    s32 steerGuideId;       // the id of steerGuide, -1 for none
+    PathCurveObject* steerGuide; // the curve whose direction on the screen the stick follows, when set
 };
 
-// 0x72: a perch curve, a curve a bee (class 0x40) in perch mode lands on: it registers
-// itself in World::perchCurves (register and unregister methods, RegisterPerchCurve), which
-// FindBeeLandingPoint walks for the nearest point, and has only its link.
+// A curve that a bee in perch mode lands on (FindBeeLandingPoint).
 struct PerchCurve : PathCurveObject {
-    PathCurveObjectLink link; // 0x38: the link in World::perchCurves
+    PathCurveObjectLink link; // in World::perchCurves
 };
 
-// Each class ends at its descriptor's size.
 typedef char check_PathCurveObject[sizeof(PathCurveObject) == 0x38 ? 1 : -1];
-typedef char check_TargetCurve[sizeof(TargetCurve) == 0x60 ? 1 : -1];
+typedef char check_SneakCurve[sizeof(SneakCurve) == 0x60 ? 1 : -1];
 typedef char check_Climbable[sizeof(Climbable) == 0x70 ? 1 : -1];
 typedef char check_Rail[sizeof(Rail) == 0x5C ? 1 : -1];
 typedef char check_PerchCurve[sizeof(PerchCurve) == 0x40 ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void LoadPathCurveObject(PathCurveObject* self, BufferedStream* stream); // class 0x6E's load method
-void ReparentPathCurveObject(PathCurveObject* self, BaseObject* other); // class 0x6E's reparent method
-void InitTargetCurve(TargetCurve* self);                          // class 0x6F's init method
-void RegisterTargetCurve(TargetCurve* self);                      // class 0x6F's register method
-void UnregisterTargetCurve(TargetCurve* self);                    // class 0x6F's unregister method
-void CopyTargetCurve(TargetCurve* self, TargetCurve* src);        // class 0x6F's copy method
-void PostLoadTargetCurve(TargetCurve* self);                      // class 0x6F's post-load method
-void InitClimbable(Climbable* self);                        // class 0x70's init method
-void RegisterClimbable(Climbable* self);                    // class 0x70's register method
-void UnregisterClimbable(Climbable* self);                  // class 0x70's unregister method
-void CopyClimbable(Climbable* self, Climbable* src);     // class 0x70's copy method
-void StartClimbable(Climbable* self);                       // class 0x70's start method
-void InitRail(Rail* self);                                        // class 0x71's init method
-void RegisterRail(Rail* self);                                    // class 0x71's register method
-void UnregisterRail(Rail* self);                                  // class 0x71's unregister method
-void CopyRail(Rail* self, Rail* src);                             // class 0x71's copy method
-void StartRail(Rail* self);                                       // class 0x71's start method
-void RegisterPerchCurve(PerchCurve* self);            // class 0x72's register method
-void UnregisterPerchCurve(PerchCurve* self);          // class 0x72's unregister method
-void CopyPerchCurve(PerchCurve* self, PerchCurve* src); // class 0x72's copy method
 
 #endif

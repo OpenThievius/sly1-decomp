@@ -1,59 +1,37 @@
 // SPDX-License-Identifier: CC0-1.0
-// Class 0x66 (descriptor g_captionSpeakerClass, 0x340 bytes), a placed object (class 0x02) that is
-// a speaker of caption scenes, the talking head a portrait arc shows. A step sequence's
-// STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps look it up by id and give it to the left or right
-// portrait arc (SetArcTarget), sending its state walker to its portrait state
-// (SPEAKER_PORTRAIT_STATE); a STEP_LINE whose speaker it is types the line in its color. Its other
-// fields place it in the arc (QueueArcDraw) and in a cutscene's close-up (the target camera's
-// mode 4, UpdateTargetCameraController). Written for this project from what the game's code does.
-//
-// Fields follow the parent's 0x2D0 bytes and end at the descriptor's size; all but linkTarget and
-// link are script properties (FillObjectPropertyTable).
+// CaptionSpeaker: a speaker of caption scenes, the talking head that a portrait window shows. A step
+// sequence's STEP_LEFT_SPEAKER and STEP_RIGHT_SPEAKER steps give it to the left or right window and
+// send its state walker to its portrait state (SPEAKER_KEY_PORTRAIT); a STEP_LINE of its types the
+// line in its color. The other fields place it in the window (QueuePortraitDraw) and in a cutscene's
+// close-up (TARGET_CAMERA_MODE_CLOSE_UP).
 #ifndef CAPTION_SPEAKER_H
 #define CAPTION_SPEAKER_H
 
 #include "placed_object.h"
 #include "shapes.h"
+#include "point2.h"
 
-// 0x66: SetObjectLinkId sets the id: it lets go of the old state walker (DestroyStateWalker), looks
-// the id up among its descendants, attached or not (FindFirstObjectById with 0x101), and walks the
-// state graph it finds (CreateStateWalker).
 struct StateWalker;
 struct CaptionSpeaker : PlacedObject {
-    union {
-        u32 color;          // 0x2D0: the caption text color; 0x80808080 at set-up (InitCaptionSpeaker)
-        Rgba4 colorBytes;   // 0x2D0: the same color by channel, as a caption step copies it to the
-                            //       Binocucom screen's text color when the object speaks (StartSequenceStep)
-    };
-    f32 arcZoom;            // 0x2D4: 0.5 at set-up; the camera zoom a caption arc draws it at (QueueArcDraw)
-    f32 closeUpDistance;    // 0x2D8: 400.0 at set-up; the depth a caption arc unprojects its box point at
-                            //       (QueueArcDraw); 4/9 of it is how far the camera stands from
-                            //       it in a caption close-up (UpdateTargetCameraController's mode 4,
-                            //       where it is an arc's target)
-    f32 arcBoxU;            // 0x2DC: 0.5 at set-up; where across the arc's box it stands, 0 to 1 (QueueArcDraw);
-                            //       the hacking avatar drives it by the stick
-    f32 arcBoxV;            // 0x2E0: 0.5 at set-up; and down the box (QueueArcDraw)
-    u8 pad2E4[0x2F0 - 0x2E4];
-    Vec4 arcOffset;         // 0x2F0: (0, 0, 50) at set-up; the arc's light's offset in the camera's frame (QueueArcDraw)
-    Vec4 arcPoint;          // 0x300: (100, 80, 50) at set-up; the arc's light's point in the arc's special object's
-                            //       frame in a cutscene caption (QueueArcDraw)
-    Vec4 closeUpOffset;     // 0x310: added to the close-up camera's point (mode 4)
-    f32 closeUpScreenX;     // 0x320: 0.3 at set-up; where it sits across the close-up's screen
-                            //       (0 left, 1 right: the view turns by twice it less one)
-    f32 closeUpScreenY;     // 0x324: 0.5 at set-up; and up the screen
-    f32 closeUpRoll;        // 0x328: the close-up camera's roll about its forward axis
-    s32 linkId;             // 0x32C: the id of the state graph its state walker walks; -1 at set-up
-    BaseObject* linkTarget; // 0x330: what FindFirstObjectById returns for linkId; never read (the setter uses its local)
-    StateWalker* link;      // 0x334: its walker on that state graph (CreateStateWalker), 0 for none; a speaker step
-                            //       sends it to SPEAKER_PORTRAIT_STATE
-    u8 pad338[0x340 - 0x338];
+    Rgba color;             // of its caption text; COLOR_UNTINTED at set-up
+    f32 portraitFieldOfView; // the camera's field of view for the portrait; 0.5 at set-up
+    f32 portraitDistance;   // the depth the portrait is drawn at, 400 at set-up; in a close-up the camera
+                            // stands at 4/9 of it
+    Point2 portraitPlace;   // where the speaker stands in the window's box, 0 to 1 across and down; (0.5, 0.5)
+                            // at set-up
+    Vec4 portraitLightOffset; // the window's light, along the camera's axes from the point beside the camera that the
+                            // speaker looks at; (0, 0, 50) at set-up
+    Vec4 closeUpLightOffset; // the window's light in a cutscene, in the frame of the speaker's body in the
+                            // level; (100, 80, 50) at set-up
+    Vec4 closeUpOffset;     // added to the place the close-up camera stands at
+    f32 closeUpScreenX;     // where the speaker sits across the close-up's screen, 0 left to 1 right; 0.3 at set-up
+    f32 closeUpScreenY;     // and up it; 0.5 at set-up
+    f32 closeUpRoll;        // the close-up camera's roll about its forward axis
+    s32 stateGraphId;       // among its descendants (SetCaptionSpeakerStateGraph); -1 at set-up
+    BaseObject* unusedStateGraph; // the state graph found for stateGraphId
+    StateWalker* stateWalker; // its walker on that state graph, or none
 };
 
 typedef char check_CaptionSpeaker[sizeof(CaptionSpeaker) == 0x340 ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void InitCaptionSpeaker(CaptionSpeaker* self);                        // class 0x66's init method
-void StartCaptionSpeaker(CaptionSpeaker* self);                       // class 0x66's start method
-void SetObjectLinkId(CaptionSpeaker* self, s32 id);                   // sets linkId (called by the start method)
 
 #endif

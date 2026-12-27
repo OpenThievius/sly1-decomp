@@ -14,9 +14,10 @@ this table, by one rule. A run of bytes is padding when
 - it lies between the end of one credited object (a C section or global of
   matching/config/us/c_data.tsv, or a row of original_data.tsv) and the start of the next one in the
   same section, with nothing in between;
-- the next one is a C section or global, and rounding the gap's start up to that section's
-  alignment (its sh_addralign in the object the last build linked) gives exactly its start:
-  the gap is shorter than the alignment and is what the linker or GCC inserts;
+- the next one is a C section or global, or an original_data.tsv row with an alignment, and
+  rounding the gap's start up to that alignment (a section's is its sh_addralign in the object
+  the last build linked) gives exactly its start: the gap is shorter than the alignment and is
+  what the linker or GCC inserts;
 - every byte of it is zero in retail.
 
 A whole file's section that includes labels from the disassembly (INCLUDE_RODATA,
@@ -119,14 +120,15 @@ def credited(key="us"):
     """[(start, end, align, name)] of the objects the version credits: the globals of
     matching/config/<key>/c_data.tsv (written by the version's last build that printed MATCH) and
     original_data.tsv."""
-    import progress
     listings = {}
     out = []
     path = paths.table(key, "c_data.tsv")
     for line in path.read_text().splitlines()[1:] if path.exists() else []:
         if line:
             out += pieces_of(line.split("\t"), listings, key)
-    out += [(a, a + s, None, "original data") for a, s in progress.original_data(key)]
+    for line in paths.table(key, "original_data.tsv").read_text().splitlines()[1:]:
+        name, addr, size, _kind, _why, align = line.split("\t")
+        out.append((int(addr, 16), int(addr, 16) + int(size), None if align == "-" else int(align), "%s, original data" % name))
     return sorted(out)
 
 

@@ -1,56 +1,62 @@
 // SPDX-License-Identifier: CC0-1.0
-// Role: a guard's patrol stop: OFF/READY/ON (0/1/2); ON plays its animation on the guard and turns its keyed walker targets on; an animation-less ON stop times out (UpdatePatrolStopGroup).
-// Class 0x62 (descriptor g_patrolStopClass, 0x330 bytes), a placed object that watches for one object
-// id. Written for this project from what the game's code does.
-//
-// Its fields follow class 0x02's and end at the size its descriptor gives; the pads keep every
-// field at its offset.
+// The patrol stop, a place on a guard's patrol where it does something. The guard's patrol clip names the stop in an
+// object event; the guard then plays the stop's animation, or stays there for a while without one
+// (AGENT_STATE_PATROL_ACTION), and goes on with its patrol after that (but see HandleAgentNotification).
 #ifndef PATROL_STOP_H
 #define PATROL_STOP_H
 
+#include "object_link.h"
 #include "placed_object.h"
-#include "walker_target_entry.h"
-struct PatrolStopGroup; // patrol_stop.h
+#include "walker_target.h"
 
-// 0x62: a patrol stop: an object a guard's patrol clip names in an object-callback event, where the
-// guard stops to play this object's animation (AGENT_STATE_PATROL_ACTION; HandleAgentNotification).
-// InitPatrolStop sets state and groupId to -1 (none); HandlePatrolStopNotification resets the
-// object when a player of its animation reaches its end.
+struct GuardSquad;      // guard_squad.h
+struct PatrolStopGroup;
+
+// PatrolStop::state.
+enum PatrolStopState {
+    PATROL_STOP_NONE = -1,  // before it starts
+    PATROL_STOP_OFF = 0,    // no guard is at it
+    PATROL_STOP_READY = 1,  // its guard waits for those of the other stops of the group
+    PATROL_STOP_ON = 2,     // its guard is acting
+};
+
+#define PATROL_STOP_TARGET_CAPACITY 4
+
 struct PatrolStop : PlacedObject {
-    s32 state;              // 0x2D0: -1 for none
-    f32 stateTime;          // 0x2D4: the game time its state last changed
-    f32 stateDuration;      // 0x2D8: how long state 2 lasts (UpdatePatrolStopGroup)
-    Animation* animation;   // 0x2DC: the object with id 0x2EB, found at start (g_patrolStopLinks);
-                            // an agent plays it (PlayAgentPatrolStopAnimation); an ON item with one does not
-                            // time out (UpdatePatrolStopGroup)
-    s32 groupId;            // 0x2E0: -1 for none
-    s32 targetCount;        // 0x2E4
-    WalkerTargetEntry targets[4]; // 0x2E8: the keyed walker targets
-    PatrolStopGroup* group; // 0x328: the record of the ones sharing groupId (GroupGuardSquadPatrolStops), whose timeouts an agent schedules
-    u8 pad32C[0x330 - 0x32C];
+    s32 state;              // a PatrolStopState
+    f32 stateTime;          // the clock when the state last changed
+    f32 stateDuration;      // how long the guard stays at a stop without an animation, in seconds
+    Animation* animation;   // what the guard does there, or null
+    s32 groupId;            // the stops at which guards wait for each other share one; OBJECT_ID_NONE for none
+    s32 targetCount;
+    WalkerTarget targets[PATROL_STOP_TARGET_CAPACITY]; // the state walkers it moves as it goes on and off
+    PatrolStopGroup* group;
+    u8 reserved[4];
 };
 
 typedef char check_PatrolStop[sizeof(PatrolStop) == 0x330 ? 1 : -1];
 
-struct GuardSquad;          // include/guard_squad.h
+// The objects a patrol stop finds when it starts, and unused space.
+struct PatrolStopLinks {
+    ObjectLink links[1];
+#ifdef VERSION_EU
+    u8 unused[372];
+#else
+    u8 unused[356];
+#endif
+};
 
-// The 48-byte record of the class 0x62 objects that share an id (PatrolStop::group): CreatePatrolStopGroup
-// makes it, AddPatrolStopToGroup and RemovePatrolStopFromGroup keep its objects, QueuePatrolStopGroupUpdate
-// queues UpdatePatrolStopGroup on it.
+#define PATROL_STOP_GROUP_CAPACITY 8
+
+// The stops with one groupId, or a single stop without one.
 struct PatrolStopGroup {
-    void** methods;         // 0x00: g_patrolStopGroupMethods, a table of six zero words (CreatePatrolStopGroup); no code reads the field or the table
-    s32 count;              // 0x04
-    PatrolStop* items[8]; // 0x08
-    s32 scheduled;          // 0x28: UpdatePatrolStopGroup is queued
-    GuardSquad* owner;      // 0x2C: the keeper that made it (GroupGuardSquadPatrolStops)
+    void** methods;         // g_patrolStopGroupMethods; unused
+    s32 count;
+    PatrolStop* stops[PATROL_STOP_GROUP_CAPACITY];
+    s32 updateQueued;       // an update is queued for this frame
+    GuardSquad* owner;      // the squad whose guards wait for each other; the stops of a cone guard have none
 };
 
 typedef char check_PatrolStopGroup[sizeof(PatrolStopGroup) == 0x30 ? 1 : -1];
-
-// The methods; a slot's function takes its class's object.
-void InitPatrolStop(PatrolStop* self);                       // class 0x62's init method
-void HandlePatrolStopNotification(PatrolStop* self, s32 kind, BaseObject* msg); // class 0x62's notification handler
-void StartPatrolStop(PatrolStop* self);                      // class 0x62's start method
-void UpdatePatrolStop(void);                                       // class 0x62's update method (empty)
 
 #endif

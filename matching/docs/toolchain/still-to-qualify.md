@@ -78,7 +78,9 @@
    or under `SLY1_LINUX_RUNNER`. Without the Linux build, the matching rebuild
    (matching/tools/rebuild.py) leaves `src/libm/` out and takes the library from the disassembly:
    the image still matches, with fewer functions from C, and it says so (matching/tools/verify.py).
-   The game's build (`make`), which takes nothing from a disassembly, stops with an error instead.
+   The layout build (matching/tools/build.py), which takes nothing from a disassembly, stops with
+   an error instead. The game's build (`make`) compiles these files with 2.9-ee-991111, to other
+   code than retail's (docs/TOOLCHAIN.md, "Getting the compilers").
    `matching/tools/check.py` falls back to the Windows 2.9-ee-991111 for these files,
    which cannot match a `div.s` function.
    `python3 tools/toolchain.py` reports which is found. The three math functions matched before this

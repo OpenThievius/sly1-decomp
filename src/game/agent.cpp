@@ -1,12 +1,13 @@
 // SPDX-License-Identifier: CC0-1.0
-// The guards (class 0x08, Agent). An agent's set-up, loading and per-frame update, its state machine
-// (patrol, idle, patrol action, search, notice, chase, face target, attack, taunt, hurt, defeated),
-// its paths and leaps, its clips and the markers in them, and its attacks on the player. Their squad is in
-// guard_squad.cpp. Written for this project from what the game's code does.
+// The agent, the base of every guard: its state machine (patrol, search, notice, chase, attack, taunt,
+// hurt, defeated and the states between), its paths and leaps, the clips that play its states and the
+// markers in them, and its attacks. The squad it shares an alert with is in guard_squad.cpp.
 #include "common.h"
+#include "collider.h"
 #include "class_id.h"
 #include "assist_controller.h"
 #include "game_clock.h"
+#include "knockback.h"
 #include "object_event.h"
 #include "attack_kind.h"
 #include "hit_kind.h"
@@ -14,26 +15,30 @@
 #include "agent_state.h"
 #include "game_progress.h"
 #include "shapes.h"
+#include "value_range.h"
 #include "vu0.h"
+#include "mul_rotation.h"
 #include "object_message.h"
-#include "switched_collider.h"
+#include "agent.h"
+#include "player.h"
 #include "active_set_solver.h"
 #include "decoy.h"
-#include "globals.h"
-#include "world.h"
 #include "guard_squad.h"
 #include "patrol_stop.h"
 #include "object_pool.h"
 #include "animation.h"
-#include "animation_marker.h"
-#include "attachment.h"
-#include "aim_blend_grid.h"
+#include "level_data_ids.h"
+#include "pose_source.h"
 #include "hit_request.h"
 #include "anim_curve.h"
 #include "object_finder.h"
 #include "path_curve_object.h"
 #include "point_object.h"
+#include "aim_spot.h"
+#include "triggered_effect.h"
 #include "effect_spawner.h"
+#include "heading_direction.h"
+#include "object_link.h"
 #include "functions/agent.h"
 #include "functions/guard_squad.h"
 #include "functions/base_object.h"
@@ -41,7 +46,8 @@
 #include "functions/collider.h"
 #include "functions/collider_contact.h"
 #include "functions/curve_segment.h"
-#include "functions/effect_spawner.h"
+#include "functions/triggered_effect.h"
+#include "functions/object_finder.h"
 #include "functions/signal_repeater.h"
 #include "functions/game_progress.h"
 #include "functions/heap.h"
@@ -50,25 +56,27 @@
 #include "functions/explosive_hat.h"
 #include "functions/point_graph.h"
 #include "functions/assist_controller.h"
-#include "functions/switched_collider.h"
-#include "functions/turning_collider.h"
+#include "functions/controllable.h"
+#include "functions/character.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/patrol_stop.h"
 #include "functions/world_contacts.h"
 #include "functions/collider_span.h"
 #include "functions/player.h"
-#include "functions/script_builtins.h"
 #include "functions/world.h"
 #include "functions/placed_object.h"
+#include "functions/animation.h"
+#include "functions/object_class.h"
+#include "functions/arccosine.h"
+#include "functions/arctangent_of_ratio.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "math_constants.h"
-
-// PlacedObject::followState (flags bits 30 and 31) as ChooseAgentState tests it: ARRIVED (1) once
-// ComputeObjectSteeringHeading finds the guard within 25 of its patrol clip's point while that point
-// moves slower than 10 (the clip holds still: a pause on the route), MOVING (0) again beyond 50 or
-// above 10.
-#define AGENT_FOLLOW_STATE_BITS 0xC0000000
-#define AGENT_FOLLOW_STATE_ARRIVED 0x40000000
+#include "scalar_math.h"
+#include "libm.h"
+#include "scale_matrix.h"
+#include "scaled_quadword.h"
 
 // Agent::requestBits: what ApplyPendingAgentChanges does at the next update.
 enum AgentRequestBit {
@@ -76,731 +84,610 @@ enum AgentRequestBit {
     AGENT_REQUEST_END_STATE_CLIP = 2,   // the state player ended: stop it
 };
 
-// What a state change tells the script (event 15): the old state and where the new one is.
-struct StateChangeArgs { s32* oldSlot; s32* stateSlot; };
-
-extern FlagTable g_flagTable;   // signal_repeater.cpp defines it as two byte arrays
-extern f32 g_contactSideSigns[];
-
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Arccosine(f32 x);
-extern "C" void* CopyBytes(void* dst, const void* src, s32 n);
-
-// The file's .data; its assembly reads the quadratics.
-s32 g_agentLoadLinks[4] = { 2, 0x195, offsetof(Agent, secondaryClips[1].obj), 0 };
-s32 g_agentStartLinks[8] = { 2, 0x194, offsetof(Agent, patrolClip), 6, 0x50, offsetof(Agent, sightOrigin), 0, 0 };
-PaddedQuadratic g_agentTurnBlendCoefficients = { { 1.0f, -1.0f, 0.0f } };
-PaddedQuadratic g_agentSteerBlendCoefficients = { { 0.0f, 0.0f, 1.0f } };
-PaddedQuadratic g_agentSteerRatesA = { { 0.0f, 15.0f, 1.5f } };
-PaddedQuadratic g_agentSteerRatesB = { { 0.0f, 2.5f, 0.25f } };
-float g_agentGoalReplanDistance = 40.0f;
-float g_agentPathPointReachDistance = 50.0f;
-float g_agentPathRebuildInterval[2] = {0.5f, 0.0f};
-PaddedQuadratic g_agentPitchDistanceCoefficients = { { 1.0f, -0.00100000005f, 0.0f } };
-PaddedQuadratic g_agentPitchDistanceLimits = { { 0.25f, 1.0f, 0.0f } };
-PaddedQuadratic g_agentPitchHeightCoefficients = { { 0.0f, 0.00499999989f, 0.0f } };
-float g_agentPitchHeightLimits[2] = {0.0f, 1.0f};
-float g_agentPitchScale[2] = {1.0f, 0.0f};
-PaddedQuadratic g_agentTargetRangeCoefficients = { { 0.0f, 0.00499999989f, 0.0f } };
-float g_agentLeadTime = 0.349999994f;
+ObjectLink g_agentLoadLinks[] = {
+    { OBJECT_LINK_OPTIONAL, AGENT_PATROL_SHAPE_ID, offsetof(Agent, stateShapes[AGENT_STATE_PATROL].obj) }
+};
+ObjectLink g_agentStartLinks[] = {
+    { OBJECT_LINK_OPTIONAL, AGENT_PATROL_CLIP, offsetof(Agent, patrolClip) },
+    { OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, HEAD_ID, offsetof(Agent, sightOrigin) }
+};
+PaddedQuadratic g_agentFlightTurnCurve = { { 1.0f, -1.0f, 0.0f } };
+PaddedQuadratic g_agentHurtSteerCurve = { { 0.0f, 0.0f, 1.0f } };
+PaddedQuadratic g_agentHurtTurnGains = { { 0.0f, 15.0f, 1.5f } };
+PaddedQuadratic g_agentHurtSpinGains = { { 0.0f, 2.5f, 0.25f } };
+f32 g_agentGoalReplanDistance = 40.0f;
+f32 g_agentPathPointReachDistance = 50.0f;
+f32 g_agentPathRebuildInterval = 0.5f;
+PaddedQuadratic g_agentPitchDistanceCoefficients = { { 1.0f, -0.001f, 0.0f } };
+ValueRange g_agentPitchDistanceLimits = { 0.25f, 1.0f };
+PaddedQuadratic g_agentPitchHeightCoefficients = { { 0.0f, 0.005f, 0.0f } };
+ValueRange g_agentPitchHeightLimits = { 0.0f, 1.0f };
+f32 g_agentPitchScale = 1.0f;
+PaddedQuadratic g_agentAttackBearingCurve = { { 0.0f, 0.005f, 0.0f } };
+f32 g_agentLeadTime = 0.35f;
 f32 g_agentDisabledContactFriction = 0.85f;
-f32 g_agentDisabledContactBounce[1] = { 0 };
-float g_agentHitVelocityBoost = 0.25f;
-float g_agentHitMinUpSpeed = 700.0f;
-float g_agentHitMaxSpeed = 1200.0f;
+f32 g_agentDisabledContactBounce = 0.0f;
+f32 g_agentHitVelocityBoost = 0.25f;
+f32 g_agentHitMinUpSpeed = 700.0f;
+f32 g_agentHitMaxSpeed = 1200.0f;
 
-// The agent's init method: set-up after the turning collider's. No state or path graph yet (-1), an
-// attack range up to 300 with a cooldown of 0.2 to 0.5 s and an aim limit of 10 degrees, no state
-// or secondary clip ids, its own flag table bit, gravity scale 1.5, and the taunt and lose-target
-// deadlines never.
 void InitAgent(Agent* self)
 {
-    InitTurningCollider(self);
+    InitCharacter(self);
     self->state = AGENT_STATE_NONE;
-    self->pathGraphId = -1;
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
-    self->attackRange.hi = 300.0f;
-    self->attackCooldownMin = 0.2f;
-    self->attackCooldownMax = 0.5f;
-    self->attackAngleLimit = 0.17453294f;   // 10 degrees
-    self->attackRange.lo = 0;
+    self->pathGraphId = OBJECT_ID_NONE;
+    self->ledgeClass = LEDGE_CLASS_NO_HANG;
+    self->attackRange.Set(0.0f, 300.0f);
+    self->attackCooldownRange.Set(0.2f, 0.5f);
+    self->attackAngleLimit = DEGREES_TO_RADIANS(10.0f);
     s32 i;
-    for (i = 16; i >= 0; i--) self->stateClips[i].id = -1;
-    ValueRange* leapRange = &self->leapFractionRange;
-    ValueRange* tauntDelays = &self->tauntDelayRange;
-    s32 noClip = -1;
-    for (i = 16; i >= 0; i--) self->secondaryClips[i].id = noClip;
-    // Its own bit of the flag table, set once it is defeated, then the defaults of the leap, taunt,
-    // push and fade settings. (The ledge class is set a second time.)
+    for (i = 0; i < AGENT_STATE_COUNT; i++) {
+        self->stateClips[i].id = OBJECT_ID_NONE;
+    }
+    for (i = 0; i < AGENT_STATE_COUNT; i++) {
+        self->stateShapes[i].id = OBJECT_ID_NONE;
+    }
     self->defeatedFlagIndex = TakeFlagTableIndex(&g_flagTable);
-    self->colliderFlags = (self->colliderFlags & ~COLLIDER_FLAG_LEDGE_CLASS_MASK) | COLLIDER_FLAG_LEDGE_CLASS_NO_HANG;
+    self->ledgeClass = LEDGE_CLASS_NO_HANG;
     self->usesStartPhase = 1;
-    self->secondaryTargetKey = -1;
-    self->chaseTurnCoefficients[0] = 1.0f;
-    self->coinDropCount = -1;
-    SetSwitchedColliderEnabled(self, 0);
+    self->assignedTargetId = OBJECT_ID_NONE;
+    self->chaseSpeedCurve.c[0] = 1.0f;
+    self->coinDropCount = COIN_DROP_ASSISTED;
+    SetControllableEnabled(self, 0);
+    // Bug: stored without scaling the gravity, so an agent falls as the world does, or a third more weakly than
+    // its level asks.
     self->gravityScale = 1.5f;
-    self->startPhase = -1.0f;   // negative: a random start phase
-    self->leapFractionRange.lo = 1.0f;
+    self->startPhase = -1.0f;
     self->copySource = self;
     self->tauntTime = TIME_NEVER;
     self->loseTargetTime = TIME_NEVER;
     self->eventFlagsByAttack[ATTACK_EVENT_SLOT_PROJECTILE] = OBJECT_EVENT_FLAG_DAMAGE;
-    leapRange->hi = 2.5f;
-    self->tauntDelayRange.lo = 0;
-    tauntDelays->hi = 0.8f;
-    self->bindingKey = -1;
-    self->pushTurnFraction = 1.0f;
+    self->leapFractionRange.Set(1.0f, 2.5f);
+    self->tauntDelayRange.Set(0.0f, 0.8f);
+    self->clipBinding.key = OBJECT_ID_NONE;
+    self->hitTurnFraction = 1.0f;
     self->fadesOut = 1;
     self->groundFriction = 1.25f;
-    self->turnsToPush = 1;
+    self->facesHits = 1;
 }
 
-// The agent's load method: loads the collider, resolves its links and then the state and secondary
-// clips.
-void LoadAgent(Agent* self, void* stream)
+void LoadAgent(Agent* self, BufferedStream* stream)
 {
-    LoadCollider(self, (BufferedStream*)stream);
-    ResolveObjectLinks(self, 1, (ObjectLink*)g_agentLoadLinks);
+    LoadCollider(self, stream);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_agentLoadLinks), g_agentLoadLinks);
     ResolveAgentClips(self);
-    ResolveAgentSecondaryClips(self);
+    ResolveAgentStateShapes(self);
 }
 
-// The agent's copy method: copies as a switched collider but keeps its own flag index and squad,
-// and remembers the object it was copied from.
-void CopyAgent(Agent* self, void* src)
+// Copies another agent, but keeps its own squad and its own flag of being defeated.
+void CopyAgent(Agent* self, Agent* source)
 {
     s32 ownFlagIndex = self->defeatedFlagIndex;
     GuardSquad* ownSquad = self->squad;
-    CopySwitchedCollider(self, (SwitchedCollider*)src);
+    CopyControllable(self, source);
     self->defeatedFlagIndex = ownFlagIndex;
     self->squad = ownSquad;
-    self->copySource = (Agent*)src;
+    self->copySource = source;
 }
 
-// The agent's post-load method: looks up the path graph, the secondary target and the member
-// group by their ids (or builds the group when none is given).
+// Finds the objects that the level names by id.
 void PostLoadAgent(Agent* self)
 {
     PostLoadPlacedObject(self);
-    if (self->pathGraphId != -1) {
+    if (self->pathGraphId != OBJECT_ID_NONE) {
         self->pathGraph = (PointGraphObject*)FindNearestObjectById(self->world, self->pathGraphId, self);
     }
-    if (self->secondaryTargetKey != -1) {
-        PickAgentSecondaryTarget(self);
+    if (self->assignedTargetId != OBJECT_ID_NONE) {
+        PickAgentAssignedTarget(self);
     }
-    if (self->hasMemberGroupId != 0) {
-        if (self->memberGroupId != -1) {
-            self->memberGroup = FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->memberGroupId, self);
+    if (self->hasHitEffectId) {
+        if (self->hitEffectId != OBJECT_ID_NONE) {
+            self->hitEffect = (TriggeredEffect*)FindFirstObjectById(
+                self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->hitEffectId, self);
         }
     } else {
-        FindOrBuildMemberGroup((void**)&self->memberGroup, self);
+        FindOrGroupTriggeredEffects(&self->hitEffect, self);
     }
 }
 
-// Takes the agent out of its parent's list (remove-from-parent); StartAgent queues it for agents
-// whose flag table bit is set.
 void RemoveAgentFromParent(Agent* self)
 {
     self->desc->removeFromParent(self);
 }
 
-// The agent's start method: resolves its links and clips, creates a squad (adding itself) when it
-// has none, takes the first secondary clip as its target shape, finds its attack parts and
-// projectile pool, enters AGENT_STATE_DECIDE and, if it was already defeated (its flag table bit is
-// set), queues its own removal from the world.
+// Finds the agent's parts, takes its first shape and enters its first state. A guard that was already defeated
+// at the checkpoint the level restarts from leaves it at once.
 void StartAgent(Agent* self)
 {
-    StartTurningCollider(self);
-    ResolveObjectLinks(self, 2, (ObjectLink*)g_agentStartLinks);
-    // A guard without a squad gets one of its own.
-    if (self->squad == NULL) {
+    StartCharacter(self);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_agentStartLinks), g_agentStartLinks);
+    // A guard without a squad gets one of its own
+    if (!self->squad) {
         self->squad = CreateGuardSquad(self->world);
         AddGuardSquadMember(self->squad, self);
     }
     ResolveAgentClips(self);
-    // The first secondary clip given is the default and the target shape.
-    for (s32 i = 0; i < 17; i++) {
-        Collider* item = (Collider*)self->secondaryClips[i].obj;
-        if (item != NULL) {
-            self->targetShape = item;
-            self->defaultSecondaryClip = item;
-            self->desc03()->copyMeshesInFrame(self, item, 1);
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
+        Collider* shape = (Collider*)self->stateShapes[i].obj;
+        if (shape) {
+            self->targetShape = shape;
+            self->defaultShape = shape;
+            self->descriptor()->copyMeshesInFrame(self, shape, 1);
             break;
         }
     }
-    // The attack parts: found by id, marked as attack volumes and taken out of the world until an
-    // attack uses them.
+    // The attack parts stay out of the world until an attack uses them
     for (s32 j = 0; j < self->attackPartCount; j++) {
         AgentAttackPart* attackPart = &self->attackParts[j];
-        Collider* part = (Collider*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, attackPart->id, self);
-        attackPart->part = part;
-        if (part != NULL) {
-            part->colliderFlags |= COLLIDER_FLAG_PART_UNTOUCHABLE;
+        attackPart->part = (Collider*)FindFirstObjectById(self->world,
+                                                          OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                          attackPart->id, self);
+        if (attackPart->part) {
+            attackPart->part->partUntouchable = 1;
             attackPart->part->desc->removeFromParent(attackPart->part);
         }
     }
-    // The projectile pool: by its id, or the first object pool gathered.
-    if (self->hasProjectilePoolId != 0) {
-        if (self->projectilePoolId != -1) {
-            self->projectilePool = (ObjectPool*)FindFirstObjectById(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, self->projectilePoolId, self);
+    if (self->hasProjectilePoolId) {
+        if (self->projectilePoolId != OBJECT_ID_NONE) {
+            self->projectilePool =
+                (ObjectPool*)FindFirstObjectById(self->world,
+                                                 OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                 self->projectilePoolId, self);
         }
     } else {
-        self->projectilePool = (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED, CLASS_OBJECT_POOL, self);
+        self->projectilePool =
+            (ObjectPool*)FindFirstObjectOfClass(self->world, OBJECT_SEARCH_DESCENDANTS | OBJECT_SEARCH_UNATTACHED,
+                                                CLASS_OBJECT_POOL, self);
     }
-    SetTurningColliderGravityScale(self, self->gravityScale);
+    SetCharacterGravityScale(self, self->gravityScale);
     ChangeAgentState(self, AGENT_STATE_DECIDE, NULL);
-    // A guard already defeated on an earlier visit leaves the world at once.
     if (TestFlagTableBit(&g_flagTable, self->defeatedFlagIndex)) {
-        AppendQueuedCall(self->world, (void*)RemoveAgentFromParent, self, 0, 0);
+        AppendQueuedCall(self->world, (QueuedCallFn)RemoveAgentFromParent, self, 0, 0);
     }
 }
 
-// The agent's contact-ignore test: whether it ignores other: when colliders do anyway, when other
-// is one of its own projectiles, or, once defeated, anything not tree-locked (it still rests on
-// fixed ground [inference]).
+// Whether the agent makes no contact with a collider: its own projectiles and, once it is defeated, everything
+// but the fixed ground it lies on.
 s32 TestAgentIgnoresContact(Agent* self, Collider* other)
 {
-    if (TestCollidersIgnoreContact(self, other) != 0) {
+    if (TestCollidersIgnoreContact(self, other)) {
         return 1;
     }
-    if (self->projectilePool != NULL) {
-        if (IsObjectInPool(self->projectilePool, other) != 0) {
-            return 1;
-        }
+    if (self->projectilePool && IsObjectInPool(self->projectilePool, other)) {
+        return 1;
     }
-    if (self->state == AGENT_STATE_DEFEATED) {
-        if ((other->colliderFlags & COLLIDER_FLAG_TREE_LOCKED) == 0) {
-            return 1;
-        }
+    if (self->state == AGENT_STATE_DEFEATED && !other->treeLocked) {
+        return 1;
     }
     return 0;
 }
 
-// The agent's register method: registers as a switched collider and joins its squad.
 void RegisterAgent(Agent* self)
 {
-    RegisterSwitchedCollider(self);
-    if (self->squad != NULL) {
+    RegisterControllable(self);
+    if (self->squad) {
         AddGuardSquadMember(self->squad, self);
     }
 }
 
-// The agent's unregister method: ends its two animation players, leaves its squad and clears its
-// requests and deadlines (to the largest float).
 void UnregisterAgent(Agent* self)
 {
-    UnregisterSwitchedCollider(self);
-    if (self->statePlayer != NULL) {
-        StopAnimationPlayer(self->statePlayer);
-        self->statePlayer = NULL;
-    }
-    if (self->patrolPlayer != NULL) {
-        StopAnimationPlayer(self->patrolPlayer);
-        self->patrolPlayer = NULL;
-    }
-    if (self->squad != NULL) {
+    UnregisterControllable(self);
+    StopAndClearAnimationPlayer(&self->statePlayer);
+    StopAndClearAnimationPlayer(&self->patrolPlayer);
+    if (self->squad) {
         RemoveGuardSquadMember(self->squad, self);
     }
     self->requestBits = 0;
     self->pathValid = 0;
-    self->nextAttackTime = 0;
-    self->arrivalTime = 0;
+    self->nextAttackTime = 0.0f;
+    self->leapLandTime = 0.0f;
     self->searchEndTime = TIME_NEVER;
     self->alertReactTime = TIME_NEVER;
     self->tauntTime = TIME_NEVER;
     self->loseTargetTime = TIME_NEVER;
 }
 
-// c[0] + t * (c[1] + t * c[2]): one of the file's PaddedQuadratic curves (or a field holding one).
-static inline f32 EvaluateQuadratic(const f32* c, f32 t)
-{
-    return c[0] + t * (c[1] + t * c[2]);
-}
+#define AGENT_LEAP_MAX_FORCE 20000.0f
 
-// value clamped to g_unitRange, 0 to 1.
-static inline f32 LimitToUnitRange(f32 value)
-{
-    f32 lo = g_unitRange.lo;
-    f32 hi = g_unitRange.hi;
-    f32 clamped;
-    if (value < lo) {
-        clamped = lo;
-    } else if (hi < value) {
-        clamped = hi;
-    } else {
-        clamped = value;
-    }
-    return clamped;
-}
-
-// scale times the vector at vector, into dst (the quadword helpers' product).
-static inline void StoreScaledQuadword(Vec4* dst, f32 scale, PaddedQuadratic* vector)
-{
-    u128 scaleWide;
-    StoreFloatAsQuadword(&scaleWide, scale);
-    u128 scaleCopy = scaleWide;
-    u128 vectorWide;
-    CopyQuadword(&vectorWide, vector);
-    StoreQuadword((u128*)dst, ScaleQuadword(scaleCopy, vectorWide));
-}
-
-// The agent's per-step motion: while following a clip's own motion it pushes along the clip's root
-// motion; with a pitch it steers by the turn blend; during a leap (until arrivalTime) it follows a
-// Hermite curve; when hurt it steers by the clip's progress; otherwise it takes the plain turning
-// collider step. The agent's step method (stepBeforeMove).
+// Drives the agent for one step of the physics: along its clip's own motion, in flight, on a leap, turning
+// back to its heading while hurt, or on foot.
 void StepAgent(Agent* self, f32 dt)
 {
-    // Clip motion: push toward where the state clip's root motion puts the agent this step.
-    if (self->followsClipMotion != 0) {
+    if (self->followsClipMotion) {
         Vec4 motion;
         Vec4 force;
         AnimationPlayer* player = self->statePlayer;
-        PositionCurve* curve = player->anim->movedTrack->pos;
-        curve->vt->eval(curve, self, player->time, player->speed, 0, NULL, &motion);
-        Vu0::Q(force) = Vu0::DivX(Vu0::Add(Vu0::Vec::Of(motion), Vu0::Vec::Of(self->headingVelocity)), Vu0::Vec::Scalar(dt)).q;
-        Vu0::Q(force) = Vu0::RotateMembers(self->headingMatrix, Vu0::Q(force));
+        PositionCurve* curve = player->anim->rootMotionTrack->pos;
+        curve->vt->evaluate(curve, self, player->time, player->speed, 0, NULL, &motion);
+        Vu0::Q(force) = Vu0::DivX(Vu0::Add(Vu0::Q(motion), Vu0::Q(self->headingVelocity)), Vu0::Scalar(dt));
+        Vu0::Q(force) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(force));
         AddColliderForce(self, &force);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
-    // A flying agent: steer the velocity toward the heading, less the more it has to turn (and,
-    // while chasing, the nearer the goal).
-    } else if (self->usesPitch != 0) {
+        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
+    } else if (self->flies) {
+        // It flies more slowly the more it has to turn, and while it chases its speed also follows
+        // chaseSpeedCurve by the distance to its goal
         Vec4 steerVelocity;
-        Mat3 scaledRotCopy;
-        Mat3 scaledRot;
-        // The angle between where it faces and where it should head, through the turn blend curve.
-        f32 turnAngle = __builtin_fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
-        f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentTurnBlendCoefficients.c, turnAngle));
+        f32 turnAngle = fabsf(Arccosine(Vu0::ToFloat(Vu0::Dot(Vu0::Q(self->rot.r[0]), Vu0::Q(self->headingMatrix.r[0])))));
+        f32 speedScale = g_unitRange.Limit(g_agentFlightTurnCurve.Eval(turnAngle));
         if (self->state == AGENT_STATE_CHASE) {
-            f32 goalDistance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos))));
-            blend = blend * LimitToUnitRange(EvaluateQuadratic(self->chaseTurnCoefficients, goalDistance));
+            f32 goalDistance = Vu0::Distance(self->snappedGoal, self->worldPos);
+            speedScale *= g_unitRange.Limit(self->chaseSpeedCurve.Eval(goalDistance));
         }
-        // The heading velocity (root motion, reversed) taken into the world frame and scaled by
-        // -blend.
-        u128 negBlend = Vu0::Scalar(-blend);
-        Vu0::Q(scaledRot.r[0]) = Vu0::MulX(Vu0::Q(self->worldRot.r[0]), negBlend);
-        Vu0::Q(scaledRot.r[1]) = Vu0::MulX(Vu0::Q(self->worldRot.r[1]), negBlend);
-        Vu0::Q(scaledRot.r[2]) = Vu0::MulX(Vu0::Q(self->worldRot.r[2]), negBlend);
-        CopyBytes(&scaledRotCopy, &scaledRot, sizeof(Mat3));
-        Vu0::Q(steerVelocity) = Vu0::Rotate(scaledRotCopy, Vu0::Q(self->headingVelocity));
+        // headingVelocity points backward
+        Mat3 backward = ScaleMatrix3x3(self->worldRot, Vu0::Scalar(-speedScale));
+        Vu0::Q(steerVelocity) = Vu0::Rotate(backward, Vu0::Q(self->headingVelocity));
         SteerColliderTowardPosition(self, NULL, NULL, &steerVelocity, self->velocitySpring->gains, dt);
-        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnGain);
-    // A leap in flight: follow the Hermite curve to the landing point.
-    } else if (g_gameClock.time < self->arrivalTime) {
-        Vec4 hermitePos;
-        Vec4 hermiteVelocity;
+        TurnColliderTowardRotation(self, g_gameClock.dt, &self->headingMatrix, &self->turnRamp);
+    } else if (g_gameClock.time < self->leapLandTime) {
+        // On a leap it is held to a curve that ends at the landing point
+        Vec4 curvePos;
+        Vec4 curveVelocity;
         Vec4 force;
-        f32 timeLeft = self->arrivalTime - g_gameClock.time;
-        EvaluateHermiteVectorSegment(timeLeft, timeLeft <? dt, 1.0f, &self->pos, &self->velocity, &self->hermiteEnd, &self->hermiteEndVelocity, &hermitePos, &hermiteVelocity, NULL);
-        Vu0::Q(force) = Vu0::DivX(Vu0::Sub(Vu0::Q(hermiteVelocity), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
-        ClampVectorLength(&force, &force, 20000.0f);
+        f32 timeLeft = self->leapLandTime - g_gameClock.time;
+        EvaluateHermiteVectorSegment(timeLeft, MinF(timeLeft, dt), 1.0f, &self->pos, &self->velocity,
+                                     &self->leapEndPoint, &self->leapEndVelocity, &curvePos, &curveVelocity, NULL);
+        Vu0::Q(force) = Vu0::DivX(Vu0::Sub(Vu0::Q(curveVelocity), Vu0::Q(self->velocity)), Vu0::Scalar(dt));
+        ClampVectorLength(&force, &force, AGENT_LEAP_MAX_FORCE);
         AddColliderForce(self, &force);
-        TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnGain);
-    // Hurt: steer back toward the heading, harder as the hurt clip plays on, with gravity.
-    } else if (self->state == AGENT_STATE_HURT && self->hurtSteers != 0) {
-        Vec4 ratesB;
-        Vec4 ratesA;
-        f32 clipProgress;
-        AnimationPlayer* player = self->statePlayer;
-        if (player != NULL) {
-            clipProgress = player->time / player->anim->length;
-        } else {
-            clipProgress = 1.0f;
-        }
-        f32 blend = LimitToUnitRange(EvaluateQuadratic(g_agentSteerBlendCoefficients.c, clipProgress));
-        StoreScaledQuadword(&ratesA, blend, &g_agentSteerRatesA);
-        StoreScaledQuadword(&ratesB, blend, &g_agentSteerRatesB);
-        SteerColliderTowardRotation(self, &self->headingMatrix, &ratesA.x, &g_zeroVector, &ratesB.x, dt);
+        TurnColliderTowardRotation(self, dt, &self->headingMatrix, &self->turnRamp);
+    } else if (self->state == AGENT_STATE_HURT && self->hurtSteers) {
+        // It turns back toward its heading, the harder the further the clip has played
+        Vec4 spinGains;
+        Vec4 turnGains;
+        f32 clipProgress = self->statePlayer ? self->statePlayer->time / self->statePlayer->anim->length : 1.0f;
+        f32 strength = g_unitRange.Limit(g_agentHurtSteerCurve.Eval(clipProgress));
+        StoreScaledQuadword(&turnGains, strength, &g_agentHurtTurnGains);
+        StoreScaledQuadword(&spinGains, strength, &g_agentHurtSpinGains);
+        SteerColliderTowardRotation(self, &self->headingMatrix, &turnGains.x, &g_zeroVector, &spinGains.x, dt);
         AddColliderForce(self, &self->gravity);
     } else {
-        StepTurningCollider(self, dt);
+        StepCharacter(self, dt);
     }
 }
 
-// The angle in radians, wrapped, from the agent's facing to the direction of its target (0 without
-// one).
+// How far the agent has to turn to face its target, in radians.
 f32 ComputeAgentTargetBearing(Agent* self)
 {
-    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-    if (target == NULL) {
+    PlacedObject* target = self->descriptor()->selectTarget(self);
+    if (!target) {
         return 0.0f;
     }
-    Vec4 offset;
-    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(target->worldPos), Vu0::Q(self->worldPos));
-    f32 targetAngle = ArctangentOfRatio(offset.y, offset.x);
-    return WrapAngle(targetAngle - ArctangentOfRatio(self->worldRot.r[0].y, self->worldRot.r[0].x));
+    return WrapAngle(GetHeadingBetween(self->worldPos, target->worldPos) - GetRotationHeading(self->worldRot));
 }
 
-// Sets the agent's heading and pitch and rebuilds its heading matrix from them (yaw and pitch, or a
-// turn about the up axis when it has no pitch), unless facing is blocked.
+// Turns the agent toward the heading, and toward the pitch if it flies.
 void SetAgentFacingAngles(Agent* self, f32 heading, f32 pitch)
 {
-    if (IsAgentFacingBlocked(self) != 0) return;
+    if (IsAgentFacingBlocked(self)) {
+        return;
+    }
     self->heading = heading;
     self->pitch = pitch;
-    if (self->usesPitch != 0) {
+    if (self->flies) {
         BuildYawPitchMatrix(heading, pitch, &self->headingMatrix);
     } else {
         BuildAxisAngleMatrix(&g_unitZVector, heading, &self->headingMatrix);
     }
 }
 
-// Changes state until the guard's choice (chooseState, ChooseAgentState) equals the current state,
-// unless the state is locked or forced or the Stun power-up is on (Player::stunActive).
+// Changes state until the agent is content with the one it is in.
 void SettleAgentState(Agent* self)
 {
-    if (self->stateLocked != 0) return;
-    if (self->stateForced != 0) return;
-    if (g_player != NULL && g_player->stunActive != 0) return;
+    if (self->stateLocked || self->stateForced || (g_player && g_player->stunActive)) {
+        return;
+    }
     for (;;) {
-        s32 chosen = self->desc08()->chooseState(self);
-        if (chosen == self->state) break;
+        s32 chosen = self->descriptor()->chooseState(self);
+        if (chosen == self->state) {
+            break;
+        }
         ChangeAgentState(self, chosen, NULL);
     }
 }
 
-// Steers the agent after the point its patrol clip moves along (its animation-driven attachments,
-// ComputeObjectSteeringHeading): takes the heading (and pitch) toward it, and scales the patrol
-// clip's speed by the state clip's root-motion speed (headingVelocity, the walk) over the steering
-// speed, so the point slows while the guard falls behind and speeds up while it is close.
+// Works out the heading, the speed and, for a flying agent, the pitch to walk after the point its patrol clip moves.
+static inline void ComputePatrolSteering(Agent* self, f32* heading, f32* pitch, f32* speed)
+{
+    ComputeFollowSteering(g_gameClock.dt, self->heading, self, NULL, NULL, heading, self->flies ? pitch : NULL, speed);
+}
+
+// Walks after the point its patrol clip moves along. The clip is played at the speed that suits the walk, so
+// that the point waits for an agent that falls behind.
 void SteerAgentAlongPatrolClip(Agent* self)
 {
     f32 heading;
     f32 pitch = 0.0f;
     f32 speed;
 
-    ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
-    f32 realSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
-    if (0.0001f < speed && 0.0001f < realSpeed) {
-        self->patrolPlayer->speed *= realSpeed / speed;
+    ComputePatrolSteering(self, &heading, &pitch, &speed);
+    f32 walkSpeed = Vu0::ToFloat(Vu0::Length(Vu0::Q(self->headingVelocity)));
+    if (speed > 0.0001f && walkSpeed > 0.0001f) {
+        self->patrolPlayer->speed *= walkSpeed / speed;
     }
     SetAgentFacingAngles(self, heading, pitch);
 }
 
-// Sets the agent's heading matrix to a times b.
-static inline void MulRotationInto(Agent* self, const Mat3& a, const Mat3& b)
+// Has an agent whose squad is not alerted go for the player's decoy once it sees it. It gives the decoy up when that is
+// gone or the squad is not alerted.
+static inline void UpdateAgentDecoyTarget(Agent* self)
 {
-    Mat3 product;
-    Vec4 row0;
-    Vec4 row1;
-    Vec4 row2;
-    Vu0::Q(row0) = Vu0::RotateUntied(a, Vu0::Q(b.r[0]));
-    product.r[0] = row0;
-    Vu0::Q(row1) = Vu0::RotateUntied(a, Vu0::Q(b.r[1]));
-    product.r[1] = row1;
-    Vu0::Q(row2) = Vu0::RotateUntied(a, Vu0::Q(b.r[2]));
-    product.r[2] = row2;
-    self->headingMatrix = product;
-}
-
-// The agent's update method: the turning collider's, the secondary target and the decoy target
-// (the player's contact owner while the squad is not alerted [inference: the Decoy power-up's
-// decoy]). Then it applies pending changes, settles the state, takes the heading velocity from the
-// state clip's root motion, runs the state methods, delivers its attack hits and, with
-// alignsToFloor set, aligns to the floor.
-void UpdateAgent(Agent* self, f32 dt)
-{
-    UpdateTurningCollider(self, dt);
-    // Pick the secondary target again, then the decoy: while the squad is not alerted a guard that
-    // can see the player's attached decoy takes it as its target.
-    if (self->repicksSecondaryTarget != 0) {
-        PickAgentSecondaryTarget(self);
-    }
-    void* decoy = self->decoyTarget;
-    if (decoy == NULL) {
-        if (self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
-            Player* target = (Player*)self->desc08()->selectTarget(self);
-            if (target != NULL && target == g_player) {
-                if (target->decoy != NULL && IsObjectAttached(target->decoy) != 0) {
-                    SetAgentDecoyTarget(self, g_player->decoy);
-                    if (self->desc08()->canSeeTarget(self) == 0) {
-                        SetAgentDecoyTarget(self, NULL);
-                    } else {
-                        for (s32 i = 0; i < self->squad->members.count; i++) {
-                            if (self->squad->members.found[i] != self) {
-                                SetAgentDecoyTarget(self, g_player->decoy);
-                            }
+    if (!self->decoyTarget) {
+        if (self->squad->state != GUARD_SQUAD_STATE_ALERTED) {
+            PlacedObject* target = self->descriptor()->selectTarget(self);
+            if (target && target == g_player && g_player->decoy && IsObjectAttached(g_player->decoy)) {
+                SetAgentDecoyTarget(self, g_player->decoy);
+                if (!self->descriptor()->canSeeTarget(self)) {
+                    SetAgentDecoyTarget(self, NULL);
+                } else {
+                    for (s32 i = 0; i < self->squad->members.count; i++) {
+                        if (self->squad->members.found[i] != self) {
+                            // Bug: sets its own target again, not that of the other guard.
+                            SetAgentDecoyTarget(self, g_player->decoy);
                         }
                     }
                 }
             }
         }
-    } else if (IsObjectAttached((Collider*)decoy) == 0 || self->squad->state != AGENT_SQUAD_STATE_ALERTED) {
+    } else if (!IsObjectAttached(self->decoyTarget) || self->squad->state != GUARD_SQUAD_STATE_ALERTED) {
         SetAgentDecoyTarget(self, NULL);
     }
-    // On landing while the loop-back is armed, restart the clip (landLeap, LandAgentLeap).
-    if (self->loopBackArmed != 0 && FindColliderFloorContact(self, 0, NULL) != NULL) {
-        self->desc08()->landLeap(self);
-    }
-    ApplyPendingAgentChanges(self);
-    SettleAgentState(self);
-    // The heading velocity: the state clip's root motion, reversed, or none.
+}
+
+// Sets the heading velocity to the clip's own motion, reversed, or to 0 without one.
+static inline void SetHeadingVelocityFromClip(Agent* self)
+{
     AnimationPlayer* player = self->statePlayer;
-    if (player != NULL && player->anim->movedTrack != NULL) {
-        PositionCurve* curve = player->anim->movedTrack->pos;
-        if (curve != NULL) {
-            curve->vt->eval(curve, self, player->time, player->speed, 0, NULL, &self->headingVelocity);
-            Vec4 reverse;
-            Vu0::Q(reverse) = Vu0::FromFloat(-1.0f);
-            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(self->headingVelocity), Vu0::Q(reverse));
-        } else {
-            self->headingVelocity = g_zeroVector;
-        }
+    if (player && player->anim->rootMotionTrack && player->anim->rootMotionTrack->pos) {
+        PositionCurve* curve = player->anim->rootMotionTrack->pos;
+        curve->vt->evaluate(curve, self, player->time, player->speed, 0, NULL, &self->headingVelocity);
+        Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::Q(self->headingVelocity));
     } else {
         self->headingVelocity = g_zeroVector;
     }
-    // Goal and state methods, the squad's turn and the attack hits.
-    self->desc08()->updateGoal(self, 0);
-    self->desc08()->updateState(self);
-    if (self->squad != NULL) {
+}
+
+// The upward normal of the floor the agent stands on, straight up without one.
+static inline void GetAgentFloorNormal(Agent* self, Vec4* up)
+{
+    s32 floorSide;
+    BodyContact* floor = FindColliderFloorContact(self, 0, &floorSide);
+    if (floor) {
+        Vu0::V(*up) = Vu0::MulX(Vu0::Vec::Of(floor->normal), Vu0::Vec::LoadScalar(g_contactSideSigns[floorSide]));
+    } else {
+        *up = g_unitZVector;
+    }
+}
+
+void UpdateAgent(Agent* self, f32 dt)
+{
+    UpdateCharacter(self, dt);
+    if (self->repicksAssignedTarget) {
+        PickAgentAssignedTarget(self);
+    }
+    UpdateAgentDecoyTarget(self);
+    if (self->loopsUntilLanding && FindColliderFloorContact(self, 0, NULL)) {
+        self->descriptor()->landLeap(self);
+    }
+    ApplyPendingAgentChanges(self);
+    SettleAgentState(self);
+    SetHeadingVelocityFromClip(self);
+    self->descriptor()->updateGoal(self, 0);
+    self->descriptor()->updateState(self);
+    if (self->squad) {
         QueueGuardSquadUpdate(self->squad);
     }
     DeliverAgentAttackHits(self);
-    // Stand on the floor: tilt the heading's turn onto the floor normal (straight up off the
-    // ground).
-    if (self->alignsToFloor != 0) {
-        Vec4 push;
+    // Tilt with the floor
+    if (self->alignsToFloor) {
+        Vec4 up;
         Mat3 headingTurn;
         Mat3 floorTilt;
-        s32 floorSide;
-        BodyContact* floor = (BodyContact*)FindColliderFloorContact(self, 0, &floorSide);
-        if (floor != NULL) {
-            Vec4 sideSignCopy;
-            u128 sideSign = Vu0::FromFloatAt(g_contactSideSigns[floorSide]);
-            Vu0::Q(push) = Vu0::MulX(Vu0::Q(floor->normal), sideSign);
-            Vu0::Q(sideSignCopy) = sideSign;
-        } else {
-            push = g_unitZVector;
-        }
+        GetAgentFloorNormal(self, &up);
         BuildAxisAngleMatrix(&g_unitZVector, self->heading, &headingTurn);
-        BuildShortestArcRotation(&g_unitZVector, &push, &floorTilt);
-        MulRotationInto(self, floorTilt, headingTurn);
+        BuildShortestArcRotation(&g_unitZVector, &up, &floorTilt);
+        self->headingMatrix = MulRotation(floorTilt, headingTurn);
     }
     ResetRootRestFrames(self);
     self->usesStartPhase = 0;
 }
 
-// Chooses the guard's next state from its own, its squad's and the clock: a due taunt comes first;
-// otherwise a calm squad sends it back to its patrol, a searching one to its search spot and an
-// alerted one to notice the target and chase it, each after the guard's own delay. Gives back
-// the current state when nothing changes.
+// Returns the state to be in: later once the time has passed, now until then.
+static inline s32 StateAfterTime(f32 time, s32 later, s32 now)
+{
+    if (time < g_gameClock.time) {
+        return later;
+    }
+    return now;
+}
+
+// The state the agent should be in, from the one it is in and its squad's: with a calm squad it goes back to
+// its patrol, with a searching one to its search spot, and with an alerted one it notices the target and
+// chases it. In most states it reacts to a change of its squad only after a delay of its own.
 s32 ChooseAgentState(Agent* self)
 {
     s32 next = self->state;
-    s32 squadState = GetGuardSquadState(self);
+    s32 squadState = GetAgentSquadState(self);
 
-    // A due taunt overrides everything but defeat and hurt.
     if (self->tauntTime < g_gameClock.time && self->state != AGENT_STATE_DEFEATED && self->state != AGENT_STATE_HURT
-        && self->stateClips[AGENT_STATE_TAUNT].obj != NULL) {
+        && self->stateClips[AGENT_STATE_TAUNT].obj) {
         next = AGENT_STATE_TAUNT;
     } else {
         switch (self->state) {
         case AGENT_STATE_DECIDE:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_SEARCHING:
-                next = AGENT_STATE_GO_TO_SEARCH;
-                break;
-            case AGENT_SQUAD_STATE_CALM:
+            case GUARD_SQUAD_STATE_CALM:
                 next = AGENT_STATE_RETURN;
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = AGENT_STATE_GO_TO_SEARCH;
+                break;
+            case GUARD_SQUAD_STATE_ALERTED:
                 next = AGENT_STATE_NOTICE;
                 break;
             }
             break;
         case AGENT_STATE_PATROL:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
-                break;
-            case AGENT_SQUAD_STATE_CALM:
-                // Calm: idle without a patrol clip, or once caught up with a patrol point that holds still.
-                if (self->patrolPlayer != NULL) {
-                    if ((self->flags & AGENT_FOLLOW_STATE_BITS) == AGENT_FOLLOW_STATE_ARRIVED) {
+            case GUARD_SQUAD_STATE_CALM:
+                // It has arrived at its patrol clip's point when the point rests, a pause on the route
+                if (self->patrolPlayer) {
+                    if (self->followState == FOLLOW_ARRIVED) {
                         next = AGENT_STATE_IDLE;
                     }
                 } else {
                     next = AGENT_STATE_IDLE;
                 }
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
+                break;
+            case GUARD_SQUAD_STATE_ALERTED:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
         case AGENT_STATE_IDLE:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
+            case GUARD_SQUAD_STATE_CALM:
+                if (self->patrolPlayer && self->followState == FOLLOW_MOVING) {
+                    next = AGENT_STATE_PATROL;
                 }
                 break;
-            case AGENT_SQUAD_STATE_CALM:
-                // Calm: back to the patrol once the patrol point moves off again.
-                if (self->patrolPlayer != NULL) {
-                    if ((self->flags & AGENT_FOLLOW_STATE_BITS) == 0) {
-                        next = AGENT_STATE_PATROL;
-                    }
-                }
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+            case GUARD_SQUAD_STATE_ALERTED:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
         case AGENT_STATE_PATROL_ACTION:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_CALM:
+            case GUARD_SQUAD_STATE_CALM:
                 break;
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+            case GUARD_SQUAD_STATE_ALERTED:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
         case AGENT_STATE_GO_TO_SEARCH:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_SEARCHING:
+            case GUARD_SQUAD_STATE_CALM:
+                next = AGENT_STATE_GIVE_UP_SEARCH;
+                break;
+            case GUARD_SQUAD_STATE_SEARCHING:
                 if (HasAgentReachedPathEnd(self)) {
                     next = AGENT_STATE_SEARCH;
                 }
                 break;
-            case AGENT_SQUAD_STATE_CALM:
-                next = AGENT_STATE_GIVE_UP_SEARCH;
-                break;
-            case AGENT_SQUAD_STATE_ALERTED:
+            case GUARD_SQUAD_STATE_ALERTED:
                 next = AGENT_STATE_NOTICE;
                 break;
             }
             break;
         case AGENT_STATE_SEARCH:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_CALM:
-                if (self->searchEndTime < g_gameClock.time) {
-                    next = AGENT_STATE_GIVE_UP_SEARCH;
-                }
+            case GUARD_SQUAD_STATE_CALM:
+                next = StateAfterTime(self->searchEndTime, AGENT_STATE_GIVE_UP_SEARCH, next);
                 break;
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->pathValid == 0) {
+            case GUARD_SQUAD_STATE_SEARCHING:
+                if (!self->pathValid) {
                     next = AGENT_STATE_GO_TO_SEARCH;
                 }
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
+            case GUARD_SQUAD_STATE_ALERTED:
                 next = AGENT_STATE_NOTICE;
                 break;
             }
             break;
         case AGENT_STATE_RETURN:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_CALM:
+            case GUARD_SQUAD_STATE_CALM:
                 if (HasAgentReachedPathEnd(self)) {
                     next = AGENT_STATE_PATROL;
                 }
                 break;
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_GO_TO_SEARCH;
-                }
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_GO_TO_SEARCH, next);
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+            case GUARD_SQUAD_STATE_ALERTED:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
         case AGENT_STATE_GIVE_UP_SEARCH:
             switch (squadState) {
-            case AGENT_SQUAD_STATE_SEARCHING:
-                next = AGENT_STATE_GO_TO_SEARCH;
-                break;
-            case AGENT_SQUAD_STATE_CALM:
-                if (self->statePlayer == NULL) {
+            case GUARD_SQUAD_STATE_CALM:
+                if (!self->statePlayer) {
                     next = AGENT_STATE_RETURN;
                 }
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->alertReactTime < g_gameClock.time) {
-                    next = AGENT_STATE_NOTICE;
-                }
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = AGENT_STATE_GO_TO_SEARCH;
+                break;
+            case GUARD_SQUAD_STATE_ALERTED:
+                next = StateAfterTime(self->alertReactTime, AGENT_STATE_NOTICE, next);
                 break;
             }
             break;
         case AGENT_STATE_LOSE_TARGET:
         case AGENT_STATE_TAUNT:
         case AGENT_STATE_HURT:
-            if (self->statePlayer == NULL) {
+            if (!self->statePlayer) {
                 next = AGENT_STATE_DECIDE;
             }
             break;
         case AGENT_STATE_CHASE:
-            // Chase: face the target at the path's end or when the clip ends, attack when in reach.
             switch (squadState) {
-            case AGENT_SQUAD_STATE_CALM:
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->loseTargetTime < g_gameClock.time) {
-                    next = AGENT_STATE_LOSE_TARGET;
-                }
+            case GUARD_SQUAD_STATE_CALM:
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->loseTargetTime, AGENT_STATE_LOSE_TARGET, next);
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->statePlayer == NULL) {
+            case GUARD_SQUAD_STATE_ALERTED:
+                if (!self->statePlayer) {
                     next = AGENT_STATE_FACE_TARGET;
-                } else if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->desc08()->canAttackTarget(self) != 0) {
+                } else if (self->stateClips[AGENT_STATE_ATTACK].obj && self->descriptor()->canAttackTarget(self)) {
                     next = AGENT_STATE_ATTACK;
-                } else if (HasAgentReachedPathEnd(self) != 0 && self->stateClips[AGENT_STATE_FACE_TARGET].obj != NULL) {
+                } else if (HasAgentReachedPathEnd(self) && self->stateClips[AGENT_STATE_FACE_TARGET].obj) {
                     next = AGENT_STATE_FACE_TARGET;
                 }
                 break;
             }
             break;
         case AGENT_STATE_FACE_TARGET:
-            // Face the target: attack when in reach, chase again once the path is gone.
             switch (squadState) {
-            case AGENT_SQUAD_STATE_CALM:
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->loseTargetTime < g_gameClock.time) {
-                    next = AGENT_STATE_LOSE_TARGET;
-                }
+            case GUARD_SQUAD_STATE_CALM:
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->loseTargetTime, AGENT_STATE_LOSE_TARGET, next);
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->stateClips[AGENT_STATE_ATTACK].obj != NULL && self->desc08()->canAttackTarget(self) != 0) {
+            case GUARD_SQUAD_STATE_ALERTED:
+                if (self->stateClips[AGENT_STATE_ATTACK].obj && self->descriptor()->canAttackTarget(self)) {
                     next = AGENT_STATE_ATTACK;
-                } else if (self->pathValid == 0 && self->stateClips[AGENT_STATE_CHASE].obj != NULL) {
+                } else if (!self->pathValid && self->stateClips[AGENT_STATE_CHASE].obj) {
                     next = AGENT_STATE_CHASE;
                 }
                 break;
             }
             break;
         case AGENT_STATE_ATTACK:
-            // Attack: chase again when the clip ends.
             switch (squadState) {
-            case AGENT_SQUAD_STATE_CALM:
-            case AGENT_SQUAD_STATE_SEARCHING:
-                if (self->loseTargetTime < g_gameClock.time) {
-                    next = AGENT_STATE_LOSE_TARGET;
-                }
+            case GUARD_SQUAD_STATE_CALM:
+            case GUARD_SQUAD_STATE_SEARCHING:
+                next = StateAfterTime(self->loseTargetTime, AGENT_STATE_LOSE_TARGET, next);
                 break;
-            case AGENT_SQUAD_STATE_ALERTED:
-                if (self->statePlayer == NULL) {
+            case GUARD_SQUAD_STATE_ALERTED:
+                if (!self->statePlayer) {
                     next = AGENT_STATE_CHASE;
                 }
                 break;
             }
             break;
         case AGENT_STATE_NOTICE:
-            if (self->statePlayer == NULL) {
+            if (!self->statePlayer) {
                 next = AGENT_STATE_CHASE;
             }
             break;
@@ -809,134 +696,112 @@ s32 ChooseAgentState(Agent* self)
     return next;
 }
 
-// Sets the point the agent heads for: snaps a copy to its path graph and takes it as the path's end
-// (snappedGoal) unless a valid path exists and the new point is within g_agentGoalReplanDistance
-// (40, in the ground plane) of the current end. A target that moves less than that keeps the old
-// end until the path is invalidated; one that moves further invalidates the path, so the next
-// BuildAgentPath plans to the new end at once.
+// Sets the point the agent heads for. A path it has stays good until the goal has moved more than
+// g_agentGoalReplanDistance from the path's end.
 void SetAgentGoalPoint(Agent* self, Vec4* point)
 {
-    Vec4 snapped;
     self->goalPoint = *point;
-    snapped = self->goalPoint;
-    if (self->pathGraph != NULL) {
-        SnapPointToOwnerGraph(self->pathGraph, &snapped, &snapped);
+    Vec4 snapped = self->goalPoint;
+    if (self->pathGraph) {
+        SnapPointToPointGraphObject(self->pathGraph, &snapped, &snapped);
     }
-    if (self->pathValid != 0) {
-        u128 offset = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(snapped));
-        s32 movedAway = g_agentGoalReplanDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
-        if (movedAway) {
-            self->pathValid = 0;
-        }
+    if (self->pathValid
+        && Vu0::DistanceXY(Vu0::Vec::Of(self->snappedGoal), Vu0::Vec::Of(snapped)) > g_agentGoalReplanDistance) {
+        self->pathValid = 0;
     }
-    if (self->pathValid == 0) {
+    if (!self->pathValid) {
         self->snappedGoal = snapped;
     }
 }
 
-// True when the path is valid and the agent has passed its last point (come within
-// g_agentPathPointReachDistance of it, FaceAgentAlongPath); ChooseAgentState tests it to end
-// return, go-to-search and chase.
 s32 HasAgentReachedPathEnd(Agent* self)
 {
     return self->pathValid != 0 && self->pathIndex == self->pathCount;
 }
 
-// Filter of BuildAgentPath's floor search (GatherCollidersInBox): refuses an untouchable part
-// (COLLIDER_FLAG_PART_UNTOUCHABLE, such as an attack volume) unless it is a liquid volume with a
-// nonzero push factor, and anything under a switched collider (the guards among them), flying
-// bee or rat, and accepts the rest as floor to land on.
+// Whether a leap may land on the collider: anything solid, or a liquid that carries what is in it, but no
+// living thing.
 s32 IsAgentLandingSurface(void* context, Collider* candidate)
 {
-    // An untouchable part counts only when it is a liquid volume that pushes (pushFactor not 0).
-    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) != 0) {
-        if ((candidate->desc->flags & CLASS_FLAG_LIQUID_VOLUME) == 0)
+    if (candidate->partUntouchable) {
+        if (!(candidate->desc->flags & CLASS_FLAG_LIQUID_VOLUME)) {
             return 0;
-        if (candidate->pushFactor == 0.0f)
+        }
+        if (candidate->buoyancyFactor == 0.0f) {
             return 0;
+        }
     }
-    // Guards and the other switched colliders, bees and rats are not ground.
-    if (IsObjectOfKind(candidate->root, CLASS_SWITCHED_COLLIDER) != 0 || IsObjectOfKind(candidate->root, CLASS_BEE) != 0
-        || IsObjectOfKind(candidate->root, CLASS_RAT) != 0)
+    if (IsObjectOfKind(candidate->root, CLASS_CONTROLLABLE) || IsObjectOfKind(candidate->root, CLASS_BEE)
+        || IsObjectOfKind(candidate->root, CLASS_RAT)) {
         return 0;
+    }
     return 1;
 }
 
-// Whether two points are within reach of each other in the ground plane (x and y).
-static inline s32 IsNearPoint(Vu0::Vec a, Vu0::Vec b, f32 reach)
-{
-    return Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(a, b), Vu0::Sub(a, b)))) < reach;
-}
+#define AGENT_LEAP_LENGTH_STEP 100.0f       // how much further each try for a landing point leaps
+#define AGENT_LANDING_PROBE_REACH 500.0f    // how far above and below the landing point its floor is looked for
 
-// The game clock's time (its second word), read through the clock's address.
-static inline f32 ClockTime(const GameClock* clock) { return clock->time; }
-
-// Builds the agent's path to its snapped goal point. A valid path is rebuilt only once
-// g_agentPathRebuildInterval (0.5 s) has passed since the last build, so a moving agent re-plans
-// from where it now stands twice a second; an invalid one is built at once. With leapActive set it
-// makes a two-point path whose end is limited to leapSpan from the agent and set on the floor
-// below; otherwise it asks its path graph for up to 16 points (a longer route is cut short and
-// finished by a later rebuild), falling back to the straight two-point path when there is no graph
-// or no route. It resets pathIndex and stamps the time.
+// Plans the path to the goal, every g_agentPathRebuildInterval or at once if there is none: the length of a
+// leap toward it, or a route through the path graph, or a straight line where there is no route. A route
+// of more points than pathPoints holds is cut short; a later one goes on from there.
 void BuildAgentPath(Agent* self)
 {
-    if (self->pathValid != 0) {
-        if (!(g_agentPathRebuildInterval[0] < ClockTime(&g_gameClock) - self->pathBuiltTime)) return;
+    if (self->pathValid && !(g_agentPathRebuildInterval < g_gameClock.time - self->pathBuiltTime)) {
+        return;
     }
-    // A leaping agent: the end of a leap of at most leapSpan toward the goal, snapped to the path
-    // graph and moved out further when it lands too near.
-    if (self->leapActive != 0) {
+    if (self->leapActive) {
+        // The leap lands on the path graph, no nearer than half its length
         self->pathCount = 2;
+        self->pathPoints[0] = self->worldPos;
         u128 start = Vu0::Q(self->worldPos);
-        Vu0::Q(self->pathPoints[0]) = start;
-        f32 leapLength = __builtin_fabsf(self->leapSpan);
+        f32 leapLength = fabsf(self->leapSpan);
         u128 goal = Vu0::Q(self->snappedGoal);
-        f32 goalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Sub(goal, start), Vu0::Sub(goal, start))));
+        f32 goalDistance = Vu0::DistanceXY(goal, start);
         Vec4 leapEnd;
         if (leapLength < goalDistance) {
             f32 fraction = leapLength / goalDistance;
-            Vu0::Q(leapEnd) = Vu0::MulXSum(goal, Vu0::Scalar(fraction), start, Vu0::Scalar(1.0f - fraction));
+            Vu0::Q(leapEnd) = Vu0::PointBetweenEndFirst(start, goal, fraction);
         } else {
             Vu0::Q(leapEnd) = goal;
         }
         Vec4 snappedEnd;
-        if (self->pathGraph != NULL) {
-            SnapPointToOwnerGraph(self->pathGraph, &leapEnd, &snappedEnd);
+        if (self->pathGraph) {
+            SnapPointToPointGraphObject(self->pathGraph, &leapEnd, &snappedEnd);
         } else {
             snappedEnd = leapEnd;
         }
-        f32 reach = (leapLength <? goalDistance) * 0.5f;
+        f32 reach = MinF(leapLength, goalDistance) * 0.5f;
         Vec4 landing = snappedEnd;
-        while (IsNearPoint(Vu0::Vec::Of(landing), Vu0::Vec::Of(self->worldPos), reach)) {
-            f32 longer = leapLength + 100.0f;
-            leapLength = longer <? goalDistance;
+        while (Vu0::DistanceXY(Vu0::Vec::Of(landing), Vu0::Vec::Of(self->worldPos)) < reach) {
+            leapLength = MinF(leapLength + AGENT_LEAP_LENGTH_STEP, goalDistance);
             f32 fraction = leapLength / goalDistance;
-            Vu0::Q(landing) = Vu0::MulXSum(Vu0::Q(self->snappedGoal), Vu0::Scalar(fraction), Vu0::Q(self->worldPos), Vu0::Scalar(1.0f - fraction));
-            SnapPointToOwnerGraph(self->pathGraph, &landing, &landing);
+            Vu0::Q(landing) = Vu0::PointBetweenEndFirst(self->worldPos, self->snappedGoal, fraction);
+            SnapPointToPointGraphObject(self->pathGraph, &landing, &landing);
         }
-        // Drop the landing point onto the floor below it (within 500 up or down), at the agent's
-        // foot height.
+        // Find the floor there, and raise the landing point to where the agent's origin is as it stands on it
         PushBackMemoryMark();
         Vec4 probeBelow;
         Vec4 probeAbove;
         ColliderSpan span;
         s32 foundCount;
         Collider** found;
-        Vu0::Set(probeBelow, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(-500.0f)));
-        Vu0::Set(probeAbove, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(500.0f)));
+        Vu0::Set(probeBelow, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(-AGENT_LANDING_PROBE_REACH)));
+        Vu0::Set(probeAbove, Vu0::MulAddX(Vu0::Q(landing), Vu0::Q(g_unitZVector), Vu0::Scalar(AGENT_LANDING_PROBE_REACH)));
         GatherCollidersInBox(self->world, self, &probeBelow, &probeAbove, IsAgentLandingSurface, self, &foundCount, &found);
-        if (FindNearestSpanObject(1, &probeAbove, &probeBelow, foundCount, found, &span) != NULL) {
-            f32 footHeight = -((f32*)self->mesh.verts)[(self->probeIndex << 2) + 2] - 1.0f;
-            if (self->contactsDisabled != 0) footHeight += self->probeDepth;
-            Vu0::Q(landing) = Vu0::MulAddX(Vu0::Q(span.q[0]), Vu0::Q(g_unitZVector), Vu0::Scalar(footHeight));
+        if (FindFirstColliderOnSegment(NEAREST_SPAN_SKIP_START, &probeAbove, &probeBelow, foundCount, found, &span)) {
+            f32 footHeight = -self->mesh.verts[self->probeIndex].z - 1.0f;
+            if (self->contactsDisabled) {
+                footHeight += self->probeDepth;
+            }
+            Vu0::Q(landing) = Vu0::MulAddX(Vu0::Q(span.point[0]), Vu0::Q(g_unitZVector), Vu0::Scalar(footHeight));
         }
         PopBackMemoryMark();
         self->pathPoints[1] = landing;
     } else {
-        // A walking agent: the path graph's route to the goal, or a straight line.
         self->pathCount = 0;
-        if (self->pathGraph != NULL) {
-            self->pathCount = FindOwnerGraphPath(self->pathGraph, &self->worldPos, &self->snappedGoal, 0x10, self->pathPoints);
+        if (self->pathGraph) {
+            self->pathCount = FindPointGraphObjectPath(self->pathGraph, &self->worldPos, &self->snappedGoal,
+                                                 ARRAY_COUNT(self->pathPoints), self->pathPoints);
         }
         if (self->pathCount == 0) {
             self->pathCount = 2;
@@ -946,80 +811,63 @@ void BuildAgentPath(Agent* self)
     }
     self->pathIndex = 0;
     self->pathValid = 1;
-    self->pathBuiltTime = ClockTime(&g_gameClock);
+    self->pathBuiltTime = g_gameClock.time;
 }
 
-// value clamped to the range range[0] to range[1].
-static inline f32 ClampTo(f32 value, const f32* range)
-{
-    f32 lo = range[0];
-    f32 hi = range[1];
-    f32 clamped;
-    if (value < lo)
-        clamped = lo;
-    else if (hi < value)
-        clamped = hi;
-    else
-        clamped = value;
-    return clamped;
-}
-
-// Turns the agent along its path: skips the points it is already near, takes the direction to the
-// next one (or the last segment's) as the yaw, and when it faces with a pitch (usesPitch) works the
-// pitch out from the horizontal and vertical distance to the goal through two clamped curves.
+// Turns the agent toward the next point of its path, or on past the last one. A flying agent also pitches up
+// or down, the more the further the goal is above or below it, but less when the goal is far off.
 void FaceAgentAlongPath(Agent* self)
 {
-    self->desc08()->buildPath(self);
+    self->descriptor()->buildPath(self);
 
-    // Skip the path points already within reach (g_agentPathPointReachDistance, 50 in the ground plane).
-    for (;;) {
-        if (!(self->pathIndex < self->pathCount)) break;
-        s32 i = self->pathIndex;
-        u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->pathPoints[i]));
-        s32 outOfReach = g_agentPathPointReachDistance < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(offset, offset)));
-        if (outOfReach) break;
-        self->pathIndex = i + 1;
+    while (self->pathIndex < self->pathCount) {
+        if (Vu0::DistanceXY(Vu0::Vec::Of(self->worldPos), Vu0::Vec::Of(self->pathPoints[self->pathIndex]))
+            > g_agentPathPointReachDistance) {
+            break;
+        }
+        self->pathIndex++;
     }
     Vec4 dir;
     if (self->pathIndex < self->pathCount) {
         Vu0::Set(dir, Vu0::Sub(Vu0::Q(self->pathPoints[self->pathIndex]), Vu0::Q(self->worldPos)));
     } else {
-        s32 count = self->pathCount;
-        Vu0::Set(dir, Vu0::Sub(Vu0::Q(self->pathPoints[count - 1]), Vu0::Q(self->pathPoints[count - 2])));
+        Vu0::Set(dir, Vu0::Sub(Vu0::Q(self->pathPoints[self->pathCount - 1]), Vu0::Q(self->pathPoints[self->pathCount - 2])));
     }
     f32 yaw;
-    if (1.0f < Vu0::ToFloat(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(dir), Vu0::Q(dir))))) {
+    if (Vu0::ToFloat(Vu0::LengthXY(Vu0::Q(dir))) > 1.0f) {
         yaw = ArctangentOfRatio(dir.y, dir.x);
     } else {
         yaw = self->heading;
     }
     f32 pitch;
-    // A flying agent pitches toward the goal: more the further and higher it is (the alert states
-    // aim higher by pitchAimLift).
-    if (self->usesPitch == 0) {
+    if (!self->flies) {
         pitch = 0.0f;
     } else {
-        u128 toGoal = Vu0::Sub(Vu0::Q(self->snappedGoal), Vu0::Q(self->worldPos));
-        f32 goalDistance = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(toGoal, toGoal)));
+        f32 goalDistance = Vu0::DistanceXY(self->snappedGoal, self->worldPos);
         f32 height = self->snappedGoal.z - self->worldPos.z;
         switch (self->state) {
-        case AGENT_STATE_GO_TO_SEARCH: case AGENT_STATE_SEARCH: case AGENT_STATE_NOTICE: case AGENT_STATE_TAUNT:
-        case AGENT_STATE_CHASE: case AGENT_STATE_FACE_TARGET: case AGENT_STATE_ATTACK: case 15:   // 15: the unnamed state
+        case AGENT_STATE_GO_TO_SEARCH:
+        case AGENT_STATE_SEARCH:
+        case AGENT_STATE_NOTICE:
+        case AGENT_STATE_TAUNT:
+        case AGENT_STATE_CHASE:
+        case AGENT_STATE_FACE_TARGET:
+        case AGENT_STATE_ATTACK:
+        case AGENT_STATE_SCRIPTED:
             height += self->pitchAimLift;
             break;
         }
-        f32 distanceFactor = EvaluateQuadratic(g_agentPitchDistanceCoefficients.c, goalDistance);
-        distanceFactor = ClampTo(distanceFactor, g_agentPitchDistanceLimits.c);
-        f32 heightAbs = __builtin_fabsf(height);
-        f32 heightFactor = EvaluateQuadratic(g_agentPitchHeightCoefficients.c, heightAbs);
-        heightFactor = ClampTo(heightFactor, g_agentPitchHeightLimits);
-        pitch = distanceFactor * heightFactor * g_agentPitchScale[0];
-        if (height < 0.0f) pitch = -pitch;
+        f32 distanceFactor =
+            g_agentPitchDistanceLimits.Limit(g_agentPitchDistanceCoefficients.Eval(goalDistance));
+        f32 heightFactor = g_agentPitchHeightLimits.Limit(g_agentPitchHeightCoefficients.Eval(fabsf(height)));
+        pitch = distanceFactor * heightFactor * g_agentPitchScale;
+        if (height < 0.0f) {
+            pitch = -pitch;
+        }
     }
     SetAgentFacingAngles(self, yaw, pitch);
 }
 
-// Turns the agent toward its goal point: heading and pitch from the direction to it.
 void FaceAgentTowardGoalPoint(Agent* self)
 {
     f32 heading;
@@ -1028,10 +876,8 @@ void FaceAgentTowardGoalPoint(Agent* self)
     SetAgentFacingAngles(self, heading, pitch);
 }
 
-// The agent's updateGoal: keeps its goal point for its state. Notice, taunt, chase, face-target and
-// attack aim at its target (selectTarget); on entering a state (onEntry, from
-// EnterAgentState) return aims at the patrol route (or its starting point without a patrol clip)
-// and go-to-search at the squad's search spot.
+// Keeps the goal of the agent's state: its target when it is after one; and, set on entering the state, its
+// patrol route, or its starting point without one, when it goes back, and its search spot when it searches.
 void UpdateAgentGoal(Agent* self, s32 onEntry)
 {
     Vec4 goal;
@@ -1041,24 +887,24 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
     case AGENT_STATE_ATTACK: {
-        PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-        if (target != NULL) SetAgentGoalPoint(self, &target->worldPos);
+        PlacedObject* target = self->descriptor()->selectTarget(self);
+        if (target) {
+            SetAgentGoalPoint(self, &target->worldPos);
+        }
         break;
     }
     case AGENT_STATE_RETURN:
-        if (onEntry != 0) {
-            // Return to the patrol clip's route, at the point nearest the guard (searched from the
-            // saved time) or at the saved time itself; PATROL then starts the clip at
-            // patrolResumeTime at normal speed. Without a patrol clip, to the starting point.
-            if (self->patrolClip != NULL) {
+        if (onEntry) {
+            if (self->patrolClip) {
                 switch (self->patrolReturnMode) {
                 case AGENT_PATROL_RETURN_NEAREST:
-                    FindNearestAnimationPathTime(self->patrolClip, self, self->patrolSavedTime, &self->worldPos, &self->patrolResumeTime, &goal, NULL);
+                    FindNearestAnimationPathTime(self->patrolClip, self, self->patrolSavedTime, &self->worldPos,
+                                                 &self->patrolResumeTime, &goal, NULL);
                     break;
                 case AGENT_PATROL_RETURN_WHERE_LEFT: {
                     self->patrolResumeTime = self->patrolSavedTime;
-                    PoseSource* mover = FindEntryByObjectId(self->patrolClip, self)->mover;
-                    mover->vtbl[0](mover, self, self->patrolResumeTime, 1.0f, 0, &goal, 0);
+                    PositionCurve* curve = FindAnimationTrackForObject(self->patrolClip, self)->pos;
+                    curve->vt->evaluate(curve, self, self->patrolResumeTime, 1.0f, 0, &goal, NULL);
                     break;
                 }
                 }
@@ -1070,60 +916,70 @@ void UpdateAgentGoal(Agent* self, s32 onEntry)
         }
         break;
     case AGENT_STATE_GO_TO_SEARCH:
-        if (onEntry != 0) SetAgentGoalPoint(self, &self->searchSpot);
+        if (onEntry) {
+            SetAgentGoalPoint(self, &self->searchSpot);
+        }
         break;
     }
 }
 
-// Script property getter: writes 1 to *out when the path is valid and the agent heads for its
-// next-to-last point or a later one (pathIndex at least pathCount - 2), else 0.
-void IsAgentNearPathEnd(Agent* self, s32* out) { if (self->pathValid && self->pathIndex >= self->pathCount - 2) { *out = 1; return; } *out = 0; }
-
-// Plays the patrol stop's animation on the patrol player, bound to the stop's id and the agent, and
-// puts the agent's own position and orientation attachments of it, when it has them, into mode 5:
-// the agent steers after them (PATROL_ACTION in UpdateAgentState) instead of being placed by them.
-void PlayAgentPatrolStopAnimation(Agent* self)
+// Script property getter: whether the agent is on the last two legs of its path.
+void StoreAgentNearPathEnd(Agent* self, s32* out)
 {
-    PatrolStop* patrolStop = self->patrolStop;
-    if (patrolStop->animation != NULL) {
-        s32 binding[2];
-        binding[0] = patrolStop->id;
-        binding[1] = (s32)self;
-        CreateAnimationPlayer(patrolStop->animation, self, 1, (TargetBinding*)binding, 1, &self->patrolPlayer, 0.0f, 1.0f);
-        AddAnimationPlayerRecordCallback(self->patrolPlayer, (PlacedObject**)self->patrolStop);
-        Attachment* attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
-        if ((void*)attachment == self->positionAttachment) {
-            attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
-        }
-        if ((void*)attachment == self->orientationAttachment) {
-            attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
-        }
+    if (self->pathValid && self->pathIndex >= self->pathCount - 2) {
+        *out = 1;
+    } else {
+        *out = 0;
     }
 }
 
-// The agent's updateState, its per-frame state work (from UpdateAgent): patrol and idle steer after
-// the patrol clip's point when its attachments drive it (SteerAgentAlongPatrolClip), a patrol action
-// steers after its stop's animation and schedules the stop group's timeouts (UpdatePatrolStopGroup),
-// return, go-to-search and chase face along the path, and notice, taunt, face-target and attack
-// face the goal point.
+// Keeps the patrol animation from placing the agent, which walks after it by itself instead.
+static inline void SetPatrolPoseSelfDriven(Agent* self)
+{
+    PoseSource* source = FindAnimationPlayerPoseSource(self->patrolPlayer, GetEffectiveObjectId(self));
+    if (source == self->positionSource) {
+        source->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+    }
+    if (source == self->rotationSource) {
+        source->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
+    }
+}
+
+// Plays the animation of the patrol stop, with the agent in the place of the stop. The animation does not
+// place the agent; the agent walks after it (UpdateAgentState).
+void PlayAgentPatrolStopAnimation(Agent* self)
+{
+    if (self->patrolStop->animation) {
+        TargetBinding binding;
+        binding.key = self->patrolStop->id;
+        binding.object = self;
+        CreateAnimationPlayer(self->patrolStop->animation, self, 1, &binding, ANIMATION_PLAYER_FOLLOW_CURVES,
+                              &self->patrolPlayer, 0.0f, 1.0f);
+        AddAnimationPlayerListener(self->patrolPlayer, self->patrolStop);
+        SetPatrolPoseSelfDriven(self);
+    }
+}
+
+// Turns the agent the way its state wants: after its patrol, along its path or at its goal.
 void UpdateAgentState(Agent* self)
 {
-    self->desc08()->selectTarget(self);
+    self->descriptor()->selectTarget(self);
     switch (self->state) {
     case AGENT_STATE_DECIDE:
     case AGENT_STATE_HURT:
         break;
     case AGENT_STATE_PATROL:
     case AGENT_STATE_IDLE:
-        if (HasAnimationDrivenAttachment(self) != 0)
+        if (HasSelfDrivenPoseSource(self)) {
             SteerAgentAlongPatrolClip(self);
+        }
         break;
     case AGENT_STATE_PATROL_ACTION:
-        if (self->patrolPlayer != NULL) {
+        if (self->patrolPlayer) {
             f32 heading;
             f32 pitch = 0.0f;
             f32 speed;
-            ComputeObjectSteeringHeading(g_gameClock.dt, self->heading, self, NULL, NULL, &heading, self->usesPitch ? &pitch : NULL, &speed);
+            ComputePatrolSteering(self, &heading, &pitch, &speed);
             SetAgentFacingAngles(self, heading, pitch);
         }
         QueuePatrolStopGroupUpdate(self->patrolStop->group);
@@ -1142,87 +998,83 @@ void UpdateAgentState(Agent* self)
     }
 }
 
-// Moves the agent to a new state: drops a pending change request, calls leaveState and enterState
-// around storing the state and the time it began, and tells the script
-// (SCRIPT_EVENT_AGENT_STATE_CHANGED) the old and new state. context goes to both (a clip to play).
-void ChangeAgentState(Agent* self, s32 state, void* context)
+// Moves the agent to a state, which plays clip in place of its own unless that is null.
+void ChangeAgentState(Agent* self, s32 state, Animation* clip)
 {
     self->requestBits &= ~AGENT_REQUEST_CHANGE_STATE;
-    if (self->state == state) return;
+    if (self->state == state) {
+        return;
+    }
     s32 oldState = self->state;
-    self->desc08()->leaveState(self, state, context);
+    self->descriptor()->leaveState(self, state, clip);
     self->state = state;
     self->stateTime = g_gameClock.time;
-    self->desc08()->enterState(self, oldState, context);
-    StateChangeArgs args;
-    args.oldSlot = &oldState;
-    args.stateSlot = &self->state;
-    TriggerScriptEvent(self, SCRIPT_EVENT_AGENT_STATE_CHANGED, 2, &args);
+    self->descriptor()->enterState(self, oldState, clip);
+    void* args[2];
+    args[0] = &oldState;
+    args[1] = &self->state;
+    TriggerScriptEvent(self, SCRIPT_EVENT_AGENT_STATE_CHANGED, ARRAY_COUNT(args), args);
 }
 
-// Forces a state (from the script): -1 releases the forced state, any other state holds it (no
-// ChooseAgentState changes) and changes to it.
-void ForceAgentState(Agent* self, s32 state, void* context)
+// Moves the agent to a state and keeps it there; AGENT_STATE_NONE lets it choose for itself again.
+void ForceAgentState(Agent* self, s32 state, Animation* clip)
 {
-    if (state == -1) {
+    if (state == AGENT_STATE_NONE) {
         self->stateForced = 0;
     } else {
         self->stateForced = 1;
-        ChangeAgentState(self, state, context);
+        ChangeAgentState(self, state, clip);
     }
 }
 
-// The agent's leaveState, run as it leaves its state for nextState: remembers the clip's phase,
-// clears the clip-motion, facing, state-lock and loop-back flags and takes the attack parts out of
-// the world. Per state it then saves and stops the patrol, hands a patrol action's object back,
-// starts the attack cooldown, turns contacts back on after hurt (or a revival from defeat) or
-// clears the lose-target deadline. The state player is stopped last.
+// Takes the attack parts out of the world until the next attack uses them.
+static inline void RemoveAgentAttackParts(Agent* self)
+{
+    for (s32 i = 0; i < self->attackPartCount; i++) {
+        // Bug: does not test for a part that StartAgent did not find. Nor do CollideAgentWithObject and
+        // HitAttackContacts.
+        self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
+    }
+}
+
 void LeaveAgentState(Agent* self, s32 nextState)
 {
-    s32 i;
-    // Remember how far the state clip got, so a related clip can resume there.
-    if (self->statePlayer != NULL) {
+    // A clip of the same group goes on from here
+    if (self->statePlayer) {
         self->lastClipPhase = self->statePlayer->time / self->statePlayer->anim->length;
     }
     self->followsClipMotion = 0;
     self->facingLocked = 0;
     self->stateLocked = 0;
-    self->loopBackArmed = 0;
-    for (i = 0; i < self->attackPartCount; i++) {
-        self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
-    }
+    self->loopsUntilLanding = 0;
+    RemoveAgentAttackParts(self);
     switch (self->state) {
     case AGENT_STATE_PATROL:
-        // Patrol: remember the patrol clip's time and speed (where a patrol stop was reached, or
-        // where the alert took the guard off its route). Idle keeps the clip playing.
-        if (self->patrolPlayer != NULL && nextState != AGENT_STATE_IDLE) {
+        // Remember where the patrol is left. Idle keeps the clip playing
+        if (self->patrolPlayer && nextState != AGENT_STATE_IDLE) {
             self->patrolSavedTime = self->patrolPlayer->time;
             self->patrolSavedSpeed = self->patrolPlayer->speed;
-            StopAnimationPlayer(self->patrolPlayer);
-            self->patrolPlayer = NULL;
+            StopAndClearAnimationPlayer(&self->patrolPlayer);
         }
         break;
     case AGENT_STATE_PATROL_ACTION:
-        // Patrol action: stop its animation and hand the stop back (state 0); back on patrol, the
-        // clip resumes at the time the stop was reached.
-        if (self->patrolPlayer != NULL) {
-            StopAnimationPlayer(self->patrolPlayer);
-            self->patrolPlayer = NULL;
-        }
+        // Hand the stop back; the patrol goes on from where it was reached
+        StopAndClearAnimationPlayer(&self->patrolPlayer);
         self->patrolStop->desc->removeListener(self->patrolStop, self);
-        SetPatrolStopState(self->patrolStop, 0);
+        SetPatrolStopState(self->patrolStop, PATROL_STOP_OFF);
         self->patrolStop = NULL;
         if (nextState == AGENT_STATE_PATROL) {
             self->patrolResumeTime = self->patrolSavedTime;
         }
         break;
     case AGENT_STATE_ATTACK:
-        self->nextAttackTime = g_gameClock.time + RandomFloatInRange(self->attackCooldownMin, self->attackCooldownMax);
+        self->nextAttackTime = g_gameClock.time + self->attackCooldownRange.Random();
         break;
     case AGENT_STATE_DEFEATED:
-        // Defeated, then revived: contacts on again, as after a hurt.
+        // Brought back to life
         self->state = nextState;
         InitContactPairFlags(g_currentWorld, self);
+        // fall through
     case AGENT_STATE_HURT:
         self->contactsDisabled = 0;
         break;
@@ -1230,103 +1082,145 @@ void LeaveAgentState(Agent* self, s32 nextState)
         self->loseTargetTime = TIME_NEVER;
         break;
     }
-    if (self->statePlayer != NULL) {
-        StopAnimationPlayer(self->statePlayer);
-        self->statePlayer = NULL;
+    if (self->statePlayer) {
+        StopAndClearAnimationPlayer(&self->statePlayer);
         self->requestBits &= ~AGENT_REQUEST_END_STATE_CLIP;
     }
 }
 
-// The agent's enterState, run as it enters its new state from previousState: follows the state's
-// secondary clip as the mesh, does the per-state work (the patrol clip resumed, the coin drop,
-// defeated flag and fade-out on defeat, one hit used up when hurt, the search, notice and taunt
-// deadlines cleared), then plays the state's clip (or clipOverride) on the state player at the
-// remembered phase and faces along the path or at the goal.
+// How far through a state's clip starts, 0 to 1. The first IDLE starts at startPhase, or at random when that is
+// negative. The last clip, or one of its group, goes on from where that was. Any other starts at 0.
+static inline f32 ChooseClipStartPhase(Agent* self, Animation* clip)
+{
+    f32 phase;
+    if (self->state == AGENT_STATE_IDLE && self->usesStartPhase) {
+        phase = self->startPhase >= 0.0f ? self->startPhase : RandomFraction();
+    } else if (!self->lastClip) {
+        phase = 0.0f;
+    } else if (clip == self->lastClip) {
+        phase = self->lastClipPhase;
+    } else {
+        phase = 0.0f;
+        for (s32 i = 0; i < self->clipGroupCount; i++) {
+            AgentClipGroup* group = &self->clipGroups[i];
+            u32 j;
+            for (j = 0; j < AGENT_CLIP_GROUP_ID_COUNT; j++) {
+                if (self->lastClip->id == group->ids[j]) {
+                    break;
+                }
+            }
+            if (j < AGENT_CLIP_GROUP_ID_COUNT) {
+                for (j = 0; j < AGENT_CLIP_GROUP_ID_COUNT; j++) {
+                    if (clip->id == group->ids[j]) {
+                        break;
+                    }
+                }
+                if (j < AGENT_CLIP_GROUP_ID_COUNT) {
+                    phase = self->lastClipPhase;
+                    break;
+                }
+            }
+        }
+    }
+    return phase;
+}
+
+// Plays clip on the agent as the clip of its state.
+static inline void PlayAgentStateClip(Agent* self, Animation* clip, s32 previousState)
+{
+    f32 phase = ChooseClipStartPhase(self, clip);
+    s32 playMode = ANIMATION_PLAYER_FOLLOW_CURVES;
+    if (phase != 0.0f) {
+        playMode |= ANIMATION_PLAYER_SEEK_EVENTS;
+    }
+    if (previousState == AGENT_STATE_DEFEATED) {
+        playMode |= ANIMATION_PLAYER_FORCE_POSES;
+    }
+    if (self->clipBinding.key == OBJECT_ID_NONE || !self->clipBinding.object) {
+        CreateAnimationPlayerForObject(clip, self, phase * clip->length, 1.0f, playMode, &self->statePlayer);
+    } else {
+        CreateAnimationPlayer(clip, self, 1, &self->clipBinding, playMode, &self->statePlayer, phase * clip->length, 1.0f);
+    }
+    self->lastClip = clip;
+    self->lastClipPhase = 0.0f;
+}
+
+// Defeats the agent: it drops its reward, leaves its patrol stops and its target, and, if it fades out, does so from
+// now on, to be gone fadeDelay seconds after the end of clip, which may be null.
+static inline void DefeatAgent(Agent* self, Animation* clip)
+{
+    Vec4 dropPoint;
+    s32 count;
+    BaseObject** stops;
+    TransformPointBetweenFrames(self, NULL, &self->coinDropOffset, &dropPoint);
+    DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropSkipsAssist);
+    InitContactPairFlags(g_currentWorld, self);
+    // The other guards no longer wait for it at the stops of its patrol
+    if (self->patrolClip) {
+        PushBackMemoryMark();
+        GatherAnimationEventObjects(self->patrolClip, self, &count, &stops);
+        for (s32 i = 0; i < count; i++) {
+            PatrolStop* stop = (PatrolStop*)stops[i];
+            RemovePatrolStopFromGroup(stop->group, stop);
+        }
+        PopBackMemoryMark();
+    }
+    SetFlagTableBit(&g_flagTable, self->defeatedFlagIndex);
+    if (self->target) {
+        self->target->desc->removeListener(self->target, self);
+        self->target = NULL;
+    }
+    if (self->fadesOut) {
+        f32 fadeDelay = self->fadeDelay;
+        if (clip) {
+            fadeDelay += clip->length;
+        }
+        FadeOutPlacedObject(self, fadeDelay);
+    }
+    self->contactsDisabled = 1;
+}
+
 void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
 {
     Animation* clip;
-    Collider* secondaryClip;
-
-    // The state's clip (or the one given) and its secondary clip, which the agent's mesh follows.
-    if (clipOverride != NULL) {
+    if (clipOverride) {
         clip = clipOverride;
     } else {
         clip = (Animation*)self->stateClips[self->state].obj;
     }
-    secondaryClip = (Collider*)self->secondaryClips[self->state].obj;
-    if (secondaryClip == NULL) {
-        secondaryClip = self->defaultSecondaryClip;
+    Collider* shape = (Collider*)self->stateShapes[self->state].obj;
+    if (!shape) {
+        shape = self->defaultShape;
     }
-    SetTurningColliderTargetShape(self, secondaryClip, 0);
-    self->desc08()->updateGoal(self, 1);
+    SetCharacterTargetShape(self, shape, 0);
+    self->descriptor()->updateGoal(self, 1);
 
     switch (self->state) {
     case AGENT_STATE_IDLE:
-        // Idle: the patrol clip held over from PATROL plays on at normal speed (its point holds
-        // still), or without one the agent faces its starting heading.
-        if (self->patrolPlayer != NULL) {
+        if (self->patrolPlayer) {
             SetAnimationPlayerSpeed(self->patrolPlayer, 1.0f);
         } else {
             SetAgentFacingAngles(self, self->initialAngles.z, 0.0f);
         }
         break;
     case AGENT_STATE_PATROL_ACTION:
-        // Patrol action: play the stop's animation once the stop is on (state 2); a stop of the
-        // squad's waiting group stays ready (1) until every stop of its group is.
-        if (self->patrolStop->state == 2) {
+        // A stop that waits for the others of its group plays its animation when they are all ready
+        // (HandleAgentNotification)
+        if (self->patrolStop->state == PATROL_STOP_ON) {
             PlayAgentPatrolStopAnimation(self);
         }
         break;
     case AGENT_STATE_PATROL:
-        // Patrol: play the patrol clip from patrolResumeTime (not after IDLE, which kept it playing),
-        // steering after its point through its mode-5 attachments.
-        if (self->patrolClip != NULL && previousState != AGENT_STATE_IDLE) {
-            Attachment* attachment;
-            CreateAnimationPlayerWithoutPresetTargets(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed, 1, &self->patrolPlayer);
-            attachment = FindPlayerAttachmentByOwner(self->patrolPlayer, GetEffectiveObjectId(self));
-            if ((void*)attachment == self->positionAttachment) {
-                attachment->positionMode = POSE_SOURCE_MODE_SELF_DRIVEN;
-            }
-            if ((void*)attachment == self->orientationAttachment) {
-                attachment->rotationMode = POSE_SOURCE_MODE_SELF_DRIVEN;
-            }
+        // The clip moves the point, not the agent, which walks after it (SteerAgentAlongPatrolClip)
+        if (self->patrolClip && previousState != AGENT_STATE_IDLE) {
+            CreateAnimationPlayerForObject(self->patrolClip, self, self->patrolResumeTime, self->patrolSavedSpeed,
+                                           ANIMATION_PLAYER_FOLLOW_CURVES, &self->patrolPlayer);
+            SetPatrolPoseSelfDriven(self);
         }
         break;
-    case AGENT_STATE_DEFEATED: {
-        Quad4 dropPoint;
-        s32 count;
-        BaseObject** list;
-        // Drop the coins, take the patrol's objects out of their groups, set the defeated flag, let
-        // go of the target and fade out after the clip.
-        TransformPointBetweenFrames(self, NULL, (Vec4*)self->coinDropOffset, (Vec4*)&dropPoint);
-        DropRewardPickups(&g_assistController, &dropPoint, self->coinDropCount, self->coinDropKeepsCountdowns);
-        InitContactPairFlags(g_currentWorld, self);
-        if (self->patrolClip != NULL) {
-            s32 i;
-            PushBackMemoryMark();
-            i = 0;
-            GatherAnimationEventObjects(self->patrolClip, self, &count, &list);
-            while (i < count) {
-                BaseObject* object = list[i++];
-                RemovePatrolStopFromGroup(((PatrolStop*)object)->group, (PatrolStop*)object);
-            }
-            PopBackMemoryMark();
-        }
-        SetFlagTableBit(&g_flagTable, self->defeatedFlagIndex);
-        if (self->target != NULL) {
-            self->target->desc->removeListener(self->target, self);
-            self->target = NULL;
-        }
-        if (self->fadesOut != 0) {
-            f32 fadeDelay = self->fadeDelay;
-            if (clip != NULL) {
-                fadeDelay += clip->length;
-            }
-            FadeOutPlacedObject(self, fadeDelay);
-        }
-        self->contactsDisabled = 1;
+    case AGENT_STATE_DEFEATED:
+        DefeatAgent(self, clip);
         break;
-    }
     case AGENT_STATE_HURT:
         self->contactsDisabled = 1;
         self->hitsLeft--;
@@ -1343,61 +1237,10 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
         break;
     }
 
-    if (clip != NULL) {
-        f32 phase;
-        s32 playMode;
-        // The phase to start the clip at: idle's start phase (random when negative) on the first
-        // state, else the last clip's phase when the new clip is the same or in the same clip
-        // group, else 0.
-        if (self->state == AGENT_STATE_IDLE && self->usesStartPhase != 0) {
-            f32 fixedPhase = self->startPhase;
-            phase = (0.0f <= fixedPhase) ? fixedPhase : RandomFloatInRange(0.0f, 1.0f);
-        } else {
-            Animation* lastClip = self->lastClip;
-            if (lastClip == NULL) {
-                phase = 0.0f;
-            } else if (clip == lastClip) {
-                phase = self->lastClipPhase;
-            } else {
-                s32 i;
-                phase = 0.0f;
-                for (i = 0; i < self->clipGroupCount; i++) {
-                    AgentClipGroup* group = &self->clipGroups[i];
-                    u32 j;
-                    for (j = 0; j < 4; j++) {
-                        if (((BaseObject*)self->lastClip)->id == group->ids[j]) {
-                            break;
-                        }
-                    }
-                    if (j < 4) {
-                        for (j = 0; j < 4; j++) {
-                            if (((BaseObject*)clip)->id == group->ids[j]) {
-                                break;
-                            }
-                        }
-                        if (j < 4) {
-                            phase = self->lastClipPhase;
-                            break;
-                        }
-                    }
-                }
-            }
-        }
-        // Play the clip on the state player, bound to the binding object when there is one.
-        playMode = (phase != 0.0f) ? 3 : 1;
-        if (previousState == AGENT_STATE_DEFEATED) {
-            playMode |= 4;
-        }
-        if (self->bindingKey == -1 || self->bindingObject == 0) {
-            CreateAnimationPlayerWithoutPresetTargets(clip, self, phase * clip->length, 1.0f, playMode, &self->statePlayer);
-        } else {
-            CreateAnimationPlayer(clip, self, 1, (TargetBinding*)&self->bindingKey, playMode, &self->statePlayer, phase * clip->length, 1.0f);
-        }
-        self->lastClip = clip;
-        self->lastClipPhase = 0.0f;
+    if (clip) {
+        PlayAgentStateClip(self, clip, previousState);
     }
 
-    // Face the way the new state wants at once.
     switch (self->state) {
     case AGENT_STATE_PATROL:
     case AGENT_STATE_RETURN:
@@ -1414,86 +1257,87 @@ void EnterAgentState(Agent* self, s32 previousState, Animation* clipOverride)
     }
 }
 
-// The state of the agent's squad (AGENT_SQUAD_STATE_EMPTY when it has none).
-s32 GetGuardSquadState(Agent* self) { if (!self->squad) return AGENT_SQUAD_STATE_EMPTY; return self->squad->state; }
-
-// The agent's event handler, an object event on it: ignored while requests are blocked or when it
-// comes from its own projectile; otherwise the generic handler runs. When a damaging hit lands, the
-// agent turns with the push, is hurt (hitsLeft above 0, which uses one up) or defeated, has its
-// member group spawn its hit effects where it was hit, pushed away from the attacker, and sends
-// itself OBJECT_NOTIFY_HIT.
-s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
+s32 GetAgentSquadState(Agent* self)
 {
-    SlotMessage msg;
-    if (self->requestsBlocked != 0) {
-        return 1;
+    if (!self->squad) {
+        return GUARD_SQUAD_STATE_EMPTY;
     }
-    if (self->projectilePool != NULL && (ev->source->desc->flags & CLASS_FLAG_COLLIDER) != 0 && IsObjectInPool(self->projectilePool, (Collider*)ev->source) != 0) {
-        return 1;
-    }
-    s32 handled = HandleObjectEvent(self, ev);
-    if (handled == 0 || (ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE) == 0) {
-        return handled;
-    }
-    // The hit counts: the hit clip that answers to the attack, if any, plays as the hurt or
-    // defeat clip.
-    void* hitClip = NULL;
-    s32 i = self->hitClipCount;
-    while (--i >= 0) {
-        AgentHitClip* entry = &self->hitClips[i];
-        if (entry->attackMask & ev->attackMask) {
-            hitClip = entry->clip;
+    return self->squad->state;
+}
+
+// The clip the level gives the agent for a kind of attack, null for that of its state. The one added last counts.
+static inline Animation* FindAgentHitClip(Agent* self, ObjectEvent* ev)
+{
+    Animation* hitClip = NULL;
+    for (s32 i = self->hitClipCount; --i >= 0;) {
+        AgentHitClip* choice = &self->hitClips[i];
+        if (choice->attackMask & ev->attackMask) {
+            hitClip = choice->clip;
             break;
         }
     }
-    if (self->turnsToPush != 0) {
-        if (0.0001f < Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity)))) {
-            self->facingLocked = 0;
-            f32 heading = ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x);
-            f32 turn = WrapAngle(heading - self->heading);
-            SetAgentFacingAngles(self, WrapAngle(self->heading + turn * self->pushTurnFraction), self->pitch);
-            TurnColliderTowardHeading(self);
-        }
+    return hitClip;
+}
+
+// Sets the hit effects off at the height of the hit, away from the attacker.
+static inline void SpawnAgentHitEffects(Agent* self, ObjectEvent* ev)
+{
+    ObjectMessage msg;
+    msg.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
+    msg.point = self->worldPos;
+    msg.point.z = ev->pos.z;
+    if (ev->source && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT)) {
+        Vu0::Q(msg.direction) =
+            Vu0::Normalize(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)));
+    } else {
+        Vu0::Set(msg.direction, Vu0::NormalizeOr(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
+    }
+    self->hitEffect->desc->receiveMessage(self->hitEffect, &msg);
+}
+
+// Takes a hit, unless it is immune or its own projectile made it: the agent turns to face where the hit
+// came from, is hurt or defeated, and has its hit effects spawned.
+s32 HandleAgentObjectEvent(Agent* self, ObjectEvent* ev)
+{
+    if (self->immuneToHits
+        || (self->projectilePool && (ev->source->desc->flags & CLASS_FLAG_COLLIDER)
+            && IsObjectInPool(self->projectilePool, (Collider*)ev->source))) {
+        return 1;
+    }
+    s32 handled = HandleColliderObjectEvent(self, ev);
+    if (!handled || !(ev->eventFlags & OBJECT_EVENT_FLAG_DAMAGE)) {
+        return handled;
+    }
+    Animation* hitClip = FindAgentHitClip(self, ev);
+    if (self->facesHits && Vu0::ToFloat(Vu0::Length(Vu0::Q(ev->velocity))) > 0.0001f) {
+        self->facingLocked = 0;
+        f32 turn = WrapAngle(ArctangentOfRatio(-ev->velocity.y, -ev->velocity.x) - self->heading);
+        SetAgentFacingAngles(self, WrapAngle(self->heading + turn * self->hitTurnFraction), self->pitch);
+        TurnCharacterTowardHeading(self);
     }
     ChangeAgentState(self, self->hitsLeft > 0 ? AGENT_STATE_HURT : AGENT_STATE_DEFEATED, hitClip);
-    // The member group (FindOrBuildMemberGroup: the member objects under the agent) hands this to
-    // its spawner members (class 0x7A, SendMessageAfterDelay), which take it as a spawn message
-    // (HandleSpawnMessage): the spawn goes off at vb, the agent's position at the hit's height, in
-    // the direction va, away from the attacker (or along the hit's velocity when the source has no
-    // position).
-    if (self->memberGroup != NULL) {
-        msg.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
-        Vu0::Q(msg.vb) = Vu0::Q(self->worldPos);
-        msg.vb.z = ev->pos.z;
-        if (ev->source != NULL && (ev->source->desc->flags & CLASS_FLAG_PLACED_OBJECT) != 0) {
-            Vu0::Q(msg.va) = Vu0::DivX(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos)), Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(ev->source->worldPos))));
-        } else {
-            Vu0::Set(msg.va, Vu0::NormalizeOrMoved(Vu0::Q(ev->velocity), Vu0::Q(g_unitXVector)));
-        }
-        self->memberGroup->desc->receiveMessage(self->memberGroup, &msg);
+    if (self->hitEffect) {
+        SpawnAgentHitEffects(self, ev);
     }
-    ((HitNotice*)&msg)->receiver = self;
-    ((HitNotice*)&msg)->source = ev->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &msg);
+    SendHitNotice(self, ev->source);
     return handled;
 }
 
-// The agent's applyHit: refuses (0) when isImmuneToHit refuses the kind; otherwise builds an event
-// from the request (its source, an attack kind from the request's kind, the agent as target at its
-// position) and returns whether an object takes it.
-s32 ApplyHitToAgent(Agent* self, HitRequest* req)
+// Turns a hit request into the event an attack makes: a hit that makes it sink counts as a jump attack, the
+// hit of an explosive as a projectile's, and any other as the cane's.
+s32 ApplyHitToAgent(Agent* self, HitRequest* request)
 {
     ObjectEvent event;
 
-    if (self->desc05()->isImmuneToHit(self, req->kind) != 0) return 0;
-    FillMemory(&event, 0, sizeof(event));
-    event.source = req->source;
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) {
+        return 0;
+    }
+    event.Clear();
+    event.source = request->source;
     event.target = self;
-    // A sink passes through; otherwise an explosive (class 0x3B and its subclasses)
-    // hits as a projectile, anything else as a cane.
-    if (req->kind == HIT_KIND_SINK) {
-        event.attackMask = req->kind;
-    } else if (event.source == NULL) {
+    if (request->kind == HIT_KIND_SINK) {
+        event.attackMask = ATTACK_KIND_JUMP_ATTACK;
+    } else if (!event.source) {
         event.attackMask = ATTACK_KIND_CANE;
     } else if (event.source->desc->flags & CLASS_FLAG_EXPLOSIVE) {
         event.attackMask = ATTACK_KIND_PROJECTILE;
@@ -1504,25 +1348,25 @@ s32 ApplyHitToAgent(Agent* self, HitRequest* req)
     return DeliverObjectEvent(&event, 0, NULL) != NULL;
 }
 
-// The agent's isImmuneToHit: true while the agent's requests are blocked.
-s32 IsAgentImmuneToHit(Agent* self, s32 kind) { return self->requestsBlocked != 0; }
+s32 IsAgentImmuneToHit(Agent* self, s32 kind)
+{
+    return self->immuneToHits != 0;
+}
 
-// Acts on the agent's request bits once per update: ending the state clip stops its player (a
-// defeated guard's is instead parked at its last frame for good), then a requested state change
-// is made.
+// Acts on what the notifications of the last frame asked for. A defeated agent keeps the last frame of its
+// clip.
 void ApplyPendingAgentChanges(Agent* self)
 {
     if (self->requestBits == 0) {
         return;
     }
     if (self->requestBits & AGENT_REQUEST_END_STATE_CLIP) {
-        if (self->statePlayer != NULL) {
+        if (self->statePlayer) {
             if (self->state != AGENT_STATE_DEFEATED) {
-                StopAnimationPlayer(self->statePlayer);
-                self->statePlayer = NULL;
+                StopAndClearAnimationPlayer(&self->statePlayer);
             } else {
                 self->statePlayer->time = self->statePlayer->anim->length;
-                self->statePlayer->delay = F32_MAX;  // never resumes
+                self->statePlayer->delay = F32_MAX;
             }
         }
         self->requestBits &= ~AGENT_REQUEST_END_STATE_CLIP;
@@ -1532,68 +1376,52 @@ void ApplyPendingAgentChanges(Agent* self)
     }
 }
 
-// The agent's leapToPathPoint, called at the take-off marker: starts a leap to the next path point
-// (or the last). The flight time is the horizontal distance over leapSpan, clamped to
-// leapFractionRange, times leapDuration; the launch velocity lands there under gravity. Sets the
-// arrival time, faces the direction of travel (reversed when leapSpan is negative) and keeps the
-// end point and end velocity as the Hermite curve StepAgent follows.
+// Leaps to the next point of the path. A leap shorter or longer than the clip's own takes less or more time
+// in proportion, within leapFractionRange.
 void LeapAgentToPathPoint(Agent* self)
 {
-    s32 last = self->pathCount - 1;
-    s32 index = self->pathIndex;
-    index = (index < last) ? index : last;
-    Vec4 target;
-    Vu0::Q(target) = Vu0::Q(self->pathPoints[index]);
+    Vec4 target = self->pathPoints[MinInt(self->pathIndex, self->pathCount - 1)];
     Vec4 toTarget;
     Vu0::Q(toTarget) = Vu0::Sub(Vu0::Q(target), Vu0::Q(self->worldPos));
-    f32 dist = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
-    f32 fraction = ClampToRange(&self->leapFractionRange, dist / __builtin_fabsf(self->leapSpan));
+    f32 dist = Vu0::DistanceXY(target, self->worldPos);
+    f32 fraction = ClampToRange(&self->leapFractionRange, dist / fabsf(self->leapSpan));
     f32 time = fraction * self->leapDuration;
-    // Ballistic launch: v = d / time - gravity * time / 2.
+    // The launch velocity that lands there under gravity: distance / time - gravity * time / 2
     Vec4 vel;
     Vu0::Q(vel) = Vu0::MulXSum(Vu0::Q(toTarget), Vu0::Scalar(1.0f / time), Vu0::Q(self->gravity), Vu0::Scalar(time * -0.5f));
-    self->desc02()->setVelocity(self, &vel);
-    self->arrivalTime = g_gameClock.time + time;
-    f32 speed = Vu0::ToFloatMoved(Vu0::Sqrt(Vu0::DotXY(Vu0::Q(toTarget), Vu0::Q(toTarget))));
-    // The landing point and the velocity there (v + gravity * time) end the Hermite curve.
-    self->hermiteEnd = target;
-    u128 endVelocity = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(self->gravity), Vu0::Scalar(time));
-    Vu0::Q(self->hermiteEndVelocity) = endVelocity;
-    // Face the direction of travel and take the heading velocity from the launch.
-    if (1.0f < speed) {
+    self->descriptor()->setVelocity(self, &vel);
+    self->leapLandTime = g_gameClock.time + time;
+    self->leapEndPoint = target;
+    Vu0::Q(self->leapEndVelocity) = Vu0::MulAddX(Vu0::Q(vel), Vu0::Q(self->gravity), Vu0::Scalar(time));
+    if (Vu0::ToFpuFloat(Vu0::LengthXY(Vu0::Q(toTarget))) > 1.0f) {
         f32 heading = ArctangentOfRatio(toTarget.y, toTarget.x);
-        if (self->leapSpan < 0.0f) heading += PI;
+        if (self->leapSpan < 0.0f) {
+            heading += PI;
+        }
         SetAgentFacingAngles(self, heading, 0.0f);
-        Vec4 reverseVector;
-        u128 reverse = Vu0::FromFloat(-1.0f);
-        u128 localVel = Vu0::RotateTransposed(self->headingMatrix, Vu0::MulX(Vu0::Q(vel), reverse));
-        Vu0::Q(reverseVector) = reverse;
-        Vu0::Q(self->headingVelocity) = localVel;
+        Vu0::Q(self->headingVelocity) = Vu0::RotateTransposedVecRows(self->headingMatrix, Vu0::Negate(Vu0::Q(vel)));
     } else {
         self->headingVelocity = g_zeroVector;
     }
 }
 
-// The agent's landLeap, run when a leap lands while the loop back is armed (a contact begins, or
-// UpdateAgent finds the floor): disarms it, drops the path and the arrival time, and seeks the
-// state clip to its landing marker.
+// Ends the leap: the clip stops looping in the air and goes on to its landing.
 void LandAgentLeap(Agent* self)
 {
-    self->loopBackArmed = 0;
+    self->loopsUntilLanding = 0;
     self->pathValid = 0;
     f32 landingTime = GetAnimationMarkerTime(self->statePlayer->anim, ANIMATION_MARKER_LANDING);
     SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, landingTime, 1.0f);
-    self->arrivalTime = 0;
+    self->leapLandTime = 0.0f;
 }
 
-// True when a contact with other counts against the agent's target (key is the target side's
-// collider): only for the current target; never while taunting, defeated or hurt; always while
-// chasing, facing or attacking it; otherwise only for a part of the agent itself or an object of
-// its projectile pool.
-s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other)
+// Whether the agent taunts after a hit on receiver: receiver is its target, and it either takes part in the
+// attack or dealt the hit itself, with a part of its body or a projectile.
+s32 ShouldAgentTauntAfterHit(Agent* self, Collider* receiver, Collider* source)
 {
-    if (key != (s32)self->target)
+    if (receiver != self->target) {
         return 0;
+    }
     switch (self->state) {
     case AGENT_STATE_TAUNT:
     case AGENT_STATE_DEFEATED:
@@ -1604,163 +1432,191 @@ s32 TestAgentTargetContact(Agent* self, s32 key, Collider* other)
     case AGENT_STATE_ATTACK:
         return 1;
     }
-    if (other != NULL && (other->root == self->root || (self->projectilePool != NULL && IsObjectInPool(self->projectilePool, other)))) {
+    if (source && (source->root == self->root || (self->projectilePool && IsObjectInPool(self->projectilePool, source)))) {
         return 1;
     }
     return 0;
 }
 
-// The agent's notification handler, after the switched collider's: an ended player ends the
-// state clip, or, for the patrol player, clears the patrol clip (SetAgentPatrolClip with 0; in
-// PATROL_ACTION that player plays the stop's animation, so its end ends the patrol); a patrol stop
-// its patrol clip reaches starts the patrol action, and the stop's state changes start it, or end
-// it on a timeout; markers of the state clip drive root motion, leaps, locks, hit immunity and
-// projectiles; a contact while a leap's loop back is armed lands it; and a hit on the target sets
-// the taunt time by how many guards are nearer.
-void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
+// Times the agent's taunt after a hit on receiver: the nearest guard of those that will taunt goes first, the others
+// after it over the rest of tauntDelayRange.
+static inline void ScheduleAgentTaunt(Agent* self, Collider* receiver, Collider* source)
 {
-    HandleSwitchedColliderNotification(self, kind, msg);
+    Agent* found[32];
+    f32 dist = Vu0::Distance(self->worldPos, receiver->worldPos);
+    s32 count = 0;
+    s32 nearer = 0;
+    s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_AGENT, NULL, ARRAY_COUNT(found), found);
+    for (s32 i = 0; i < n; i++) {
+        Agent* mate = found[i];
+        if (mate == self || !ShouldAgentTauntAfterHit(mate, receiver, source)) {
+            continue;
+        }
+        count++;
+        nearer += Vu0::Distance(mate->worldPos, receiver->worldPos) < dist;
+    }
+    if (nearer == 0) {
+        self->tauntTime = g_gameClock.time + self->tauntDelayRange.lo;
+    } else {
+        f32 share = RandomFloatInRange((f32)(nearer - 1) / (f32)count, (f32)nearer / (f32)count);
+        self->tauntTime = g_gameClock.time + (1.0f - share) * self->tauntDelayRange.lo + share * self->tauntDelayRange.hi;
+    }
+}
+
+// The patrol has reached a stop, where the agent acts from the next update on. If the stop is one of a group, the
+// guard waits there until every stop of the group has its guard (UpdatePatrolStopGroup), unless its squad is already
+// waiting for another group.
+static inline void StopAgentAtPatrolStop(Agent* self, PatrolStop* reachedStop)
+{
+    self->patrolStop = reachedStop;
+    reachedStop->desc->addListener(reachedStop, self);
+    self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
+    self->requestedState = AGENT_STATE_PATROL_ACTION;
+    s32 state;
+    if (self->patrolStop->groupId != OBJECT_ID_NONE && self->squad) {
+        if (self->squad->waitingStopGroupId == OBJECT_ID_NONE) {
+            self->squad->waitingStopGroupId = self->patrolStop->groupId;
+        }
+        state = self->squad->waitingStopGroupId == self->patrolStop->groupId ? PATROL_STOP_READY : PATROL_STOP_ON;
+    } else {
+        state = PATROL_STOP_ON;
+    }
+    SetPatrolStopState(self->patrolStop, state);
+}
+
+// Has the agent move as its clip's own motion does at a time: sets its heading velocity to that motion reversed, and
+// its velocity to the motion turned to its heading.
+static inline void TakeRootMotionVelocity(Agent* self, PositionCurve* curve, f32 time, f32 speed)
+{
+    Vec4 trackVel;
+    curve->vt->evaluate(curve, self, time, speed, 0, NULL, &trackVel);
+    Vu0::Q(self->headingVelocity) = Vu0::Negate(Vu0::Q(trackVel));
+    Vu0::Q(trackVel) = Vu0::RotateVecRows(self->headingMatrix, Vu0::Q(trackVel));
+    self->descriptor()->setVelocity(self, &trackVel);
+}
+
+// Launches the next object of the agent's projectile pool, at the agent's target when the pool has none of its own.
+static inline void FireAgentProjectile(Agent* self)
+{
+    ObjectPool* pool = self->projectilePool;
+    if (pool) {
+        if (pool->targetId == OBJECT_ID_NONE) {
+            pool->target.frameObject = self->descriptor()->selectTarget(self);
+        }
+        LaunchChosenPoolObject(self->projectilePool, 1);
+    }
+}
+
+// Sends the clip of a leap back to the start of its loop in the air, or holds it at the marker where it has none.
+static inline void LoopClipInAir(Agent* self, Animation* anim, ObjectNotice* notice)
+{
+    AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
+    f32 seekTime = loopStart ? loopStart->time.f : notice->time;
+    SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, seekTime, loopStart ? 1.0f : 0.0f);
+}
+
+void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* notice)
+{
+    HandleControllableNotification(self, kind, notice);
     switch (kind) {
-    // An animation player ended: the state clip's end is acted on at the next update.
     case OBJECT_NOTIFY_ANIMATION_ENDED:
-        if ((void*)msg == self->statePlayer) {
+        if ((void*)notice == self->statePlayer) {
             self->requestBits |= AGENT_REQUEST_END_STATE_CLIP;
-        } else if ((void*)msg == self->patrolPlayer) {
+        } else if ((void*)notice == self->patrolPlayer) {
+            // Bug: patrolPlayer plays the animation of a patrol stop too, so the end of one that holds there also takes
+            // the patrol away. The guard then goes back to where it started and stays there.
             SetAgentPatrolClip(self, NULL);
         }
         break;
-    // The patrol clip reached a patrol stop (an object-callback event of the clip): take it and
-    // switch to the patrol action. A stop with a groupId makes it the squad's waitingStopGroupId
-    // when none is set; a stop of that group goes ready (1) until UpdatePatrolStopGroup finds every
-    // stop of its group ready and turns them on (a stop whose group no squad owns stays ready); any
-    // other stop goes on (2) at once.
-    case OBJECT_NOTIFY_ANIMATION_OBJECT: {
-        if (msg->player != self->patrolPlayer) {
-            break;
+    case OBJECT_NOTIFY_ANIMATION_OBJECT:
+        if (notice->player == self->patrolPlayer) {
+            StopAgentAtPatrolStop(self, (PatrolStop*)notice->reached);
         }
-        PatrolStop* reachedStop = (PatrolStop*)msg->reached;
-        self->patrolStop = reachedStop;
-        reachedStop->desc->addListener(reachedStop, self);
-        self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
-        self->requestedState = AGENT_STATE_PATROL_ACTION;
-        s32 state;
-        s32 id = self->patrolStop->groupId;
-        GuardSquad* keeper;
-        if (id != -1 && (keeper = self->squad) != NULL) {
-            if (keeper->waitingStopGroupId == -1) {
-                keeper->waitingStopGroupId = id;
-            }
-            state = self->squad->waitingStopGroupId == self->patrolStop->groupId ? 1 : 2;
-        } else {
-            state = 2;
-        }
-        SetPatrolStopState(self->patrolStop, state);
         break;
-    }
-    // The stop changed state: on (2) starts its animation; off (0: an animation-less stop's
-    // stateDuration ran out, UpdatePatrolStopGroup) sends the guard back to its patrol. A stop whose
-    // animation ends never gets here: the patrol player's end clears the patrol clip first
-    // (OBJECT_NOTIFY_ANIMATION_ENDED above, which stops the player and its callbacks), and the stop
-    // is handed back off only in LeaveAgentState, after the guard stopped listening.
+    // The stop's group is ready, or a stop without an animation has lasted its time
     case OBJECT_NOTIFY_STATE_CHANGED:
-        if (msg->stop != self->patrolStop) {
+        if (notice->stop != self->patrolStop) {
             break;
         }
-        switch (msg->state) {
-        case 2:
+        switch (notice->state) {
+        case PATROL_STOP_ON:
             if (self->state == AGENT_STATE_PATROL_ACTION) {
                 PlayAgentPatrolStopAnimation(self);
             }
             break;
-        case 0:
+        case PATROL_STOP_OFF:
             self->requestedState = AGENT_STATE_PATROL;
             self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
             break;
         }
         break;
-    // A marker of the state clip.
     case OBJECT_NOTIFY_ANIMATION_MARKER: {
-        AnimationPlayer* player = msg->player;
+        AnimationPlayer* player = notice->player;
         Animation* anim = player->anim;
         if (player != self->statePlayer) {
             break;
         }
-        switch (msg->code) {
-        // Take the clip's root motion here as the agent's velocity.
+        switch (notice->code) {
+        // The agent takes the velocity of the clip's own motion
         case ANIMATION_MARKER_ROOT_MOTION:
-            if (anim->movedTrack == NULL) {
+            if (!anim->rootMotionTrack) {
                 break;
             }
-        rootMotion: {
-            // The track's velocity at this time is the agent's (in the world frame), and its
-            // reverse in the heading frame is the heading velocity.
-            Vec4 trackVel;
-            Vec4 reverseVector;
-            PositionCurve* curve = anim->movedTrack->pos;
-            curve->vt->eval(curve, self, msg->time, player->speed, 0, NULL, &trackVel);
-            u128 reverse = Vu0::FromFloat(-1.0f);
-            Vu0::Q(self->headingVelocity) = Vu0::MulX(Vu0::Q(trackVel), reverse);
-            Vu0::Q(trackVel) = Vu0::Rotate(self->headingMatrix, Vu0::Q(trackVel));
-            Vu0::Q(reverseVector) = reverse;
-            self->desc02()->setVelocity(self, &trackVel);
+        rootMotion:
+            TakeRootMotionVelocity(self, anim->rootMotionTrack->pos, notice->time, player->speed);
             break;
-        }
-        // Follow the clip's own motion until its FOLLOW_MOTION_OFF marker (sharing the
-        // root-motion case's tail).
+        // It then keeps to it, up to the OFF marker
         case ANIMATION_MARKER_FOLLOW_MOTION_ON:
-            if (FindAnimationMarkerEvent(anim, ANIMATION_MARKER_FOLLOW_MOTION_OFF) == NULL) {
+            if (!FindAnimationMarkerEvent(anim, ANIMATION_MARKER_FOLLOW_MOTION_OFF)) {
                 break;
             }
-            if (anim->movedTrack == NULL || anim->movedTrack->pos == NULL) {
+            if (!anim->rootMotionTrack || !anim->rootMotionTrack->pos) {
                 break;
             }
             self->followsClipMotion = 1;
+            // The first velocity is taken at once, as at a ROOT_MOTION marker.
             goto rootMotion;
         case ANIMATION_MARKER_FOLLOW_MOTION_OFF:
             self->followsClipMotion = 0;
             break;
-        // A leap begins: its span and duration come from the clip's take-off and landing
-        // (the airborne loop's start, else the landing marker) markers.
+        // The clip's own leap, from its take-off to where its loop in the air begins or, without a loop,
+        // to its landing
         case ANIMATION_MARKER_LEAP_BEGIN: {
             self->leapActive = 1;
             self->pathValid = 0;
-            AnimEvent* from = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_TAKE_OFF);
-            AnimEvent* mid = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_ARM_LOOP_BACK);
-            AnimEvent* to = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_LANDING);
-            AnimEvent* alt = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
-            if (from == NULL || to == NULL || mid == NULL) {
+            AnimEvent* takeOff = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_TAKE_OFF);
+            AnimEvent* loopBack = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_ARM_LOOP_BACK);
+            AnimEvent* landing = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_LANDING);
+            AnimEvent* airborneLoop = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
+            if (!takeOff || !landing || !loopBack) {
                 break;
             }
-            // The leap ends at the airborne loop's start, else at the landing.
-            AnimEvent* end = alt != NULL ? alt : to;
+            AnimEvent* end = airborneLoop ? airborneLoop : landing;
             Vec4 leapStart;
             Vec4 leapEnd;
-            anim->movedTrack->pos->vt->eval(anim->movedTrack->pos, self, from->time.f, 0.0f, 0, &leapStart, NULL);
-            anim->movedTrack->pos->vt->eval(anim->movedTrack->pos, self, end->time.f, 0.0f, 0, &leapEnd, NULL);
+            anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, takeOff->time.f, 0.0f,
+                                                     0, &leapStart, NULL);
+            anim->rootMotionTrack->pos->vt->evaluate(anim->rootMotionTrack->pos, self, end->time.f, 0.0f, 0, &leapEnd, NULL);
             self->leapSpan = leapEnd.x - leapStart.x;
-            self->leapDuration = (end->time.f - from->time.f) / anim->speedScale;
+            self->leapDuration = (end->time.f - takeOff->time.f) / anim->speedScale;
             break;
         }
         case ANIMATION_MARKER_LEAP_END:
             self->leapActive = 0;
             break;
-        // Take-off: launch toward the next path point.
         case ANIMATION_MARKER_TAKE_OFF:
-            self->desc08()->leapToPathPoint(self);
+            self->descriptor()->leapToPathPoint(self);
             break;
-        // Arm the loop back: the clip loops (landing back to the airborne loop) until the agent
-        // lands.
+        // From here the clip loops in the air until the agent lands: the landing marker goes back to the
+        // start of the loop, or holds the clip where there is none
         case ANIMATION_MARKER_ARM_LOOP_BACK:
-            self->loopBackArmed = 1;
+            self->loopsUntilLanding = 1;
             break;
         case ANIMATION_MARKER_LANDING:
-            if (self->loopBackArmed != 0) {
-                AnimEvent* loopStart = FindAnimationMarkerEvent(anim, ANIMATION_MARKER_AIRBORNE_LOOP);
-                f32 seekTime = loopStart != NULL ? loopStart->time.f : msg->time;
-                SeekAnimationPlayer(self->statePlayer, ANIM_SEEK_ABSOLUTE, seekTime, loopStart != NULL ? 1.0f : 0.0f);
+            if (self->loopsUntilLanding) {
+                LoopClipInAir(self, anim, notice);
             }
             break;
-        // The state lock, the facing lock and the hit immunity, each on and off.
         case ANIMATION_MARKER_STATE_LOCK_ON:
             self->stateLocked = 1;
             break;
@@ -1774,360 +1630,275 @@ void HandleAgentNotification(Agent* self, s32 kind, ObjectNotice* msg)
             self->facingLocked = 0;
             break;
         case ANIMATION_MARKER_HIT_IMMUNE_ON:
-            self->requestsBlocked = 1;
+            self->immuneToHits = 1;
             break;
         case ANIMATION_MARKER_HIT_IMMUNE_OFF:
-            self->requestsBlocked = 0;
+            self->immuneToHits = 0;
             break;
-        // Fire the next object of the projectile pool at the target.
-        case ANIMATION_MARKER_FIRE_PROJECTILE: {
-            ObjectPool* pool = self->projectilePool;
-            if (pool != NULL) {
-                if (pool->targetId == -1) {
-                    pool->target.frameObject = (PlacedObject*)self->desc08()->selectTarget(self);
-                }
-                LaunchChosenPoolObject(self->projectilePool, 1);
-            }
+        case ANIMATION_MARKER_FIRE_PROJECTILE:
+            FireAgentProjectile(self);
             break;
-        }
         }
         break;
     }
-    // A contact began while the loop back is armed: the leap has landed, restart the clip.
     case OBJECT_NOTIFY_CONTACT_BEGAN:
-        if (msg->object == self && self->loopBackArmed != 0) {
-            self->desc08()->landLeap(self);
+        if (notice->object == self && self->loopsUntilLanding) {
+            self->descriptor()->landLeap(self);
         }
         break;
-    // The target was hit on the guards' side: the guards nearer to it taunt sooner, the nearest
-    // after tauntDelayRange.lo, the others spread up to tauntDelayRange.hi. Only colliders count as either
-    // side.
     case OBJECT_NOTIFY_HIT: {
-        HitNotice* notice = (HitNotice*)msg;
-        Collider* mine = (notice->receiver->desc->flags & CLASS_FLAG_COLLIDER) ? notice->receiver : NULL;
-        Collider* other = (notice->source->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)notice->source : NULL;
-        if (TestAgentTargetContact(self, (s32)mine, other) == 0) {
-            break;
-        }
-        Collider* found[32];
-        // Count the other guards (class 8) this hit also counts for, and those of them nearer.
-        f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(mine->worldPos))));
-        s32 count = 0;
-        s32 nearer = 0;
-        s32 n = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, 8, NULL, 0x20, found);
-        for (s32 i = 0; i < n; i++) {
-            Agent* mate = (Agent*)found[i];
-            if (mate == self) {
-                continue;
-            }
-            if (TestAgentTargetContact(mate, (s32)mine, other) == 0) {
-                continue;
-            }
-            count++;
-            nearer += Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(mate->worldPos), Vu0::Q(mine->worldPos)))) < dist;
-        }
-        if (nearer == 0) {
-            self->tauntTime = g_gameClock.time + self->tauntDelayRange.lo;
-        } else {
-            // The n-th nearest takes a random share between (n-1)/count and n/count of the way
-            // from tauntDelayRange.lo to tauntDelayRange.hi.
-            f32 share = RandomFloatInRange((f32)(nearer - 1) / (f32)count, (f32)nearer / (f32)count);
-            self->tauntTime = g_gameClock.time + (1.0f - share) * self->tauntDelayRange.lo + share * self->tauntDelayRange.hi;
+        HitNotice* hit = (HitNotice*)notice;
+        Collider* receiver = (hit->receiver->desc->flags & CLASS_FLAG_COLLIDER) ? hit->receiver : NULL;
+        Collider* source = (hit->source->desc->flags & CLASS_FLAG_COLLIDER) ? (Collider*)hit->source : NULL;
+        if (ShouldAgentTauntAfterHit(self, receiver, source)) {
+            ScheduleAgentTaunt(self, receiver, source);
         }
         break;
     }
     }
 }
 
-// The agent's answerSearchPoll: always AGENT_SEARCH_OVER_NOW, so a squad of plain agents ends its
-// search at once (subclasses override it).
-s32 AnswerAgentSearchPoll(void)
+// A plain agent does not search.
+s32 AnswerAgentSearchPoll(Agent* self)
 {
     return AGENT_SEARCH_OVER_NOW;
 }
 
-// value clamped to lo to hi.
-static inline f32 Limit(f32 value, f32 lo, f32 hi)
-{
-    if (value < lo) return lo;
-    if (hi < value) return hi;
-    return value;
-}
-
-// The agent's canAttackTarget: whether it may attack its target now. It needs a target that is not
-// in a hit phase (only switched colliders have one), at a distance inside the attack range, with
-// its bearing (scaled by 0.005 per unit of distance, at most 1, so a close target may be further
-// off-axis) within attackAngleLimit, the cooldown over and, with a projectile pool, a
-// projectile to fire.
+// Whether the agent may attack its target now: the target is not reeling from another hit, it is in range
+// and in front, the cooldown is over and, for an agent that throws, there is something to throw. The
+// nearer the target, the less squarely the agent has to face it.
 s32 CanAgentAttackTarget(Agent* self)
 {
-    SwitchedCollider* target = (SwitchedCollider*)self->desc08()->selectTarget(self);
-    if (target == NULL) {
+    Controllable* target = (Controllable*)self->descriptor()->selectTarget(self);
+    if (!target) {
         return 0;
     }
-    if ((target->desc->flags & CLASS_FLAG_SWITCHED_COLLIDER) != 0) {
-        if (target->desc05()->getHitPhase(target) != 0) {
-            return 0;
-        }
-    }
-    // In range, and facing it closely enough: the angle allowed widens up close.
-    f32 dist = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos))));
-    if (IsInsideRange(&self->attackRange, dist) == 0) {
+    if ((target->desc->flags & CLASS_FLAG_CONTROLLABLE) && target->descriptor()->getHitPhase(target) != HIT_PHASE_NONE) {
         return 0;
     }
-    f32 bearing = __builtin_fabsf(ComputeAgentTargetBearing(self));
-    f32 bearingScale = g_agentTargetRangeCoefficients.c[0] + dist * (g_agentTargetRangeCoefficients.c[1] + dist * g_agentTargetRangeCoefficients.c[2]);
-    bearingScale = Limit(bearingScale, g_unitRange.lo, g_unitRange.hi);
+    f32 dist = Vu0::Distance(self->worldPos, target->worldPos);
+    if (!IsInsideRange(&self->attackRange, dist)) {
+        return 0;
+    }
+    f32 bearing = fabsf(ComputeAgentTargetBearing(self));
+    f32 bearingScale = g_unitRange.Limit(g_agentAttackBearingCurve.Eval(dist));
     if (self->attackAngleLimit < bearingScale * bearing) {
         return 0;
     }
     if (g_gameClock.time < self->nextAttackTime) {
         return 0;
     }
-    if (self->projectilePool != NULL && HasObjectPoolChoice(self->projectilePool) == 0) {
+    if (self->projectilePool && !EnsureObjectPoolChoice(self->projectilePool)) {
         return 0;
     }
     return 1;
 }
 
-// The agent's draw method: the turning collider's.
-void DrawAgent(Agent* self, void* camera, ScaledTransform* matrix)
+void DrawAgent(Agent* self, Camera* camera, FadedTransform* transform)
 {
-    DrawTurningCollider(self, camera, matrix);
+    DrawCharacter(self, camera, transform);
 }
 
-// The agent's clip tables: one state clip and one secondary clip slot per state (17), and short
-// lists of at most 4 hit clips and attack parts.
-enum {
-    AGENT_CLIP_SLOT_COUNT = 17,
-    AGENT_SHORT_LIST_CAPACITY = 4,
-};
-
-// True for a valid clip slot index (0 to 16).
-s32 IsAgentSlotIndex(s32 index)
+s32 IsAgentStateIndex(s32 index)
 {
-    return (u32)index < AGENT_CLIP_SLOT_COUNT;
+    return (u32)index < AGENT_STATE_COUNT;
 }
 
-// Script built-in: stores a state clip's id for ResolveAgentClips to look up.
-void SetAgentStateClipId(Agent* self, s32 index, s32 value)
+// Sets the clip of a state by its id; ResolveAgentClips finds the clip.
+void SetAgentStateClipId(Agent* self, s32 state, s32 id)
 {
-    if (IsAgentSlotIndex(index)) {
-        self->stateClips[index].id = value;
+    if (IsAgentStateIndex(state)) {
+        self->stateClips[state].id = id;
     }
 }
 
-// Stores a clip id for a state slot and resolves its animation object (none for -1).
-void SetAgentStateClip(Agent* self, s32 index, s32 value)
+void SetAgentStateClip(Agent* self, s32 state, s32 id)
 {
-    if (IsAgentSlotIndex(index)) {
-        IdObjectSlot* slot = &self->stateClips[index];
-        slot->id = value;
-        if (value == -1) {
+    if (IsAgentStateIndex(state)) {
+        IdObjectSlot* slot = &self->stateClips[state];
+        slot->id = id;
+        if (id == OBJECT_ID_NONE) {
             slot->obj = NULL;
         } else {
-            slot->obj = (BaseObject*)ResolveAgentClip(self, value);
+            slot->obj = ResolveAgentClip(self, id);
         }
     }
 }
 
-// The animation object of a state clip slot (0 for a bad index).
-void* GetAgentStateClip(Agent* self, s32 index)
+BaseObject* GetAgentStateClip(Agent* self, s32 state)
 {
-    if (IsAgentSlotIndex(index) == 0)
+    if (!IsAgentStateIndex(state)) {
         return NULL;
-    return self->stateClips[index].obj;
+    }
+    return self->stateClips[state].obj;
 }
 
-// Script built-in: adds a hit clip (an attack mask and a clip id) to the agent's list of at most
-// 4; ResolveAgentClips resolves the ids.
+// Adds a clip for the hits of the attacks in attackMask, in place of the clip of HURT or DEFEATED.
 void AddAgentHitClip(Agent* self, s32 attackMask, s32 id)
 {
-    s32 n = self->hitClipCount;
-    if ((u32)n < AGENT_SHORT_LIST_CAPACITY) {
-        self->hitClipCount = n + 1;
-        AgentHitClip* entry = &self->hitClips[n];
-        entry->attackMask = attackMask;
-        entry->id = id;
+    if (self->hitClipCount < ARRAY_COUNT(self->hitClips)) {
+        AgentHitClip* hitClip = &self->hitClips[self->hitClipCount++];
+        hitClip->attackMask = attackMask;
+        hitClip->id = id;
     }
 }
 
-// Finds the animation object with the id in the world (looked up from the agent's copy source)
-// and prepares it for this agent: never auto-started, the agent's own track moved to the end
-// as the root motion (movedTrack), started; returns it or 0.
-void* ResolveAgentClip(Agent* self, s32 id)
+// Finds a clip by its id and makes it ready to be played on the agent.
+Animation* ResolveAgentClip(Agent* self, s32 id)
 {
-    Animation* clip = (Animation*)FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id, self->copySource);
-    if (clip != NULL) {
+    Animation* clip = (Animation*)FindFirstObjectById(self->world,
+                                                      OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, id,
+                                                      self->copySource);
+    if (clip) {
         clip->autoStart = 0;
-        MoveObjectAnimationTrackToEnd(clip, self);
+        MakeObjectRootMotionTrack(clip, self);
         StartAndDetachObject(clip);
     }
     return clip;
 }
 
-// Looks up the animation objects of the 17 state clips and of the hit clip list by their ids and
-// marks each id used (-1).
+// Finds the clips whose ids were set since the last call.
 void ResolveAgentClips(Agent* self)
 {
-    IdObjectSlot* slot = self->stateClips;
-    for (s32 left = AGENT_CLIP_SLOT_COUNT - 1; left >= 0; left--, slot++) {
-        if (slot->id != -1) {
-            slot->obj = (BaseObject*)ResolveAgentClip(self, slot->id);
-            slot->id = -1;
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
+        IdObjectSlot* slot = &self->stateClips[i];
+        if (slot->id != OBJECT_ID_NONE) {
+            slot->obj = ResolveAgentClip(self, slot->id);
+            slot->id = OBJECT_ID_NONE;
         }
     }
 
     for (s32 i = 0; i < self->hitClipCount; i++) {
         AgentHitClip* hitClip = &self->hitClips[i];
-        if (hitClip->id != -1) {
-            hitClip->clip = (Animation*)ResolveAgentClip(self, hitClip->id);
-            hitClip->id = -1;
+        if (hitClip->id != OBJECT_ID_NONE) {
+            hitClip->clip = ResolveAgentClip(self, hitClip->id);
+            hitClip->id = OBJECT_ID_NONE;
         }
     }
 }
 
-// Script built-in: stores the member group id; PostLoadAgent looks it up.
-void SetAgentMemberGroupId(Agent* self, s32 id)
+void SetAgentHitEffectId(Agent* self, s32 id)
 {
-    self->memberGroupId = id;
-    self->hasMemberGroupId = 1;
+    self->hitEffectId = id;
+    self->hasHitEffectId = 1;
 }
 
-// Script built-in: stores the projectile pool id that StartAgent looks up.
 void SetAgentProjectilePoolId(Agent* self, s32 id)
 {
     self->projectilePoolId = id;
     self->hasProjectilePoolId = 1;
 }
 
-// Script built-in: stores a secondary clip's id for ResolveAgentSecondaryClips to look up.
-void SetAgentSecondaryClipId(Agent* self, s32 index, s32 value)
+void SetAgentStateShapeId(Agent* self, s32 state, s32 id)
 {
-    if (IsAgentSlotIndex(index))
-        self->secondaryClips[index].id = value;
+    if (IsAgentStateIndex(state)) {
+        self->stateShapes[state].id = id;
+    }
 }
 
-// Looks up the objects of the 17 secondary clips by id and starts each one that is found.
-void ResolveAgentSecondaryClips(Agent* self)
+void ResolveAgentStateShapes(Agent* self)
 {
-    for (s32 i = 0; i < AGENT_CLIP_SLOT_COUNT; i++) {
-        IdObjectSlot* slot = &self->secondaryClips[i];
-        if (slot->id != -1) {
-            void* clip = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
-            slot->obj = (BaseObject*)clip;
-            if (clip != NULL) StartAndDetachObject((BaseObject*)clip);
+    for (s32 i = 0; i < AGENT_STATE_COUNT; i++) {
+        IdObjectSlot* slot = &self->stateShapes[i];
+        if (slot->id != OBJECT_ID_NONE) {
+            slot->obj = FindFirstObjectById(self->world, OBJECT_SEARCH_UNATTACHED | OBJECT_SEARCH_DESCENDANTS, slot->id, self);
+            if (slot->obj) {
+                StartAndDetachObject(slot->obj);
+            }
         }
     }
 }
 
-// Script built-in: adds an attack part (a part object's id and the HitKind its contact
-// sends) to the agent's list of at most 4; CollideAgentWithObject tests each entry.
+// Adds a part of the agent that hits its target with a HitKind while an attack has it out.
 void AddAgentAttackPart(Agent* self, s32 id, s32 hitKind)
 {
-    u32 n = self->attackPartCount;
-    if (n < AGENT_SHORT_LIST_CAPACITY) {
-        self->attackPartCount = n + 1;
-        AgentAttackPart* part = &self->attackParts[n];
+    if (self->attackPartCount < ARRAY_COUNT(self->attackParts)) {
+        AgentAttackPart* part = &self->attackParts[self->attackPartCount++];
         part->id = id;
         part->hitKind = hitKind;
     }
 }
 
-// Script built-in: sets the path graph object by id (-1 for none); a different object invalidates
-// the current path. Does nothing when the id finds no object.
 void SetAgentPathGraphId(Agent* self, s32 id)
 {
     PointGraphObject* graph;
-    if (id == -1) {
+    if (id == OBJECT_ID_NONE) {
         graph = NULL;
     } else {
         graph = (PointGraphObject*)FindNearestObjectById(self->world, id, self);
-        if (graph == NULL)
+        if (!graph) {
             return;
+        }
     }
-    if (graph != self->pathGraph)
+    if (graph != self->pathGraph) {
         self->pathValid = 0;
+    }
     self->pathGraphId = id;
     self->pathGraph = graph;
 }
 
-// The agent's selectTarget: picks the target (the decoy, else the secondary target, else the active
-// switched collider, the player, dropped while it is in hit phase 2), stops listening to the old
-// target and listens to the new one when it changes, and returns it.
-void* SelectAgentTarget(Agent* self)
+// Picks the agent's target and listens to it: the player's decoy, its assigned target, or the active
+// controllable. The active controllable is no target while it goes down from a hit.
+PlacedObject* SelectAgentTarget(Agent* self)
 {
-    void* chosen;
-    if (self->decoyTarget != NULL) {
+    PlacedObject* chosen;
+    if (self->decoyTarget) {
         chosen = self->decoyTarget;
-    } else if (self->hasSecondaryTarget != 0) {
-        chosen = self->secondaryTarget;
+    } else if (self->hasAssignedTarget) {
+        chosen = self->assignedTarget;
     } else {
-        chosen = GetActiveSwitchedCollider();
+        chosen = GetActiveControllable();
     }
-    void* active = GetActiveSwitchedCollider();
-    if (active != NULL && active == chosen) {
-        if (((SwitchedCollider*)chosen)->desc05()->getHitPhase((SwitchedCollider*)chosen) == 2) {
-            chosen = NULL;
-        }
+    Controllable* active = GetActiveControllable();
+    if (active && active == chosen && active->descriptor()->getHitPhase(active) == HIT_PHASE_DOWN) {
+        chosen = NULL;
     }
-    BaseObject* current = self->target;
-    if (chosen == current) {
+    if (chosen == self->target) {
         return chosen;
     }
-    if (current != NULL) {
-        current->desc->removeListener(current, self);
+    if (self->target) {
+        self->target->desc->removeListener(self->target, self);
     }
-    if (chosen != NULL) {
-        ((BaseObject*)chosen)->desc->addListener((BaseObject*)chosen, self);
+    if (chosen) {
+        chosen->desc->addListener(chosen, self);
     }
-    self->target = (BaseObject*)chosen;
+    self->target = chosen;
     return chosen;
 }
 
-// Writes the agent's current target (selectTarget) to *out.
-void StoreAgentTarget(Agent* self, s32* out)
+void StoreAgentTarget(Agent* self, PlacedObject** out)
 {
-    *out = (s32)self->desc08()->selectTarget(self);
+    *out = self->descriptor()->selectTarget(self);
 }
 
-// Script built-in: sets the secondary target, which SelectAgentTarget uses when there is no decoy.
-void SetAgentSecondaryTarget(Agent* self, void* value)
+void AssignAgentTarget(Agent* self, PlacedObject* target)
 {
-    self->secondaryTarget = (PlacedObject*)value;
-    self->hasSecondaryTarget = 1;
+    self->assignedTarget = target;
+    self->hasAssignedTarget = 1;
 }
 
-// Picks the agent's secondary target among the objects with its secondary target key: the one whose
-// position, led ahead by its horizontal velocity, is nearest the agent's own led position (the
-// current pick counts as half as far, so it is kept unless another is clearly nearer).
-void PickAgentSecondaryTarget(Agent* self)
+// Assigns the agent the nearest of the objects with the id of its assigned target, going by where they and
+// the agent will be in g_agentLeadTime. The present one is kept unless another is clearly nearer.
+void PickAgentAssignedTarget(Agent* self)
 {
-    PlacedObject* found[0x20];
-    Vec4 vel;
+    PlacedObject* found[32];
+    Vec4 groundVelocity;
     Vec4 here;
     Vec4 there;
-    Vec4 leadSplat;
-    // Lead each position by its horizontal velocity over g_agentLeadTime (the lead time's splat
-    // is kept in leadSplat).
-    s32 n = GatherObjectsWithId(self->world, OBJECT_SEARCH_WORLD, self->secondaryTargetKey, NULL, 0x20, found);
+    s32 n = GatherObjectsWithId(self->world, OBJECT_SEARCH_WORLD, self->assignedTargetId, NULL, ARRAY_COUNT(found), found);
     PlacedObject* pick = NULL;
     f32 bestDistSq = F32_MAX;
-    vel = self->velocity;
-    vel.z = 0.0f;
-    Vu0::Vec leadTime;
-    leadTime.q = Vu0::FromFloatAt(g_agentLeadTime);
-    Vu0::Q(leadSplat) = leadTime.q;
-    Vu0::Q(here) = Vu0::MulAddX(Vu0::Q(self->pos), Vu0::Q(vel), Vu0::Q(leadSplat));
+    groundVelocity = self->velocity;
+    groundVelocity.z = 0.0f;
+    Vu0::V(here) = Vu0::MulAddX(Vu0::Vec::Of(self->pos), Vu0::Vec::Of(groundVelocity), Vu0::Vec::LoadScalar(g_agentLeadTime));
     for (s32 i = 0; i < n; i++) {
         PlacedObject* candidate = found[i];
-        vel = candidate->velocity;
-        vel.z = 0.0f;
-        Vu0::Q(there) = Vu0::MulAddX(Vu0::Q(candidate->pos), Vu0::Q(vel), leadTime.q);
-        *(Vu0::Vec*)&leadSplat = leadTime;
-        u128 delta = Vu0::Sub(Vu0::Q(here), Vu0::Q(there));
-        f32 distSq = Vu0::ToFloat(Vu0::Dot(delta, delta));
-        if (candidate == self->secondaryTarget) {
+        groundVelocity = candidate->velocity;
+        groundVelocity.z = 0.0f;
+        Vu0::V(there) = Vu0::MulAddX(Vu0::Vec::Of(candidate->pos), Vu0::Vec::Of(groundVelocity),
+                                     Vu0::Vec::LoadScalar(g_agentLeadTime));
+        f32 distSq = Vu0::DistanceSquared(here, there);
+        if (candidate == self->assignedTarget) {
             distSq *= 0.5f;
         }
         if (distSq < bestDistSq) {
@@ -2135,69 +1906,57 @@ void PickAgentSecondaryTarget(Agent* self)
             pick = candidate;
         }
     }
-    self->secondaryTarget = pick;
-    self->hasSecondaryTarget = 1;
+    self->assignedTarget = pick;
+    self->hasAssignedTarget = 1;
 }
 
-// Script built-in: sets the decoy target, the first choice of SelectAgentTarget.
-void SetAgentDecoyTarget(Agent* self, void* value)
+void SetAgentDecoyTarget(Agent* self, PlacedObject* decoy)
 {
-    self->decoyTarget = (BaseObject*)value;
+    self->decoyTarget = decoy;
 }
 
-// The agent's computeContactValue: the friction and bounce of a contact: fixed constants while
-// contacts are disabled, else its contact value as friction when isGroundContact says it is a
-// ground contact, else zeros.
-void ComputeAgentContactValue(Agent* self, BodyContact* out, s32 end)
+// An agent on its feet is held by the ground alone and slides along everything else; one that is down drags on all it
+// touches, though on level ground only in the half-step solve (ClampAgentContactLimit).
+void ComputeAgentContactMaterial(Agent* self, BodyContact* out, s32 side)
 {
-    if (self->contactsDisabled != 0) {
-        f32 friction = g_agentDisabledContactFriction;
-        f32 bounce = g_agentDisabledContactBounce[0];
-        out->friction = friction;
-        out->bounce = bounce;
+    if (self->contactsDisabled) {
+        out->friction = g_agentDisabledContactFriction;
+        out->bounce = g_agentDisabledContactBounce;
+    } else if (self->descriptor()->isGroundContact(self, out, side)) {
+        out->friction = self->groundFriction;
+        out->bounce = 0.0f;
     } else {
-        if (self->desc06()->isGroundContact(self, out, end) != 0) {
-            f32 friction = self->groundFriction;
-            out->bounce = 0.0f;
-            out->friction = friction;
-        } else {
-            out->friction = 0.0f;
-            out->bounce = 0.0f;
-        }
+        out->friction = 0.0f;
+        out->bounce = 0.0f;
     }
 }
 
-// The agent's contact-limit clamp: the turning collider's limit, and with contacts disabled a
-// contact with both flag bits 0x02 and 0x10 whose surface normal points up (z above 0.7, under
-// about 45 degrees from vertical) gets no limit.
+// While the agent is down, sets the limit on the friction of level ground to 0 in the velocity solve.
 void ClampAgentContactLimit(Agent* self, s32 flags, ActiveSetItem* item)
 {
-    ClampTurningColliderContactLimit(self, flags, item);
-    if (self->contactsDisabled != 0) {
-        if ((flags & 0x12) == 0x12) {
-            if (0.7f < item->contact->normal.z) {
-                item->limit = 0;
-            }
-        }
+    ClampCharacterContactLimit(self, flags, item);
+    if (self->contactsDisabled && (flags & SOLVE_VELOCITY) && (flags & SOLVE_ITEM_FRICTION)
+        && item->contact->normal.z > FLOOR_MIN_NORMAL_Z) {
+        item->limit = 0.0f;
     }
 }
 
-// Script built-in: sets the attack angle limit from degrees (stored in radians, times pi/180).
-void SetAgentAttackAngleDegrees(Agent* self, f32 degrees) { self->attackAngleLimit = degrees * RADIANS_PER_DEGREE; }
+void SetAgentAttackAngleDegrees(Agent* self, f32 degrees)
+{
+    self->attackAngleLimit = degrees * RADIANS_PER_DEGREE;
+}
 
-// Script built-in (and ResolveAlarmObjects): hands an alarm to the agent's squad, which sets its state.
+// Adds an alarm that the agent's squad sounds when it is alerted, and silences once it is calm again.
 void AddAgentAlarm(Agent* self, Alarm* alarm)
 {
     AddGuardSquadAlarm(self->squad, alarm);
 }
 
-// Script built-in: adds a group of four clip ids (at most 8 groups); EnterAgentState looks for
-// the old and new clip in one group to carry a blend over.
+// Adds four clips made to be played in turn: one starts as far through as the last was left.
 void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
 {
-    if ((u32)self->clipGroupCount < 8) {
-        AgentClipGroup* group = &self->clipGroups[self->clipGroupCount];
-        self->clipGroupCount++;
+    if (self->clipGroupCount < ARRAY_COUNT(self->clipGroups)) {
+        AgentClipGroup* group = &self->clipGroups[self->clipGroupCount++];
         group->ids[0] = id0;
         group->ids[1] = id1;
         group->ids[2] = id2;
@@ -2205,225 +1964,204 @@ void AddAgentClipGroup(Agent* self, s32 id0, s32 id1, s32 id2, s32 id3)
     }
 }
 
-// The agent's collision callback: adds a probe contact unless contacts are disabled and, for its
-// own target (or a set-out decoy, a parentless object of class 0x4C), adds the mesh contacts between each attached
-// attack part and the other collider into attackContacts, which DeliverAgentAttackHits reads.
-void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces, FaceTreeNode* tree, BodyContact** contacts)
+// Adds the contact the agent stands on, and collects what its attack parts touch of its target or a decoy
+// for DeliverAgentAttackHits.
+void CollideAgentWithObject(Agent* self, Collider* other, s32 faceCount, FaceTreeNode* faces,
+                            FaceTreeNode* tree, BodyContact** contacts)
 {
-    if (self->contactsDisabled == 0) {
-        AddTurningColliderProbeContact(self, other, tree, contacts);
+    if (!self->contactsDisabled) {
+        AddCharacterProbeContact(self, other, tree, contacts);
     }
-    if (other != self->desc08()->selectTarget(self)) {
-        if (other->parent != NULL) {
-            return;
-        }
-        if (IsObjectOfKind(other, CLASS_DECOY) == 0) {
+    if (other != self->descriptor()->selectTarget(self)) {
+        if (other->parent || !IsObjectOfKind(other, CLASS_DECOY)) {
             return;
         }
     }
     for (s32 i = 0; i < self->attackPartCount; i++) {
         AgentAttackPart* attackPart = &self->attackParts[i];
-        if (IsObjectAttached(attackPart->part) != 0) {
-            // A sphere collider (flag bit 40) against the part's whole face tree, else the
-            // faces the broad phase found.
-            if (other->colliderFlags & COLLIDER_FLAG_SPHERE) {
+        if (IsObjectAttached(attackPart->part)) {
+            if (other->isSphere) {
                 Collider* part = attackPart->part;
-                AddMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count,
-                              part->tree.nodes, NULL, &self->attackContacts);
-            } else if (faces != NULL) {
-                CreateMeshPairContacts(attackPart->part, other, faceCount, faces, tree, &self->attackContacts);
+                AddSphereMeshContacts(other, other->sphereRadius, &other->worldPos, part, part->tree.count, part->tree.nodes,
+                                      NULL, &self->attackContacts);
+            } else if (faces) {
+                AddMeshMeshContacts(attackPart->part, other, faceCount, faces, tree, &self->attackContacts);
             }
         }
     }
 }
 
-// The callback of a guard's launching hit request: gives the object hit the agent's
-// launchVelocity and, for the player (class 7), knocks it back.
-void LaunchObjectWithAgentVelocity(Agent* self, PlacedObject* other)
+// HitRequest::onHit of an attack that throws its target.
+void LaunchObjectHitByAgent(Agent* self, PlacedObject* other)
 {
-    other->desc02()->setVelocity(other, &self->launchVelocity);
-    if (IsObjectOfKind(other, CLASS_PLAYER) != 0) {
-        SetPlayerState((Player*)other, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
-    }
+    KnockBackObject(other, &self->launchVelocity);
 }
 
-// The event an agent's contact sends: the agent, the part it touched as target and where the
-// agent is.
+// The event of an agent's attack on something that takes no hit requests.
 inline void InitAgentContactEvent(ObjectEvent* ev, Agent* self, Collider* part)
 {
-    FillMemory(ev, 0, sizeof(*ev));
+    ev->Clear();
     ev->pos = self->worldPos;
     ev->target = part;
     ev->source = self;
 }
 
-// How long (s) a guard's attack parts spare the player after the player starts an attack on it.
+// For how many seconds from the start of an attack on an agent the player is safe from it.
 #define AGENT_PLAYER_ATTACK_GRACE 0.25f
 
-// Run each update with a target: acts on the contacts CollideAgentWithObject gathered. For the
-// first contact one of its attached attack parts makes, it sends the object touched a hit request
-// (for a launch it sets launchVelocity, boosted and clamped from the part's motion) or else a cane
-// event, and detaches the attack parts; then it frees the contacts. Skipped while contacts are
-// disabled or the guard spares the player.
-void DeliverAgentAttackHits(Agent* self)
+// Stores and returns the velocity, at the touching point, of the part on one end of a contact.
+static inline Vec4* PartVelocityAtContact(BodyContact* contact, s32 side, Vec4* velocity)
 {
-    void* target = self->desc08()->selectTarget(self);
-    if (target == NULL) {
+    ComputeObjectMotionInFrame(contact->end[side].part, NULL, &contact->end[1 - side].point, velocity, NULL, NULL, NULL);
+    return velocity;
+}
+
+// Hits a target that takes hit requests. The knock-back throws it the way the part moves, and up; a flying agent's
+// knockdown drops it on the spot.
+static inline void HitControllableWithAttackPart(Agent* self, Controllable* target, s32 hitKind, BodyContact* contact, s32 side)
+{
+    HitRequest request;
+    Vec4 vel;
+    InitHitRequest(&request, hitKind, self);
+    switch (request.kind) {
+    case HIT_KIND_KNOCKDOWN:
+        if (self->flies) {
+            request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
+            self->launchVelocity = g_zeroVector;
+            break;
+        }
+        // fall through
+    case HIT_KIND_KNOCKBACK:
+        Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(*PartVelocityAtContact(contact, side, &vel)),
+                                Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
+        ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
+        vel.z = MaxF(g_agentHitMinUpSpeed, vel.z);
+        request.onHit = (HitReactionFn)LaunchObjectHitByAgent;
+        self->launchVelocity = vel;
+        break;
+    }
+    target->descriptor()->applyHit(target, &request);
+}
+
+// The player wins an exchange of blows: an attack of his on the agent keeps him safe for
+// AGENT_PLAYER_ATTACK_GRACE.
+static inline void HitAttackContacts(Agent* self, PlacedObject* target)
+{
+    if (self->contactsDisabled || !self->attackContacts) {
         return;
     }
-    // A spared player or decoy skips straight to freeing the contacts.
-    if (self->contactsDisabled == 0) {
-        BodyContact* head = self->attackContacts;
-        if (head == NULL) {
-            goto freeContacts;
-        }
-        // Spare the player (or the decoy) for AGENT_PLAYER_ATTACK_GRACE after it starts a cane
-        // attack, a dive, a jump attack or a Dive Collection aimed at a part of this guard,
-        // unless the guard sets ignoresAttackGrace, so a trade of blows goes to the player.
-        Player* player = g_player;
-        if (target == player || target == self->decoyTarget) {
-            if (self->ignoresAttackGrace == 0) {
-                void* aimed = player->aimTarget;
-                if (aimed != NULL) {
-                    aimed = ((BaseObject*)aimed)->parent;
-                    if (aimed != NULL && ((PlacedObject*)aimed)->root == self) {
-                        switch (player->caneMode) {
-                        case PLAYER_CANE_MODE_ATTACK_A:
-                        case PLAYER_CANE_MODE_ATTACK_B:
-                        case PLAYER_CANE_MODE_ATTACK_A_STANDING:
-                        case PLAYER_CANE_MODE_ATTACK_B_STANDING:
-                            if (g_gameClock.time - player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                                goto freeContacts;
-                            }
-                        }
-                        if (g_player->state == PLAYER_STATE_DIVE && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                            goto freeContacts;
-                        }
-                        switch (g_player->subState) {
-                        case PLAYER_SUBSTATE_JUMP_ATTACK:
-                        case PLAYER_SUBSTATE_DIVE_COLLECTION:
-                            if (g_gameClock.time - g_player->subStateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
-                                goto freeContacts;
-                            }
-                        }
-                    }
-                }
+    if ((target == g_player || target == self->decoyTarget) && !self->ignoresAttackGrace && g_player->aimTarget
+        && g_player->aimTarget->parent && g_player->aimTarget->parent->root == self) {
+        switch (g_player->caneMode) {
+        case PLAYER_CANE_MODE_FOREHAND:
+        case PLAYER_CANE_MODE_BACKHAND:
+        case PLAYER_CANE_MODE_FOREHAND_STANDING:
+        case PLAYER_CANE_MODE_BACKHAND_STANDING:
+            if (g_gameClock.time - g_player->caneModeStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                return;
             }
         }
-        // The first contact made by an attached attack part: a collider is sent a hit request,
-        // anything else a cane event; then the attack parts are taken out of the world again.
-        for (BodyContact* contact = head; contact != NULL; contact = contact->next) {
-            s32 mySide = (contact->end[0].body != (Collider*)self);
-            s32 i;
-            AgentAttackPart* attackPart;
-            for (i = 0; i < self->attackPartCount; i++) {
-                attackPart = &self->attackParts[i];
-                if (attackPart->part == contact->end[mySide].part && IsObjectAttached(attackPart->part) != 0) {
-                    break;
-                }
+        if (g_player->state == PLAYER_STATE_DIVE
+            && g_gameClock.time - g_player->stateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+            return;
+        }
+        switch (g_player->subState) {
+        case PLAYER_SUBSTATE_JUMP_ATTACK:
+        case PLAYER_SUBSTATE_DIVE_COLLECTION:
+            if (g_gameClock.time - g_player->subStateStartTime < AGENT_PLAYER_ATTACK_GRACE) {
+                return;
             }
-            if (i < self->attackPartCount) {
-                ContactEnd* other = &contact->end[1 - mySide];
-                Collider* part = other->part;
-                HitRequest request;
-                Vec4 vel;
-                if (IsObjectOfKind(part, CLASS_SWITCHED_COLLIDER) != 0) {
-                    InitHitRequest(&request, attackPart->hitKind, self);
-                    // A knockdown from a flying agent launches with no velocity; a knockback (or a
-                    // walking agent's knockdown) launches along the part's motion, boosted, limited
-                    // in speed and with a least upward speed.
-                    switch (request.kind) {
-                    case HIT_KIND_KNOCKDOWN:
-                        if (self->usesPitch != 0) {
-                            request.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
-                            self->launchVelocity = g_zeroVector;
-                            break;
-                        }
-                    case HIT_KIND_KNOCKBACK:
-                        ComputeObjectMotionInFrame(contact->end[mySide].part, NULL, &contact->end[1 - mySide].point, &vel, NULL, NULL, NULL);
-                        Vu0::Q(vel) = Vu0::MulX(Vu0::Vec::Of(vel), Vu0::Vec::Scalar(g_agentHitVelocityBoost + 1.0f)).q;
-                        ClampVectorLength(&vel, &vel, g_agentHitMaxSpeed);
-                        vel.z = g_agentHitMinUpSpeed >? vel.z;
-                        request.callback = (void (*)(void))LaunchObjectWithAgentVelocity;
-                        self->launchVelocity = vel;
-                        break;
-                    }
-                    ((SwitchedCollider*)part)->desc05()->applyHit((SwitchedCollider*)part, &request);
-                } else {
-                    ObjectEvent ev;
-                    InitAgentContactEvent(&ev, self, part);
-                    ComputeObjectMotionInFrame(contact->end[mySide].part, NULL, &other->point, &ev.velocity, NULL, NULL, NULL);
-                    ev.attackMask = ATTACK_KIND_CANE;
-                    DeliverObjectEvent(&ev, 0, NULL);
-                }
-                for (i = 0; i < self->attackPartCount; i++) {
-                    self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
-                }
+        }
+    }
+    for (BodyContact* contact = self->attackContacts; contact; contact = contact->next) {
+        s32 side = GetContactEndOf(contact, self);
+        s32 i;
+        AgentAttackPart* attackPart;
+        for (i = 0; i < self->attackPartCount; i++) {
+            attackPart = &self->attackParts[i];
+            if (attackPart->part == contact->end[side].part && IsObjectAttached(attackPart->part)) {
                 break;
             }
         }
+        if (i >= self->attackPartCount) {
+            continue;
+        }
+        Collider* part = contact->end[1 - side].part;
+        if (IsObjectOfKind(part, CLASS_CONTROLLABLE)) {
+            HitControllableWithAttackPart(self, (Controllable*)part, attackPart->hitKind, contact, side);
+        } else {
+            ObjectEvent ev;
+            InitAgentContactEvent(&ev, self, part);
+            PartVelocityAtContact(contact, side, &ev.velocity);
+            ev.attackMask = ATTACK_KIND_CANE;
+            DeliverObjectEvent(&ev, 0, NULL);
+        }
+        // As RemoveAgentAttackParts
+        for (i = 0; i < self->attackPartCount; i++) {
+            self->attackParts[i].part->desc->removeFromParent(self->attackParts[i].part);
+        }
+        break;
     }
-freeContacts:
+}
+
+// Hits what the attack parts touched this frame, once: the parts then leave the world.
+void DeliverAgentAttackHits(Agent* self)
+{
+    PlacedObject* target = self->descriptor()->selectTarget(self);
+    if (!target) {
+        // Bug: the contacts are kept. Once there is a target again, what they touched can still be hit, if the attack
+        // part is in the world then.
+        return;
+    }
+    HitAttackContacts(self, target);
     FreePooledContactChain(self->world, self->attackContacts);
     self->attackContacts = NULL;
 }
 
-// Replaces the agent's patrol clip: stops the running patrol player, has a calm guard decide its
-// state again (and so return to the new route), and keeps the time on the new clip's route nearest
-// the agent as patrolSavedTime.
-void SetAgentPatrolClip(Agent* self, void* clip)
+// Sends the agent on another patrol, or on none; a calm guard sets off for it at once.
+void SetAgentPatrolClip(Agent* self, Animation* clip)
 {
     if (clip == self->patrolClip) {
         return;
     }
-    AnimationPlayer* player = self->patrolPlayer;
-    if (player != NULL) {
-        StopAnimationPlayer(player);
-        self->patrolPlayer = NULL;
-    }
-    self->patrolClip = (Animation*)clip;
-    if (GetGuardSquadState(self) == AGENT_SQUAD_STATE_CALM) {
+    StopAndClearAnimationPlayer(&self->patrolPlayer);
+    self->patrolClip = clip;
+    if (GetAgentSquadState(self) == GUARD_SQUAD_STATE_CALM) {
         self->requestedState = AGENT_STATE_DECIDE;
-        self->requestBits = self->requestBits | AGENT_REQUEST_CHANGE_STATE;
+        self->requestBits |= AGENT_REQUEST_CHANGE_STATE;
     }
-    Animation* newClip = self->patrolClip;
-    if (newClip != NULL) {
-        FindNearestAnimationPathTime(newClip, self, 0.0f, &self->worldPos, &self->patrolSavedTime, NULL, NULL);
+    if (self->patrolClip) {
+        FindNearestAnimationPathTime(self->patrolClip, self, 0.0f, &self->worldPos, &self->patrolSavedTime, NULL, NULL);
     }
 }
 
-// The guard's hit preparation: a part of it that touches something deals the hit as built (1).
-s32 PrepareAgentHit(Agent* self, void* source, HitRequest* offer)
+// What touches an agent is hurt.
+s32 PrepareAgentHit(Agent* self, Collider* part, HitRequest* request)
 {
     return 1;
 }
 
-// The agent's canSeeTarget: always 0 (subclasses override it).
-s32 CanAgentSeeTarget(void)
+// A plain agent sees nothing.
+s32 CanAgentSeeTarget(Agent* self)
 {
     return 0;
 }
 
-// Whether the agent should leave the player alone: only when its target is the player (class 7)
-// in a context move, by the player's context mode (invisible, sneaking either way, in a barrel).
+// Whether the agent's target is the player and he is hidden: invisible, at rest in a barrel, or sneaking along
+// a wall that is on the agent's side of him and does not reveal him.
 s32 IsPlayerHiddenFromAgent(Agent* self)
 {
-    Player* player = (Player*)self->desc08()->selectTarget(self);
-    if (IsObjectOfKind(player, CLASS_PLAYER) == 0) {
+    Player* player = (Player*)self->descriptor()->selectTarget(self);
+    if (!IsObjectOfKind(player, CLASS_PLAYER)) {
         return 0;
     }
     if (player->state != PLAYER_STATE_CONTEXT) {
         return 0;
     }
-    // The guard-to-player vector, and a copy of it the sneak case tests (also kept in
-    // toPlayerStored).
-    Vec4 toPlayerStored;
+    Vec4 toPlayerStored;    // not read
     u128 toPlayer = Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(self->worldPos));
     u128 toPlayerCopy = Vu0::Copy(toPlayer);
     Vu0::Q(toPlayerStored) = toPlayerCopy;
-    // Invisible: hidden while an invisibility vault reward is usable. Sneaking: hidden from an
-    // agent on the side behind the player's x axis (in front of it when reversed), unless the curve
-    // or point the player holds reveals it. In a barrel: hidden while settled in it.
     switch (player->contextMode) {
     case PLAYER_CONTEXT_MODE_INVISIBLE:
         if (GetUsableVaultRewards() & (VAULT_REWARD_INVISIBILITY | VAULT_REWARD_INVISIBLE_MOVE)) {
@@ -2431,10 +2169,10 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
         }
         break;
     case PLAYER_CONTEXT_MODE_SNEAK:
-        if (player->targetCurve != NULL && player->targetCurve->revealsPlayer != 0) {
+        if (player->sneakCurve && player->sneakCurve->revealsPlayer) {
             return 0;
         }
-        if (player->targetPoint != NULL && player->targetPoint->revealsPlayer != 0) {
+        if (player->sneakPoint && player->sneakPoint->revealsPlayer) {
             return 0;
         }
         if (Vu0::ToFloat(Vu0::Dot(toPlayerCopy, Vu0::Q(player->worldRot.r[0]))) > 0.0f) {
@@ -2442,10 +2180,10 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
         }
         break;
     case PLAYER_CONTEXT_MODE_SNEAK_REVERSED:
-        if (player->targetCurve != NULL && player->targetCurve->revealsPlayer != 0) {
+        if (player->sneakCurve && player->sneakCurve->revealsPlayer) {
             return 0;
         }
-        if (player->targetPoint != NULL && player->targetPoint->revealsPlayer != 0) {
+        if (player->sneakPoint && player->sneakPoint->revealsPlayer) {
             return 0;
         }
         if (Vu0::ToFloat(Vu0::Dot(toPlayer, Vu0::Q(player->worldRot.r[0]))) < 0.0f) {
@@ -2461,9 +2199,7 @@ s32 IsPlayerHiddenFromAgent(Agent* self)
     return 0;
 }
 
-// True when facing is locked, facingHeld is set or the Stun power-up is on (Player::stunActive);
-// SetAgentFacingAngles tests it.
 s32 IsAgentFacingBlocked(Agent* self)
 {
-    return self->facingLocked != 0 || self->facingHeld != 0 || (g_player != NULL && g_player->stunActive != 0);
+    return self->facingLocked != 0 || self->facingHeld != 0 || (g_player && g_player->stunActive != 0);
 }

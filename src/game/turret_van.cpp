@@ -1,29 +1,31 @@
 // SPDX-License-Identifier: CC0-1.0
-// The turret van (class 0x1A: the Cooper Van with its roof turret in A Hazardous Path [inference];
-// TurretVan in switched_collider.h gives the evidence): its methods, its walker's modes and the
-// throw that ends a hit taken without a charm. Its name is ours, after the class.
+// The Cooper Van with its roof turret, in A Hazardous Path: Sly aims and fires the turret while the van drives
+// itself, and is thrown off when he is hit without a lucky charm.
 #include "common.h"
+#include "gs_color.h"
+#include "knockback.h"
+#include "outline_pulse.h"
+#include "press_window.h"
 #include "pad_record.h"
-#include "animation_marker.h"
 #include "game_clock.h"
 #include "hit_request.h"
 #include "hit_kind.h"
 #include "player_state.h"
 #include "vu0.h"
-#include "screen_element.h"
-#include "switched_collider.h"
+#include "aim_reticle.h"
+#include "player.h"
+#include "turret_van.h"
 #include "shapes.h"
 #include "path_curve_object.h"
 #include "object_link.h"
 #include "object_message.h"
-#include "globals.h"
 #include "camera.h"
 #include "collider.h"
 #include "state_walker.h"
-#include "attachment.h"
+#include "pose_source.h"
 #include "ramp_profile.h"
 #include "path_curve.h"
-#include "clamp_helper.h"
+#include "scalar_math.h"
 #include "collider_pose.h"
 #include "value_range.h"
 #include "functions/camera.h"
@@ -32,110 +34,92 @@
 #include "functions/game_progress.h"
 #include "functions/matrix.h"
 #include "functions/pad_input.h"
-#include "functions/path_follower.h"
+#include "functions/vehicle.h"
 #include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
 #include "functions/player.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
-#include "functions/turning_collider.h"
+#include "functions/controllable.h"
+#include "functions/character.h"
 #include "functions/math_helpers.h"
-#include "functions/world.h"
-#include "functions/anim_record.h"
+#include "functions/vehicle_update.h"
+#include "functions/world_builtins.h"
 #include "functions/aim_reticle.h"
+#include "functions/cosine.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
+#include "functions/screen_element.h"
+#include "functions/turret_van.h"
 #include "math_constants.h"
+#include "mul_rotation.h"
+#include "level_data_ids.h"
 
-// [inference: the van's roof turret Sly rides; its reticle's Up follows GAME_OPTION_INVERT_TURRET]
-
-// TurretVan::walkerMode (SetTurretVanMode).
+// TurretVan::turretMode.
 enum TurretVanMode {
-    TURRET_VAN_MODE_OFF = 0,       // parked: the pickup reach is off
-    TURRET_VAN_MODE_READY = 1,     // ridden and aiming: Square fires, hits are taken
-    TURRET_VAN_MODE_HIT = 2,       // a lucky charm took a hit: it shakes until Cross in the window or the clip ends
-    TURRET_VAN_MODE_THROWN = 3,    // hit without a charm: the player is thrown off
+    TURRET_VAN_MODE_OFF = 0,
+    TURRET_VAN_MODE_READY = 1,  // aiming and firing
+    TURRET_VAN_MODE_HIT = 2,    // a lucky charm has taken a hit: Sly reels until the clip ends, or Cross is
+                                // pressed at the right moment
+    TURRET_VAN_MODE_THROWN = 3, // hit without a charm: Sly is off the van
 };
 
-// The keys of the walker's state walker.
-enum TurretVanKey {
-    TURRET_VAN_KEY_OFF = 0x35E,
-    TURRET_VAN_KEY_READY = 0x35F,
-    TURRET_VAN_KEY_FIRE = 0x360,           // while Square is held
-    TURRET_VAN_KEY_HIT = 0x361,
-    TURRET_VAN_KEY_THROWN = 0x362,
-};
 #define TURRET_VAN_FIRE_BUTTON PAD_BUTTON_SQUARE
 #define TURRET_VAN_RECOVER_BUTTON PAD_BUTTON_CROSS
-#define TURRET_VAN_RETICLE_ICON 0x36A              // the reticle's animation record
+// How long the red pulse of the outlines fades once Sly has recovered, in seconds. No hit lands before it is over.
+#define TURRET_VAN_PULSE_FADE_TIME 2.0f
+// The depth the reticle's aim starts at.
+#define TURRET_VAN_RETICLE_START_DEPTH 2000.0f
 
-#define TURRET_VAN_TINT_COLOR 0x800000A0       // the pulse's red (bytes r, g, b, a)
-
-
-void SetTurretVanMode(TurretVan* self, s32 n);
-void ThrowPlayerFromTurretVan(void* walker, void* player);
-extern "C" f32 ArctangentOfRatio(f32 y, f32 x);
-extern "C" f32 Cosine(f32 x);
-
-// The walker's links and tuning values. The words after g_turretVanRecoverPressWindow and
-// g_turretVanRotationSpring are padding, and the three vectors are aligned to 16 (Vec4).
-ObjectLink g_turretVanLinks[10] = {
-    { 0, 0x35D, 0xBB8 }, { 4, 0x363, 0xBC0 }, { 4, 0x364, 0xBC4 }, { 4, 0x60, 0xBCC }, { 4, 0x365, 0xBC8 },
-    { 2, 0x161, 0x588 }, { 2, 0x162, 0x58C }, { 2, 0x163, 0x590 }, { 4, 0x160, 0x584 }, { 7, 0x366, 0xC08 }
+ObjectLink g_turretVanLinks[] = {
+    { 0, TURRET_VAN_GRAPH_ID, offsetof(TurretVan, stateGraph) },
+    { OBJECT_LINK_NO_START, TURRET_VAN_GUN_ID, offsetof(TurretVan, gun) },
+    { OBJECT_LINK_NO_START, TURRET_VAN_MOUNT_ID, offsetof(TurretVan, turretMount) },
+    { OBJECT_LINK_NO_START, BODY_ID, offsetof(TurretVan, riderBody) },
+    { OBJECT_LINK_NO_START, TURRET_VAN_RIDER_ID, offsetof(TurretVan, playerFrameObject) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY0_ID, offsetof(TurretVan, collector.charmDisplays[0]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY1_ID, offsetof(TurretVan, collector.charmDisplays[1]) },
+    { OBJECT_LINK_OPTIONAL, CHARM_DISPLAY2_ID, offsetof(TurretVan, collector.charmDisplays[2]) },
+    { OBJECT_LINK_NO_START, CHARM_ANCHOR_ID, offsetof(TurretVan, collector.charmAnchor) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_OPTIONAL | OBJECT_LINK_NO_START, TURRET_VAN_PATH_FRAME_ID,
+      offsetof(TurretVan, pathFrameObject) }
 };
-f32 g_turretVanRecoverPressWindow = 0.150000006f;
-f32 g_turretVanRotationRamp[3] = { 30.0f, 0.0f, 0.5f };
-f32 g_turretVanAimShare = 0.5f;
-f32 g_turretVanSpringRampCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+f32 g_turretVanRecoverPressWindow = 0.15f;
+RampProfileHead g_turretVanRotationRamp = { 30.0f, 0.0f, 0.5f };
+f32 g_turretVanAimShare = 0.5f; // how much of the gun's turn Sly's body follows
+PaddedQuadratic g_turretVanSpringRampCurve = { { 0.0f, 2.0f, 0.0f } };
 f32 g_turretVanPositionSpring = 6.0f;
 f32 g_turretVanRotationSpring = 3.0f;
-Vec4 g_turretVanTintFadeCurve = { 1.0f, 0.0f, -0.75f, 0.0f };
-Vec4 g_turretVanTintPulseCurve = { 0.699999988f, 0.300000012f, 0.0f, 0.0f };
+PaddedQuadratic g_turretVanTintFadeCurve = { { 1.0f, 0.0f, -0.75f } };
+PaddedQuadratic g_turretVanTintPulseCurve = { { 0.7f, 0.3f, 0.0f } };
 Vec4 g_turretVanThrowPoint = { -300.0f, 0.0f, 200.0f, 0.0f };
 f32 g_turretVanThrowApexHeight = 150.0f;
 
-// Initializes the path follower and sets the pulse start time to -10 s (long ago).
 void InitTurretVan(TurretVan* self)
 {
-    InitPathFollower(self);
-    self->pulseStartTime = -10.0f;
+    InitVehicle(self);
+    self->pulseStartTime = -10.0f; // so that the springs start at full strength
 }
 
-// Start of the turret van: starts the path follower, resolves its links, creates its state walker,
-// hangs the follow part on a matrix attachment and notes its offset in the aim part's frame, enters
-// TURRET_VAN_MODE_READY, and gives the reticle its icon with zero alpha.
 void StartTurretVan(TurretVan* self)
 {
-    StartPathFollower(self);
-    ResolveObjectLinks(self, 0xA, g_turretVanLinks);
-    self->stateWalker = (StateWalker*)CreateStateWalker(self->stateGraph, self, -1, 0);
-    AddMatrixAttachment(self->followPart, 5, (Attachment**)&self->followAttachment);
-    self->followAttachment->positionMode = 9;
-    self->followAttachment->rotationMode = 9;
-    self->followPart->desc02()->chooseActiveAttachments(self->followPart);
-    TransformPointBetweenFrames(NULL, self->aimPart, &self->followPart->worldPos, &self->followOffset);
+    StartVehicle(self);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_turretVanLinks), g_turretVanLinks);
+    self->stateWalker = CreateStateWalker(self->stateGraph, self, STATE_WALKER_KEY_NONE, 0);
+    AddOffsetPoseSource(self->riderBody, POSE_SOURCE_KEY_PART_OFFSET, &self->riderPose);
+    self->riderPose->positionMode = POSE_SOURCE_MODE_RAMP_HOLD;
+    self->riderPose->rotationMode = POSE_SOURCE_MODE_RAMP_HOLD;
+    self->riderBody->descriptor()->chooseActivePoseSources(self->riderBody);
+    TransformPointBetweenFrames(NULL, self->gun, &self->riderBody->worldPos, &self->riderOffset);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
-    self->paceChangeTime = F32_MAX;
-    AimReticle* reticle = &g_spinningSpriteElement;
-    ((F32P*)&reticle->alphaScale)->v = 0.0f;
-    reticle->icon = FindAnimRecord(TURRET_VAN_RETICLE_ICON);
+    self->paceChangeTime = TIME_NEVER;
+    ResetAimReticle();
 }
 
-// Per-frame control of the turret van: when ready, holding Square sends its state walker to the
-// fire key and releasing it back; after a charm hit, Cross pressed while the clip's window is open
-// recovers early. While on the ready or fire key it steers the reticle (with a blank pad while hit)
-// and turns its parts toward it.
-void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
+// Fires while Square is held. During a hit, ends it when its clip is over, or when Cross is pressed at the right
+// moment; that jumps the walker to ready, so the caller's two keys are then read again.
+static inline void HandleTurretVanInput(TurretVan* self, PadRecord* pad, s32* currentKey, s32* targetKey)
 {
-    s32 currentKey;
-    s32 targetKey;
-    Mat3 rot;
-    Vec4 aimPoint;
-    Vec4 offset;
-    f32 angle;
-    ControlPathFollower(self, (PadRecord*)pad, dt);
-    GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
-    GetStateWalkerTargetKey(self->stateWalker, &targetKey);
-    // The pad drives the state walker by mode
-    switch (self->walkerMode) {
+    switch (self->turretMode) {
     case TURRET_VAN_MODE_READY:
         if ((pad->buttons & TURRET_VAN_FIRE_BUTTON) != 0) {
             SetStateWalkerTarget(self->stateWalker, TURRET_VAN_KEY_FIRE);
@@ -144,313 +128,244 @@ void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
         }
         break;
     case TURRET_VAN_MODE_HIT:
-        if (currentKey == TURRET_VAN_KEY_READY) {
-            self->desc05()->finishHit(self);
+        if (*currentKey == TURRET_VAN_KEY_READY) {
+            self->descriptor()->finishHit(self);
         } else {
             if ((pad->pressed & TURRET_VAN_RECOVER_BUTTON) != 0) {
-                ClearPadPressedBits((PadRecord*)pad, TURRET_VAN_RECOVER_BUTTON);
-                self->buttonPressTime = g_gameTime;
+                ClearPadPressedBits(pad, TURRET_VAN_RECOVER_BUTTON);
+                self->recoverPressTime = g_gameClock.time;
             }
-            if (self->pressArmed != 0 && g_gameTime - self->buttonPressTime < g_turretVanRecoverPressWindow) {
-                self->desc05()->finishHit(self);
+            if (self->pressArmed != 0 && g_gameClock.time - self->recoverPressTime < g_turretVanRecoverPressWindow) {
+                self->descriptor()->finishHit(self);
                 TeleportStateWalker(self->stateWalker, TURRET_VAN_KEY_READY);
-                GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
-                GetStateWalkerTargetKey(self->stateWalker, &targetKey);
+                GetStateWalkerCurrentKey(self->stateWalker, currentKey);
+                GetStateWalkerTargetKey(self->stateWalker, targetKey);
             }
         }
         break;
     }
-    // On the ready or fire key (an unsigned compare), not on the way elsewhere
-    if ((u32)(currentKey - TURRET_VAN_KEY_READY) < 2) {
-        if (targetKey == -1 || targetKey == TURRET_VAN_KEY_READY || targetKey == TURRET_VAN_KEY_FIRE) {
-            if (self->walkerMode == TURRET_VAN_MODE_HIT) {
-                pad = &g_blankPadRecord;
-            }
-            SteerTurretVanReticle(&g_spinningSpriteElement, pad);
-            // Turn the side part upright, square to the camera's view
-            Vu0::Q(rot.r[2]) = Vu0::Q(self->worldRot.r[2]);
-            u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->rotation)), Vu0::Q(self->worldRot.r[1]));
-            Vu0::Q(rot.r[1]) = side;
-            Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
-            TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->sidePart->parent), &rot, &rot);
-            ApproachRotationWithRamp(&self->sidePart->rot, &rot, (RampProfile*)g_turretVanRotationRamp, dt, &rot, NULL);
-            self->sidePart->desc02()->setRotation(self->sidePart, &rot);
-            // Point the aim part at the reticle's place in the world
-            UnprojectCameraPoint(g_camera, (f32*)g_spinningSpriteElement.aim, &aimPoint);
-            Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->aimPart->worldPos));
-            BuildBasisFromXAndZHint(&offset, &g_unitZVector, &rot);
-            TransformRotationBetweenFrames(NULL, (PlacedObject*)(self->aimPart->parent), &rot, &rot);
-            self->aimPart->desc02()->setRotation(self->aimPart, &rot);
-            // The follow part takes a share of the aim's turn and of its offset
-            u128 restOffset = Vu0::Q(self->followOffset);
-            u128 turnedOffset = Vu0::RotateUntied(rot, restOffset);
-            Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(turnedOffset, restOffset), Vu0::ScalarAt(g_turretVanAimShare));
-            Mat3 turn;
-            Vec4 axis;
-            TransformDirectionBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &offset, &self->followAttachment->pos);
-            MultiplyTransposedByMatrix3x3(&self->aimPart->initialRot, &rot, &turn);
-            TransformRotationBetweenFrames((PlacedObject*)self->aimPart->parent, (PlacedObject*)self->followPart->parent, &turn, &turn);
-            MatrixToAxisAngle(&turn, &angle, &axis);
-            BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->followAttachment->rot);
-            ResetRootRestFrames(self);
-        }
-    }
 }
 
-// Per-frame update of the turret van: updates it as a path follower, then hands each part it
-// touched of part mode 1 or 4 a knockback, offered up that part's owner chain (prepareHit)
-// until one takes it, and applies the request to itself. Then it eases the follow part's springs in
-// after a pulse and ends a pulse 2 s into its fade.
+// Turns the turret about the van's up axis with the camera.
+static inline void TurnTurretToCamera(TurretVan* self, f32 dt)
+{
+    Mat3 rot;
+    rot.r[2] = self->worldRot.r[2];
+    u128 side = Vu0::NormalizeOr(Vu0::Cross(Vu0::Q(rot.r[2]), Vu0::Q(g_camera->forward)), Vu0::Q(self->worldRot.r[1]));
+    Vu0::Q(rot.r[1]) = side;
+    Vu0::Q(rot.r[0]) = Vu0::Cross(side, Vu0::Q(rot.r[2]));
+    TransformRotationBetweenFrames(NULL, self->turretMount->parent, &rot, &rot);
+    ApproachRotationWithRamp(&self->turretMount->rot, &rot, &g_turretVanRotationRamp, dt, &rot, NULL);
+    self->turretMount->descriptor()->setRotation(self->turretMount, &rot);
+}
+
+// Fires with Square, or recovers from a hit with Cross, and points the gun, the turret and Sly at the
+// reticle.
+void ControlTurretVan(TurretVan* self, PadRecord* pad, f32 dt)
+{
+    s32 currentKey;
+    s32 targetKey;
+    ControlVehicle(self, pad, dt);
+    GetStateWalkerCurrentKey(self->stateWalker, &currentKey);
+    GetStateWalkerTargetKey(self->stateWalker, &targetKey);
+    HandleTurretVanInput(self, pad, &currentKey, &targetKey);
+    if ((currentKey != TURRET_VAN_KEY_READY && currentKey != TURRET_VAN_KEY_FIRE)
+        || (targetKey != STATE_WALKER_KEY_NONE && targetKey != TURRET_VAN_KEY_READY && targetKey != TURRET_VAN_KEY_FIRE)) {
+        return;
+    }
+    if (self->turretMode == TURRET_VAN_MODE_HIT) {
+        pad = &g_blankPadRecord;
+    }
+    SteerTurretVanReticle(&g_aimReticle, pad);
+    TurnTurretToCamera(self, dt);
+    // The gun points at the reticle
+    Mat3 gunRot;
+    Vec4 aimPoint;
+    Vec4 offset;
+    UnprojectCameraPoint(g_camera, &g_aimReticle.aim, &aimPoint);
+    Vu0::Q(offset) = Vu0::Sub(Vu0::Q(aimPoint), Vu0::Q(self->gun->worldPos));
+    BuildBasisFromXAndZHint(&offset, &g_unitZVector, &gunRot);
+    TransformRotationBetweenFrames(NULL, self->gun->parent, &gunRot, &gunRot);
+    self->gun->descriptor()->setRotation(self->gun, &gunRot);
+    // Sly's body follows it part of the way
+    u128 restOffset = Vu0::Q(self->riderOffset);
+    Vu0::Q(offset) = Vu0::MulX(Vu0::Sub(Vu0::RotateXyz(gunRot, restOffset), restOffset), Vu0::LoadScalar(g_turretVanAimShare));
+    Mat3 turn;
+    Vec4 axis;
+    f32 angle;
+    TransformDirectionBetweenFrames(self->gun->parent, self->riderBody->parent, &offset, &self->riderPose->pos);
+    ComputeTurnBetweenRotations(&self->gun->initialRot, &gunRot, &turn);
+    TransformRotationBetweenFrames(self->gun->parent, self->riderBody->parent, &turn, &turn);
+    ConvertMatrixToAxisAngle(&turn, &angle, &axis);
+    BuildAxisAngleMatrix(&axis, g_turretVanAimShare * angle, &self->riderPose->rot);
+    ResetRootRestFrames(self);
+}
+
+// Hits the van with each harmful part it touches. Sly's body is loose after a hit and stiffens again within half a
+// second.
 void UpdateTurretVan(TurretVan* self, f32 dt)
 {
-    HitRequest request;
-    UpdatePathFollower(self, dt);
-    if (self->contactChainHead != NULL) {
-        BodyContact* contact = self->contactChainHead;
-        do {
-            s32 selfIsSecond = (contact->end[0].body != self);
-            Collider* part = contact->end[1 - selfIsSecond].part;
-            while (part != NULL && part->partMode == 0) part = (Collider*)part->parent;
-            if (part != NULL && (part->partMode == 1 || part->partMode == 4)) {
-                InitHitRequest(&request, HIT_KIND_KNOCKBACK, part);
-                while (part != NULL) {
-                    if (part->desc03()->prepareHit(part, contact, &request) != 0) break;
-                    part = (Collider*)part->parent;
-                }
-                ((SwitchedColliderDescriptor*)self->desc)->applyHit(self, &request);
-            }
-            contact = contact->next;
-        } while (contact != NULL);
-        FreePooledContactChain((World*)self->world, self->contactChainHead);
-        self->contactChainHead = NULL;
-    }
-    // The follow part's springs ramp up along a curve of the time since the pulse began
-    f32 sincePulse = g_gameClock.time - self->pulseStartTime;
-    f32 ramp = g_turretVanSpringRampCurve[0] + sincePulse * (g_turretVanSpringRampCurve[1] + sincePulse * g_turretVanSpringRampCurve[2]);
-    f32 springScale = g_unitRange.Limit(ramp);
-    SetScaledPositionSpring(self->followPart, springScale * g_turretVanPositionSpring);
-    SetScaledRotationSpring(self->followPart, springScale * g_turretVanRotationSpring);
-    if (self->pulseActive != 0 && self->walkerMode != TURRET_VAN_MODE_HIT && g_gameClock.time - self->pulseFadeStart > 2.0f) self->pulseActive = 0;
-}
-
-// Sets a matrix from three rows.
-static inline void SetMatrixRows(Mat3& m, const s128& a, const s128& b, const s128& c)
-{
-    Vu0::Q(m.r[0]) = (u128)a;
-    Vu0::Q(m.r[1]) = (u128)b;
-    Vu0::Q(m.r[2]) = (u128)c;
-}
-
-// Recomputes the walker's frame after it moved: updates the path follower frame and, when it rides
-// a path and has a frame object, places that object at the path's point for the walker's time,
-// turned by the walker's and its own rest rotations and by a basis along the path's direction.
-void RecomputeTurretVan(TurretVan* self)
-{
-    RecomputePathFollowerFrame(self);
-    if (self->path != NULL && self->pathFrameObject != NULL) {
-        Vec4 pos;
-        Vec4 dir;
-        Mat3 restRot;
-        Mat3 frameRot;
-        PathCurve* curve = self->path->curve;
-        void (*sampleAtTime)(PathCurve*, f32, Vec4*, Vec4*) = curve->vt->sampleAtTime;
-        if (sampleAtTime) {
-            sampleAtTime(curve, self->pathTime, &pos, &dir);
+    UpdateVehicle(self, dt);
+    if (self->hittingPartContacts) {
+        for (BodyContact* contact = self->hittingPartContacts; contact; contact = contact->next) {
+            TakeHitFromContact(self, contact);
         }
-        MultiplyTransposedByMatrix3x3(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
-        BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
-        // frameRot's rows each turned by restRot
-        u128 r0 = Vu0::Q(restRot.r[0]);
-        u128 r1 = Vu0::Q(restRot.r[1]);
-        u128 r2 = Vu0::Q(restRot.r[2]);
-        u128 x = Vu0::RotateRows(r0, r1, r2, Vu0::Q(frameRot.r[0]));
-        u128 y = Vu0::RotateRows(r0, r1, r2, Vu0::Q(frameRot.r[1]));
-        u128 z = Vu0::RotateRows(r0, r1, r2, Vu0::Q(frameRot.r[2]));
-        Mat3 rot;
-        SetMatrixRows(rot, x, y, z);
-        frameRot = rot;
-        self->pathFrameObject->desc02()->setPosition(self->pathFrameObject, &pos);
-        self->pathFrameObject->desc02()->setRotation(self->pathFrameObject, &frameRot);
+        FreePooledContactChain(self->world, self->hittingPartContacts);
+        self->hittingPartContacts = NULL;
     }
-}
-
-// Activation handler: activates the path follower, then shows the reticle aimed straight ahead
-// (0, 0, 2000); on deactivation it hides the reticle and ends the pulse.
-void HandleTurretVanActivation(TurretVan* self, void* active)
-{
-    HandlePathFollowerActivation(self, active);
-    if (active) {
-        AimReticle* reticle = &g_spinningSpriteElement;
-        reticle->vt->setMode(reticle, SCREEN_ELEMENT_MODE_SHOWN);
-        Vu0::Q(reticle->aim) = Vu0::FromFloats(0.0f, 0.0f, 2000.0f);
-    } else {
-        g_spinningSpriteElement.vt->setMode(&g_spinningSpriteElement, SCREEN_ELEMENT_MODE_HIDDEN);
+    f32 sincePulse = g_gameClock.time - self->pulseStartTime;
+    f32 springScale = g_unitRange.Limit(g_turretVanSpringRampCurve.Eval(sincePulse));
+    SetScaledPositionSpring(self->riderBody, springScale * g_turretVanPositionSpring);
+    SetScaledRotationSpring(self->riderBody, springScale * g_turretVanRotationSpring);
+    if (self->pulseActive != 0 && self->turretMode != TURRET_VAN_MODE_HIT
+        && g_gameClock.time - self->pulseFadeStart > TURRET_VAN_PULSE_FADE_TIME) {
         self->pulseActive = 0;
     }
 }
 
-// Draw hook that tints the walker red while its pulse is active: the model color is blended toward
-// TURRET_VAN_TINT_COLOR by a weight, the product of a fade curve (of the time since the fade began,
-// at half speed; held at 0 while hit) and a pulse curve (of the cosine of the time since the pulse
-// began, at 10 radians per second), each clamped to 0..1.
-void ApplyTurretVanTint(TurretVan* self, void* camera, void* transform)
+// Moves pathFrameObject along the path with the van, turned as the path runs.
+void RecomputeTurretVanFrame(TurretVan* self)
 {
-    Rgba4 color;
-    u8 tint[4];
-    *(u32*)tint = TURRET_VAN_TINT_COLOR;
-    if (self->pulseActive) {
-        f32 fade;
-        if (self->walkerMode != TURRET_VAN_MODE_HIT) {
-            fade = (g_gameClock.time - self->pulseFadeStart) * 0.5f;
-        } else {
-            fade = 0.0f;
-        }
-        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * 10.0f);
-        f32 fadeCurve = g_turretVanTintFadeCurve.x + fade * (g_turretVanTintFadeCurve.y + fade * g_turretVanTintFadeCurve.z);
-        f32 fadeWeight = ClampHelper::Of(fadeCurve, g_unitRange.lo, g_unitRange.hi);
-        f32 waveCurve = g_turretVanTintPulseCurve.x + wave * (g_turretVanTintPulseCurve.y + wave * g_turretVanTintPulseCurve.z);
-        f32 waveWeight = ClampHelper::Of(waveCurve, g_unitRange.lo, g_unitRange.hi);
-        f32 tintWeight = fadeWeight * waveWeight;
-        f32 baseWeight = 1.0f - tintWeight;
-        color.r = (u8)(baseWeight * g_defaultOutlineColor.r + tintWeight * tint[0]);
-        color.g = (u8)(baseWeight * g_defaultOutlineColor.g + tintWeight * tint[1]);
-        color.b = (u8)(baseWeight * g_defaultOutlineColor.b + tintWeight * tint[2]);
-        color.a = g_defaultOutlineColor.a;
-    } else {
-        color = g_defaultOutlineColor.color;
+    RecomputeVehicleFrame(self);
+    if (self->path && self->pathFrameObject) {
+        Vec4 pos;
+        Vec4 dir;
+        Mat3 restRot;
+        Mat3 frameRot;
+        SAMPLE_CURVE_AT_TIME(self->path->curve, self->pathTime, &pos, &dir);
+        ComputeTurnBetweenRotations(&self->initialRot, &self->pathFrameObject->initialRot, &restRot);
+        BuildBasisFromXAndZHint(&dir, &g_unitZVector, &frameRot);
+        Mat3 turned;
+        MulRotationThenSet(&turned, restRot, frameRot);
+        frameRot = turned;
+        self->pathFrameObject->descriptor()->setPosition(self->pathFrameObject, &pos);
+        self->pathFrameObject->descriptor()->setRotation(self->pathFrameObject, &frameRot);
     }
-    SetObjectTreeRecordValue(self, *(u32*)&color);
-    ApplyPlacedObjectTransform(self, (Camera*)camera, (ScaledTransform*)transform);
 }
 
-// Captures the path follower's pose and gives the aim part's world position as the pose's position.
-void CaptureTurretVanTarget(TurretVan* self, void* pose)
+void HandleTurretVanActivation(TurretVan* self, s32 active)
 {
-    Vec4* position = &((ColliderPose*)pose)->position;
-    CapturePathFollowerPose((PathFollower*)self, (ColliderPose*)pose);
-    *position = self->aimPart->worldPos;
+    HandleVehicleActivation(self, active);
+    if (active) {
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_SHOWN);
+        Vu0::Q(g_aimReticle.aim) = Vu0::FromFloats(0.0f, 0.0f, TURRET_VAN_RETICLE_START_DEPTH);
+    } else {
+        g_aimReticle.vt->setMode(&g_aimReticle, SCREEN_ELEMENT_MODE_HIDDEN);
+        self->pulseActive = 0;
+    }
 }
 
-// Gives 1 (immune) unless the walker is ready, with no pulse running and the pad select flag not
-// held.
+// Draws the van, its outlines pulsing red after a hit; once Sly has recovered the pulse fades out.
+void DrawTurretVanTree(TurretVan* self, Camera* camera, FadedTransform* transform)
+{
+    Rgba color;
+    GsColor tint(OUTLINE_PULSE_COLOR);
+    if (self->pulseActive) {
+        f32 fade = self->turretMode != TURRET_VAN_MODE_HIT
+                       ? (g_gameClock.time - self->pulseFadeStart) * (1.0f / TURRET_VAN_PULSE_FADE_TIME)
+                       : 0.0f;
+        f32 wave = Cosine((g_gameClock.time - self->pulseStartTime) * OUTLINE_PULSE_RATE);
+        f32 fadeWeight = g_unitRange.Limit(g_turretVanTintFadeCurve.Eval(fade));
+        f32 waveWeight = g_unitRange.Limit(g_turretVanTintPulseCurve.Eval(wave));
+        BlendOutlineColor(&color, tint, fadeWeight * waveWeight);
+    } else {
+        color = g_defaultOutlineColor;
+    }
+    SetObjectTreeOutlineColor(self, color.word);
+    DrawPlacedObjectTree(self, camera, transform);
+}
+
+// Captures the van's pose for the camera, which follows the gun.
+void CaptureTurretVanPose(TurretVan* self, f32 dt, ColliderPose* pose)
+{
+    CaptureVehiclePose(self, dt, pose);
+    pose->position = self->gun->worldPos;
+}
+
 s32 IsTurretVanImmuneToHit(TurretVan* self)
 {
-    if (self->walkerMode != TURRET_VAN_MODE_READY || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world) != 0) return 1;
+    if (self->turretMode != TURRET_VAN_MODE_READY || self->pulseActive != 0 || IsPadSelectFlagHeld(self->world)) {
+        return 1;
+    }
     return 0;
 }
 
-// Gives whether a pulse is running, which is how the walker shows it took the request.
-s32 HasTurretVanAcceptedHit(TurretVan* self) { return self->pulseActive != 0; }
+s32 GetTurretVanHitPhase(TurretVan* self)
+{
+    return self->pulseActive ? HIT_PHASE_HURT : HIT_PHASE_NONE;
+}
 
-// Finishes the hit as a switched collider and puts the walker back to ready.
 void FinishTurretVanHit(TurretVan* self)
 {
-    FinishSwitchedCollider(self);
+    FinishControllableHit(self);
     SetTurretVanMode(self, TURRET_VAN_MODE_READY);
 }
 
-// The knockback's callback, which throws the player from the walker: the jump velocity that takes
-// him to a fixed point of the walker's frame (300 behind, 200 up) over an apex of 150, a heading
-// facing back along it, and PLAYER_SUBSTATE_KNOCKED_BACK.
-void ThrowPlayerFromTurretVan(void* walker, void* playerObject)
+// HitRequest::onPlayerHit of the hit that throws the player off: he flies backward to a point behind the van.
+void ThrowPlayerFromTurretVan(PlacedObject* van, Player* player)
 {
-    Player* player = (Player*)playerObject;
-    Vec4 launchPoint;
+    Vec4 landingPoint;
     Vec4 velocity;
 
-    TransformPointBetweenFrames((PlacedObject*)walker, NULL, &g_turretVanThrowPoint, &launchPoint);
-    ComputeColliderJumpVelocity(player, (f32*)&launchPoint, (f32*)&velocity, g_turretVanThrowApexHeight);
-    player->desc02()->setVelocity(player, &velocity);
-    f32 flightHeading = ArctangentOfRatio(velocity.y, velocity.x);
-    player->heading = WrapAngle(flightHeading + PI);
-    TurnColliderTowardHeading(player);
-    SetPlayerState(player, PLAYER_STATE_HURT, PLAYER_SUBSTATE_KNOCKED_BACK);
+    TransformPointBetweenFrames(van, NULL, &g_turretVanThrowPoint, &landingPoint);
+    ComputeColliderJumpVelocity(player, &landingPoint, &velocity, g_turretVanThrowApexHeight);
+    ThrowPlayerBackward(player, &velocity);
 }
 
-// The walker is hit (applyHit): refused when its isImmuneToHit says so; starts the color pulse
-// while Sly has a lucky charm (HasLuckyCharm) and records the time. Without a charm it hands the
-// player a knockback whose callback launches him from the walker; then it tells its listeners of
-// the hit.
+// A lucky charm takes the hit; without one the player takes the place of his figure in the turret and is
+// thrown off.
 s32 ApplyHitToTurretVan(TurretVan* self, HitRequest* request)
 {
-    HitRequestOrNotice message;
-
-    if (self->desc05()->isImmuneToHit(self, request->kind)) {
+    if (self->descriptor()->isImmuneToHit(self, request->kind)) {
         return 0;
     }
-    // A lucky charm takes the hit: the walker pulses and only drops to TURRET_VAN_MODE_HIT (as it
-    // does with no player)
     if (HasLuckyCharm()) {
         self->pulseActive = 1;
     }
-    self->pulseStartTime = g_gameTime;
-    if (HasLuckyCharm() != 0 || g_player == NULL) {
+    self->pulseStartTime = g_gameClock.time;
+    if (HasLuckyCharm() || !g_player) {
         SetTurretVanMode(self, TURRET_VAN_MODE_HIT);
     } else {
-        // Without one the player falls off the walker and is knocked back, launched from its frame
         g_player->desc->addToParent(g_player);
-        g_player->desc02()->copyFrameFrom(g_player, self->playerFrameObject);
+        g_player->descriptor()->copyFrameFrom(g_player, self->playerFrameObject);
         self->playerFrameObject->desc->removeFromParent(self->playerFrameObject);
-        SetSwitchedColliderEnabled((SwitchedCollider*)g_player, 1);
+        SetControllableEnabled(g_player, 1);
         SetPlayerState(g_player, PLAYER_STATE_AIR, PLAYER_SUBSTATE_FALL);
-        ActivateSwitchedCollider((void*)g_player);
+        ActivateControllable(g_player);
         SetTurretVanMode(self, TURRET_VAN_MODE_THROWN);
-        InitHitRequest(&message.request, HIT_KIND_KNOCKBACK, self);
-        Player* receiver = g_player;
-        message.request.onHit = (void (*)(void*, void*))ThrowPlayerFromTurretVan;
-        receiver->desc05()->applyHit(receiver, &message.request);
+        HitRequest throwRequest;
+        InitHitRequest(&throwRequest, HIT_KIND_KNOCKBACK, self);
+        throwRequest.onPlayerHit = (PlayerHitReactionFn)ThrowPlayerFromTurretVan;
+        g_player->descriptor()->applyHit(g_player, &throwRequest);
     }
-    // Tell the listeners of the hit
-    message.notice.receiver = self;
-    message.notice.source = request->source;
-    self->desc->sendNotification(self, OBJECT_NOTIFY_HIT, &message.notice);
+    SendHitNotice(self, request->source);
     return 1;
 }
 
-// Notification handler: an event of its state walker's animation player opens or closes the window
-// for Cross to recover from a hit (pressArmed); then the path follower's handler runs.
-void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* message)
+void HandleTurretVanNotification(TurretVan* self, s32 kind, ObjectNotice* notice)
 {
     if (kind == OBJECT_NOTIFY_ANIMATION_MARKER) {
-        StateWalker* walker = self->stateWalker;
-        AnimationPlayer* sender = message->player;
-        if (walker != NULL && sender == walker->player) {
-            switch (message->code) {
-            case ANIMATION_MARKER_PRESS_ARM:
-                self->pressArmed = 1;
-                break;
-            case ANIMATION_MARKER_PRESS_DISARM:
-                self->pressArmed = 0;
-                break;
-            }
-        }
+        TrackPressWindow(&self->pressArmed, self->stateWalker, notice);
     }
-    HandlePathFollowerNotification(self, kind, message);
+    HandleVehicleNotification(self, kind, notice);
 }
 
-// Gathers the contacts with parts of a set part mode into contactChainHead (UpdateTurretVan
-// handles them).
 void ExtractTurretVanContacts(TurretVan* self)
 {
-    ExtractContactsByPartMode(self, &self->contactChainHead);
+    ExtractContactsByPartMode(self, &self->hittingPartContacts);
 }
 
-// Changes the walker's mode: leaving TURRET_VAN_MODE_HIT or _THROWN starts the tint's fade, the
-// state walker heads for (or jumps to) the mode's key, and the pickup reach is on except when off,
-// hit or thrown.
+// Pickups come to the van only while it is ready.
 void SetTurretVanMode(TurretVan* self, s32 mode)
 {
-    s32 oldMode;
-
-    if (mode == self->walkerMode) {
+    if (mode == self->turretMode) {
         return;
     }
-    oldMode = self->walkerMode;
-    // Leaving a hit or a throw
-    if (oldMode < 4) {
-        if (oldMode >= TURRET_VAN_MODE_HIT) {
-            self->pulseFadeStart = g_gameClock.time;
-        }
+    switch (self->turretMode) {
+    case TURRET_VAN_MODE_HIT:
+    case TURRET_VAN_MODE_THROWN:
+        self->pulseFadeStart = g_gameClock.time;
+        break;
     }
     switch (mode) {
     case TURRET_VAN_MODE_OFF:
@@ -461,23 +376,23 @@ void SetTurretVanMode(TurretVan* self, s32 mode)
         break;
     case TURRET_VAN_MODE_HIT:
         TeleportStateWalker(self->stateWalker, TURRET_VAN_KEY_HIT);
-        self->pulseFadeStart = F32_MAX;
+        self->pulseFadeStart = TIME_NEVER;
         break;
     case TURRET_VAN_MODE_THROWN:
         TeleportStateWalker(self->stateWalker, TURRET_VAN_KEY_THROWN);
-        self->pulseFadeStart = F32_MAX;
+        self->pulseFadeStart = TIME_NEVER;
         break;
     }
     switch (mode) {
     case TURRET_VAN_MODE_OFF:
     case TURRET_VAN_MODE_HIT:
     case TURRET_VAN_MODE_THROWN:
-        self->data.pickupReachActive = 0;
+        self->collector.pickupReachActive = 0;
         break;
     default:
-        self->data.pickupReachActive = 1;
+        self->collector.pickupReachActive = 1;
         break;
     }
-    self->walkerMode = mode;
-    self->walkerModeTime = g_gameClock.time;
+    self->turretMode = mode;
+    self->turretModeTime = g_gameClock.time;
 }

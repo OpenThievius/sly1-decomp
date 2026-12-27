@@ -14,6 +14,7 @@ has, the section is in one of these files: search this folder for its title.
 - [GCSE](gcse.md)
 - [sched1](sched1.md)
 - [Conditional moves (jump.c)](conditional-moves.md)
+- [Jumps: what compiles like a goto](gotos.md)
 - [Alias classes in the schedule](alias-classes.md)
 - [Stack slots](stack-slots.md)
 - [Shapes of large functions](large-functions.md)
@@ -75,8 +76,7 @@ the macros the compiler driver would define.
   That is how it got pinned to every file. Only one game function differed:
   DetectFloorSensorTouch. It had a local that stood for a constant. Written
   plainly, it matches with the option and fails without it.
-- Retail's compiled C goes up to $vf13. Ranges vf13 to vf29 build the same;
-  vf30 and vf31 change func_00138C00 ([The VU0 helpers](vu0-helpers.md)).
+- Retail's compiled C goes up to $vf13 ([The VU0 helpers](vu0-helpers.md)).
 
 The range also feeds loop.c's threshold: 64 + N for a loop containing a call.
 Some files therefore have their own row with `-mvu0-use-vf0-vf30`:
@@ -84,9 +84,15 @@ Some files therefore have their own row with `-mvu0-use-vf0-vf30`:
 | File | Why |
 |---|---|
 | src/game/particle_system.cpp | func_0013AD80's frame loop matches retail only at a threshold of 87 to 94. Nothing else in the file changes with the range. |
-| src/game/path_follower_helpers.cpp | Split out on 2026-11-12 for func_001D9488 (retail only at a threshold of 94 to 96). It sat between two files whose functions need thresholds of 79 to 83 and 79 to 88. |
+| src/game/vehicle_effects.cpp | Split out on 2026-11-12 for func_001D9488 (retail only at a threshold of 94 to 96). It sat between two files whose functions need thresholds of 79 to 83 and 79 to 88. |
 | src/game/curve_segment.cpp | Split from placed_object.cpp for func_00130C58. |
 | src/game/font.cpp | Since 2026-12-05. The font classes' methods are real virtual functions, and the compiler writes both of the file's vtables (include/font.h). A virtual call keeps the vtable entry's address in a register of its own: one insn per call more than the explicit-table form it replaced. That puts DrawAlignedText's draw loop at 80 insns, and retail hoists the loop's constant 2, which needs a threshold of 80 or more. func_0015C638 needs 86 or more and func_0015E318 83 or more, so the whole file is retail's from vf22 to vf30. DrawAlignedText and DrawFontString no longer need locals standing in for their constants. |
+| src/game/world_contacts.cpp | Since 2026-12-23. Two functions match in plain C++ only above the default. UpdateWorldContacts (func_00138C00): the loop over a body's contact rows has 79 insns, and retail hoists its four constants (the settled state and three flag masks), each lowering the threshold by 3; it needs vf24 or more. SortSweepAxes (func_001389D0): retail hoists the stride of `self->sweepAxes[axis]`; it needs vf21 or more. At the default range they matched only with locals standing in for the constants. The file's other functions are the same at both ranges, in US and PAL. |
+| src/game/trail_ribbon.cpp | Since 2026-12-23. With it DrawTrailRibbon indexes the ring's points and writes its constants in place; under vf15 it matched only with the point size, the 0 and the 255 in locals. The file's other functions are the same either way. |
+| src/game/script_builtins.cpp | Since 2026-12-23, for SampleScriptAnimation's inner loop (67 insns in pass 1, a call: threshold 64 + N). The `48` of `&rotations[i]` (sizeof(Mat3)) is its sixth invariant, after five moves of 3 each, with life 1 and savings 1: at vf17 the threshold is 81 - 15 = 66, under 67, and the `.loop` dump says `not desirable`, so the multiplication is no giv until pass 2 and its registers come after the other three; from vf18 (82 - 15 = 67) it moves in pass 1, `giv reg 173 ... mult 48` is reduced there with the others, and the code is retail's. The `.gcse` dumps of vf17 and vf18 are the same, and every function of the file is EXACT in US and PAL at vf18 and vf30. At vf15 only a byte offset kept in a local gave retail's code. |
+| src/game/portrait_window.cpp | InitPortraitWindow's loop over the scan lines hoists two constants, which needs a threshold of 92 or more (vf28 to vf31); below that it matched only with locals standing in for them. Every other function of the file is the same with either range. |
+| src/game/object_group.cpp | Since 2026-12-23, for LoadObjectGroup's loop over the overrides (75 insns in loop.c's pass 2, a call: threshold 64 + N). Retail loads `DEFAULT_OUTER_FADE_DISTANCE` before the loop. The constant has life 1 and savings 1 and comes after two moves of 3 each: at vf15 the threshold is 79 - 6 = 73, under 75, and the `.loop` dump says `not desirable`; at vf17 (81 - 6 = 75) it moves. That one move is all the plain form lacks at vf15, where it matched only with the constant in a local. The file's other functions are the same either way, in US and PAL. |
+| src/game/aim_reticle.cpp | Since 2026-12-23, for DrawAimReticle's loop over the corners (66 insns in pass 1, a call: threshold 64 + N). The 1728 of `ScreenToGs::X` (GS_FIELD_LEFT) is its seventh invariant, after six moves of 3 each, with life 1 and savings 1: at vf19 the threshold is 83 - 18 = 65, under 66, and the `.loop` dump says `not desirable`, so it moves only in pass 2, behind the 16 of GS_SUBPIXELS (life 12), and the two saved registers change places; from vf20 (84 - 18 = 66) it moves in pass 1 ahead of the 16, and the code is retail's (exact at vf20 to vf31). The `.gcse` dumps of vf19 and vf20 are the same. At the default range it matched only with GS_FIELD_LEFT in a local inside the loop. The file's other function is EXACT either way, in US and PAL. |
 
 The threshold work is in [loops.md](loops.md), "A threshold of 94" and
 "The splits on the threshold".
@@ -152,15 +158,27 @@ matching/tools/short_loops.py keeps the assembler in charge but avoids the misco
    after it). The assembler cannot measure that distance, so it adds no nops of
    its own.
 
-tools/compile.py runs this on every compiled file. Both builds match with it,
-and it is what let func_001BC0E0 be linked.
+The matching build runs this on every compiled file whose assembler miscounts.
+Both builds match with it, and it is what let func_001BC0E0 be linked.
+
+A build of the assembler that counts across a fragment break, as retail's did,
+needs none of it. short_loops.miscounts assembles a probe once per assembler, a
+5-instruction loop 996 instructions into a section, where this one puts three
+nops before the branch; with none there, the text goes to the assembler as the
+compiler wrote it (2026-12-18: US and PAL MATCH with such builds of
+2.9-ee-991111b's and Sony's June-2000 assemblers, and neither rewrite).
 
 ### Sony's library assembler
 
-Sony's libraries went through a different assembler, and
-matching/tools/volatile_slots.py reproduces what it did for every file compiled with
-2.9-ee-991111. Each library function
-that matched before still matches with it.
+Sony's libraries went through a different assembler: Sony's own June-2000 build of
+2.9-ee-991111-01's GNU as, which tests the flag of the instruction before a jump with `&`
+where its released source has `&&`, and so fills slots that the source's build and
+2.9-ee-991111b's leave empty. Every file compiled with 2.9-ee-991111, assembled by it with no
+rewrite, is retail's (2026-12-13 and 2026-12-18, US and PAL MATCH). The matching
+build uses it where tools/toolchain.py finds it (slot_filling_assembler, a probe of a store
+before a return); elsewhere matching/tools/volatile_slots.py makes its moves in the text given
+to 2.9-ee-991111b's, and both builds match either way. The build of the released source (the
+`ee/bin/as` of the 2023 Linux package) behaves as 2.9-ee-991111b's here and is no substitute.
 
 - **Volatile stores before a call.** 2.9-ee-991111 never puts a volatile store
   in a delay slot itself. It marks the store `.set volatile` (kept as a comment)
@@ -283,8 +301,8 @@ recorded; a new use adds its row.
 | File | Function | What | Section |
 | --- | --- | --- | --- |
 | src/game/base_object.cpp | SuppressScriptEvent (func_00183668) | `ASSERT(0);` after the chain of returns in the queued-call walk | [cse.md](cse.md), "A reload after an if whose body returns" |
-| src/game/binocucom.cpp | DrawBinocucomScreen (func_001366A0), PAL's definition under `VERSION_EU` | `ASSERT(p->count <= 32);` before the walk over the copied line record | [gcse.md](gcse.md), "A frame address computed after a block move" |
-| src/sdk/mpeg_decoder.cpp | AllocatePictureBuffers (func_0020BB18) | the stand-in test `if ((u32)p3 & (w & 15)) handle->pictureWidth = 0;`, never true | [sched1.md](sched1.md), "A block whose first cycle holds one insn" |
+| src/game/binocucom.cpp | DrawBinocucomScreen (func_001366A0), PAL's definition under `VERSION_EU` | `ASSERT(p->count <= PAL_TEXT_LINE_CAPACITY);` before the walk over the copied line record | [gcse.md](gcse.md), "A frame address computed after a block move" |
+| src/sdk/mpeg_decoder.cpp | AllocatePictureBuffers (func_0020BB18) | the stand-in test `if ((u32)firstTopField & (w & 15)) { handle->pictureWidth = 0; }`, never true | [sched1.md](sched1.md), "A block whose first cycle holds one insn" |
 
 ## Index of the techniques that matched
 
@@ -303,7 +321,7 @@ section explaining it; search for the title or the function name.
   (func_001EBF40 "A Load method's reader", func_00143418 "A time step passed
   on", func_0018AD88, func_00161B10, func_001719E8).
 - **A surplus parameter is the reverse error** (func_001F5268). A near miss gave
-  CollectTreeNodeSpans a seventh argument: the base pointer its two vertex
+  CollectFaceTreeSpans a seventh argument: the base pointer its two vertex
   addresses come from, since retail keeps that pointer in $t2. The copy
   `$t2 = verts` kills `verts`, giving it INSN_REG_WEIGHT 0, so sched1 schedules
   it before the two `verts + index` sums. `verts` then dies at the second sum
@@ -322,6 +340,12 @@ section explaining it; search for the title or the function name.
 - **A matrix returned by value** is g++'s named return value: every row goes to
   a local and then to the result (func_0018A040, func_00188B48, func_001BA5B0,
   func_001C6028).
+- **An aligned field stored with `swl; swr`** is the file's first use of a global declared ahead of
+  its type ([reloads-and-stores.md](reloads-and-stores.md), "An object declared before its type is
+  complete").
+- **A zeroed global at another place in `.data`** was first declared at another place in the file, by a
+  header perhaps ([reloads-and-stores.md](reloads-and-stores.md), "Globals without an initializer
+  lie in the order of their first declaration").
 - **Use the file's true struct and pointer types.** A member load of a record
   carries an alias flag that a load from a cast array lacks (func_00191C78
   "Corner pointers read as a record's members"). Sony's compiler keeps stores
@@ -330,15 +354,15 @@ section explaining it; search for the title or the function name.
 
 ### Alias classes and memory (sched1, sched2)
 
-- **The weight slot is a cast's copy.** `Vu0::Scalar`, `ScalarAt`,
+- **The weight slot is a cast's copy.** `Vu0::Scalar`, `LoadScalar`,
   `FromFloats` and `ScalarInGpr` finish with `return Q((s128)r)`. g++ 2.95
   copies the register into a temporary flagged as scalar, which member loads
   never wait for (func_001D87C8, func_001C75B0, func_0017ABE8, func_001A00A0,
   func_0015BC78 "The weight slot is a cast's copy"). If a near miss stores into
   its own `Vec4 k` or `Slot`, pass `Vu0::Scalar(...)` straight through instead.
-- **Call through the descriptor member** (`self->desc02()->setVelocity(...)`), not
+- **Call through the descriptor member** (`self->descriptor()->setVelocity(...)`), not
   through a cast array of function pointers. Then both sides of the alias test
-  have a flag (func_001EB698). `RotateMembers` and `Vec::ScalarAtValue` read
+  have a flag (func_001EB698). `RotateVecRows` and `Vec::LoadScalar` read
   rows and members as members (func_001980B0, func_001C75B0, func_001719E8).
 - **A global read as `D[0]`** is a word of an aggregate and waits behind
   pointer stores (func_001CDB70; PAL func_eu_001AEC90 "A pointer global read as
@@ -362,15 +386,16 @@ section explaining it; search for the title or the function name.
   use, not at the top; retail stores it late (func_001C3EB0, func_0018DDD8,
   func_0014A8F8).
 - **Weight-first helpers.** The parameter order of a sum helper decides when
-  slot stores are emitted (`MulAddX3`, `MulAddX2WeightFirst`; func_001DDE90,
+  slot stores are emitted (`MulAddX3WeightFirst`, `MulAddX2WeightFirst`; func_001DDE90,
   func_001218C0).
 - **A store after a call at the end of a block** makes the jump depend on every
   insn. Write the store once, after the join, so the call ends the block
   (func_0017B8C0). The same shape lets a call end its arm, and flow's nop then
   takes an issue slot (func_0013BF68 "A call that ends an arm leaves flow's
   nop").
-- **Conversion helpers** (`ToFloat`, `ToFloatMoved`, `ToFloatViaBits`,
-  `ToFloatNow`) differ in latency, in unit, and in where the GPR comes from. Try
+- **Conversion helpers** (`ToFloat`, `ToFpuFloat`; the notes also name `ToFloatViaBits`,
+  `ToFloatFused` and `NormalizeOrMoved`, earlier forms that include/vu0.h no longer has) differ
+  in latency, in unit, and in where the GPR comes from. Try
   another one (func_001D4348, func_00186230, func_00141D88).
 - **Store, then scale in place** (`Q(*o) = Sum(..); Q(*o) = MulX(Q(*o), w)`).
   The dead store survives until flow2 and keeps the product out of the sum's
@@ -411,7 +436,7 @@ section explaining it; search for the title or the function name.
   `f32 x = ToFloat(Dot(..))` used as `FromFloat(x)`. ToFloat's "=r" output and
   FromFloat's "r" inputs outweigh the single FPR use, so regclass prefers
   GR_REGS. A u128 Dot result kept across calls shows "VU_REGS or none" in the
-  .lreg dump (set once or twice, ToFloatMoved included) and gets spilled.
+  .lreg dump (set once or twice, ToFpuFloat included) and gets spilled.
 - **A frame address passed to an inline function is not a GCSE expression,**
   so PRE does not keep it in a saved register across a guarded call
   (func_00171238, "A frame address passed by an inline call").
@@ -429,7 +454,7 @@ section explaining it; search for the title or the function name.
   `const f32&` local at the top of the body, a named constant, or Vec versus
   u128 operands change what gets hoisted and in which pass (func_001CF158,
   func_001389D0, func_001D8E40).
-- **Pass a weight by value** (`ScalarAtCall`) so loop.c does not hoist its
+- **Pass a weight by value** (`LoadScalar`) so loop.c does not hoist its
   address (func_0017E3C8).
 - **`for (i = n; --i >= 0; )`** stops PRE from taking `n - 1` and reloads `n`
   ahead of each of several loops (func_00186568). `&recs[n++]` and `q[-1]`
@@ -484,8 +509,12 @@ section explaining it; search for the title or the function name.
   try_constants keep the inline frame's base pseudo, and CSE then holds it in a
   saved register. Pass a variable (func_001366A0 "One layout helper for three
   layouts"). In the same section: a pointer argument to an inline
-  (`FrameStyleBox::Draw(.., &g_gsPacketWriter)`) keeps its %hi live across the
+  (`DrawFrameStyleBox(.., &g_gsPacketWriter)`) keeps its %hi live across the
   code before the call, which changes reload's spill registers.
+- **A small struct copied into a local before every call of one function** is a class with
+  its own copy constructor passed by value; a `const` record that one function copies is
+  its local's initializer ([reloads-and-stores.md](reloads-and-stores.md), the last
+  sections).
 - **An inline's frame** is a single BLKmode temporary per call. Locals declared
   in an inner block release their slots when the block ends (func_00125138,
   func_001E4888). A Scalar's copy reuses an inner block's slot of the same mode

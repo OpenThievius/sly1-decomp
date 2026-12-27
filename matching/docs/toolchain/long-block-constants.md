@@ -1,7 +1,7 @@
 <!-- One of the toolchain notes; README.md is their index. -->
 # Constants in one very long block
 
-func_00109488 (FillObjectPropertyTable) is 9,348 instructions of stores of
+func_00109488 (RegisterObjectProperties) is 9,348 instructions of stores of
 constants with no call and no branch: one basic block. It matched on 2026-11-12 as plain
 assignment statements ("The source form of func_00109488", next); the notes after that section
 are the history of the helper-call forms, kept for what they establish about the passes.
@@ -12,7 +12,9 @@ are the history of the helper-call forms, kept for what they establish about the
 order type (+0), flags (+4), getter (+0xC), f10 (+0x10), putter (+0x14), offset (+0x18), target
 (+0x1C), then the default value (+8) last, with `p++;` after it. The 29 entries with flags
 0x401, which read and call the same function, set both fields in one assignment,
-`p->getter = p->f10 = (s32)Function;`. Nothing else: no helper, no macro, no merged integer.
+`p->getter = p->f10 = (s32)Function;`. Nothing else: no helper, no merged integer. (f10 is
+`method` in the source. The file now writes the entries with macros, PROPERTY_1 to
+CALLABLE_PROPERTY, which expand to exactly these statements in this order.)
 EXACT on US and PAL (src/game/object_host_functions.cpp).
 
 **Why inline helpers could not match.** A helper's constant arguments are all set at the start
@@ -441,7 +443,7 @@ Measured 2026-11-10 (w15) from the -dS and -dl dumps, with local-alloc.c and glo
 
 ### A loop's counter as the outer loop's variable, and a counter of its own for an earlier loop (func_001D5678, near miss)
 
-DrawAngleSortedRing fills the gaps between its points with an inner loop inside a loop that
+DrawRingAroundAnchors fills the gaps between its points with an inner loop inside a loop that
 counts i down and keeps `s32 down = i - 1;` for its next step. Its inner counter as a `k` of its
 own was a pseudo that global-alloc ranked after the inner loop's entry pointer (k: 14 refs, a
 life of 29 insns, 1.448; the pointer 1.826 over 23), so the pointer took s0 and k s1, where retail
@@ -463,7 +465,7 @@ gives s3 but moves the set ahead of the entry test in LUID order, and sched1 the
 slots early; the same variable assigned after the loop is PRE'd into a fresh temporary whose
 copy dies before global-alloc (s2).
 
-In the same function, Length's float taken with ToFloatMoved instead of ToFloat matched the row
+In the same function, Length's float taken with ToFpuFloat instead of ToFloat matched the row
 loop: the asm qmfc2 put the dot's asm chain one above the `uv[1]` store in sched2's priorities
 (38 against 37), so the store came after the dot; with the compiler's own qmfc2 the store issues
 first and UnprojectCameraPoint's argument moves follow the camera's load, as retail's.

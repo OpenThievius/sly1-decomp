@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library string comparison (CompareStrings, strcmp) of
- * src/sdk/string_compare.cpp. Written for this project.
+ * src/sdk/string_compare.cpp.
  */
 #include "common.h"
+#include "functions/string_compare.h"
 
 /* Nonzero when one of x's eight bytes is zero, and then the lowest byte it marks (with its top
  * bit) is the first zero byte: only a zero byte both borrows in the subtraction of 0x01 from

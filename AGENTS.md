@@ -32,17 +32,17 @@ Paths are relative to the repository's root.
 | --- | --- | --- |
 | `Makefile` | `make` (`VERSION=eu` for PAL), `make check`, `make clean` | by hand |
 | `link/us.txt`, `link/eu.txt` | the files each version links, in link order | by hand |
-| `link/sly1.ld`, `link/aliases.ld` | the linker script: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), and the names the compiler's runtime goes by and three fields some functions read as variables of their own (`aliases.ld`) | by hand |
+| `link/sly1.ld`, `link/aliases.ld` | the linker script: the sections and the stack, heap and `_gp` symbols (`sly1.ld`), and the names the compiler's runtime goes by (`aliases.ld`) | by hand |
 | `config/cflags.tsv` | the compiler and the flags for each source file | by hand |
 | `config/modern_baseline.tsv` | the port errors each file may still have in the modern compiler's check | `tools/modern_check.py --baseline` |
 | `include/` | headers of our own | by hand |
-| `include/functions/<file>.h` | prototypes of all functions a source file defines, spelled as in the definition: those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Game files include these and do not declare other files' functions themselves (matching/docs/VERSIONS.md, rule 4) | `tools/headers.py write` |
+|`include/functions/<file>.h`|prototypes of all functions a source file defines and `extern` declarations of its globals (but those a header of `include/` declares itself, ahead of the type), spelled as in the definition (with `noreturn` where the file's own prototype says so): those only PAL has under `#ifdef VERSION_EU`, and PAL's own signature of a function both have under `#ifdef VERSION_EU` with US's under `#else`. Files include these and do not declare other files' functions or globals themselves, nor their own ahead of the definition, but for a global whose type is the file's own, which no header can declare (`tools/headers.py left` lists them); the few declarations whose type must differ from the definition's, because retail's code needs the caller's view, stay with that caller (`VIEWED` and `OWN_DECLARATIONS` in `tools/headers.py`; matching/docs/VERSIONS.md, rule 4)|`tools/headers.py write`|
 | `src/game/<name>.cpp` | the game's C++, one file per source file of the original game | you |
 | `src/sdk/<name>.{c,cpp}` | Sony's libraries and the compiler's runtime, with the compiler named per file in `config/cflags.tsv` (docs/TOOLCHAIN.md) | you |
 | `src/libm/<name>.c` | the math library, compiled with Sony's Linux 2.9-ee-991111-01 (docs/TOOLCHAIN.md) | you |
 | `src/game/`, `src/sdk/` under `VERSION_EU` | PAL's code, in the shared file at the smallest unit that differs: a few lines of a body, a whole definition (`#ifdef VERSION_EU`, PAL's, `#else`, US's, `#endif`), what only one version has (`#ifdef`/`#ifndef VERSION_EU` where that version has it); types and constants that differ are defined per version in their headers or at the file's top (matching/docs/VERSIONS.md, "PAL's own C") | you |
 | `src/eu/only/` | whole files only PAL links | you |
-| `src/asm/<file>.{c,cpp,s}` | the build's definitions of the functions the original wrote in assembly, written from what they do (docs/BUILDING.md) | you |
+|`src/asm/<file>.{c,cpp,s}`|the build's definitions of the functions the original wrote in assembly, written from what they do, its own patches for the console's kernel, and `launch_patch.cpp`, which stands in for a file the build leaves out (docs/BUILDING.md)|you|
 | `src/vu/*.vsm` | the build's VU microprograms, our own, and the `.vutext` section around them (docs/VU_MICROCODE.md) | you |
 | `tools/`, `tests/` | the build's tools, the checks of the source, and their unit tests | by hand |
 | `docs/` | building, porting, the game's structure and data, the VU microcode, naming, plans | by hand |
@@ -55,15 +55,15 @@ Paths are relative to the repository's root.
 | --- | --- |
 | `make` | compiles what changed and links `build/us/SCUS_971.98` (with `.elf` and `.map` beside it), then fills in the game's code checksums (`tools/checksums.py`). Prints `built: build/us/SCUS_971.98` (docs/BUILDING.md) |
 | `make VERSION=eu` | the same for PAL: `build/eu/SCES_509.17` |
-| `make check` | the fast checks of the source (`tools/headers.py check`, `tools/modern_check.py --check`), the unit tests and `tests/check_repository.py`; needs no disc and no compiler |
+|`make check`|the fast checks of the source: `tools/modern_check.py --check`, the unit tests (`tests/test_headers.py` checks what `tools/headers.py check` does) and `tests/check_repository.py`; needs no disc and none of the game's compilers|
 | `make clean` | removes `build/` |
 | `python3 tools/compile.py SRC OUT [-D NAME]` | compiles one file with its flags from `config/cflags.tsv`, writing `OUT.d` beside it (the Makefile's `COMPILE`) |
-| `python3 tools/toolchain.py` | locates the compiler (`SLY1_TOOLCHAIN`) and the runner for it (`SLY1_RUNNER`, wibo, wine), then compiles a test unit |
+| `python3 tools/toolchain.py` | locates each release's compilers and the assembler (`SLY1_TOOLCHAIN`: the SDK's `ee/gcc` tree or a folder of native trees, docs/TOOLCHAIN.md) and the runner for Windows ones (`SLY1_RUNNER`, wibo, wine), then compiles a test unit with each |
 | `python3 tools/vu.py asm SOURCE.vsm -o OUT.bin [--version us]` | assembles VU microcode in our source syntax (docs/VU_MICROCODE.md) |
-| `python3 tools/headers.py write\|check` | generates the headers in include/functions/ from the definitions, or checks that they agree (CI, through tests/test_headers.py) |
+| `python3 tools/headers.py write\|check\|left` | generates the headers in include/functions/ from the definitions, checks that they agree and that no file writes their declarations again (CI, through tests/test_headers.py), or lists the definitions no header declares, with the reason |
 | `python3 tools/modern_check.py [--check]` | syntax-only compile of the source with a modern Clang, finding code a port's compiler would refuse (CI holds this at zero; docs/PORTING.md lists what a port must still rewrite) |
 | `python3 -m unittest discover -s tests` | unit tests for the build's tools (CI) |
-| `python3 tools/proprietary.py` | searches everything git would commit for game data or proprietary material |
+| `python3 tools/proprietary.py [--since COMMIT]` | searches everything git would commit for game data or proprietary material, and with `--since` what each commit after COMMIT holds (CI) |
 | `python3 tests/check_repository.py` | runs `proprietary.py` and the license-header check (CI) |
 
 The matching build's commands, including the readable names' tables, are in matching/AGENTS.md.
@@ -113,6 +113,15 @@ done: `master` is the authority.
 
 ## Rules
 
+- **The game's build compiles to retail's code.** `make` and `make VERSION=eu` must give, for
+  every function of `src/` outside `src/asm/` and the VU section (`src/vu/`), retail's code word
+  for word at the build's own addresses, as the matching build does. A function may differ only
+  for an explicit reason, written in `matching/config/other_code.tsv` (the function, its file and
+  why, such as a flag the game's build needs that retail's compile did not use). Run
+  `python3 matching/tools/address_check.py` (and `--version eu`) after any change to `src/` or to
+  the build: it fails on a function that differs with no such row (docs/BUILDING.md, "Where the
+  code differs from retail's"). The files of `src/asm/` and `src/vu/` are our own code and are
+  not held to retail's.
 - **Everything is our own derivation.** Everything here is derived from the retail executable of
   your own disc and from public hardware documentation; nothing is taken from anyone else's work:
   no code, symbol maps, splits, names or notes from other decompilations or ports of this game,

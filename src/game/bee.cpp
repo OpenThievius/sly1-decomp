@@ -1,68 +1,61 @@
 // SPDX-License-Identifier: CC0-1.0
-// The bee (class 0x40, include/bee.h, where the levels that place it are named): its
-// set-up, load, copy, start, step, update, draw, events, states and the ground and support tests.
-// Its constants (ranges, link tables and vectors) are read by its functions only. The name is ours,
-// after its role.
+// The bee (bee.h).
 #include "common.h"
+#include "object_motion.h"
+#include "controllable.h"
 #include "path_curve_object.h"
 #include "assist_controller.h"
+#include "attack_kind.h"
 #include "game_clock.h"
 #include "effect_spawner.h"
+#include "aim_spot.h"
+#include "triggered_effect.h"
 #include "vu0.h"
-#include "shapes.h"
 #include "list_iter.h"
-#include "transform_object.h"
 #include "bee.h"
 #include "world.h"
-#include "globals.h"
 #include "base_object.h"
-#include "font.h"
+#include "object_finder.h"
 #include "object_link.h"
 #include "value_range.h"
 #include "functions/base_object.h"
 #include "functions/collider.h"
 #include "functions/curve_segment.h"
-#include "functions/effect_spawner.h"
+#include "functions/triggered_effect.h"
+#include "functions/object_finder.h"
 #include "functions/heap.h"
 #include "functions/matrix.h"
 #include "functions/bee.h"
 #include "functions/placed_object.h"
-#include "functions/climbable.h"
+#include "functions/point_object.h"
 #include "functions/assist_controller.h"
 #include "functions/object_list.h"
 #include "functions/sound_system.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
 #include "functions/world.h"
 #include "functions/collider_span.h"
+#include "functions/game_clock.h"
+#include "functions/global_tables.h"
 #include "object_event.h"
 #include "object_message.h"
-#include "scaled_transform.h"
+#include "faded_transform.h"
 #include "math_constants.h"
+#include "level_data_ids.h"
+#include "scalar_math.h"
+#include "sound_effect.h"
+#include "sound_effect_id.h"
 
-// The ids of the objects it shows: up to 16 flying ones and, in perch mode, 8 perched ones.
-#define BEE_FLY_OBJECT_ID_FIRST 0x23C
-#define BEE_FLY_OBJECT_COUNT 16
-#define BEE_PERCH_OBJECT_ID_FIRST 0x24D
-#define BEE_PERCH_OBJECT_COUNT 8
-// Its sounds: the loop it flies with in loop mode, and the one it makes when struck (the sound
-// the rat makes when caught, RAT_SOUND_CAUGHT).
-#define BEE_SOUND_LOOP 0x41
-#define BEE_SOUND_STRUCK 0x3A
-// The spawn message it sends (HandleSpawnMessage): a point (vb) and a direction (va), as the rat's.
-#define BEE_SPAWN_FLAGS (SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT)
-// The surface kind it reports while flying.
-#define BEE_SURFACE_KIND_FLYING 11
-// maskedObject's visibility mask on every change of state.
-#define BEE_MASKED_VISIBILITY 14
-// Flight: the most force it steers with, the ticks its flight time is whole numbers of, the
-// curve limit of its arc, its speed at a landing point and the upward speed it leaves a perch
-// with.
-#define BEE_MAX_STEER_FORCE 3000.0f
+// The attacks its aim spot attracts: all that Sly makes up close.
+#define BEE_ATTACK_MASK (ATTACK_KIND_CANE | ATTACK_KIND_JUMP_ATTACK | ATTACK_KIND_DIVE)
+// Flight: the most acceleration it steers with, the tick its flight time is a whole number of, the most
+// acceleration along each axis at an arc's ends, its speed at a landing point and its upward speed
+// leaving a perch.
+#define BEE_MAX_STEER_ACCEL 3000.0f
 #define BEE_TICKS_PER_SECOND 60.0f
-#define BEE_TICK 0.0166666675f
-#define BEE_ARC_LIMIT 1500.0
+#define BEE_TICK 0.016666668f
+#define BEE_MAX_ARC_ACCEL 1500.0f
 #define BEE_LANDING_SPEED 50.0f
 #define BEE_TAKEOFF_SPEED 400.0f
 // A contact this long after a flight starts ends it.
@@ -72,139 +65,108 @@
 // How far below a perch point it looks for ground.
 #define BEE_LANDING_DROP 500.0f
 // How often a perched bee looks for its support.
-#define BEE_SUPPORT_LOOK_INTERVAL 0.05f
-// The active collider's velocity is looked ahead by this many seconds.
+#define BEE_SUPPORT_CHECK_INTERVAL 0.05f
+// Its buzz is at full volume nearer than the one and silent beyond the other.
+#define BEE_BUZZ_NEAR_RANGE 10.0f
+#define BEE_BUZZ_FAR_RANGE 700.0f
+// How far ahead in time Sly's approach is judged.
 #define BEE_APPROACH_LOOKAHEAD 0.5f
 
-// The file's data, defined at its end.
-extern PackedFloatPair g_beeTargetRadiusRange;
-extern PackedFloatPair g_beeTargetHeightRange;
-extern PackedFloatPair g_beeTangentRadiusRange;
-extern PackedFloatPair g_beeTangentHeightRange;
-extern PackedFloatPair g_beeCheckDelayRange;
-extern PackedFloatPair g_beeHoldExtraRange;
-extern PackedFloatPair g_beeAdvanceDelayRange;
-extern PackedFloatPair g_beeWrapDelayRange;
-extern PackedFloatPair g_beeMessageIntervalRange;
-extern f32 g_beeRotationRamp[6];
-extern f32 g_beeFallPositionSteer[4];
-extern f32 g_beeFallRotationSteer[4];
-extern f32 g_beeFadeOutCurve[4];
-extern f32 g_beeFadeInCurve[4];
-
-// Starts the loop it flies with, at the bee, keeping its handle.
 static inline void StartBeeLoopSound(Bee* self)
 {
-    StartSoundEffect(BEE_SOUND_LOOP, (PlayingSound**)&self->handle, self, NULL, 700.0f, 10.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
+    StartSoundEffect(SOUND_EFFECT_BEE_BUZZ, &self->loopSound, self, NULL, BEE_BUZZ_FAR_RANGE, BEE_BUZZ_NEAR_RANGE, 1.0f,
+                     0.0f, 0.0f, NULL, NULL);
 }
 
-// Class 0x40's init method: initializes the collider part, sets no state, points the bee's
-// random ranges (target and tangent radii and heights, check delay, hold, advance, wrap and message
-// intervals) at their default tables, sets no swap kind, indexStep 1 and assisted coin drops, and
-// adds itself to the world's list of bees (World::bees, which nothing reads).
 void InitBee(Bee* self)
 {
     InitCollider(self);
     self->state = BEE_STATE_NONE;
-    self->targetRadiusRange.pk = g_beeTargetRadiusRange;
-    self->targetHeightRange.pk = g_beeTargetHeightRange;
-    self->tangentRadiusRange.pk = g_beeTangentRadiusRange;
-    self->tangentHeightRange.pk = g_beeTangentHeightRange;
-    self->swapKind = -1;
-    self->checkDelay.pk = g_beeCheckDelayRange;
-    self->holdExtraRange.pk = g_beeHoldExtraRange;
-    self->advanceDelayRange.pk = g_beeAdvanceDelayRange;
-    self->wrapDelayRange.pk = g_beeWrapDelayRange;
-    self->messageIntervalRange.pk = g_beeMessageIntervalRange;
-    self->indexStep = 1;
+    self->targetRadiusRange = g_beeTargetRadiusRange;
+    self->targetHeightRange = g_beeTargetHeightRange;
+    self->targetSpeedRange = g_beeTargetSpeedRange;
+    self->targetClimbSpeedRange = g_beeTargetClimbSpeedRange;
+    self->endFrameId = OBJECT_ID_NONE;
+    self->landingCheckDelayRange = g_beeLandingCheckDelayRange;
+    self->perchTimeRange = g_beePerchTimeRange;
+    self->perchFrameDelayRange = g_beePerchFrameDelayRange;
+    self->perchRestDelayRange = g_beePerchRestDelayRange;
+    self->spawnIntervalRange = g_beeSpawnIntervalRange;
+    self->frameStep = 1;
     self->coinDropCount = COIN_DROP_ASSISTED;
     AppendToList(&self->world->bees, self);
 }
 
-// The load method: loads the collider, resolves its links and group, then finds its flying objects
-// (ids 0x23C to 0x24B), starting each and adding it to objs (remembering, in perch mode, the index
-// of the swap kind). In perch mode it also gathers its eight perched objects (ids 0x24D to 0x254);
-// in any mode but loop it leaves the world's list of bees.
-void LoadBee(Bee* self, void* stream)
+// Loads the bee and finds its frames. Only a buzzing bee stays in the world's list of bees.
+void LoadBee(Bee* self, BufferedStream* stream)
 {
     u32 i;
-    LoadCollider(self, (BufferedStream*)stream);
-    ResolveObjectLinks(self, 2, g_beeLoadLinks);
-    FindOrBuildMemberGroup((void**)&self->group, self);
-    for (i = 0; i < BEE_FLY_OBJECT_COUNT; i++) {
-        s32 kind = i + BEE_FLY_OBJECT_ID_FIRST;
-        BaseObject* object = FindDescendantById(self->world, kind, self);
-        if (!object)
-            continue;
-        StartAndDetachObject(object);
-        if (self->mode == BEE_MODE_PERCH) {
-            if (self->swapKind == kind)
-                self->swapIndex = self->count;
+    LoadCollider(self, stream);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_beeLoadLinks), g_beeLoadLinks);
+    FindOrGroupTriggeredEffects(&self->hitEffect, self);
+    for (i = 0; i < BEE_FLY_FRAME_CAPACITY; i++) {
+        s32 id = i + BEE_FLY_FRAME_FIRST_ID;
+        BaseObject* frame = FindDescendantById(self->world, id, self);
+        if (frame) {
+            StartAndDetachObject(frame);
+            if (self->mode == BEE_MODE_PERCH && self->endFrameId == id) {
+                self->endFrame = self->flyFrameCount;
+            }
+            self->flyFrames[self->flyFrameCount++] = (PlacedObject*)frame;
         }
-        self->objs[self->count++] = (PlacedObject*)object;
     }
     if (self->mode == BEE_MODE_PERCH) {
-        for (i = 0; i < BEE_PERCH_OBJECT_COUNT; i++) {
-            BaseObject* object = FindDescendantById(self->world, i + BEE_PERCH_OBJECT_ID_FIRST, self);
-            if (object) {
-                StartAndDetachObject(object);
-                self->altObjects[self->altCount++] = (PlacedObject*)object;
+        for (i = 0; i < BEE_PERCH_FRAME_CAPACITY; i++) {
+            BaseObject* frame = FindDescendantById(self->world, i + BEE_PERCH_FRAME_FIRST_ID, self);
+            if (frame) {
+                StartAndDetachObject(frame);
+                self->perchFrames[self->perchFrameCount++] = (PlacedObject*)frame;
             }
         }
     }
-    if (self->mode != BEE_MODE_LOOP) {
-        if (IsInList(&self->world->bees, self))
-            RemoveFromList(&self->world->bees, self);
+    if (self->mode != BEE_MODE_BUZZ && IsInList(&self->world->bees, self)) {
+        RemoveFromList(&self->world->bees, self);
     }
 }
 
-// The copy method: copies the collider, keeping the bee's own link in the world's list of
-// bees, then restarts its loop sound in loop mode or, in other modes, leaves that list.
+// Copies the bee, keeping its own link in the world's list of bees.
 void CopyBee(Bee* self, Bee* src)
 {
-    PackedFloatPair link = self->beeLink;
+    ListLink link = self->beeLink;
     CopyCollider(self, src);
     self->beeLink = link;
-    if (self->mode == BEE_MODE_LOOP) {
+    if (self->mode == BEE_MODE_BUZZ) {
         StartBeeLoopSound(self);
-    } else {
-        if (IsInList(&self->world->bees, self) != 0) {
-            RemoveFromList(&self->world->bees, self);
-        }
+    } else if (IsInList(&self->world->bees, self)) {
+        RemoveFromList(&self->world->bees, self);
     }
 }
 
-// The freeze method: in loop mode, stops the bee's loop
-// sound when stop is set and starts it otherwise.
-void SetBeeHandle(Bee* self, s32 stop)
+// Freezing a bee only silences it, if it is one that buzzes.
+void SetBeeFrozen(Bee* self, s32 frozen)
 {
-    if (self->mode == BEE_MODE_LOOP) {
-        if (stop != 0) {
-            StopSoundRecord(self->handle, 0);
+    if (self->mode == BEE_MODE_BUZZ) {
+        if (frozen != 0) {
+            EndPlayingSound(self->loopSound, 0);
         } else {
             StartBeeLoopSound(self);
         }
     }
 }
 
-// The start method: resolves the bee's links; in perch mode draws its first ground check and
-// message times from their random ranges; enters its start state, starts it as a placed object and
-// sets searchRadius to twice its radius.
 void StartBee(Bee* self)
 {
-    ResolveObjectLinks(self, 2, g_beeStartLinks);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_beeStartLinks), g_beeStartLinks);
     if (self->mode == BEE_MODE_PERCH) {
-        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
+        self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
+        self->nextSpawnTime = g_gameClock.time + self->spawnIntervalRange.Random();
     }
     SetBeeState(self, self->startState);
     StartPlacedObject(self);
-    self->searchRadius = self->sphereRadius + self->sphereRadius;
+    self->searchRadius = 2.0f * self->sphereRadius;
 }
 
-// The bee's forces each step: flying (FLY, APPEAR, LAND) it follows a Hermite arc to its
-// target, banking into the turn; struck it falls and is steered to a stop; perched it takes the
-// plain collider step.
+// Drives the bee each step: along its Hermite arc in flight, or down in a damped fall once struck.
 void StepBee(Bee* self, f32 dt)
 {
     switch (self->state) {
@@ -214,27 +176,27 @@ void StepBee(Bee* self, f32 dt)
         Vec4 pos;
         Vec4 vel;
         Vec4 accel;
-        Vec4 spin;
-        Mat3 basis;
-        // The force that brings its velocity to the arc's one step on
+        // The acceleration that brings its velocity to the arc's velocity one step ahead.
         f32 segmentTime = self->stateEnd + dt - g_gameClock.time;
-        EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos, &self->targetVelocity, &pos, &vel, NULL);
+        EvaluateHermiteVectorSegment(segmentTime, dt, 1.0f, &self->pos, &self->velocity, &self->targetPos,
+                                     &self->targetVelocity, &pos, &vel, NULL);
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(vel), Vu0::Q(self->velocity));
-        *(u128*)&spin = Vu0::FromFloat(1.0f / dt);
-        Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), *(u128*)&spin);
-        ClampVectorLength(&accel, &accel, BEE_MAX_STEER_FORCE);
+        Vu0::Q(accel) = Vu0::MulX(Vu0::Q(accel), Vu0::Scalar(1.0f / dt));
+        ClampVectorLength(&accel, &accel, BEE_MAX_STEER_ACCEL);
         AddColliderForce(self, &accel);
-        // Bank: face along the arc with the felt acceleration (less gravity) as up
+        // It faces along the arc and banks: up is the acceleration it feels, less gravity.
+        Mat3 basis;
+        Vec4 spin;
         Vu0::Q(accel) = Vu0::Sub(Vu0::Q(accel), Vu0::Q(self->gravity));
         BuildBasisFromXAndZHint(&vel, &accel, &basis);
-        ApproachRotationWithRamp(&self->rot, &basis, (RampProfile*)g_beeRotationRamp, dt, NULL, &spin);
-        self->desc02()->setSpin(self, &spin);
+        ApproachRotationWithRamp(&self->rot, &basis, &g_beeTurnRamp.ramp, dt, NULL, &spin);
+        self->descriptor()->setSpin(self, &spin);
         break;
     }
     case BEE_STATE_STRUCK:
         AddColliderForce(self, &self->gravity);
-        SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_beeFallPositionSteer, dt);
-        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, g_beeFallRotationSteer, dt);
+        SteerColliderTowardPosition(self, NULL, NULL, &g_zeroVector, g_beeFallVelocityGains.gains, dt);
+        SteerColliderTowardRotation(self, NULL, NULL, &g_zeroVector, g_beeFallSpinGains.gains, dt);
         break;
     case BEE_STATE_PERCH:
         StepCollider(self, dt);
@@ -242,200 +204,171 @@ void StepBee(Bee* self, f32 dt)
     }
 }
 
-// The update method, each frame. When the state's time is up it moves on (struck to gone, landing
-// to the state ChooseBeeNextState picks, perched to flying, a flight to a new flight).
-// Flying, loop mode keeps its sound going and shows its objects in turn each frame, perch mode now
-// and then (every 15 to 60 s) looks for a place to land and steps its objects back and forth; a
-// contact once the flight is 0.15 s old ends it. Perched, it flies off when its support goes or
-// the active collider comes near, and otherwise steps through its perched objects on random
-// delays. In perch mode, flying or landing, it asks its effect spawner to emit behind it now and
-// then (SendBeeMessage).
+// Picks the state that follows one whose time is up, and enters it.
+static inline void EndBeeState(Bee* self)
+{
+    s32 next = self->state;
+    switch (next) {
+    case BEE_STATE_FLY:
+    case BEE_STATE_APPEAR:
+        SetBeeState(self, BEE_STATE_NONE);
+        next = BEE_STATE_FLY;
+        break;
+    case BEE_STATE_STRUCK:
+        next = BEE_STATE_GONE;
+        break;
+    case BEE_STATE_LAND:
+        next = ChooseBeeStateAfterLanding(self);
+        break;
+    case BEE_STATE_PERCH:
+        next = BEE_STATE_FLY;
+        break;
+    }
+    SetBeeState(self, next);
+}
+
+// Turns a flying bee toward a landing point, or without one puts off its next look for one.
+static inline void TryBeeLanding(Bee* self)
+{
+    Vec4 landingPoint;
+    if (FindBeeLandingPoint(self, &landingPoint)) {
+        self->targetPos = landingPoint;
+        SetBeeState(self, BEE_STATE_LAND);
+    } else {
+        self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
+    }
+}
+
+// Shows the next of the flying frames, which run back and forth, when it is due.
+static inline void StepBeeFlyFrame(Bee* self)
+{
+    if (self->nextFlyFrameTime <= g_gameClock.time && self->flyFrameCount >= 2) {
+        self->frame += self->frameStep;
+        if (self->frame >= self->flyFrameCount) {
+            self->frame = self->flyFrameCount - 2;
+            self->frameStep = -1;
+        } else if (self->frame < 0) {
+            self->frame = 1;
+            self->frameStep = 1;
+        }
+        self->nextFlyFrameTime = g_gameClock.time + self->flyFrameInterval;
+    }
+}
+
+// Moves the bee on when its state's time is up, and shows its next frame. A buzzing bee flies without
+// a stop; one that perches now and then looks for a place to land, and once perched flies off when its
+// support goes or Sly comes near.
 void UpdateBee(Bee* self, f32 dt)
 {
     UpdateCollider(self, dt);
-    // The state's time is up: move on.
     if (self->stateEnd <= g_gameClock.time) {
-        s32 next = self->state;
-        switch (next) {
-        case BEE_STATE_FLY:
-        case BEE_STATE_APPEAR:
-            SetBeeState(self, BEE_STATE_NONE);
-            next = BEE_STATE_FLY;
-            break;
-        case BEE_STATE_STRUCK:
-            next = BEE_STATE_GONE;
-            break;
-        case BEE_STATE_LAND:
-            next = ChooseBeeNextState(self);
-            break;
-        case BEE_STATE_PERCH:
-            next = BEE_STATE_FLY;
-            break;
-        default:
-            break;
-        }
-        SetBeeState(self, next);
+        EndBeeState(self);
     }
-    s32 state = self->state;
-    switch (state) {
+    switch (self->state) {
     case BEE_STATE_FLY:
     case BEE_STATE_APPEAR:
     case BEE_STATE_LAND: {
         switch (self->mode) {
-        case BEE_MODE_LOOP:
-            if (self->handle == NULL) {
+        case BEE_MODE_BUZZ:
+            if (!self->loopSound) {
                 StartBeeLoopSound(self);
             }
-            self->index = (self->index + 1) % self->count;
+            self->frame = (self->frame + 1) % self->flyFrameCount;
             break;
         case BEE_MODE_PERCH:
-            // Now and then look for a place to land
-            if (state == BEE_STATE_FLY) {
-                if (self->nextCheckTime <= g_gameClock.time) {
-                    s128 groundPoint;
-                    if (FindBeeLandingPoint(self, &groundPoint)) {
-                        Vu0::Q(self->targetPos) = groundPoint;
-                        SetBeeState(self, BEE_STATE_LAND);
-                    } else {
-                        self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
-                    }
-                }
+            if (self->state == BEE_STATE_FLY && self->nextLandingCheckTime <= g_gameClock.time) {
+                TryBeeLanding(self);
             }
-            // Step the shown object back and forth (0, 1 ... count-1, count-2 ... 0, 1 ...)
-            if (self->nextStepTime <= g_gameClock.time) {
-                s32 count = self->count;
-                if (count >= 2) {
-                    s32 stepped = self->index + self->indexStep;
-                    self->index = stepped;
-                    if (stepped >= count) {
-                        self->index = count - 2;
-                        self->indexStep = -1;
-                    } else if (stepped < 0) {
-                        self->index = 1;
-                        self->indexStep = 1;
-                    }
-                    self->nextStepTime = g_gameClock.time + self->stepInterval;
-                }
-            }
+            StepBeeFlyFrame(self);
             break;
         }
-        // Touching anything ends the flight
-        if (BEE_CONTACT_GRACE < g_gameClock.time - self->stateStart) {
-            ContactRow* row = self->contacts->head;
-            if (row != NULL) {
-                for (; row != NULL; row = row->next) {
-                    if (row->head != NULL) {
-                        self->stateEnd = g_gameClock.time;
-                        break;
-                    }
+        // Touching anything ends the flight.
+        if (g_gameClock.time - self->stateStart > BEE_CONTACT_GRACE) {
+            for (ContactRow* row = self->contacts->head; row; row = row->next) {
+                if (row->head) {
+                    self->stateEnd = g_gameClock.time;
+                    break;
                 }
             }
         }
         break;
     }
     case BEE_STATE_PERCH:
-        if (IsBeeUnsupported(self) || IsActiveColliderNearBee(self)) {
+        if (IsBeeUnsupported(self) || IsBeeScared(self)) {
             SetBeeState(self, BEE_STATE_FLY);
-        } else if (self->nextAdvanceTime <= g_gameClock.time) {
-            // The next perched object; back at the first, a longer wait
-            s32 index = (self->index + 1) % self->altCount;
-            self->index = index;
-            self->nextAdvanceTime = g_gameClock.time;
-            f32 delayLo, delayHi;
-            if (index == 0) {
-                delayLo = self->wrapDelayRange.a;
-                delayHi = self->wrapDelayRange.b;
+        } else if (self->nextPerchFrameTime <= g_gameClock.time) {
+            self->frame = (self->frame + 1) % self->perchFrameCount;
+            self->nextPerchFrameTime = g_gameClock.time;
+            if (self->frame == 0) {
+                self->nextPerchFrameTime += self->perchRestDelayRange.Random();
             } else {
-                delayLo = self->advanceDelayRange.a;
-                delayHi = self->advanceDelayRange.b;
+                self->nextPerchFrameTime += self->perchFrameDelayRange.Random();
             }
-            self->nextAdvanceTime += RandomFloatInRange(delayLo, delayHi);
         }
         break;
     }
-    if (self->mode == BEE_MODE_PERCH) {
-        s32 current = self->state;
-        if (current == BEE_STATE_FLY || current == BEE_STATE_LAND) {
-            SendBeeMessage(self);
-        }
+    if (self->mode == BEE_MODE_PERCH && (self->state == BEE_STATE_FLY || self->state == BEE_STATE_LAND)) {
+        EmitBeeEffect(self);
     }
 }
 
-// The curve's quadratic of the fraction of the state gone by, limited to the unit range: the
-// fade DrawBee multiplies the drawn object's alpha (outerFade) by.
-static inline f32 EvaluateBeeStateCurve(Bee* self, const f32* curve)
+// How far through its state the bee is, 0 to 1.
+static inline f32 GetBeeStateFraction(Bee* self)
 {
-    f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
-    f32 fade = curve[0] + fraction * (curve[1] + fraction * curve[2]);
-    f32 lo = g_unitRange.lo;
-    f32 hi = g_unitRange.hi;
-    if (fade < lo) fade = lo;
-    else if (hi < fade) fade = hi;
-    return fade;
+    return (g_gameClock.time - self->stateStart) / (self->stateEnd - self->stateStart);
 }
 
-// The draw method: draws the bee as one of its objects, with its own placed transform. Struck it
-// draws struckObject fading out along g_beeFadeOutCurve, appearing the shown object fading in
-// along g_beeFadeInCurve, perched the shown perched object; otherwise the shown object, or, in
-// perch mode in the last swapTail of the state, the swap kind's object.
-void DrawBee(Bee* self, void* camera, void* quads)
+static inline void DrawBeeFrame(PlacedObject* frame, Camera* camera, FadedTransform* transform)
 {
-    ScaledTransform params;
-    BuildPlacedObjectTransform(self, (Quad16*)quads, &params);
+    frame->descriptor()->drawTree(frame, camera, transform);
+}
+
+// Draws the bee as the frame its state shows.
+void DrawBee(Bee* self, Camera* camera, FadedTransform* transform)
+{
+    FadedTransform params;
+    BuildPlacedObjectTransform(self, transform, &params);
     switch (self->state) {
-    case BEE_STATE_STRUCK: {
-        params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeOutCurve);
-        self->struckObject->desc02()->applyTransform(self->struckObject, camera, &params);
+    case BEE_STATE_STRUCK:
+        params.outerFade *= g_unitRange.Limit(g_beeFadeOutCurve.Eval(GetBeeStateFraction(self)));
+        DrawBeeFrame(self->struckObject, camera, &params);
         break;
-    }
-    case BEE_STATE_APPEAR: {
-        params.outerFade = params.outerFade * EvaluateBeeStateCurve(self, g_beeFadeInCurve);
-        self->objs[self->index]->desc02()->applyTransform(self->objs[self->index], camera, &params);
+    case BEE_STATE_APPEAR:
+        params.outerFade *= g_unitRange.Limit(g_beeFadeInCurve.Eval(GetBeeStateFraction(self)));
+        DrawBeeFrame(self->flyFrames[self->frame], camera, &params);
         break;
-    }
-    case BEE_STATE_PERCH: {
-        self->altObjects[self->index]->desc02()->applyTransform(self->altObjects[self->index], camera, &params);
+    case BEE_STATE_PERCH:
+        DrawBeeFrame(self->perchFrames[self->frame], camera, &params);
         break;
-    }
     default: {
-        s32 index = self->index;
-        if (self->mode == BEE_MODE_PERCH && self->swapKind != -1) {
-            f32 fraction = (g_gameTime - self->stateStart) / (self->stateEnd - self->stateStart);
-            if (1.0f - self->swapTail < fraction) index = self->swapIndex;
+        s32 frame = self->frame;
+        if (self->mode == BEE_MODE_PERCH && self->endFrameId != OBJECT_ID_NONE
+            && 1.0f - self->endFrameShare < GetBeeStateFraction(self)) {
+            frame = self->endFrame;
         }
-        self->objs[index]->desc02()->applyTransform(self->objs[index], camera, &params);
+        DrawBeeFrame(self->flyFrames[frame], camera, &params);
         break;
     }
     }
 }
 
-// The event handler, when anything hits it: unless already struck, it is struck, pushed by the
-// event's impulse when the event knocks, and sends its member group a spawn message with the
-// event's position and velocity. Always returns 1.
+// Any hit strikes the bee. It is knocked away if the event knocks, and its effects play where it was hit.
 s32 HandleBeeObjectEvent(Bee* self, ObjectEvent* event)
 {
     if (self->state != BEE_STATE_STRUCK) {
         SetBeeState(self, BEE_STATE_STRUCK);
         if ((event->eventFlags & OBJECT_EVENT_FLAG_KNOCK) != 0) {
-            ApplyColliderImpulseEvent(self, event->strength, &event->pos, &event->velocity);
+            KnockCollider(self, event->strength, &event->pos, &event->velocity);
         }
-        if (self->group != NULL) {
-            SlotMessage message;
-            message.flags = BEE_SPAWN_FLAGS;
-            message.vb = event->pos;
-            message.va = event->velocity;
-            self->group->desc->receiveMessage(self->group, &message);
+        if (self->hitEffect) {
+            TriggerEffectAtPointAlong(self->hitEffect, &event->pos, &event->velocity);
         }
     }
     return 1;
 }
 
-// Leaves the old state (a flight stops reporting its surface, gone goes back to its parent, a
-// perch drops its anchors and schedules the next message) and enters the new one. A flight
-// heads for a random point about its home (or, landing, for the landing point at
-// BEE_LANDING_SPEED) on a Hermite arc that ends after the fewest whole 1/60 s ticks that keep
-// it within the curve limits; leaving a perch it jumps up. Struck plays its sound and drops its
-// coins for 2 s; gone leaves its parent; perched sits upright and still for a random time.
+// Leaves the old state and enters the new one. A flight heads for a random point about its home (or
+// the landing point) on the shortest arc, in whole ticks, that keeps within BEE_MAX_ARC_ACCEL.
 void SetBeeState(Bee* self, s32 state)
 {
     if (self->state == state) {
@@ -446,85 +379,76 @@ void SetBeeState(Bee* self, s32 state)
     case BEE_STATE_FLY:
     case BEE_STATE_APPEAR:
     case BEE_STATE_LAND:
-        self->surfaceKind = 0;
+        self->surfaceKind = SURFACE_KIND_DEFAULT;
         break;
     case BEE_STATE_GONE:
         self->desc->addToParent(self);
         break;
     case BEE_STATE_PERCH:
-        SetColliderAnchors(self, 0, NULL, 0, NULL);
-        self->index = 0;
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
+        SetColliderAnchors(self, ANCHOR_FREE, NULL, ANCHOR_FREE, NULL);
+        self->frame = 0;
+        self->nextSpawnTime = g_gameClock.time + self->spawnIntervalRange.Random();
         break;
     }
-    self->maskedObject->visibilityMask = BEE_MASKED_VISIBILITY;
+    self->aimSpot->attackMask = BEE_ATTACK_MASK;
     self->stateEnd = g_gameClock.time;
     // Enter the new one.
     switch (state) {
     case BEE_STATE_FLY:
     case BEE_STATE_APPEAR:
     case BEE_STATE_LAND: {
-        self->surfaceKind = BEE_SURFACE_KIND_FLYING;
-        // The target, and the velocity there: a random point about its home and a random
-        // velocity, each any heading with a radius and height from their ranges
+        self->surfaceKind = SURFACE_KIND_FLYING_BEE;
         if (state != BEE_STATE_LAND) {
             f32 angle = RandomFloatInRange(-PI, PI);
-            f32 radius = RandomFloatInRange(self->targetRadiusRange.a, self->targetRadiusRange.b);
-            ComputePolarOffset((Vec3*)&self->targetPos, angle, radius, RandomFloatInRange(self->targetHeightRange.a, self->targetHeightRange.b));
+            f32 radius = self->targetRadiusRange.Random();
+            ComputePolarOffset(&self->targetPos, angle, radius, self->targetHeightRange.Random());
             Vu0::Q(self->targetPos) = Vu0::Add(Vu0::Q(self->targetPos), Vu0::Q(self->initialPos));
         }
         if (state == BEE_STATE_LAND) {
             u128 toTarget = Vu0::Sub(Vu0::Q(self->targetPos), Vu0::Q(self->pos));
-            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::DivX(toTarget, Vu0::Length(toTarget)), Vu0::Scalar(BEE_LANDING_SPEED));
+            Vu0::Q(self->targetVelocity) = Vu0::MulX(Vu0::Normalize(toTarget), Vu0::Scalar(BEE_LANDING_SPEED));
         } else {
             f32 angle = RandomFloatInRange(-PI, PI);
-            f32 radius = RandomFloatInRange(self->tangentRadiusRange.a, self->tangentRadiusRange.b);
-            ComputePolarOffset((Vec3*)&self->targetVelocity, angle, radius, RandomFloatInRange(self->tangentHeightRange.a, self->tangentHeightRange.b));
+            f32 radius = self->targetSpeedRange.Random();
+            ComputePolarOffset(&self->targetVelocity, angle, radius, self->targetClimbSpeedRange.Random());
         }
-        // The arc's time: per axis its start and end positions and velocities
+        // The arc's time, from its start and end positions and velocities along each axis.
         f32 curves[3][4];
-        f32 duration;
-        f32* startPos = &self->pos.x;
-        f32* startVel = &self->velocity.x;
-        f32* endPos = &self->targetPos.x;
-        f32* endVel = &self->targetVelocity.x;
         for (s32 i = 0; i < 3; i++) {
-            curves[i][0] = startPos[i];
-            curves[i][1] = startVel[i];
-            curves[i][2] = endPos[i];
-            curves[i][3] = endVel[i];
+            curves[i][0] = self->pos[i];
+            curves[i][1] = self->velocity[i];
+            curves[i][2] = self->targetPos[i];
+            curves[i][3] = self->targetVelocity[i];
         }
-        FindEarliestTimeWithinCurveLimits(3, curves[0], BEE_ARC_LIMIT, curves[1], BEE_ARC_LIMIT, curves[2], BEE_ARC_LIMIT, &duration);
+        f32 duration;
+        FindShortestHermiteDuration(3, curves[0], BEE_MAX_ARC_ACCEL, curves[1], BEE_MAX_ARC_ACCEL, curves[2],
+                                    BEE_MAX_ARC_ACCEL, &duration);
         duration = (f32)((s32)(duration * BEE_TICKS_PER_SECOND) + 1) * BEE_TICK;
         self->stateEnd += duration;
-        // Leaving a perch: jump up, and look for the next landing place later
         if (self->state == BEE_STATE_PERCH && state == BEE_STATE_FLY) {
             SetPlacedObjectVelocityFromFloats(self, self->targetVelocity.x, self->targetVelocity.y, BEE_TAKEOFF_SPEED);
-            self->nextCheckTime = g_gameClock.time + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
+            self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
         }
         break;
     }
     case BEE_STATE_STRUCK:
-        StartSoundEffect(BEE_SOUND_STRUCK, NULL, NULL, &self->worldPos, 3000.0f, 300.0f, 1.0f, 0.0f, 0.0f, NULL, NULL);
-        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropKeepsCountdowns);
+        PlaySoundEffectAt(SOUND_EFFECT_CRITTER_HIT, &self->worldPos);
+        DropRewardPickups(&g_assistController, &self->worldPos, self->coinDropCount, self->coinDropSkipsAssist);
         self->stateEnd += BEE_STRUCK_TIME;
         break;
     case BEE_STATE_GONE:
         self->desc->removeFromParent(self);
-        self->state = state;
-        self->stateStart = g_gameClock.time;
-        return;
+        break;
     case BEE_STATE_PERCH: {
         Mat3 upright;
         RotateMatrixUpright(&self->worldRot, NULL, &upright);
-        self->desc02()->setRotation(self, &upright);
-        self->desc02()->setVelocity(self, &g_zeroVector);
-        self->desc02()->setSpin(self, &g_zeroVector);
-        SetColliderAnchors(self, 3, NULL, 3, NULL);
-        self->index = 0;
-        self->nextAdvanceTime = g_gameClock.time + RandomFloatInRange(self->advanceDelayRange.a, self->advanceDelayRange.b);
-        self->lastLookTime = g_gameClock.time;
-        self->stateEnd += RandomFloatInRange(self->holdExtraRange.a, self->holdExtraRange.b);
+        self->descriptor()->setRotation(self, &upright);
+        StopObject(self);
+        SetColliderAnchors(self, ANCHOR_LOCKED, NULL, ANCHOR_LOCKED, NULL);
+        self->frame = 0;
+        self->nextPerchFrameTime = g_gameClock.time + self->perchFrameDelayRange.Random();
+        self->lastSupportCheckTime = g_gameClock.time;
+        self->stateEnd += self->perchTimeRange.Random();
         break;
     }
     }
@@ -532,89 +456,77 @@ void SetBeeState(Bee* self, s32 state)
     self->stateStart = g_gameClock.time;
 }
 
-extern const f32 g_beeNoLandingDistance[2] = {F32_MAX, 0.0f};
-
-// In perch mode while flying: when it has a receiver (an effect spawner, link 0x259) and the next
-// message is due, sends it a spawn message with a point (messageSource's world position, or its
-// own) and a direction (its velocity reversed and made horizontal), so the spawner emits behind
-// it; then schedules the next message a random interval (messageIntervalRange, 5 to 15 s) later.
-void SendBeeMessage(Bee* self)
+// Now and then has the bee's effect spawner emit behind it.
+void EmitBeeEffect(Bee* self)
 {
-    SlotMessage message;
-    if (self->messageReceiver && self->nextMessageTime <= g_gameClock.time) {
-        message.flags = BEE_SPAWN_FLAGS;
-        if (self->messageSource)
-            ConvertPositionToWorld(self->messageSource, &message.vb);
-        else
-            message.vb = self->worldPos;
-        Vu0::Q(message.va) = Vu0::MulX(Vu0::Q(self->velocity), Vu0::Scalar(-1.0f));
-        message.va.z = 0.0f;
-        self->messageReceiver->desc->receiveMessage(self->messageReceiver, &message);
-        self->nextMessageTime = g_gameClock.time + RandomFloatInRange(self->messageIntervalRange.a, self->messageIntervalRange.b);
+    ObjectMessage message;
+    if (self->spawner && self->nextSpawnTime <= g_gameClock.time) {
+        message.flags = SPAWN_MESSAGE_DIRECTION | SPAWN_MESSAGE_POINT;
+        if (self->spawnPoint) {
+            ConvertPositionToWorld(self->spawnPoint, &message.point);
+        } else {
+            message.point = self->worldPos;
+        }
+        Vu0::Q(message.direction) = Vu0::Negate(Vu0::Q(self->velocity));
+        message.direction.z = 0.0f;
+        self->spawner->desc->receiveMessage(self->spawner, &message);
+        self->nextSpawnTime = g_gameClock.time + self->spawnIntervalRange.Random();
     }
 }
 
-// Finds a landing place: the nearest point on the world's perch curves (each asked
-// through its class's load method, in its own frame), then the ground within 500 below it; gives 1
-// and the point, or 0.
-s32 FindBeeLandingPoint(Bee* self, s128* groundPoint)
+// Finds a place to land: the ground within BEE_LANDING_DROP below the nearest point of the world's
+// perch curves. Returns whether there is one.
+s32 FindBeeLandingPoint(Bee* self, Vec4* landingPoint)
 {
     ListFrame frame;
     Vec4 hit;
-    f32 best = g_beeNoLandingDistance[0];
-    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry != NULL; entry = *(PerchCurve**)&entry->link) {
+    f32 best = F32_MAX;
+    for (PerchCurve* entry = (PerchCurve*)self->world->perchCurves.head; entry; entry = (PerchCurve*)entry->link.next) {
         Vec4 from;
         Vec4 nearest;
-        TransformPointBetweenFrames(NULL, (PlacedObject*)entry->parent, &self->worldPos, &from);
-        PathCurve* curve = entry->curve;
-        if (curve->vt->findNearestPoint != NULL) {
-            curve->vt->findNearestPoint(curve, &from, NULL, &nearest, NULL, NULL, NULL);
-        }
-        f32 distance = Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(from), *(u128*)&nearest)));
+        TransformPointBetweenFrames(NULL, entry->parent, &self->worldPos, &from);
+        FIND_NEAREST_CURVE_POINT(entry->curve, &from, NULL, &nearest, NULL, NULL, NULL);
+        f32 distance = Vu0::Distance(from, nearest);
         if (distance < best) {
             best = distance;
-            TransformPointBetweenFrames((PlacedObject*)entry->parent, NULL, &nearest, &hit);
+            TransformPointBetweenFrames(entry->parent, NULL, &nearest, &hit);
         }
     }
-    if (best < g_beeNoLandingDistance[0]) {
+    if (best < F32_MAX) {
         ColliderSpan span;
-        Vec4 below;
         s32 count;
         Collider** list;
         PushBackMemoryMark();
         GatherCollidersInSphere(self->world, self, BEE_LANDING_DROP, &hit, NULL, NULL, &count, &list);
-        below = hit;
-        below.z = below.z - BEE_LANDING_DROP;
-        Collider* ground = FindNearestSpanObject(0, &hit, &below, count, list, &span);
+        Vec4 below = hit;
+        below.z -= BEE_LANDING_DROP;
+        Collider* ground = FindFirstColliderOnSegment(0, &hit, &below, count, list, &span);
         PopBackMemoryMark();
-        if (ground != NULL) {
-            *groundPoint = Vu0::Q(span.q[0]);
+        if (ground) {
+            *landingPoint = span.point[0];
             return 1;
         }
-        return 0;
     }
     return 0;
 }
 
-// At the end of a landing flight, picks the next state: perched when it got within searchRadius
-// of the landing point; flying again (with a new ground check time drawn) when something it
-// touches stopped it short; otherwise it retries the landing (leaving the state first, so that
-// the landing starts afresh).
-s32 ChooseBeeNextState(Bee* self)
+// Picks the state after a landing flight: perched when it got near the landing point, flying again
+// when something stopped it short, else another try at the landing.
+s32 ChooseBeeStateAfterLanding(Bee* self)
 {
     s32 touching = 0;
-    for (ContactRow* row = self->contacts->head; row != NULL; row = row->next) {
-        if (row->head != NULL) {
+    for (ContactRow* row = self->contacts->head; row; row = row->next) {
+        if (row->head) {
             touching = 1;
             break;
         }
     }
     s32 next;
-    if (Vu0::ToFloat(Vu0::Length(Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(self->targetPos)))) < self->searchRadius) {
+    if (Vu0::Distance(self->worldPos, self->targetPos) < self->searchRadius) {
         next = BEE_STATE_PERCH;
     } else if (touching) {
         next = BEE_STATE_FLY;
-        self->nextCheckTime = g_gameTime + RandomFloatInRange(self->checkDelay.a, self->checkDelay.b);
+        self->nextLandingCheckTime = g_gameClock.time + self->landingCheckDelayRange.Random();
     } else {
         SetBeeState(self, BEE_STATE_NONE);
         next = BEE_STATE_LAND;
@@ -622,74 +534,69 @@ s32 ChooseBeeNextState(Bee* self)
     return next;
 }
 
-// The squared length of vec.
-static inline f32 LengthSquared(u128 vec)
-{
-    return Vu0::ToFloatMoved(Vu0::Dot(vec, vec));
-}
-
-// Whether the active collider (the player) will soon be near: its point half a second ahead (its
-// position plus half its velocity) is within triggerDistance of the bee.
-s32 IsActiveColliderNearBee(Bee* self)
+// Whether Sly (or what he controls) will soon be within the bee's scare distance.
+s32 IsBeeScared(Bee* self)
 {
     Vec4 point;
-    PlacedObject* active = (PlacedObject*)GetActiveSwitchedCollider();
-    if (active != NULL) {
+    PlacedObject* active = GetActiveControllable();
+    if (active) {
         Vu0::Vec pos = Vu0::Vec::Of(active->worldPos);
         Vu0::Q(point) = Vu0::MulAddX(pos.q, Vu0::Q(active->velocity), Vu0::Scalar(BEE_APPROACH_LOOKAHEAD));
-        s32 near = LengthSquared(Vu0::Sub(Vu0::Q(point), Vu0::Q(self->worldPos))) < self->triggerDistance * self->triggerDistance;
-        if (near) {
+        if (Vu0::IsWithinDistance(point, self->worldPos, self->scareDistance)) {
             return 1;
         }
     }
     return 0;
 }
 
-// Filter for GatherCollidersInSphere: rejects a collider that takes no contacts of its own
-// (COLLIDER_FLAG_PART_UNTOUCHABLE) or with the same root as the bee's, and otherwise accepts it
-// when the low bit of its high flags is clear.
-s32 IsBeeGroundCandidate(Bee* context, Collider* candidate)
+// Whether a collider can hold a bee up: one that takes contacts, is not hidden and is not part of the bee.
+s32 IsBeeGroundCandidate(Bee* self, Collider* candidate)
 {
-    if ((candidate->colliderFlags & COLLIDER_FLAG_PART_UNTOUCHABLE) || candidate->root == context->root) return 0;
-    u64 highFlags = candidate->flagsHi;
-    return ((s32)highFlags ^ 1) & 1;
+    if (candidate->partUntouchable || candidate->root == self->root) {
+        return 0;
+    }
+    return !(candidate->flags & PLACED_FLAG_HIDDEN);
 }
 
-// True when nothing solid lies below the perched bee: it gathers colliders within searchRadius
-// and tests a segment from the position down by that radius. The test runs at most every 0.05 s;
-// between runs it gives 0 (supported).
+// Whether nothing solid lies within searchRadius below the perched bee. Looks only every
+// BEE_SUPPORT_CHECK_INTERVAL seconds, and returns 0 in between.
 s32 IsBeeUnsupported(Bee* self)
 {
-    if (g_gameClock.time - self->lastLookTime < BEE_SUPPORT_LOOK_INTERVAL) {
+    if (g_gameClock.time - self->lastSupportCheckTime < BEE_SUPPORT_CHECK_INTERVAL) {
         return 0;
     }
     PushBackMemoryMark();
-    Vec4 below;
     s32 count;
     Collider** list;
-    GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos, (s32 (*)(void*, Collider*))IsBeeGroundCandidate, self, &count, &list);
-    below = self->worldPos;
-    below.z = below.z - self->searchRadius;
-    Collider* ground = FindNearestSpanObject(0, &self->worldPos, &below, count, list, NULL);
+    GatherCollidersInSphere(self->world, NULL, self->searchRadius, &self->worldPos,
+                            (ColliderFilterFn)IsBeeGroundCandidate, self, &count, &list);
+    Vec4 below = self->worldPos;
+    below.z -= self->searchRadius;
+    Collider* ground = FindFirstColliderOnSegment(0, &self->worldPos, &below, count, list, NULL);
     PopBackMemoryMark();
-    self->lastLookTime = g_gameClock.time;
+    self->lastSupportCheckTime = g_gameClock.time;
     return ground == NULL;
 }
 
-// The file's data.
-PackedFloatPair g_beeTargetRadiusRange = { 0x4348000043480000ULL };
-PackedFloatPair g_beeTargetHeightRange = { 0x42C8000042C80000ULL };
-PackedFloatPair g_beeTangentRadiusRange = { 0x4448000043FA0000ULL };
-PackedFloatPair g_beeTangentHeightRange = { 0x43960000C3960000ULL };
-PackedFloatPair g_beeCheckDelayRange = { 0x4270000041700000ULL };
-PackedFloatPair g_beeHoldExtraRange = { 0x42F0000041F00000ULL };
-PackedFloatPair g_beeAdvanceDelayRange = { 0x3E4CCCCD3D4CCCCDULL };
-PackedFloatPair g_beeWrapDelayRange = { 0x3F4CCCCD3DCCCCCDULL };
-PackedFloatPair g_beeMessageIntervalRange = { 0x4170000040A00000ULL };
-ObjectLink g_beeLoadLinks[2] = { { 0, 0x256, offsetof(Bee, struckObject) }, { 2, 0x259, offsetof(Bee, messageReceiver) } };
-ObjectLink g_beeStartLinks[2] = { { 4, 0x258, offsetof(Bee, maskedObject) }, { 2, 0x25A, offsetof(Bee, messageSource) } };
-f32 g_beeRotationRamp[6] = { 7.0f, 1.0f, 0.25f, 0.0f, 0.0f, 0.0f };
-f32 g_beeFallPositionSteer[4] = { 0.0f, 0.25f, 0.000250000012f, 0.0f };
-f32 g_beeFallRotationSteer[4] = { 0.0f, 0.25f, 0.0250000004f, 0.0f };
-f32 g_beeFadeOutCurve[4] = { 1.0f, 1.5f, -2.5f, 0.0f };
-f32 g_beeFadeInCurve[4] = { 0.0f, 2.0f, 0.0f, 0.0f };
+ValueRange g_beeTargetRadiusRange = { 200.0f, 200.0f };
+ValueRange g_beeTargetHeightRange = { 100.0f, 100.0f };
+ValueRange g_beeTargetSpeedRange = { 500.0f, 800.0f };
+ValueRange g_beeTargetClimbSpeedRange = { -300.0f, 300.0f };
+ValueRange g_beeLandingCheckDelayRange = { 15.0f, 60.0f };
+ValueRange g_beePerchTimeRange = { 30.0f, 120.0f };
+ValueRange g_beePerchFrameDelayRange = { 0.05f, 0.2f };
+ValueRange g_beePerchRestDelayRange = { 0.1f, 0.8f };
+ValueRange g_beeSpawnIntervalRange = { 5.0f, 15.0f };
+ObjectLink g_beeLoadLinks[2] = {
+    { 0, BEE_STRUCK_MODEL_ID, offsetof(Bee, struckObject) },
+    { OBJECT_LINK_OPTIONAL, BEE_TRAIL_SPAWNER_ID, offsetof(Bee, spawner) }
+};
+ObjectLink g_beeStartLinks[2] = {
+    { OBJECT_LINK_NO_START, BEE_AIM_SPOT_ID, offsetof(Bee, aimSpot) },
+    { OBJECT_LINK_OPTIONAL, BEE_TRAIL_POINT_ID, offsetof(Bee, spawnPoint) }
+};
+RampProfile g_beeTurnRamp = { 7.0f, 1.0f, 0.25f, 0.0f };
+SpringGains g_beeFallVelocityGains = { { 0.0f, 0.25f, 0.00025f, 0.0f } };
+SpringGains g_beeFallSpinGains = { { 0.0f, 0.25f, 0.025f, 0.0f } };
+PaddedQuadratic g_beeFadeOutCurve = { { 1.0f, 1.5f, -2.5f } };
+PaddedQuadratic g_beeFadeInCurve = { { 0.0f, 2.0f, 0.0f } };

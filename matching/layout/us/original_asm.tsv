@@ -197,8 +197,6 @@ func_001F8C30	001F8C30	4	remnant	stripped-function leftover
 func_001F9638	001F9638	84	remnant	stripped-function leftover
 func_001F9858	001F9858	12	remnant	stripped-function leftover
 func_001F9AB0	001F9AB0	36	remnant	stripped-function leftover
-func_001F9D60	001F9D60	72	handwritten	marked handwritten by the disassembler
-func_001F9DA8	001F9DA8	24	handwritten	marked handwritten by the disassembler
 func_001F9E40	001F9E40	16	handwritten	marked handwritten by the disassembler
 func_001F9E90	001F9E90	16	handwritten	marked handwritten by the disassembler
 func_001F9EA0	001F9EA0	4	remnant	stripped-function leftover
@@ -222,9 +220,6 @@ func_00201570	00201570	4	remnant	stripped-function leftover
 func_00201690	00201690	12	remnant	stripped-function leftover
 func_00201720	00201720	444	handwritten	assembled from a .S source (the toolchain's libc.a)
 func_002018E0	002018E0	4	remnant	stripped-function leftover
-func_002018E8	002018E8	160	handwritten	VU0 macro instruction
-func_00201988	00201988	140	handwritten	VU0 macro instruction
-func_00202660	00202660	260	handwritten	kernel or system instruction (sync)
 func_00202B58	00202B58	12	remnant	stripped-function leftover
 func_00202C30	00202C30	4	remnant	stripped-function leftover
 func_00202D00	00202D00	4	remnant	stripped-function leftover
@@ -236,7 +231,6 @@ func_00204608	00204608	4	remnant	stripped-function leftover
 func_002046C8	002046C8	4	remnant	stripped-function leftover
 func_002047F0	002047F0	4	remnant	stripped-function leftover
 func_00204DA0	00204DA0	20	remnant	stripped-function leftover
-func_00204E20	00204E20	164	handwritten	marked handwritten by the disassembler
 func_00204F48	00204F48	28	remnant	stripped-function leftover
 func_002095A8	002095A8	4	remnant	stripped-function leftover
 func_002097D8	002097D8	4	remnant	stripped-function leftover

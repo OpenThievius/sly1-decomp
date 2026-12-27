@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: CC0-1.0
 """A version's translation units: each shared file of src/ compiled with the version's macro
-defined (docs/BUILDING.md, "The PAL version").
+defined (matching/docs/VERSIONS.md, "PAL's own C").
 
 Every function has one C source for every version, its file in src/. Where a version's bytes
 differ, the shared file says so under the version's macro, at the smallest unit that differs: a
@@ -289,7 +289,7 @@ def definition_span(text, name, key=None):
 
 
 def version_layout(key):
-    """{function: its address in the version}, from layout/<key>/map.tsv: a function both versions
+    """{function: its address in the version}, from matching/layout/<key>/map.tsv: a function both versions
     have under its US name, one only the version has under its own name (func_eu_XXXXXXXX)."""
     if key not in _LAYOUTS:
         rows = layout_tables.read_map(layout_tables.layout_dir(key) / "map.tsv")
@@ -330,6 +330,11 @@ def unit_text(shared, key="eu", keep_data=False, lines_root=None, markers=False,
         kinds = "INCLUDE_(?:ASM|RODATA|DATA)|ASM_FUNC|LINKER_REMNANT(?:_AFTER_INIT)?"
     # with a line directive, a line left out stays as an empty line, so the lines after it keep their numbers
     return re.sub(r"^(?:%s)\(\w+\);\n" % kinds, "\n" if lines_root else "", text, flags=re.M)
+
+
+def is_unit(text):
+    """Whether a text is a version's unit, as unit_text and only_text write it."""
+    return re.match(r"#define VERSION_[A-Z0-9]+ 1\n", text) is not None
 
 
 def candidate_text(text, shared, key):

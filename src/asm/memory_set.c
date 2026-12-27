@@ -1,8 +1,9 @@
 /* SPDX-License-Identifier: CC0-1.0 */
 /* The C library memory fill (FillMemory, memset) of
- * src/sdk/memory_set.cpp. Written for this project. */
+ * src/sdk/memory_set.cpp. */
 #include "common.h"
 #include "unaligned_word.h"
+#include "functions/memory_set.h"
 
 /* A quadword, stored by one 128-bit store (sq). */
 typedef unsigned int u128 __attribute__((mode(TI)));
@@ -51,8 +52,8 @@ void* FillMemory(void* dst, s32 value, u32 n)
         u8* stop;
         u32 rest;
 
-        /* The usual destination is 16-byte aligned (the heap's blocks are): the code for the
-         * others is placed after, out of its way. */
+        /* The usual destination is 16-byte aligned (the heap's blocks are); any other first fills
+         * up to its next 16-byte boundary and goes on from there. */
         if ((uptr)d & 15) {
             goto unaligned;
         }

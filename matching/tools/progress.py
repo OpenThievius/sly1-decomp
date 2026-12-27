@@ -10,11 +10,11 @@ matching/progress/us/report.json as the artifact SCUS_971.98_report and
 matching/progress/eu/report.json as SCES_509.17_report.
 
 Everything comes from committed tables, so CI can regenerate it with no disc
-and no compiler: the functions of each version (layout/<version>/functions.tsv),
+and no compiler: the functions of each version (matching/layout/<version>/functions.tsv),
 what src/ defines (a US function is finished when src/ defines it and the build
 links it), and PAL's check of that C (matching/config/eu/c_status.tsv, from
 matching/tools/version_check.py), what each part of the executable is
-(layout/<version>/layout.tsv), and which functions are original assembly
+(matching/layout/<version>/layout.tsv), and which functions are original assembly
 (matching/layout/us/original_asm.tsv, matching/tools/classify_asm.py).
 
 A function that is original assembly counts as finished too: it was not made from C, so
@@ -30,10 +30,10 @@ Data units are the sections with bytes (data/<section>): they measure data, whic
 the disassembly until C can place it (docs/ROADMAP.md). Each version's matched data is the
 globals its matching build links from C (matching/config/<version>/c_data.tsv, written by
 matching/tools/verify.py on MATCH), and it is complete data, since that build is retail's. Data
-that is original assembly counts as matched too, as original-assembly functions do: the sections
+that is original assembly counts as matched too, as original-assembly functions do: the data
 no compiler made (matching/config/<version>/original_data.tsv, by hand; the .vutext section of VU
-microprograms). So does the alignment padding between the data a build credits: zeros the
-assembler or the linker put before a C section or global up to its alignment
+microprograms and the patches for the kernel). So does the alignment padding between the data a
+build credits: zeros the assembler or the linker put before a section or global up to its alignment
 (matching/config/<version>/padding.tsv, from matching/tools/padding.py, which says the rule).
 Each unit is in one category, game, lib or data, and every category has its
 own measures.
@@ -323,7 +323,7 @@ def report(key):
             }))
     placed = sum(len(u.get("functions", [])) for _, _, u in units)
     if placed != len(funcs):
-        raise SystemExit("error: config/%s/layout.tsv places %d of %d functions" % (key, placed, len(funcs)))
+        raise SystemExit("error: matching/layout/%s/layout.tsv places %d of %d functions" % (key, placed, len(funcs)))
     top, cats = {}, {c: {} for c in CATEGORIES}
     for category, close, u in units:
         add(top, u["measures"], close)

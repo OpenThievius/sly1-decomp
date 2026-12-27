@@ -1,172 +1,195 @@
 // SPDX-License-Identifier: CC0-1.0
-// A part of a placed object's model (drawParts, 0x70 bytes each), what it holds (its strips, its
-// outlines and its link record) and its state (partStates, 0x28 bytes each).
-// ReadPlacedObjectModel reads them, the strip and outline builders fill their packets, the object's
-// draw (placed_object.cpp) and the model part collider's (model_part_collider.cpp) queue each part,
-// and DrawModelPart draws it.
+// A part of a placed object's model (PlacedObjectModel::parts), what it holds (strips and outlines) and its
+// state (partStates). ReadPlacedObjectModel reads them and builds their packets, the draw methods queue each
+// part, and DrawModelPart draws it.
 #ifndef MODEL_PART_H
 #define MODEL_PART_H
 
 #include "common.h"
+#include "math_constants.h"
 #include "placed_object.h"
 #include "shapes.h"
 
-struct StripMesh;           // strip_mesh.h
-struct StripUnpack;         // placed_model_parts.h
-struct StripExtra;          // model_build.h
-struct PortraitArc;         // screen_element.h
+struct Material;            // material.h
+struct StripUnpackHeader;   // placed_model_parts.h
+struct OutlineUnpackHeader; // placed_model_parts.h
+struct StripOscillation;    // model_build.h
+struct Oscillator;          // oscillator.h
+struct PortraitWindow;      // portrait_window.h
 struct ModelPart;
 
 struct FadeCubic {
-    f32 c[4];
+    f32 c[4];               // constant first
+
     f32 Eval(f32 t) const { return c[0] + t * (c[1] + t * (c[2] + t * c[3])); }
 };
-struct ModelPartFade {
-    Vec4 axis;              // 0x00: the part's facing, turned by the object's transform
-    FadeCubic cubic;        // 0x10: its weight by how squarely the camera sees it
+
+// A part's fade by how squarely the camera sees it.
+struct ModelPartAngleFade {
+    Vec4 axis;              // the part's facing, turned by the object's transform
+    FadeCubic cubic;        // its weight by how squarely the camera sees it
 };
 
-// The 0x90-byte record a part with flag 0x100 links to its model (ReadPlacedObjectModel), kept on
-// the model's list; a copied model's records point at the copy's parts (CopyAttachmentBlock). The
-// oscillator it is attached to uses the same record as its OscPart (oscillator.h), with its own
-// words at 0x0C (OscPart::owner) and 0x84 (OscPart::next, the oscillator's part list): the record
-// is on two lists at once, the model's through `next` at 0x80 and the oscillator's through 0x84.
-struct ModelLink {
-    PlacedObject* owner;    // 0x00
-    ModelPart* part;        // 0x04
-    s32 id;                 // 0x08: the id of the oscillator StartAttachments attaches to the object
-    u8 pad0C[4];            // 0x0C: OscPart::owner, the oscillator once attached
-    s32 extraCount;         // 0x10: the entries of each strip's StripExtra tables the builders fill
-    s32 secondStream;       // 0x14: nonzero: each entry also unpacks its secondStreamTags block and runs the second extra-stream program
-    s32 firstStream;        // 0x18: nonzero: each entry also unpacks its firstStreamTags block and runs the first extra-stream program
-    u8 pad1C[4];
-    s32 weightMode;         // 0x20: how the oscillator weighs the part's vertices (OscPart::mode, an
-                            // OscillatorPartMode): -1 none, every vertex weight 1; 0 to 6 by a distance
-                            // or along an axis
-    // The vertex weight ramp of the oscillator the record is attached to (StartAttachments): the
-    // oscillator reads the record as its OscPart (oscillator.h, RefreshOscillatorFrames). Read
-    // from the stream when weightMode is not -1.
-    f32 endDistance;        // 0x24: the distance at which a vertex's weight is endWeight
-    f32 endWeight;          // 0x28
-    f32 startDistance;      // 0x2C: the distance at which it is startWeight
-    f32 startWeight;        // 0x30
-    u8 pad34[0xC];
-    u8 matrix[0x40];        // 0x40: the part's frame the oscillator weighs by (OscPart::frame)
-    ModelLink* next;        // 0x80
-    u8 pad84[0xC];          // 0x84: OscPart::next, the oscillator's part list; then unused
+// A part whose vertices an oscillator moves (MODEL_PART_IS_OSCILLATED), on its model's list; a copied
+// model's records point at the copy's parts (CopyPlacedObjectModel). StartPlacedObjectModel attaches the part
+// to the oscillator its id names (AttachPartToOscillator), and the oscillator weighs each vertex by
+// weightMode (RefreshOscillatorVertexTerms). The first record of a liquid volume's model gives the
+// oscillator that moves its surface.
+struct OscillatedPart {
+    PlacedObject* object;   // the object whose model holds the part
+    ModelPart* part;        // the part (ModelPart::oscillated is this record)
+    s32 oscillatorId;
+    Oscillator* oscillator; // null until attached
+    s32 frameCount;         // the oscillator frames each strip has packets for (StripOscillation)
+    s32 movesPositions;     // set, each frame displaces the vertex positions
+    s32 movesTexCoords;     // set, each frame displaces the texture coordinates
+    u8 reserved[4];
+    s32 weightMode;         // how a vertex's distance is measured, an OscillatorWeightMode: from the part's
+                            // frame with an axis left out, or along one axis; -1, every weight is 1
+    // The vertex weight ramp, from startWeight to endWeight between the two distances.
+    f32 endDistance;
+    f32 endWeight;
+    f32 startDistance;
+    f32 startWeight;
+    Mat4A frame;            // the frame the distances are measured in, in the part's space
+    OscillatedPart* next;   // in PlacedObjectModel::oscillatedParts
+    OscillatedPart* oscillatorNext; // in Oscillator::partList
 };
 
-// One strip of a part (0x50 bytes each): its bounds, its mesh record, the VU addresses and the
-// three packets the strip builders made for it, and the bones that move it.
+typedef char check_OscillatedPart[sizeof(OscillatedPart) == 0x90 ? 1 : -1];
+
+// The bones one strip or outline is skinned to at most (ModelStrip::bones, ModelOutline::bones).
+#define MODEL_BONE_CAPACITY 4
+
+// The packets of a strip (ModelStrip::packets). An unlit strip has the first only.
+enum StripPacket {
+    STRIP_PACKET_POSITIONS = 0, // the unpack header, the positions and what moves them (an unlit strip: everything)
+    STRIP_PACKET_NORMALS = 1,   // a lit strip's normals and colors, which the lights' packets follow
+    STRIP_PACKET_TEXTURES = 2,  // a lit strip's texture coordinates and texture passes
+    STRIP_PACKET_COUNT = 3
+};
+
+// One triangle strip mesh of a part.
 struct ModelStrip {
-    Vec4 pos;               // 0x00: the center of its bounding sphere (w unused)
-    f32 radius;             // 0x10
-    u32 litScale;           // 0x14: a byte of the stream; the lit builder scales it (0..255 to 0..0x7FA6) into unpack->litScale
-    StripMesh* mesh;        // 0x18: its mesh record (g_animRecords); the kind picks the builder and the draw
-    StripUnpack* unpack;    // 0x1C: the VU addresses its packets unpack to (in its first packet)
-    StripExtra* extra;      // 0x20: a linked part's pointers into the packets
-    s32 nbones;             // 0x24: the bones that move it (0 to 4)
-    s32 bones[4];           // 0x28: their indices in the skin's bones (DrawModelPart)
-    s32 qwc[3];             // 0x38: the quadwords of each packet
-    u8* addr[3];            // 0x44: the packets
+    Vec4 pos;               // the center of its bounding sphere
+    f32 radius;
+    u32 litScale;           // 0 to 255, from the stream (StripUnpackHeader::litScale)
+    Material* material;     // its texture and blending; the kind picks the packet builder and the draw
+    StripUnpackHeader* unpack; // in its first packet
+    StripOscillation* oscillation; // an oscillated part's pointers into the packets
+    s32 boneCount;          // the bones it is skinned to
+    s32 bones[MODEL_BONE_CAPACITY]; // their indices in PlacedObjectModel::bones
+    s32 qwc[STRIP_PACKET_COUNT]; // the quadwords of each packet
+    u8* packets[STRIP_PACKET_COUNT];
 };
 
-// One outline of a part (0x20 bytes each): the ink lines drawn along the silhouette of the part's
-// mesh, after its strips, in the outline color (g_defaultOutlineColor, or the skin's). Its packet
-// (BuildOutlinePacket) holds the outline's vertices and its edges, and the alternate VU1 program
-// draws an edge whose two faces turn opposite ways on screen (g_outlineEdgeProgram).
+// One outline of a part: the ink lines drawn along the silhouette of the part's mesh, after its
+// strips, in the outline color (g_defaultOutlineColor, or the model's own). Its packet
+// (BuildOutlinePacket) holds the vertices and the edges, and the alternate VU1 program draws an edge
+// whose two faces turn opposite ways on screen (g_outlineEdgeProgram).
 struct ModelOutline {
-    u16* unpack;            // 0x00: the VU addresses its packet unpacks to (BuildOutlinePacket): [0] the
-                            //       vertices, [2] the edge records, [4] the bone matrices, [5] the skin words
-    s32 nbones;             // 0x04
-    s32 bones[4];           // 0x08
-    s32 qwc;                // 0x18: the quadwords of its packet
-    u8* addr;               // 0x1C: the packet
+    OutlineUnpackHeader* unpack; // in its packet
+    s32 boneCount;
+    s32 bones[MODEL_BONE_CAPACITY];
+    s32 qwc;                // the quadwords of its packet
+    u8* packet;
 };
 
 // The flag word ReadPlacedObjectModel reads before each part of a model in the level stream: which
 // optional fields follow.
 enum ModelPartReadFlag {
     MODEL_PART_COPIES_PART = 0x001,       // copy another part and pose by index, then read a matrix
-    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPartState::mask)
-    MODEL_PART_HAS_SORT_DIST = 0x004,
+    MODEL_PART_HAS_AREA_MASK = 0x002,     // the part is drawn only in some camera areas (ModelPartState::areaMask)
+    MODEL_PART_HAS_SORT_DEPTH = 0x004,
     MODEL_PART_HAS_FOG_STRENGTH = 0x008,
     MODEL_PART_HAS_OUTER_FADE = 0x010,
     MODEL_PART_HAS_INNER_FADE = 0x020,
     MODEL_PART_HAS_ANIMATOR = 0x040,
-    MODEL_PART_HAS_ANGLE_FADE = 0x080,    // a fade by the camera's angle (ModelPartFade)
-    MODEL_PART_HAS_LINK = 0x100,          // a ModelLink record
+    MODEL_PART_HAS_ANGLE_FADE = 0x080,    // a fade by the camera's angle (ModelPartAngleFade)
+    MODEL_PART_IS_OSCILLATED = 0x100,     // an OscillatedPart record
     MODEL_PART_HAS_RADIUS_SCALE = 0x200,
 };
 
+// ModelPart::flags: the kinds of projectors that reach the part (DoesTextureProjectorAffectPart), and whether
+// it ignores the world's brightness.
+enum ModelPartFlag {
+    MODEL_PART_RECEIVES_SHADOWS = 0x1,  // projectors of a shadow image
+    MODEL_PART_RECEIVES_PROJECTED_LIGHT = 0x2, // projectors of a light image
+    MODEL_PART_FULL_BRIGHT = 0x4,       // drawn at brightness 1.0, not at World::brightness
+};
+
+// ModelPart::sortDepth: the part is sorted by its center's distance from the camera.
+#define MODEL_PART_SORT_BY_DISTANCE F32_MAX
+
 struct ModelPart {
-    Vec4 pos;               // 0x00: the part's point in the object
-    f32 radius;             // 0x10
-    s32 kind;               // 0x14: its draw request's kind (a byte of the stream); 2 once a portrait arc shows it
-    s32 lit;                // 0x18: set by the lit strip builder: DrawModelPart collects lights for it
-    f32 outerFadeDistance;  // 0x1C: its draw distance (1e10 by default): for an object of fadeCullMode 1
-                            //       and in a point graph, the part is culled beyond it (scaled by
-                            //       rangeScale, plus the part's radius) and its outerFade falls to 0
-                            //       over the last 400 scaled units (ComputeCameraDistanceFade)
-    f32 innerFadeDistance;  // 0x20: the same for its outlines and their innerFade, when it has any
-                            //       (2000 by default; at most the outer)
-    f32 dist;               // 0x24: the squared depth it is sorted at; FLT_MAX for its distance to the camera
-    s32 skinned;            // 0x28: the model's first byte; set by the lit builder for a strip with bones
-    u32 flags;              // 0x2C: 1 and 2 the range records' kinds that reach it; 4 puts 1 in the draw header's last word, not the world's value
-    ModelPartFade* fade;    // 0x30: a fade by how squarely the camera sees it, or 0
-    s32 cameraFacing;       // 0x34: nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
-    CursorAnimator* animator; // 0x38: read with the part; its getOutputs binds it to each strip, its followObject adjusts the draw request
-    f32 fogStrength;        // 0x3C: the factor of the camera's fog strength for the part (ComputeCameraFogTerms)
+    Vec4 pos;               // the center of its bounding sphere in the object
+    f32 radius;
+    s32 drawGroup;          // the DrawGroup it is drawn in; DRAW_GROUP_PORTRAIT once a portrait window shows it
+    s32 lit;                // set by BuildLitStripMeshPacket: DrawModelPart collects lights for it
+    f32 outerFadeDistance;  // its draw distance in a level's scenery and with PLACED_FADE_CULL_PER_PART: culled beyond
+                            // it (scaled by zoomedDistanceScale, plus the part's radius), its outerFade falling to 0
+                            // over the last 400 scaled units (ComputeCameraDistanceFade)
+    f32 innerFadeDistance;  // the same for its outlines and their innerFade; at most the outer
+    f32 sortDepth;          // the squared depth it is sorted at in its group, or MODEL_PART_SORT_BY_DISTANCE
+    s32 skinned;            // lit with its lights applied as directions for the whole part; set for one that
+                            // is skinned or morphs, or by the model for every part
+    u32 flags;              // ModelPartFlag bits
+    ModelPartAngleFade* angleFade; // a fade by how squarely the camera sees it, or null
+    s32 cameraFacing;       // nonzero: the part is turned to face the camera (BuildCameraFacingMatrix)
+    MaterialAnimator* animator; // moves the texture frame or coordinates of its strips, or null
+    f32 fogStrength;        // scales the camera's fog for the part (ComputeCameraFogTerms)
     union {
-        QuadP fog;          // 0x40: the part's fog terms, computed when it is read, copied whole into the draw's header
-        f32 fogTerms[4];    // 0x40: the same by term; [0] is the base the strip builders add 0x7000 (0x8000 at a restart) to in each position's w
+        Vec4U fog;          // the part's fog terms
+        f32 fogTerms[4];    // by index; [0] is the base each vertex's fog word is made from
     };
-    f32 radiusScale;        // 0x50: the scale of each strip's radius in the range records' test
-    ModelLink* link;        // 0x54: its link record, or 0: a linked part's packets are called, not sent by reference
-    s32 nstrips;            // 0x58
-    ModelStrip* strips;     // 0x5C
-    s32 noutlines;          // 0x60
-    ModelOutline* outlines; // 0x64
-    Mat4A* matrix;          // 0x68: a matrix the transform is multiplied by
-    PortraitArc* portraitArc; // 0x6C: the portrait arc that shows its object (SetObjectTreeRecordsValue); the arc's light lights the part
-};
-// A strip's cache (ModelPartState::strips, one per strip, 0x30 bytes). BuildPartVifPackets builds a
-// lit strip's two lighting packets into it, which DrawModelPart sends by reference instead of
-// lighting the strip again: the first when the lights did not change (lighting mode 0), the second
-// then and when only some changed (mode 1); CaptureStaticLighting (render_frame.cpp) writes the
-// lit colors through the two unpack cursors. UpdateRangeRecord (range_record.cpp) adds the
-// range records that reach the strip in a frame; DrawModelPart queues them after the strip.
-struct MeshRangeCache {
-    s32 firstQwc;           // 0x00: the first packet's size in quadwords
-    u8* firstPacket;        // 0x04: and its address
-    u32* firstColors;       // 0x08: its unpack cursor: one packed color for each vertex
-    s32 secondQwc;          // 0x0C: the second packet
-    u8* secondPacket;       // 0x10
-    u32* secondColors;      // 0x14: its unpack cursor, the packed second colors, then two words on the
-                            // packed run
-    f32 lastTime;           // 0x18: the game time the range records below were added in
-    s32 count;              // 0x1C: how many (up to four)
-    RangeRecord* nodes[4];  // 0x20
+    f32 radiusScale;        // scales each strip's radius when projectors are tested against it
+    OscillatedPart* oscillated; // set when an oscillator moves the part: its strips' packets are then DMA chains
+                            // to call, not data to reference
+    s32 stripCount;
+    ModelStrip* strips;
+    s32 outlineCount;
+    ModelOutline* outlines;
+    Mat4A* matrix;          // the part's own transform in the object, or null
+    PortraitWindow* portraitWindow; // the portrait window that shows its object: the window's light lights the part
 };
 
-typedef char check_MeshRangeCache[sizeof(MeshRangeCache) == 0x30 ? 1 : -1];
+// The most projectors a strip shows in one frame.
+#define STRIP_PROJECTOR_CAPACITY 4
 
-// A part's state (partStates, 0x28 bytes each).
+// What a strip keeps between frames (ModelPartState::strips): the packets of its cached lighting, which
+// DrawModelPart sends by reference instead of lighting the strip again (BuildStripLightingPackets lays them
+// out, CaptureStaticLighting writes the colors), and the projectors that reach it, which are
+// drawn after it.
+struct StripDrawCache {
+    s32 baseColorQwc;       // the quadwords of baseColorPacket
+    u8* baseColorPacket;    // the vertex colors of the first texture pass, then the pass drawn
+    u32* baseColors;        // one color a vertex, in the packet
+    s32 lightColorQwc;      // the quadwords of lightColorPacket
+    u8* lightColorPacket;   // the vertex colors of the light passes, then the passes drawn
+    u32* lightColors;       // one color a vertex, in the packet; the lights' accumulated colors follow
+    f32 projectorTime;      // the game time the projectors below were added in
+    s32 projectorCount;
+    TextureProjector* projectors[STRIP_PROJECTOR_CAPACITY];
+};
+
+typedef char check_StripDrawCache[sizeof(StripDrawCache) == 0x30 ? 1 : -1];
+
+// The prebuilt DMA chains of a part, one for each VU1 buffer its first batch can start in
+// (ModelPartState::chain).
+#define MODEL_PART_CHAIN_COUNT 2
+
+// What a part keeps between frames (PlacedObjectModel::partStates).
 struct ModelPartState {
-    u32 mask;               // 0x00: the camera's areaMask bits it is drawn under (QueueModelPartDraws,
-                            // and QueuePlacedObjectModelParts in area cull mode 1, skip the part unless
-                            // it has all of the camera's); read in with MODEL_PART_HAS_AREA_MASK
-    MeshRangeCache* strips; // 0x04: one cache per strip (ReadPlacedObjectModel allocates them)
-    s32 lightFrame;         // 0x08: the frame the part's lights were last collected by DrawModelPart:
-                            // it collects them again when this is below g_lightingChangeFrame; -1
-                            // (ClearObjectRecordValues) forces that
-    s32 lightCount;         // 0x0C: how many lights DrawModelPart collected then
-    f32 fade;               // 0x10: the part's own fade, 1 when read in; eased to 1, or 0.5 until
-                            // `until`, and the part's outer fade is scaled by it
-    f32 until;              // 0x14
-    s32 chainQwc[2];        // 0x18: the sizes of the two DMA chains BuildAttachmentDmaChain prebuilds,
-                            // one for each VU1 buffer the part's first batch can start in; 0 for none
-    u8* chain[2];           // 0x20: and their addresses (DrawModelPart calls the one for its buffer)
+    u32 areaMask;           // the camera areas it is drawn in: with PLACED_AREA_CULL_PER_PART, a part that lacks a
+                            // bit of the camera's areaMask is skipped
+    StripDrawCache* strips; // one a strip
+    s32 lightFrame;         // the frame its lights were last collected in: they are collected again when it is
+                            // below g_lightingChangeFrame, which -1 forces
+    s32 brightestTone;      // the highest LightTone among the lights collected then
+    f32 fade;               // scales the part's outer fade: eased to 0.5 until fadeUntil, then back to 1
+    f32 fadeUntil;
+    s32 chainQwc[MODEL_PART_CHAIN_COUNT]; // the quadwords of each chain, 0 for none (BuildModelPartDmaChains)
+    u8* chain[MODEL_PART_CHAIN_COUNT];
 };
 
 typedef char check_ModelPartState[sizeof(ModelPartState) == 0x28 ? 1 : -1];

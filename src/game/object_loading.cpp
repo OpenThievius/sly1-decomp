@@ -1,0 +1,307 @@
+// SPDX-License-Identifier: CC0-1.0
+// The objects of a level as they are created and read: the table of object properties, an object of a class with its
+// class's defaults, the property records of its data, and the objects under a parent.
+#include "common.h"
+#include "class_id.h"
+#include "property_descriptor.h"
+#include "script_builtin.h"
+#include "script_value.h"
+#include "buffered_stream.h"
+#include "placed_object.h"
+#include "world.h"
+#include "functions/base_object.h"
+#include "functions/buffered_stream.h"
+#include "functions/object_finder.h"
+#include "functions/global_tables.h"
+#include "functions/heap.h"
+#include "functions/matrix.h"
+#include "functions/object_host_functions.h"
+#include "functions/object_list.h"
+#include "functions/script_entries.h"
+#include "functions/object_loading.h"
+#include "functions/property_registry.h"
+#include "functions/script_value.h"
+#include "functions/script_memory.h"
+#include "functions/world.h"
+
+// Sets up the table of object properties when the game starts.
+void InitObjectProperties(void)
+{
+    RegisterObjectProperties();
+}
+
+// Creates an object of a class: a zeroed record of the class's size, put in the world's lists by id and by
+// class and then set up by the class's init method. scriptId names its script scope. A world is made with
+// itself as its world.
+BaseObject* CreateObject(s32 classIndex, World* world, PlacedObject* parent, s32 id, s32 scriptId)
+{
+    const BaseObjectDescriptor* classDesc = (const BaseObjectDescriptor*)g_classDescriptorTable[classIndex];
+    BaseObject* object = (BaseObject*)AllocateZeroedFrontMemory(classDesc->size);
+    object->desc = classDesc;
+    object->id = id;
+    if (classIndex == CLASS_WORLD) {
+        world = (World*)object;
+        InitWorldHashLists(world);
+    }
+    object->parent = parent;
+    object->world = world;
+    object->scriptScope = GetScriptEntryScope(scriptId, world);
+    AppendToList(GetObjectHashList(object->world, object->id), object);
+    object->nextOfClass = object->world->objectsByClass[classIndex];
+    object->world->objectsByClass[classIndex] = object;
+    object->desc->init(object);
+    return object;
+}
+
+// Reads three floats: a vector, a rotation vector (its axis times its angle), or the values of a quadratic or a triple.
+static inline void ReadThreeFloats(BufferedStream* stream, f32* values)
+{
+    values[0] = ReadStreamFloat(stream);
+    values[1] = ReadStreamFloat(stream);
+    values[2] = ReadStreamFloat(stream);
+}
+
+// Reads a property's value into its field.
+static inline void LoadPropertyField(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
+{
+    void* field = GetPropertyField(obj, desc, desc->loader, PROPERTY_TARGET_WRITE);
+    switch (desc->type) {
+    case ARG_BOOL:
+        // Only the field's low byte: a bool is 0 or 1.
+        *(u8*)field = ReadStreamU8(stream);
+        break;
+    case ARG_INT:
+        *(s32*)field = ReadStreamS32(stream);
+        break;
+    case ARG_FLOAT:
+        *(f32*)field = ReadStreamFloat(stream);
+        break;
+    case ARG_PAIR:
+        ((f32*)field)[0] = ReadStreamFloat(stream);
+        ((f32*)field)[1] = ReadStreamFloat(stream);
+        break;
+    case ARG_VECTOR:
+    case ARG_QUADRATIC:
+    case ARG_TRIPLE:
+        ReadThreeFloats(stream, (f32*)field);
+        break;
+    case ARG_VECTOR4:
+    case ARG_RAMP_PROFILE:
+        ReadThreeFloats(stream, (f32*)field);
+        ((f32*)field)[3] = ReadStreamFloat(stream);
+        break;
+    case ARG_COLOR:
+        *(u32*)field = ReadStreamU32(stream);
+        break;
+    case ARG_MATRIX: {
+        Vec4 rotationVector;
+        ReadThreeFloats(stream, &rotationVector.x);
+        BuildRotationFromVector(&rotationVector, (Mat3*)field);
+        break;
+    }
+    case ARG_ID:
+    case ARG_CLASS_KIND:
+    case ARG_SOUND_ID:
+    case ARG_LEVEL:
+    case ARG_FUNCTION:
+    case ARG_RESERVED_19:
+    default:
+        *(s32*)field = ReadStreamS16(stream);
+        break;
+    }
+}
+
+// Reads the value of a property of obj from the level data and sets the property the way its descriptor says:
+// as the arguments of a call, in a field, or through a setter.
+void ApplyPropertyRecord(void* obj, PropertyDescriptor* desc, BufferedStream* stream)
+{
+    u32 flags = desc->flags;
+    if (flags & PROP_LOAD_CALL) {
+        ScriptValue args[SCRIPT_CALL_MAX_ARGS];
+        s32 argCount = desc->argCount;
+        for (s32 index = 0; index < argCount; index++) {
+            // The level data gives each argument's kind, the descriptor only their number.
+            u32 type = ReadStreamS16(stream);
+            switch (type) {
+            case ARG_BOOL: {
+                s32 value = ReadStreamU8(stream);
+                SetScriptValueBool(&args[index], value);
+                break;
+            }
+            case ARG_INT: {
+                s32 value = ReadStreamS32(stream);
+                SetScriptValueInt(&args[index], value);
+                break;
+            }
+            case ARG_FLOAT: {
+                f32 value = ReadStreamFloat(stream);
+                SetScriptValueFloat(&args[index], value);
+                break;
+            }
+            case ARG_ID:
+            case ARG_CLASS_KIND:
+            case ARG_SOUND_ID:
+            case ARG_LEVEL:
+            case ARG_RESERVED_16:
+            case ARG_RESERVED_17:
+            case ARG_PROPERTY_ID: {
+                s32 value = ReadStreamS16(stream);
+                SetScriptValueInt(&args[index], value);
+                break;
+            }
+            case ARG_QUADRATIC: {
+                PaddedQuadratic* value = AcquireQuadraticPayload();
+                ReadThreeFloats(stream, value->c);
+                SetScriptValueQuadratic(&args[index], value);
+                break;
+            }
+            case ARG_PAIR: {
+                ScriptFloatPair* value = AcquirePairPayload();
+                value->v[0] = ReadStreamFloat(stream);
+                value->v[1] = ReadStreamFloat(stream);
+                SetScriptValuePair(&args[index], value);
+                break;
+            }
+            case ARG_VECTOR: {
+                Vec4* value = AcquireVectorPayload();
+                ReadThreeFloats(stream, &value->x);
+                SetScriptValueVector(&args[index], value);
+                break;
+            }
+            default:
+                if (ARG_KIND_FAMILY(type) == ARG_KIND_FAMILY(ARG_ENUM)) {
+                    s32 value = ReadStreamS16(stream);
+                    SetScriptValueInt(&args[index], value);
+                }
+                break;
+            }
+        }
+        desc->loadCall(obj, argCount, args);
+    } else if (flags & PROP_LOAD_FIELD) {
+        LoadPropertyField(obj, desc, stream);
+    } else {
+        // The loader is the setter itself, or its offset among the methods of the object's class.
+        void* target;
+        PropertySetterFn setter;
+        if (flags & PROP_LOAD_FUNCTION) {
+            setter = (PropertySetterFn)desc->loader;
+            target = GetPropertyTarget(obj, desc, PROPERTY_TARGET_WRITE);
+        } else {
+            setter = (PropertySetterFn)GetClassMethod(((BaseObject*)obj)->desc, desc->loader);
+            target = obj;
+        }
+        switch (desc->type) {
+        case ARG_BOOL:
+            setter(target, ReadStreamU8(stream));
+            break;
+        case ARG_INT:
+            setter(target, ReadStreamS32(stream));
+            break;
+        case ARG_FLOAT:
+            ((PropertyFloatSetterFn)setter)(target, ReadStreamFloat(stream));
+            break;
+        case ARG_PAIR: {
+            ScriptFloatPair pair;
+            pair.v[0] = ReadStreamFloat(stream);
+            pair.v[1] = ReadStreamFloat(stream);
+            ((PropertyPayloadSetterFn)setter)(target, &pair);
+            break;
+        }
+        case ARG_VECTOR:
+        case ARG_QUADRATIC:
+        case ARG_TRIPLE: {
+            Vec4 values;
+            ReadThreeFloats(stream, &values.x);
+            ((PropertyPayloadSetterFn)setter)(target, &values);
+            break;
+        }
+        case ARG_VECTOR4:
+        case ARG_RAMP_PROFILE: {
+            Vec4 values;
+            ReadThreeFloats(stream, &values.x);
+            values.w = ReadStreamFloat(stream);
+            ((PropertyPayloadSetterFn)setter)(target, &values);
+            break;
+        }
+        case ARG_COLOR: {
+            Rgba color;
+            color.word = ReadStreamU32(stream);
+            ((PropertyPayloadSetterFn)setter)(target, &color);
+            break;
+        }
+        case ARG_MATRIX: {
+            Vec4 rotationVector;
+            Mat3 rotation;
+            ReadThreeFloats(stream, &rotationVector.x);
+            BuildRotationFromVector(&rotationVector, &rotation);
+            ((PropertyPayloadSetterFn)setter)(target, &rotation);
+            break;
+        }
+        case ARG_ID:
+        case ARG_CLASS_KIND:
+        case ARG_SOUND_ID:
+        case ARG_LEVEL:
+        case ARG_RESERVED_16:
+        case ARG_RESERVED_17:
+            setter(target, ReadStreamS16(stream));
+            break;
+        default:    // the same as the kinds above
+            setter(target, ReadStreamS16(stream));
+            break;
+        }
+    }
+}
+
+// Reads an object's properties from the level data and sets them: each is the index of its descriptor and
+// the value; a negative index ends them.
+void ReadPropertyRecords(void* self, BufferedStream* stream)
+{
+    s32 index;
+    while ((index = ReadStreamS16(stream)) >= 0) {
+        ApplyPropertyRecord(self, &g_objectPropertyDescriptors[index], stream);
+    }
+}
+
+// The index in World::keyedObjects of the object with this id, -1 if the world does not keep it there.
+s32 GetKeyedObjectIndex(s32 id)
+{
+    s32 index = id - KEYED_OBJECT_FIRST_ID;
+    return (index < 0 || index >= KEYED_OBJECT_COUNT) ? -1 : index;
+}
+
+// Reads the objects under parent (null for the level's top ones) from the level data: a count, then for each
+// its class, id and script scope and the data its load method reads. The world's keyed objects are started
+// but taken out of the scene: the game draws them where it needs them or sends them messages.
+void LoadChildObjects(World* self, PlacedObject* parent, BufferedStream* stream)
+{
+    s32 count = ReadStreamS16(stream);
+    for (s32 i = 0; i < count; i++) {
+        s32 classIndex = ReadStreamS16(stream);
+        s32 id = ReadStreamS16(stream);
+        s32 scriptId = ReadStreamS16(stream);
+        BaseObject* object = CreateObject(classIndex, self, parent, id, scriptId);
+        object->desc->load(object, stream);
+        s32 keyedIndex = GetKeyedObjectIndex(id);
+        if (keyedIndex >= 0) {
+            self->keyedObjects[keyedIndex] = object;
+            StartAndDetachObject(object);
+        }
+    }
+}
+
+// Gives a new object the default values of its class's properties.
+void ApplyObjectClassDefaults(BaseObject* self)
+{
+    s32 classId = self->desc->head.id;
+    s32 count = g_propertyRegistry.lists[classId].count;
+    const PropertyEntry* entries = g_propertyRegistry.lists[classId].entries;
+    for (s32 i = 0; i < count; i++) {
+        PropertyDescriptor* prop = entries[i].prop;
+        if (prop->flags & PROP_CLASS_DEFAULT) {
+            // The descriptor holds the value as the level data would.
+            BufferedStream stream(0, NULL, 0);
+            OpenBufferedMemoryStream(&stream, sizeof(prop->value), prop->value);
+            ApplyPropertyRecord(self, prop, &stream);
+        }
+    }
+}

@@ -376,8 +376,24 @@ class Rewrites(unittest.TestCase):
     def test_vu0_alternatives(self):
         src = "#include \"vu0.h\"\nf32 func_00100000(u128 v, f32 s) { return Vu0::ToFloat(Vu0::MulX(v, Vu0::Scalar(s))); }\n"
         rs = results(src, only={"vu0"})
-        self.assertTrue(any("Vu0::ToFloatMoved(" in t for t in rs.values()))
-        self.assertTrue(any("Vu0::ScalarAt(s)" in t for t in rs.values()))
+        self.assertTrue(any("Vu0::ToFpuFloat(" in t for t in rs.values()))
+        self.assertTrue(any("Vu0::LoadScalar(s)" in t for t in rs.values()))
+
+
+class Helpers(unittest.TestCase):
+    def test_a_named_helper_is_rewritten_with_its_caller(self):
+        text = HEAD + ("static inline s32 Twice(s32 n)\n{\n    s32 r = n + n;\n    return r;\n}\n\n"
+                       "s32 func_00100000(s32 x)\n{\n    return Twice(x);\n}\n")
+        s, e = tsearch.definition_span(text, "Twice")
+        self.assertTrue(text[s:e].startswith("static inline s32 Twice(") and text[s:e].endswith("return r;\n}"))
+        alone = list(tsearch.rewrites_of_all(text, "func_00100000"))
+        both = list(tsearch.rewrites_of_all(text, "func_00100000", also=["Twice"]))
+        self.assertEqual(both[:len(alone)], alone)
+        self.assertTrue(both[len(alone):])
+        caller = text[e:]
+        for label, new in both[len(alone):]:
+            self.assertTrue(label.startswith("Twice: "))
+            self.assertTrue(new.endswith(caller), label)
 
 
 class Guard(unittest.TestCase):

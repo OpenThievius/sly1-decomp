@@ -1,3 +1,3 @@
 symbol	name	evidence
 func_00211DE0	RegisterProgramFrameInfo	registers the program's frame information g_frameInfoList with the runtime (RegisterFrameInfo); the last entry of the constructor list g_constructorList
-func_00211DF8	ReleaseProgramFrameInfo	takes the program's frame information g_frameInfoList back from the runtime (DeregisterFrameInfo); the last entry of the destructor list D_0027B180
+func_00211DF8	ReleaseProgramFrameInfo	takes the program's frame information g_frameInfoList back from the runtime (DeregisterFrameInfo); the last entry of the program's destructor list

@@ -1,0 +1,19 @@
+symbol	name	evidence
+func_001611B8	InitGifPacket	GifWriter's constructor: runs PacketWriter's (InitPacketBuffer), sets the own-packet flag, stores the vtable g_gifPacketMethods and clears the tag fields openGifTag, registerCount and entryCount
+func_00161200	EndGifPacket	opens a final tag (BeginGifTag) when none is open, then calls the writer's virtual Close with flag 1
+func_00161278	CloseGifTag	GifWriter::Close, the close method in g_gifPacketMethods: pads the cursor to 16 bytes and ORs the entry count (entryCount / registerCount) and, when n is set, bit 15 into the first word of openGifTag
+func_001612E8	CountGifEntry	increments entryCount of the packet; every Add* writer below calls it first
+func_001612F8	ReserveGifPackedData	closes any open tag, writes a tag with nloop, nreg and prim, stores the pointer past it in *out and advances the cursor over nloop * nreg quadwords
+func_001613C0	BeginGifTag	closes any open tag then writes a new one: prim a1 at bit 47, register count a2 at bit 60, register list a3, remembering it as the open tag
+func_00161458	AddGifRgbaEntry	adds a packed entry whose four words are the four bytes of value (register 1, RGBAQ)
+func_001614C8	AddGifUvEntry	adds a packed entry of two integers (register 3, UV)
+func_00161520	AddGifStEntry	adds a packed entry of three floats (register 2, ST with Q)
+func_00161588	AddGifXyzEntry	adds a packed entry of two integers and a 64-bit value (register 5, XYZ2)
+func_001615F0	AddGifXyzfEntry	adds a packed entry of three words and a fourth word a4 << 4 (register 4, XYZF2)
+func_00161670	AddGifXyzfNoDrawEntry	like AddGifXyzfEntry but masks the third word to 24 bits and sets bit 15 of the fourth (the drawing-kick-off disable bit)
+func_00161708	AddGifRegisterWrite	adds an address-and-data entry (register 14, A+D): the value a2 first, the register address a1 second
+func_00161768	BeginGifRegListTag	closes any open tag and writes a tag in register-list mode (bit 58) with register count a1, remembering it as the open tag
+func_001617E8	AddGifRgbaqRegListEntry	adds one 64-bit register-list entry counted as RGBAQ: the color in the low word, the float Q's bits in the high word
+func_00161860	AddGifUvRegListEntry	counts a register-list entry and writes the 64-bit UV word (u and v << 16) at the writer's cursor (the font's glyph drawing calls it)
+func_001618C0	AddGifXyzfRegListEntry	counts a register-list entry and writes the 64-bit XYZF word (x, y << 16, z in bits 32 to 55, fog in the top byte) at the writer's cursor
+func_00161958	AddGifImageTag	writes a 16-byte tag with the quadword count in the low bits and mode 2 (image) at bit 58

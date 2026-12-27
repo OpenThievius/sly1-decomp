@@ -1,8 +1,5 @@
 // SPDX-License-Identifier: CC0-1.0
-// The 0x30-byte hit CollectMeshHits (collider_contact.cpp) gives: the contact point, the normal,
-// the depth, a kind (6 a face, 5 an edge, 4 a vertex) and the mesh feature hit. The camera's
-// push-out, the player's probe, the explosive's blast and the pickups read it. Written for this
-// project from what the game's code does.
+// A place where a sphere touches a collision mesh (CollectSphereMeshHits, collider_contact.cpp).
 #ifndef MESH_HIT_ENTRY_H
 #define MESH_HIT_ENTRY_H
 
@@ -11,17 +8,15 @@
 #include "mesh_feature.h"
 
 struct MeshHitEntry {
-    Vec4 point;             // 0x00
-    Vec4 normal;            // 0x10
-    f32 depth;              // 0x20: how deep the hit is (ComputeCameraHitClearance ramps from it)
-    s32 kind;               // 0x24
-    MeshFeature feature;    // 0x28: the face, edge or vertex hit, by kind (CollectMeshHits); AddMeshContacts
-                            //       makes it the contact's featureEnd1
-    u8 pad2C[4];
+    Vec4 point;
+    Vec4 normal;
+    f32 depth;              // the sphere's surface to the mesh along the normal, negative where the mesh reaches in
+    s32 kind;               // a ContactKind (collider.h): with a face, an edge or a vertex
+    MeshFeature feature;    // that face, edge or vertex
 };
 
-// What ComputeConstrainedPushOut asks of each hit it gathers: a weight from the caller's context,
-// the center, the point pushed and the hit (ComputeCameraHitClearance, GetSpanCandidateValue).
-typedef f32 (*MeshHitWeigh)(void* ctx, void* center, void* point, MeshHitEntry* hit);
+// What ComputeConstrainedPushOut asks of a hit: how much room value has along the hit's normal. Where that is
+// negative, value is pushed until it is 0. context, center and value are the function's own arguments.
+typedef f32 (*MeshHitClearanceFn)(void* context, Vec4* center, Vec4* value, MeshHitEntry* hit);
 
 #endif

@@ -17,7 +17,7 @@ must still print `MATCH` after it.**
 
 Everything of the matching build is under `matching/`. Paths in this file are relative to the
 repository's root, as in AGENTS.md. Its tools import the shared modules of `tools/` and take
-their own paths from `matching/tools/paths.py`. Tools accept `--version us|eu|may19` wherever it
+their own paths from `matching/tools/paths.py`. Tools accept `--version us|eu` wherever it
 applies.
 
 `src/` is the game's source as an ordinary program: its readable names are its symbols, and it
@@ -58,13 +58,13 @@ holds no address and no assembly marker. This build compiles it through
 | `matching/layout/<version>/script.ld`, `symbols.tsv`, `labels.tsv`, `program.tsv`; and for PAL `names.tsv`, `files.tsv`, `libcalls.tsv`, `generated.tsv`, `checksums.tsv` | retail's layout as the layout build (`matching/tools/build.py`), the compile (`matching/tools/mcompile.py`) and `matching/tools/address_check.py` read it, written from splat's output (and for PAL from the pairing of its code with US's) | `matching/tools/layout.py [--version eu]` |
 | `matching/layout/us/files.tsv`, `generated.tsv`, `statics.tsv`, `libcalls.tsv`, `checksums.tsv` | US's source files with their code range and the start of each data section (matching/docs/FILE_EDGES.md for the edges retail does not prove); retail's names for what the compiler makes and for function-local statics; the runtime's routines and vtables; the game's code checksums | by hand |
 | `matching/config/names/`, `matching/include/names.h` | readable names with their evidence, one table per source file and `data.tsv` for globals (docs/NAMING.md), and the header made from them | by hand; the header by `matching/tools/names.py header` |
-| `matching/config/unnamed.tsv` | the globals and fields still named by address or offset, each with the reason | by hand |
+| `matching/config/unnamed.tsv` | the fields that have no role name, each with the reason | by hand |
 | `matching/config/markers.tsv`, `matching/include/asm_func.h` | the assembly markers of the whole files and where each goes in `src/`, and their macros | by hand |
 | `matching/src/`, `matching/config/cflags.tsv`, `matching/config/commons.txt` | the files of retail only this build compiles (the markers-only files and the constructor list), with their flags, and retail's flags of the files the game builds with `-fconserve-space`; the globals retail leaves to the linker as common symbols | by hand |
 | `matching/config/versions.json` | each version's serial, role, and disc and executable checksums | by hand, rarely |
-| `matching/config/asm_files.tsv` | which shared file's original assembly functions each file of `src/asm/` defines, in link order | by hand |
+| `matching/config/asm_files.tsv` | which shared file's original assembly functions each file of `src/asm/` defines, in link order, and which file it stands in for whole | by hand |
 | `matching/config/eu/files_only.tsv`, `map_fixes.tsv` | the whole files only PAL links (`src/eu/only/`) with their sections' PAL addresses, and the pairings of PAL's functions with US's that position gets wrong, each with its evidence | by hand |
-| `matching/config/<version>/original_data.tsv` | data units that are original assembly (the `.vutext` VU microprograms); they count as matched data (matching/docs/ASM_CLASSIFICATION.md) | by hand |
+| `matching/config/<version>/original_data.tsv` | data that is original assembly (the `.vutext` VU microprograms, the patches for the kernel), with the alignment its object asked for where that decides the padding before it; it counts as matched data (matching/docs/ASM_CLASSIFICATION.md) | by hand |
 | `matching/config/us/classes.tsv`, `methods.tsv`, `creators.tsv` | the class map read from retail's class descriptors: per class its parent, id, flags, size and method slots (own or inherited); per function the classes it is a method of; and the functions that create objects of each class | `matching/tools/classes.py` |
 | `matching/config/us/tables.tsv`, `members.tsv`, `installers.tsv`, `dispatch.tsv` | all remaining function-pointer tables in retail's data (method tables, GCC vtables, callback records), which tables each function appears in, which functions install each table, and calls made through an object's table by slot | `matching/tools/tables.py` |
 | `matching/nonmatching/` | near misses that are never linked, each with a verdict line; `README.md` indexes them | you; verdicts and index by `matching/tools/nonmatching.py` |
@@ -83,6 +83,7 @@ writes the macros out for the functions a whole file includes.
 | Command | Purpose |
 | --- | --- |
 | `python3 matching/tools/setup.py [PATH ...]` | identifies disc images and writes `matching/baserom/<version>/<executable>` |
+| `python3 matching/tools/levels.py [--version eu [--lang N]] list\|read LEVEL [--tree]\|check\|census [--class 0xNN] [--levels] [--positions]` | reads the disc's levels (PAL: one language's copies) as retail's loaders do (docs/DISC.md, "Reading the levels"): the level table, one level's parts or object tree, every level checked to its end, and which levels hold which classes; unpacked levels are cached in `matching/build/levels/<version>/` |
 | `venv/bin/python matching/tools/setup_asm.py --version us` | runs splat to produce `matching/asm/us/`, `matching/assets/us/` and `matching/build/us/` |
 | `python3 matching/tools/rebuild.py [--version eu]` | builds what changed and links it with what is left of the disassembly, edited or not (an edit moves what follows; the game's code checksums are computed again); prints `built: matching/build/us/SCUS_971.98` |
 | `python3 matching/tools/verify.py [--version eu]` | runs the rebuild, then compares it with retail: prints `MATCH ... with N functions from C`, or notes on what no longer has retail's shape and `DIFFER` (exit 1); on `MATCH` writes `matching/config/<version>/c_data.tsv` and `matching/config/<version>/padding.tsv` |
@@ -90,7 +91,7 @@ writes the macros out for the functions a whole file includes.
 | `python3 matching/tools/build.py [--version eu] [--vu-source FILE]` | the layout build: the game's source and `src/asm/` linked in retail's layout (`matching/layout/<version>/`), into `matching/build/layout/<version>/`; `--vu-source` takes another section source for the VU microprograms |
 | `python3 matching/tools/markers.py check` | checks that every row of `matching/config/markers.tsv` still finds its place in `src/` |
 | `python3 matching/tools/names.py header\|check\|apply` | readable names: `header` turns `matching/config/names/` into `matching/include/names.h` (moving each row to its proper table), `check` checks the tables' rules, and `apply [--dry-run] [FILE ...]` puts the readable names into declarations and definitions (docs/NAMING.md) |
-| `python3 matching/tools/vu_retail.py scenarios\|replay --source src/vu/section.vsm [--variants]` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (matching/docs/VU_RETAIL.md) |
+| `python3 matching/tools/vu_retail.py scenarios --source src/vu/section.vsm [--variants]`, `... replay --source src/vu/section.vsm STATE.p2s ...` | runs retail's VU microprograms and ours side by side in the simulator, on scenarios or on frames of PCSX2 savestates, and compares their output and the hardware hazards (matching/docs/VU_RETAIL.md) |
 | `python3 matching/tools/todo.py [--max-size N] [--exclude vu,jtbl,...]` | lists unmatched functions with their tags |
 | `python3 matching/tools/check.py FILE.cpp FUNC [--version eu]` | compiles one file and compares one function against retail |
 | `python3 matching/tools/version_check.py` | checks every C function at its PAL counterpart and writes `matching/config/eu/c_status.tsv` |
@@ -110,10 +111,10 @@ writes the macros out for the functions a whole file includes.
 | `python3 matching/tools/progress.py [--check]` | ByteMatch reports and the progress table of matching/README.md |
 | `python3 matching/tools/padding.py [--check]` | alignment padding between C data, in `matching/config/<version>/padding.tsv` (`--check` requires the disc, `matching/asm/us/` and the latest rebuild) |
 | `python3 matching/tools/layout.py [--version eu] [--check]` | retail's layout facts, in `matching/layout/<version>/` (requires `matching/asm/<version>/` and splat's output in `matching/build/<version>/`; for PAL also US's, both retail executables and `matching/config/eu/c_data_status.tsv`) |
-| `python3 matching/tools/address_check.py [--version eu] [--own]` | builds the game as the Makefile does, with `COMPILE` set to `matching/tools/exact_compile.py`, into `matching/build/game/<version>/`, and checks it against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, and no word holds a retail function's address as a plain number; prints `0 problems` (matching/README.md, "Checking the game's build against retail") |
-| `make COMPILE="python3 matching/tools/exact_compile.py" BUILD=matching/build/game/us` | the game's build with retail's assemblers (the short-loop and volatile-slot rewrites alone), as `address_check.py` runs it |
+| `python3 matching/tools/address_check.py [--version eu] [--own]` | builds the game as the Makefile does, with `COMPILE` set to `matching/tools/exact_compile.py`, into `matching/build/game/<version>/`, and checks it against retail: every address it uses, mapped back to retail's, is what retail uses at the same place, every other word is retail's, no word holds a retail function's address as a plain number, and every function outside `src/asm/` is retail's code unless `matching/config/other_code.tsv` gives the reason (AGENTS.md, "Rules"); prints `0 problems` (matching/README.md, "Checking the game's build against retail") |
+| `make COMPILE="python3 matching/tools/exact_compile.py" BUILD=matching/build/game/us` | the game's build with retail's assemblers (the short-loop and volatile-slot rewrites alone, each only where the toolchain's assembler needs it), as `address_check.py` runs it |
 | `python3 matching/tools/inventory.py [--check]` | function tables and the PAL pairing |
-| `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/`) |
+| `python3 matching/tools/classify_asm.py [--check]` | decides which game-code functions are original assembly (requires `matching/asm/us/` and the SDK's `ee/lib` archives in a tree of `SLY1_TOOLCHAIN`) |
 | `python3 matching/tools/classes.py [--check]` | the class map: classes, methods and creators (requires `matching/asm/us/`) |
 | `python3 matching/tools/tables.py [--check]` | the remaining function-pointer tables, with members and installers (requires `matching/asm/us/`) |
 | `python3 -m unittest discover -s matching/tests -t matching/tests` | unit tests for the matching tools (CI) |
@@ -165,13 +166,16 @@ $vf31 and the control registers $vi0 to $vi15.
 
 | Function | What it may do | Why, and who allowed it |
 | --- | --- | --- |
-| func_001FAA00 (library) | declare its counter as `register s32 i __asm__("$25")`. This is the only register variable any function body may contain | Proved compiled C by experiment (matching/docs/ASM_CLASSIFICATION.md, "Two kernel-library functions examined"); it keeps the original's form. Retail keeps the counter in a caller-saved register across calls, and nothing else achieves that. No other function may do this |
+| func_001FAA00 (library) | declare its counter as `register s32 index __asm__("$25")`. This is the only register variable any function body may contain | Proved compiled C by experiment (matching/docs/ASM_CLASSIFICATION.md, "Two kernel-library functions examined"); it keeps the original's form. Retail keeps the counter in a caller-saved register across calls, and nothing else achieves that. No other function may do this |
 | the library functions issuing `SetTlbWired` and `CurrentThreadIdFromInterrupt` (include/system.h) | use these two system sequences as helpers, though each appears in only one function | The same two kernel-library functions, proved compiled C by experiment (same section). Only they issue these sequences. No other function may do this |
-| func_00112C38 (MultiplyScriptValues) | use `Vu0::ScalarInGprAt` (include/vu0.h), a helper with a single site | It is compiled C around a load the compiler cannot emit: a float's word loaded by `lw` directly into a 128-bit GPR as the weight for a VU0 routine. A scan of retail proved the sequence exists only here (matching/docs/toolchain/cse.md). Allowed by name by the maintainer on 2026-11-12. No other function may use it |
-| func_0013A498 (FilterParticleVerticesVu0) | run the VU0 microprogram at 0x10 through `Vu0::ParticleFilter` (include/vu0.h), the interface of that microprogram | Its small inline helpers (`Start`, `Next`, `Wait`, `Results`, `Bounds`) keep the vectors in local register variables for $vf21 to $vf31, the registers the microprogram reads and writes, and start it with a `vcallms` that names the nine it reads as inputs. The loads and stores are then the compiler's own moves, as retail's code shows they were. Only this function starts that microprogram (matching/docs/toolchain/vu0-helpers.md). The maintainer allowed an interface for one function, in the form its programmer plausibly wrote, on 2026-11-12. No other function may use it |
+| func_002018E8 (ResetGsPaths) and func_00201988 (WaitGsPaths) (library, src/sdk/graph.c) | use `ResetVu1` and `ReadVpuStat` (include/system.h), helpers that each serve one function and name VU0's control registers 28 (FBRST) and 29 (VPU-STAT) | Proved compiled C by experiment (matching/docs/ASM_CLASSIFICATION.md, "Two graphics-library functions examined"): the compiler's scheduling, constant reuse, loop alignment and conditional moves around them are retail's, and the C is EXACT in both versions. `ResetVu1` is one asm statement of 16 instructions with its own loop: retail's loop has no alignment nop and three nops after its read, which no C loop around smaller helpers gives. Allowed by name by the maintainer on 2026-12-13. No other function may use them |
+| func_001F9DA8 (EnableInterrupts) (library, src/sdk/iop_reset.cpp) and func_00204E20 (WriteBackDataCacheRangeByTag) (library, src/sdk/pad.c) | use `SetStatusEie` (`ei`), and `LoadDataCacheTag` and `WriteBackInvalidateDataCacheIndex` (`sync; cache 0x10` or `0x14, way(index); sync`) with `ReadCop0TagLo` (`mfc0 $28`) (include/system.h), helpers that each serve one function | Proved compiled C by experiment (matching/docs/ASM_CLASSIFICATION.md, "Three more library functions examined"): the compiler's delay slots, scheduling and loop alignment around them are retail's, and the C is EXACT in both versions. Each helper is one instruction, or one cache operation between the two `sync`s the libraries always put around it (WriteBackDataCacheRange, still assembly, has the same). Allowed by name by the maintainer on 2026-12-13. No other function may use them without a row of its own |
+| func_001F9D60 (DisableInterrupts) (library, src/sdk/iop_reset.cpp) | use `ClearStatusEie` (`di`) and `SyncPipeline` (`sync.p`) (include/system.h), helpers that each serve one function | Proved compiled C by experiment (matching/docs/ASM_CLASSIFICATION.md, "DisableInterrupts matched"): the compiler's delay slots, loop alignment and the mask reloaded inside the loop are retail's, and the C is EXACT in both versions. Each helper is one instruction. No other function may use them without a row of its own |
+| func_00112C38 (MultiplyScriptValues) | use `Vu0::LoadScalarInGpr` (include/vu0.h), a helper with a single site | It is compiled C around a load the compiler cannot emit: a float's word loaded by `lw` directly into a 128-bit GPR as the weight for a VU0 routine. A scan of retail proved the sequence exists only here (matching/docs/toolchain/cse.md). Allowed by name by the maintainer on 2026-11-12. No other function may use it |
+| func_0013A498 (StepParticlesVu0) | run the VU0 microprogram at 0x10 through `Vu0::ParticleStep` (include/vu0.h), the interface of that microprogram | Its small inline helpers (`Start`, `Next`, `Wait`, `Results`, `Bounds`) keep the vectors in local register variables for $vf21 to $vf31, the registers the microprogram reads and writes, and start it with a `vcallms` that names the nine it reads as inputs. The loads and stores are then the compiler's own moves, as retail's code shows they were. Only this function starts that microprogram (matching/docs/toolchain/vu0-helpers.md). The maintainer allowed an interface for one function, in the form its programmer plausibly wrote, on 2026-11-12. No other function may use it |
 | func_00185150 (CollectLightsForSphere) | prepare each pass of its light test with `Vu0::NextLightGroup` (include/vu0.h) | Under the same 2026-11-12 decision. It is one asm statement of four instructions (`ctc2.i` to $vi3, `ctc2.ni` to $vi4, `cfc2.ni` from $vi2, `vnop`) whose output is the mask the function reads; retail's schedule and delay slots show it was one statement and not volatile (matching/docs/toolchain/vu0-helpers.md). Only this function writes $vi3 and $vi4. No other function may use it |
-| func_00125C90 (ApplyPlacedObjectTransform) | contain two dead stores | Its copy of the camera offset is assigned again, and never read, after each fade's transform is rebuilt. This makes the compiler keep the copy separate from its source, as in retail (matching/docs/toolchain/cse.md, "A copy that must outlive its source"). No live form was found. The maintainer allowed the two stores for this function on 2026-11-12. No other function may contain a dead store for this reason |
-| func_00191AC8 (FitStepToPointGraph) | use `Vu0::ScalarMovedReg` and `Vu0::ScalarMoved` (include/vu0.h), helpers for one function | Each is one `move` between GPRs that puts a float the compiler has placed in a GPR into a 128-bit value (the second also keeps its copy in a slot, like `Vu0::ScalarInGpr`'s). A scan of retail proved that only this function moves a float to a GPR once and copies it at every use (matching/docs/toolchain/loops.md, "An asm kept in its loop"). Allowed by name by the lead on 2026-11-13, under the maintainer's delegation. No other function may use them |
+| func_00125C90 (DrawPlacedObjectTree) | contain two dead stores | Its copy of the camera offset is assigned again, and never read, after each fade's transform is rebuilt. This makes the compiler keep the copy separate from its source, as in retail (matching/docs/toolchain/cse.md, "A copy that must outlive its source"). No live form was found. The maintainer allowed the two stores for this function on 2026-11-12. No other function may contain a dead store for this reason |
+| func_00191AC8 (FitStepToPointGraph) | use `Vu0::ScalarFromGpr` (include/vu0.h), a helper for one function | It is one `move` between GPRs that puts a float the compiler has placed in a GPR into a 128-bit value, and keeps its copy in a slot, like `Vu0::ScalarInGpr`'s. A scan of retail proved that only this function moves a float to a GPR once and copies it at every use (matching/docs/toolchain/loops.md, "An asm kept in its loop"). Allowed by name by the lead on 2026-11-13, under the maintainer's delegation. No other function may use it |
 | func_0020BB18 (AllocatePictureBuffers, src/sdk/mpeg_decoder.cpp, library) | contain one statement known not to be the original's: a test that reads a pointer variable before it is assigned, is never true and produces no instruction | Retail needs, at that point, a USE that combine leaves behind when it folds a test holding the last reference to a variable that later lives on the stack (matching/docs/toolchain/sched1.md, "A block whose first cycle holds one insn"). The test stands in for an unknown statement of the original. Eight passes, an independent re-decompilation and a sweep of the build settings found no other form. The comment at the site says the test is never true and has no effect; matching/docs/toolchain/README.md, "The exceptions' uses in src/", lists it. No other function may contain a stand-in |
 | the toolchain's runtime C | use `MUL_WIDE` (include/mul_wide.h): one `multu` whose halves are read from lo and hi | The runtime multiplied this way and no C product gives it. Only that runtime's C may use it |
 
@@ -233,12 +237,9 @@ A volatile cast on an otherwise ordinary local is not allowed.
      points into `matching/`.
 
   It is never tried as a variant across functions, and no statements go inside it: a
-  run-once loop wrapped around statements is still a barrier.
-- One statement macro around statements, by the maintainer's decision of 2026-11-13:
-  `BEGIN_WINDOW_SCAN` in func_00130C58 (src/game/curve_segment.cpp). It sets a search's count and
-  cursor. Retail is proved to need its loop notes, and every other form was measured or ruled out
-  (matching/docs/toolchain/loops.md, "Where a loop's notes count"). Any other function that needs such a
-  macro requires a new decision.
+  run-once loop wrapped around statements is still a barrier. No macro in `src/game/` wraps
+  statements this way; one that a function's code seems to need requires a decision of the
+  maintainer.
 
 ### Unused locals
 
@@ -310,9 +311,10 @@ Readable names (docs/NAMING.md) are the symbols of `src/`, and they change no by
 `matching/include/names.h`, included first in every unit, turns each back into its address name.
 A new name is a row of its table in `matching/config/names/`, with its evidence, followed by
 `python3 matching/tools/names.py header`. The matching tools accept either name:
-`matching/tools/check.py`, `permute.py`, `permuter_setup.py`, `permute_night.py` and `regdiff.py`
-take either as FUNC, and `todo.py`, `decls.py`, `version_check.py` and `version_src.py` read a
-definition written either way (through `matching/tools/symbols.py`). Some names stay address
+`matching/tools/check.py`, `permute.py`, `permuter_setup.py`, `permute_night.py`, `regdiff.py`,
+`regalloc.py`, `globalalloc.py` and `sched1.py` take either as FUNC, and `todo.py`, `decls.py`,
+`version_check.py` and `version_src.py` read a definition written either way (through
+`matching/tools/symbols.py`). Some names stay address
 names: the markers that name the disassembly (`INCLUDE_ASM`, `ASM_FUNC`, `LINKER_REMNANT`,
 `LINKER_REMNANT_AFTER_INIT`, `INCLUDE_RODATA`, `INCLUDE_DATA`) in `matching/config/markers.tsv`,
 which the build checks against `matching/layout/us/original_asm.tsv`, and file names
@@ -324,7 +326,7 @@ misses in `matching/nonmatching/`. After any naming change, the full build must 
 
 Lines added to or removed from a header can change the compiled code of a function that includes
 it, comments too: three comment lines inserted near the top of include/vu0.h made func_001D7778
-(StepPathFollower) differ, and the same text folded into existing lines did not (2026-11-13; the
+(StepVehicle) differ, and the same text folded into existing lines did not (2026-11-13; the
 cause is not traced, line positions reach some pass through the inline helpers' expansion). Run
 `matching/tools/verify.py` after any edit to include/vu0.h.
 

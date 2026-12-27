@@ -1,73 +1,87 @@
 // SPDX-License-Identifier: CC0-1.0
-// A value range, two floats: IsInsideRange says whether a value is inside it, IsInsideAnyRange asks
-// it of each range of an array, ClampToRange clamps a value to it (Clamp is the same clamp
-// inlined, as trail_ribbon.cpp has it). Written for this project from what the game's code does.
-//
-// Ranges sit at Agent+0x738, in g_lateralOffsetRange, g_unitRange (the clamp of the g_currentLevel record's
-// word 0x10, assist_controller.cpp) and eight times in PadRecord (pad_record.h). placed_object.cpp copies
-// g_unitRange as one unaligned doubleword (a U64P, GetAimYawLimits and GetAimPitchLimits): that view stays the file's.
+// A range of values, from lo to hi. IsInsideRange and IsInsideAnyRange test a value against one.
+// RandomFraction and RandomSignedFraction draw from the two most common ranges, 0 to 1 and -1 to 1.
 #ifndef VALUE_RANGE_H
 #define VALUE_RANGE_H
 
 #include "common.h"
-
-f32 RandomFloatInRange(f32 lo, f32 hi);
+#include "quadratic_curve.h"
 
 struct ValueRange {
-    f32 lo;                 // 0x00
-    f32 hi;                 // 0x04
+    union {
+        struct {
+            f32 lo;
+            f32 hi;
+        };
+        f32 bounds[2];      // both, lo first
+    };
 
-    f32 Clamp(f32 v)
-    {
-        f32 l = lo;
-        f32 h = hi;
-        if (v < l)
-            v = l;
-        else if (h < v)
-            v = h;
-        return v;
-    }
-
-    // The same clamp with its result in a variable of its own and both ends loaded before the
-    // compare (StepSwampSkiff, MoveTumblingEffect): a different code from Clamp's, which changes v.
+    // v held within the range.
     f32 Limit(f32 v) const
     {
         f32 l = lo;
         f32 h = hi;
         f32 r;
-        if (v < l)
+        if (v < l) {
             r = l;
-        else if (h < v)
+        } else if (h < v) {
             r = h;
-        else
+        } else {
             r = v;
+        }
         return r;
     }
 
-    // The same clamp again, returning an end as soon as the value passes it (ResetPathFollower).
-    f32 Bound(f32 v)
+    // The same, worked out in v itself.
+    f32 Clamp(f32 v)
     {
-        if (v < lo)
-            return lo;
-        if (hi < v)
-            return hi;
+        f32 l = lo;
+        f32 h = hi;
+        if (v < l) {
+            v = l;
+        } else if (h < v) {
+            v = h;
+        }
         return v;
     }
 
-    // Sets the range to the weighted sum of two ranges, end by end (ResetPathFollower).
+    void Set(f32 l, f32 h)
+    {
+        lo = l;
+        hi = h;
+    }
+
+    // Sets the range to the weighted sum of two others.
     void Blend(f32 firstWeight, const ValueRange& first, f32 secondWeight, const ValueRange& second)
     {
         lo = firstWeight * first.lo + secondWeight * second.lo;
         hi = firstWeight * first.hi + secondWeight * second.hi;
     }
 
-    // A random value in the range (RandomFloatInRange).
-    f32 Random() const { return RandomFloatInRange(lo, hi); }
+    // A random value in the range.
+    f32 Random() const;
 };
 
-typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
+#include "functions/math_helpers.h"
 
-extern ValueRange g_lateralOffsetRange;      // path_follower.cpp defines and reads it
-extern ValueRange g_unitRange;               // math_helpers.cpp defines it (and g_signedUnitRange after it); placed_object.cpp, assist_controller.cpp, trail_ribbon.cpp
+inline f32 ValueRange::Random() const { return RandomFloatInRange(lo, hi); }
+
+// A random value from 0 to 1.
+inline f32 RandomFraction()
+{
+    const f32& lo = 0.0f;
+    const f32& hi = 1.0f;
+    return RandomFloatInRange(lo, hi);
+}
+
+// A random value from -1 to 1.
+inline f32 RandomSignedFraction()
+{
+    const f32& lo = -1.0f;
+    const f32& hi = 1.0f;
+    return RandomFloatInRange(lo, hi);
+}
+
+typedef char check_ValueRange[sizeof(ValueRange) == 8 ? 1 : -1];
 
 #endif

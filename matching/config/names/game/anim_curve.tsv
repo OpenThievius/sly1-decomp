@@ -1,0 +1,54 @@
+symbol	name	evidence
+func_0011EE70	FindCurveSegment	binary-searches the key times (a float at the start of each stride-byte record) for the segment holding the key, steps back one when exactly on a key if bit 0 of flags is set, and gives the offset in the segment, the segment length and the record pointer
+func_0011EF40	EvaluateNoPositionCurve	empty; the evaluate method in g_positionCurveMethods, whose times method is GetNoPositionCurveTimes
+func_0011EF48	GetNoPositionCurveTimes	the times method of the empty position curve: sets the count to 0 and the times pointer, if one is asked for, to NULL
+func_0011EF60	EvaluateNoRotationCurve	empty; the evaluate method in g_rotationCurveMethods, before GetNoRotationCurveAngles, whose times method is GetNoRotationCurveTimes
+func_0011EF68	GetNoRotationCurveAngles	empty; the getAngles method in g_rotationCurveMethods and in g_blendedRotationCurveMethods, where the other rotation curves have GetAxisRotationCurveAngles and GetKeyedRotationCurveAngles
+func_0011EF70	GetNoRotationCurveTimes	sets the count to 0 and the times pointer to 0 for the empty rotation curve
+func_0011EF88	EvaluateNoScaleCurve	empty; the evaluate method in g_scaleCurveMethods, whose times method is GetNoScaleCurveTimes
+func_0011EF90	GetNoScaleCurveTimes	sets the count to 0 and the times pointer to 0 for the empty scale curve
+func_0011EFA8	EvaluateNoScalarCurve	empty; the evaluate method in g_scalarCurveMethods, whose times method is GetNoScalarCurveTimes
+func_0011EFB0	GetNoScalarCurveTimes	sets the count to 0 and the times pointer to 0: the times slot of the blended scalar curves (kinds 3 and 4), which have no keys of their own
+func_0011EFC8	ReadHermiteScalarCurve	the read method in g_hermiteScalarCurveMethods: reads a count and keys (time in 1/60 s, value, two tangent types, the slopes into and out of the key) from the stream into 0x18-byte keys; EvaluateHermiteScalarCurve evaluates them as Hermite segments (EvaluateHermiteSegment)
+func_0011F0C8	EvaluateHermiteScalarCurve	finds the segment and returns its first key's constant value when the key's out tangent type is 5, else interpolates with EvaluateHermiteSegment from the two values and slopes
+func_0011F180	GetHermiteScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
+func_0011F210	ReadBezierScalarCurve	the read method in g_bezierScalarCurveMethods: reads a count and keys from the stream, turning the two handle offsets into inHandleValue below and outHandleValue above the key's value, which EvaluateBezierScalarCurve passes to EvaluateBezierSegment
+func_0011F320	EvaluateBezierScalarCurve	finds the segment and returns the constant value for out tangent type 5, else interpolates with EvaluateBezierSegment from the values and handles
+func_0011F3E8	GetBezierScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
+func_0011F478	EvaluateLinearScalarCurve	finds the segment and returns the linear blend of the two keys' values with its slope (zero for a segment shorter than 0.0001)
+func_0011F568	ReadLinearScalarCurve	reads count and (time, value) keys of 8 bytes from the stream, scaling the times by 1/60
+func_0011F620	GetLinearScalarCurveTimes	gives the key count and, if asked, a new array of the keys' times
+func_0011F6B0	EvaluateAxisCurves	original assembly: copies the base vector into the output and clears the slope, then for each of the three axis scalar curves present calls its evaluate slot into that component; EvaluateAxisPositionCurve, EvaluateAxisRotationCurve, GetAxisRotationCurveAngles and EvaluateAxisScaleCurve call it
+func_0011F798	ReadAxisCurves	reads a presence mask and a base vector, then for each set bit makes a scalar curve with CreateScalarCurve and reads it from the stream into the axis slot
+func_0011F850	GatherAxisCurveTimes	asks each of three scalar curves for its key times, joins them, sorts with SortElements and drops repeated times
+func_0011F9F8	EvaluateVectorKeyCurve	finds the segment among 0x40-byte vector keys with FindCurveSegment and interpolates their vectors with EvaluateHermiteVectorSegment
+func_0011FA88	ReadVectorKeys	reads a count and, per key, a time (scaled by 1/60) and three vectors into 0x40-byte keys
+func_0011FB98	GetVectorKeyTimes	gives the count and, if asked, a new array of the keys' times (stride 0x40)
+func_0011FC20	EvaluateAxisPositionCurve	evaluates the three axis curves around the base vector with EvaluateAxisCurves, then calls the owner's adjustPosePosition
+func_0011FC90	ReadAxisPositionCurve	the read method in g_axisPositionCurveMethods, between EvaluateAxisPositionCurve and GetAxisPositionCurveTimes, as in the other curve tables
+func_0011FDB8	GetAxisPositionCurveTimes	passes the axis curves to GatherAxisCurveTimes
+func_0011FDD8	EvaluateKeyedPositionCurve	evaluates the key list with EvaluateVectorKeyCurve, then calls the owner's adjustPosePosition
+func_0011FE40	ReadKeyedPositionCurve	the read method in g_keyedPositionCurveMethods, between EvaluateKeyedPositionCurve and GetKeyedPositionCurveTimes, as in the other curve tables
+func_0011FED8	GetKeyedPositionCurveTimes	passes the key count and keys to GetVectorKeyTimes
+func_0011FF08	EvaluateAxisRotationCurve	evaluates the three axis curves with EvaluateAxisCurves into temporaries, converts them with BuildEulerRotationMatrix and ConvertEulerRatesToSpin, then calls the owner's applyFrameOffsetToPose
+func_0011FFA8	GetAxisRotationCurveAngles	returns EvaluateAxisCurves of the axis curves and base vector with four given words
+func_0011FFD8	ReadAxisRotationCurve	reads the axis curves, evaluates the curve at its first and last key times and sets closed to 1 when the two results differ by less than 0.01 (or there are no keys)
+func_00120110	GetAxisRotationCurveTimes	the getTimes method of rotation curve kind 0 (table g_axisRotationCurveMethods): forwards its three per-axis scalar curves to GatherAxisCurveTimes, which gathers their key times into the count and array out-parameters
+func_00120130	EvaluateKeyedRotationCurve	the evaluate method of rotation curve kind 1 (table g_keyedRotationCurveMethods): evaluates its keys with EvaluateVectorKeyCurve into local angles and rates, converts them into outRotation and outSpin, then calls the owner's applyFrameOffsetToPose on them
+func_001201D0	GetKeyedRotationCurveAngles	the getAngles method in the keyed rotation curve table g_keyedRotationCurveMethods: evaluates its count and keys with EvaluateVectorKeyCurve, as GetAxisRotationCurveAngles does for the axis kind
+func_001201F0	ReadKeyedRotationCurve	KeyedRotationCurve's read method: reads count and keys from the stream with ReadVectorKeys, then sets closed to 1 when there are fewer than 2 keys or the first and last orientations differ by under CURVE_CLOSED_ANGLE
+func_001202C0	GetKeyedRotationCurveTimes	KeyedRotationCurve's key-time method: passes its count and keys to GetVectorKeyTimes to fill the key-time count and array
+func_001202F0	EvaluateAxisScaleCurve	the evaluate method in g_axisScaleCurveMethods: evaluates the three per-axis scalar curves with EvaluateAxisCurves and writes the three results into the diagonal of a cleared 0x30-byte output
+func_00120360	ReadAxisScaleCurve	AxisScaleCurve's read method: reads the base vector and the three per-axis scalar curves from the stream with ReadAxisCurves
+func_00120388	GetAxisScaleCurveTimes	AxisScaleCurve's key-time method: forwards its axis scalar curves to GatherAxisCurveTimes to gather their key times
+func_001203A8	EvaluateKeyedScaleCurve	the evaluate method in g_keyedScaleCurveMethods: evaluates its keys with EvaluateVectorKeyCurve and writes the three results into the diagonal of a cleared 0x30-byte output
+func_00120418	ReadKeyedScaleCurve	KeyedScaleCurve's read method: reads count and keys from the stream with ReadVectorKeys
+func_00120440	GetKeyedScaleCurveTimes	KeyedScaleCurve's key-time method: passes its count and keys to GetVectorKeyTimes to fill the key-time count and array
+func_00120470	EvaluateBlendedPositionCurve	original assembly; the evaluate method in g_blendedPositionCurveMethods: evaluates each target's position curve at its scaled time (GetBlendPhase and GetBlendItemTime) and sums the results by their weights, as EvaluateWeightBlendCurve does for values
+func_00120700	EvaluateBlendedRotationCurve	original assembly; the evaluate method in g_blendedRotationCurveMethods: gets each target's angles at its clip time with getAngles and mixes them by their weights, as a sum passed to BuildEulerRotationMatrix or, with composeRotations, through BuildEulerRotationMatrix, ComputeTurnBetweenRotations, ConvertMatrixToAxisAngle and BuildAxisAngleMatrix
+func_00120AA8	EvaluateAngleBlendCurve	the evaluate method in g_angleBlendScalarCurveMethods, the curve of a combined track's chain twist: evaluates each clip's curve at its own time, mixes the values by weight as angles (WrapAngle) and sums the slopes
+func_00120D58	EvaluateWeightBlendCurve	the evaluate method in g_weightBlendScalarCurveMethods, the curve of a combined track's morph channel: evaluates each clip's curve at its own time and returns the sum of the values by weight, with the owner's default weight of the channel (defaultMorphWeights) for a clip without one
+func_00120FB0	CreatePositionCurve	allocates 0x30, 0x14 or 0x18 bytes for POSITION_CURVE_KIND_AXIS, POSITION_CURVE_KIND_KEYED or POSITION_CURVE_KIND_BLEND, sets the table g_axisPositionCurveMethods, g_keyedPositionCurveMethods or g_blendedPositionCurveMethods and stores the kind
+func_00121050	CreateRotationCurve	allocates 0x30, 0x14 or 0x1C bytes for ROTATION_CURVE_KIND_AXIS, ROTATION_CURVE_KIND_KEYED or ROTATION_CURVE_KIND_BLEND, sets the table g_axisRotationCurveMethods, g_keyedRotationCurveMethods or g_blendedRotationCurveMethods and stores the kind
+func_001210F0	CreateScaleCurve	allocates 0x30 or 0x10 bytes for SCALE_CURVE_KIND_AXIS or SCALE_CURVE_KIND_KEYED, sets the table g_axisScaleCurveMethods or g_keyedScaleCurveMethods and stores the kind
+func_00121160	CreateScalarCurve	allocates 0x10, 0x14 or 0x18 bytes for the five kinds of ScalarCurveKind, sets the tables g_hermiteScalarCurveMethods ... g_weightBlendScalarCurveMethods and stores the kind; the curves give one float over time and serve as a position, rotation or scale curve's axis (ReadAxisCurves), a track's chain twist and its morph weights (LoadAnimation), and as the blends of those (SCALAR_CURVE_KIND_ANGLE_BLEND and SCALAR_CURVE_KIND_WEIGHT_BLEND, BuildCombinedBlendAnimation)

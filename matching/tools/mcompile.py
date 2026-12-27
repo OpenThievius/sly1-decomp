@@ -11,9 +11,8 @@ before the assembler:
 - the linker remnants a file writes after its static initializer, moved before its _GLOBAL_$I$;
 - -fdata-sections for a file that is not yet a whole file (each global found and placed at its
   address), and each included assembly function in a section of its own;
-- matching/tools/volatile_slots.py for Sony's libraries and matching/tools/short_loops.py for
-  every file: the assemblers that built retail filled a call's delay slot with the volatile store
-  before it, and never padded a short loop that needs no padding, where this one does.
+- what the assemblers that built retail did and the toolchain's do not, where they differ
+  (matching/tools/exact_compile.py's correct).
 
 Every name of tools/compile.py is available here too, so `import mcompile as cc` stands in for it.
 """
@@ -28,15 +27,14 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 from compile import *  # noqa: E402,F401,F403
 from compile import ROOT, CompileError, compile_file as _compile_file  # noqa: E402
 import compile as _driver  # noqa: E402
+import exact_compile  # noqa: E402
 import versions  # noqa: E402
-import volatile_slots  # noqa: E402
-import short_loops  # noqa: E402
 
 LAYOUT_FLAGS = ["-fdata-sections"]
 NAMES = ROOT / "matching" / "include" / "names.h"
 ASM_FUNC_H = ROOT / "matching" / "include" / "asm_func.h"
 objcopy, tools = _driver.objcopy, _driver.tools
-linux_cc1plus, LINUX_COMPANION, run_step = _driver.linux_cc1plus, _driver.LINUX_COMPANION, _driver.run_step
+run_step, toolchain = _driver.run_step, _driver.toolchain
 
 
 def generated_names(source):
@@ -131,13 +129,18 @@ def rename_statics(asm, rows, strict=True):
         if ent is None:
             continue  # not matched yet: its assembly holds retail's labels already
         ends = [m.end() for m in re.finditer(r"^\s*\.end\s+\S+\s*$", asm[:ent.start()], re.M)]
-        chunk = asm[ends[-1] if ends else 0:ent.start()]
+        begin = ends[-1] if ends else 0
+        chunk = asm[begin:ent.start()]
         label = re.search(r"^(%s\.\d+):" % re.escape(var), chunk, re.M)
         if label is None:
             if not strict:
                 continue  # a near miss may write it another way
             raise CompileError("matching/layout/us/statics.tsv names %s's static %s, which the compiler did not make"
                                % (func, var))
+        # Its own section (.data.VAR, -fdata-sections) takes the label too: only here, as another
+        # function's static may have the same name.
+        section = r"^(\s*\.section\s+\.data\.)%s(?![\w$.])" % re.escape(var)
+        asm = asm[:begin] + re.sub(section, lambda m: m.group(1) + obj, chunk, flags=re.M) + asm[ent.start():]
         names = [(label.group(1), obj)]
         if guard:
             tmp = STATIC_GUARD.search(chunk, label.end())
@@ -199,10 +202,10 @@ def included_sections(asm):
     asm, n = INCLUDED_TEXT.subn(r'.section .text.\2,"ax",@progbits\1\n\t.section .text', asm)
     if n != len(INCLUDED_FUNC.findall(asm)):
         raise CompileError("INCLUDE_ASM is written in a form INCLUDED_TEXT does not match: "
-                           "keep tools/compile.py in step with matching/include/asm_func.h")
+                           "keep matching/tools/mcompile.py in step with matching/include/asm_func.h")
     asm, d = INCLUDED_DATA.subn(r'.section .data.\2,"aw",@progbits\1', asm)
     if d != len(INCLUDED_LABEL.findall(asm)) - len(INCLUDED_RODATA.findall(asm)):
-        raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form tools/compile.py does "
+        raise CompileError("INCLUDE_DATA or INCLUDE_RODATA is written in a form matching/tools/mcompile.py does "
                            "not match: keep it in step with matching/include/asm_func.h")
     return asm
 
@@ -314,11 +317,7 @@ def compile_file(src, out, flags=None, keep_asm=None, source=None, whole=False, 
         asm = drop_commons(asm, common_names())
         if keep:
             asm = only_functions(asm, keep)
-        if unit.release == "2.9-ee-991111":
-            asm = volatile_slots.fill(asm)
-        loops = short_loops.oracle(asm)
-        pads = short_loops.padding(unit.assemble(loops)) if loops else {}
-        asm = short_loops.rewrite(asm, pads)
+        asm = exact_compile.correct(asm, unit)
         if marked != asm and INSN_MARK.search(marked):
             asm = restore_marks(asm, marked)
         return asm

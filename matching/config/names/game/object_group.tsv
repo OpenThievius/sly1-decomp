@@ -1,0 +1,5 @@
+symbol	name	evidence
+func_001963D8	InitObjectGroup	ObjectGroup's init method: runs the base set-up InitPlacedObject and adds itself to its world's objectGroups
+func_00196410	LoadObjectGroup	ObjectGroup's load method: reads the member count from the level stream, clones or creates each member object, records it in an ObjectGroupMember of the members list, then reads per-member settings and hands each member the group's parent as parent
+func_00196810	CopyObjectGroup	ObjectGroup's copyFrom method: runs the common copy keeping groupLink, then rebuilds the members list with new ObjectGroupMember cells that point at the copy's own matching members
+func_00196900	StartObjectGroup	ObjectGroup's start method: runs the base StartPlacedObject and then its own removeFromParent method

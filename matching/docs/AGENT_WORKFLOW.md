@@ -281,13 +281,13 @@ Measured on this compiler; add to this list when you learn something.
     files' `.bss`. Built whole, the cuts at 0x14A7B8, 0x14A888, 0x14ABD0, 0x14B608 and
     0x14B6A8 all printed `MATCH`. The cut is at 0x14B6A8 (chicken_hunt.cpp), where the second
     file's data provably begins; the functions before it could belong to either file or a third.
-    They are now three files cut by role only (item_column.cpp, symmetric_solve.cpp,
-    agent_registration.cpp), and file_149398.cpp is camera_controller.cpp, ending at 0x14ABD0.
+    They are now three files cut by role only (opening_credits.cpp, lu_solve.cpp,
+    chicken_hunt_agent.cpp), and file_149398.cpp is camera_controller.cpp, ending at 0x14ABD0.
   - A cut no signal shows, made because one unit at one set of flags cannot build its
     functions, is a choice too, decided by the maintainer: on 2026-11-12, on loop.c's threshold
     (matching/docs/toolchain/loops.md, "A threshold of 94" and "The splits on the threshold"),
-    path_follower_helpers.cpp (0x1D8E40 to 0x1D9AC8, `-mvu0-use-vf0-vf30`) was cut out of path_follower.cpp
-    for func_001D9488, leaving path_follower.cpp (to 0x1D8E40) and world.cpp (from 0x1D9AC8),
+    vehicle_effects.cpp (0x1D8E40 to 0x1D9AC8, `-mvu0-use-vf0-vf30`) was cut out of vehicle.cpp
+    for func_001D9488, leaving vehicle.cpp (to 0x1D8E40) and vehicle_update.cpp (from 0x1D9AC8),
     and curve_segment.cpp (0x130168 to 0x130F48, the same flags) out of placed_object.cpp for
     func_00130C58, where the role changes inside the range the data allows.
     Its edges are where each data section separates with the fewest globals defined in one unit
@@ -299,11 +299,11 @@ Measured on this compiler; add to this list when you learn something.
     first and the vtable (`.align 3`, 8 bytes per entry and 8 for the end) after it. So a GCC
     vtable followed by another function's literal or jump table ends a file's `.rodata`:
     D_0024A0E0 (PacketWriter's base, packet_writer.cpp) before PivotActiveSet's jump table at
-    0x24A100 (active_set_solver.cpp), and D_0024A6F8 (the GIF writer's, game_progress.cpp) before
+    0x24A100 (active_set_solver.cpp), and D_0024A6F8 (the GIF writer's, gif_writer.cpp) before
     ReadPlacedObjectModel's FLT_MAX at 0x24A710 (placed_object_model.cpp).
   - Functions GCC emits after the static initializer and before `_GLOBAL_$I$` (the setters at
     0x137248 to 0x137268) look like inline functions it emitted out of line at the end of the file.
-  - The color objects (`Clr_180E38`, four bytes set in the constructor; `ColorWord` (placed_object_model.cpp), one word)
+  - The color objects (`Clr_180E38`, four bytes set in the constructor; `WordColor` (include/shapes.h), one word)
     and the 0x1C-byte style object (zeroed, then 0x2D, 0xFF7D4B00, two sizes given as integers,
     0.3 twice) recur in many files' static initializers.
   - The compiler has one read-only section. A test unit with a `const` table of function
@@ -317,10 +317,10 @@ Measured on this compiler; add to this list when you learn something.
   - The first stretch of `.rodata` (0x217380 to 0x248D80) is three such files, linked between
     entry.cpp and object_host_functions.cpp (an empty range at 0x1000C8): class_descriptors.cpp
     (the class descriptors and method tables, grouped by the file of their methods but in no
-    order of those files: oscillator's classes at 0x2178C0, switch.cpp's at 0x218970,
+    order of those files: oscillator's classes at 0x2178C0, breakable.cpp's at 0x218970,
     oscillator's again at 0x21C038), property_registry.cpp (the property lists by class id),
     and global_tables.cpp (tables read all over: the sound table, the classes by id, the disc
-    check's checksum table, keys, the level table whose names are in commentary_best_time.cpp's
+    check's checksum table, keys, the level table whose names are in sprint_commentary.cpp's
     own `.rodata`). The last also holds the first 0x58 bytes of `.data`, just before
     object_host_functions.cpp's: a file with no code comes first in both. The game's GCC
     vtables, by contrast, are in their files' `.rodata`. Where one of these files ends and the
@@ -340,7 +340,7 @@ with a stray `addiu $sp, $sp, +N`), when it is hand-written (a bare busy-wait of
 a delay slot, a jump into another function), when it needs an instruction C cannot ask for and no
 shared helper gives it (`sqrt.s` is `Fpu::Sqrt`, matching/AGENTS.md, "Helpers"), when three different
 wordings give the same wrong bytes, or after about ten compiles without getting closer. A
-variadic function reads its arguments through `__builtin_next_arg` (src/sdk/formatted_output.cpp).
+variadic function reads its arguments from `VA_START(last)` (include/varargs.h; src/sdk/formatted_output.cpp).
 If `check.py` says "the C is N bytes, retail's function M", fix the size first: something is
 extra or missing. Put the attempt in `matching/nonmatching/func_XXXXXXXX.cpp` with a comment at
 the top saying what still differs, and move on.
@@ -458,8 +458,10 @@ callers in other files that must follow before it can land. It applies each at e
 fits, compiles every result the way the function lands,
 scores it as regdiff.py does (instructions out of line, registers aside, then words that differ),
 and keeps the best `--beam` for the next step, to `--depth` steps or `--minutes`; `--beam 0` keeps
-every code reached, the closure to `--depth`, for a small function. Every improvement is written to
-`matching/build/tsearch/FUNC/best_NN.cpp` with the chain of rewrites that made it, an EXACT as
+every code reached, the closure to `--depth`, for a small function. `--also HELPER` rewrites an
+inline helper of the file together with the function that uses it. Every improvement is written to
+`matching/build/tsearch/FUNC/best_NN.cpp` (or `--out DIR`, to search from several starts at
+once) with the chain of rewrites that made it, an EXACT as
 `EXACT.cpp`, and `log.tsv` scores every candidate. A candidate never holds more inline assembly,
 `register`, `volatile`, `do { } while (0)`, goto or empty statements than its start, nor a local
 never read or a new array (matching/tests/test_tsearch.py runs the library over every near miss to check

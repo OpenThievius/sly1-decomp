@@ -1,0 +1,14 @@
+symbol	name	evidence
+func_001619C0	ConstructVertexBatch	the compiler's constructor of VertexBatch: an empty count-down over the 0x94 vertices (BatchVertex's empty constructor), then clears the current vertex (0x28 bytes at current) and 0xB0 bytes, sets the 1.0 and flag words, copies 16 bytes in and calls ResetVertexBatch; returns this (DrawTrailRibbon, DrawRingAroundAnchors)
+func_00161A88	DestructVertexBatch	the compiler's destructor of VertexBatch: an empty body that frees the batch with FreeObjectMemory (__builtin_delete) when bit 0 of its in-charge flag is set
+func_00161AB0	SetVertexBatchTransform	flushes the vertex batch (FlushVertexBatch), then builds the matrix from rotation and translation into transform and its rigid inverse into rigidInverse (InvertRigidTransform); the batch's other setters are SetVertexBatchMaterial, SetVertexPosition and SetVertexColor
+func_00161B10	SelectVertexBatchLights	for a vertex batch whose material is lit (MATERIAL_KIND_LIT), finds up to 16 lights around its bounds with CollectLightsForSphere into staticLightCount, lightCount and lights and sets lightingMode to LIGHTING_MODE_GROUPED, else clears the counts and sets it to LIGHTING_MODE_UNLIT
+func_00161B80	ResetVertexBatch	clears material and vertexCount and zeroes the 0x1720-byte vertex list
+func_00161BB0	SetVertexBatchMaterial	flushes the vertex batch (FlushVertexBatch), stores the Material its vertices are drawn with in material and sets the vertex color to white
+func_00161C00	BuildUnlitVertexPacket	writes the batch's vertex positions, texture coordinates, scaled colors and strip tags into g_vifPacketWriter for the material kinds 1, 6, 7 and 8
+func_00161F70	BuildLitVertexPacket	as BuildUnlitVertexPacket, for the material kind MATERIAL_KIND_LIT (0): also writes the normals four vertices at a time and the packets of the batch's lights
+func_00162508	FlushVertexBatch	when a material is set and at least 3 vertices are in, copies the batch's first 11 quadwords into the packet and dispatches on the material's kind (BuildUnlitVertexPacket or BuildLitVertexPacket); then empties the batch
+func_00162680	SetVertexPosition	copies a three-float vector into the current vertex's pos
+func_001626A8	SetVertexColor	stores a 32-bit color in the current vertex's color (SetVertexBatchMaterial and DrawTrailRibbon pass 0xFFFFFFFF or a color whose alpha they set)
+func_001626C0	SetVertexTexCoord	copies 8 bytes into the current vertex's texCoord; DrawTrailRibbon passes a float pair (0,1.0) for one edge and (0,0) for the other
+func_001626D8	AddVertex	stores the current vertex into the list and, when the list is full, flushes and restarts it keeping its last two

@@ -1,105 +1,105 @@
 // SPDX-License-Identifier: CC0-1.0
-// The rest of the chickens (class 0x11, from UpdateChickenFleeGoal), the bomb roosters (class
-// 0x12) and the chicken hunt's manager (class 0x68) of Down Home Cooking. Classes 0x11, 0x12 and
-// 0x68 share it, since all three read the static g_chickenHuntManager. Its name is ours, after its
-// largest family, the chicken hunt manager (class 0x68), which holds most of its code.
+// Down Home Cooking's chicken hunt: the chickens (Chicken), the bomb roosters (BombRooster) and the
+// manager that lets them out and counts the whacked ones (ChickenHuntManager).
 #include "point_graph_object.h"
 #include "common.h"
-#include "clamp_helper.h"
+#include "object_motion.h"
+#include "scalar_math.h"
 #include "class_id.h"
-#include "render_frame.h"
 #include "game_clock.h"
-#include "minigame_stage.h"
 #include "hit_kind.h"
-#include "switched_collider.h"
+#include "tuning_blend.h"
 #include "world.h"
-#include "camera.h"
 #include "game_progress.h"
 #include "screen_element.h"
-#include "font.h"
 #include "chicken_hunt.h"
 #include "object_link.h"
-#include "assist_controller.h"
-#include "shapes.h"
 #include "object_pool.h"
 #include "hit_request.h"
 #include "object_event.h"
+#include "list_walk.h"
 #include "vu0.h"
 #include "scope_marker.h"
-#include "ramp_profile.h"
 #include "object_finder.h"
-#include "globals.h"
 #include "functions/agent.h"
-#include "functions/agent_registration.h"
+#include "functions/chicken_hunt_agent.h"
 #include "functions/camera.h"
 #include "functions/collider.h"
 #include "functions/object_pool.h"
-#include "functions/oscillator.h"
+#include "functions/transform_object.h"
 #include "functions/explosive_hat.h"
 #include "functions/placed_object.h"
+#include "functions/animation.h"
+#include "functions/object_class.h"
 #include "functions/point_graph.h"
 #include "functions/assist_controller.h"
 #include "functions/screen_element.h"
 #include "functions/state_walker.h"
-#include "functions/switched_collider.h"
+#include "functions/controllable.h"
 #include "functions/element_stack.h"
 #include "functions/math_helpers.h"
 #include "functions/vector_math.h"
-#include "functions/world.h"
-#include "sin_cos_pair.h"
+#include "functions/world_builtins.h"
+#include "functions/chicken_hunt.h"
+#include "functions/object_finder.h"
+#include "functions/game_clock.h"
+#include "functions/game_progress.h"
+#include "functions/global_tables.h"
+#include "functions/render_frame.h"
+#include "heading_direction.h"
 #include "agent_state.h"
 #include "math_constants.h"
-
-// The 32-byte stack slot ChooseBombRoosterState builds its hit request in: a HitRequest, which
-// InitHitRequest fills, and 16 bytes past it.
-struct HitRequestBuffer : HitRequest {
-    u8 pad10[0x20 - 0x10];
-};
-
-// The helpers ComputeChickenHuntRates maps the count's fraction with (clamped by ClampHelper): a
-// quadratic and a blend.
-static inline f32 EvalChickenHuntCurve(ChickenHuntQuadratic* q, f32 t) { return q->a + t * (q->b + t * q->c); }
-static inline f32 LerpChickenHuntRate(f32 s, f32 a, f32 b) { return (1.0f - s) * a + s * b; }
-
-void RemoveBombRooster(ChickenHuntManager* self, BombRooster* agent);
-void RaiseAssistForChickenHuntResult(ChickenHuntManager* self);
-void ReleaseBombRoosterPair(ChickenHuntManager* self);
-void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self);
-void ComputeChickenHuntRates(ChickenHuntManager* self);
-void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken);
-void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode);
+#include "libm.h"
+#include "level_data_ids.h"
 
 #define CHICKEN_FLEE_HEADINGS 16                // the headings a fleeing chicken tries
-#define CHICKEN_FLEE_HEADING_STEP 0.3926991f    // 2 pi / 16
-#define CHICKEN_FLEE_PROBE_DISTANCE 3000.0f     // how far ahead each heading is probed
-#define CHICKEN_FLEE_LOOKAHEAD 3.0f             // seconds of another agent's motion its path covers
-#define CHICKEN_SEE_FACING_COS 0.3f             // the cosine within which the target must be heading toward it
-#define CHICKEN_SPAWN_ANCHOR_ID 0x3F6           // a spawn's child the chicken is placed at
-#define CHICKEN_SPAWN_ANIMATION_ID 0x3F7        // a spawn's child animation played as one comes out
-#define CHICKEN_HUNT_PARAM_FLOATS 44            // the floats of one ChickenHuntParams
-#define CHICKEN_HUNT_MAX_BOMB_ROOSTERS 2        // roosters out at once (and released together)
-#define CHICKEN_HUNT_GATHER_MAX 0x20            // the bomb roosters CountWhackedChicken blows up at most
-#define COLLIDER_HIT_PHASE_DOWN 2               // getHitPhase's answer while the player goes down
-#define TIMER_END_EXPIRED 1                     // the onEnd mode of a timer that ran out
+#define CHICKEN_FLEE_HEADING_STEP (TWO_PI / CHICKEN_FLEE_HEADINGS)
+#define CHICKEN_FLEE_PROBE_DISTANCE 3000.0f     // how far ahead it looks along each
+#define CHICKEN_FLEE_LOOKAHEAD 3.0f             // how many seconds of the others' motion it keeps clear of
+#define CHICKEN_SEE_FACING_COS 0.3f             // the cosine within which Sly must be heading toward it
+#define CHICKEN_HUNT_MAX_BOMB_ROOSTERS 2        // roosters out at once
+#define CHICKEN_HUNT_GATHER_MAX 32              // the most bomb roosters the end of the hunt blows up
 
-// The file's statics.
-static ChickenHuntManager* g_chickenHuntManager;  // the chicken hunt manager, set by its set-up (InitChickenHuntManager)
+static ChickenHuntManager* g_chickenHuntManager;    // the level's
 
-s32 g_chickenGoalPeriod = 4;
+s32 g_chickenGoalPeriod = 4;        // the frames between two choices of a fleeing chicken's way
 f32 g_chickenNearRadius = 900.0f;
 f32 g_chickenFarRadius = 1200.0f;
-ObjectLink g_chickenHuntManagerLinks[3] = { { 5, 0x3F8, offsetof(ChickenHuntManager, bombRoosterPool) }, { 5, 0x3F9, offsetof(ChickenHuntManager, chickenPool) }, { 1, 0x3FA, offsetof(ChickenHuntManager, stageGraph) } };
+ObjectLink g_chickenHuntManagerLinks[] = {
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, BOMB_ROOSTER_POOL_ID, offsetof(ChickenHuntManager, bombRoosterPool) },
+    { OBJECT_LINK_SEARCH_WORLD | OBJECT_LINK_NO_START, CHICKEN_POOL_ID, offsetof(ChickenHuntManager, chickenPool) },
+    { OBJECT_LINK_SEARCH_WORLD, CHICKEN_HUNT_STAGE_GRAPH_ID, offsetof(ChickenHuntManager, stageGraph) },
+};
 
-// Goal update of a chicken (class 0x11), each frame. While it runs from Sly (chase and face
-// states), every few frames (staggered by its number so the flock spreads the work) it tries 16
-// headings around the circle and scores a probe point far along each: a wall close ahead, Sly's
-// path over the next seconds, another agent's path and the turn needed all cost; the cheapest
-// probe becomes its goal. Returning, it stays where it is; other states use the agent's goal.
-void UpdateChickenFleeGoal(Chicken* self, s32 flag)
+// Returns how near a chicken that runs to probe comes to the path of another over the next seconds.
+static inline f32 MeasureChickenPathGap(Chicken* self, Vec4* probe, Collider* other)
+{
+    typedef Vu0::Vec Vec;
+    Vec4 pathEnd;
+    Vec from = Vec::Of(other->worldPos);
+    Vec seconds = Vec::Scalar(CHICKEN_FLEE_LOOKAHEAD);
+    Vec velocity = Vec::Of(other->velocity);
+    Vu0::Q(pathEnd) = Vu0::MulAddX(from, velocity, seconds).q;
+    f32 closestParams[2];
+    Vec4 direction;
+    f32 gap;
+    FindClosestPointsOnSegments(&self->worldPos, probe, &other->worldPos, &pathEnd, closestParams, &gap, &direction);
+    return gap;
+}
+
+// Returns 1 for paths that touch down to 0 for paths a clear distance apart.
+static inline f32 GetPathNearness(f32 gap, f32 clearGap)
+{
+    return 1.0f - ClampBetween(gap / clearGap, 0.0f, 1.0f);
+}
+
+// Picks where a chicken flees to. Once every g_chickenGoalPeriod frames, its number deciding which, it tries
+// headings all around it. The edge of the path graph's area close ahead, Sly's path over the next seconds, the path
+// of another chicken or rooster and the turn itself all cost; it takes the cheapest.
+void UpdateChickenFleeGoal(Chicken* self, s32 onEntry)
 {
     typedef Vu0::Vec Vec;
     switch (self->state) {
-    // Fleeing: pick the best of 16 headings
     case AGENT_STATE_CHASE:
     case AGENT_STATE_FACE_TARGET:
         if (g_frameCount % g_chickenGoalPeriod == self->number % g_chickenGoalPeriod) {
@@ -109,19 +109,22 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
             f32 clearFraction;
             Vec4 bestProbe;
             Vec4 probe;
-            SinCosPair dir;
+            HeadingDirection dir;
             for (s32 i = 0; i < CHICKEN_FLEE_HEADINGS; i++) {
-                SetSinCosPair(angle, &dir);
+                SetHeadingDirection(angle, &dir);
+                Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(dir),
+                                             Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
                 f32 score = 0.0f;
-                Vu0::Set(probe, Vu0::MulAddX(Vec::Of(self->worldPos), Vec::Of(*(Vec4*)&dir), Vec::Scalar(CHICKEN_FLEE_PROBE_DISTANCE)).q);
-                // A wall within the first three quarters of the probe costs up to 4, the closer the more
-                if (self->pathGraph != NULL) {
+                // Leaving the area in the first three quarters of the way costs up to 4, the sooner the more.
+                if (self->pathGraph) {
                     ColliderSpan spans[8];
                     ScopeMarker scope;
-                    s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.faces, &self->worldPos, &probe, 8, spans);
-                    // How far the probe runs clear: all of it with no span; one span covering it
-                    // all leaves the fraction as it was; else where the first span starts (or
-                    // ends, when it starts at the chicken)
+                    s32 spanCount = CollectSegmentSpansInPlaneTree(self->pathGraph->graph.planes, &self->worldPos,
+                                                                   &probe, ARRAY_COUNT(spans), spans);
+                    // The spans are the parts of the way inside the area. The way is clear to where the first
+                    // ends or, when there is only one and the chicken stands outside it, to where it starts.
+                    // Bug: a way that never leaves the area does not set clearFraction. It keeps the value of the
+                    // heading tried before, and at the first heading a stray one.
                     switch (spanCount) {
                     case 0:
                         clearFraction = 1.0f;
@@ -134,99 +137,54 @@ void UpdateChickenFleeGoal(Chicken* self, s32 flag)
                             clearFraction = spans[0].time[0];
                             break;
                         }
+                        // fall through
                     default:
                         clearFraction = spans[0].time[1];
                         break;
                     }
-                    f32 closeness = (0.75f - clearFraction) * 1.3333334f;
-                    f32 lo = 0.0f;
-                    f32 hi = 1.0f;
-                    f32 wallCost;
-                    if (closeness < lo) {
-                        wallCost = 0.0f;
-                    } else if (hi < closeness) {
-                        wallCost = hi;
-                    } else {
-                        wallCost = closeness;
-                    }
-                    score = score + wallCost * 4.0f;
+                    score += ClampBetween((0.75f - clearFraction) * (1.0f / 0.75f), 0.0f, 1.0f) * 4.0f;
                 }
-                // Crossing the target's path over the next 3 seconds costs up to 3
-                Chicken* target = (Chicken*)self->desc08()->selectTarget(self);
-                if (target != NULL) {
-                    Vec4 pathEnd;
-                    Vec from = Vec::Of(target->worldPos);
-                    Vec seconds = Vec::Scalar(CHICKEN_FLEE_LOOKAHEAD);
-                    Vec vel = Vec::Of(target->velocity);
-                    Vu0::Q(pathEnd) = Vu0::MulAddX(from, vel, seconds).q;
-                    Vec4 onProbe;
-                    Vec4 onPath;
-                    f32 gap;
-                    FindClosestPointsOnSegments(&self->worldPos, &probe, &target->worldPos, &pathEnd, (f32*)&onProbe, &gap, &onPath);
-                    f32 gapFraction = gap / ((target->outerRadius + self->outerRadius) * 5.0f);
-                    f32 hi = 1.0f;
-                    if (gapFraction < 0.0f) {
-                        gapFraction = 0.0f;
-                    } else if (hi < gapFraction) {
-                        gapFraction = hi;
-                    }
-                    score = score + (1.0f - gapFraction) * 3.0f;
+                // Coming near the path of its target costs up to 3, and near that of each other chicken or rooster up
+                // to a half.
+                Collider* target = (Collider*)self->descriptor()->selectTarget(self);
+                if (target) {
+                    score += GetPathNearness(MeasureChickenPathGap(self, &probe, target),
+                                             (target->outerRadius + self->outerRadius) * 5.0f) * 3.0f;
                 }
-                // Crossing another chicken's or bomb rooster's path (World::chickenHuntAgents)
-                // costs up to a half each
-                f32 nextAngle = angle + step;
-                for (Chicken* other = (Chicken*)self->world->chickenHuntAgents.head; other != NULL;
-                     other = *(Chicken**)&other->listLink) {
-                    if (other == self) {
-                        continue;
+                for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
+                     other = other->listLink.next) {
+                    if (other != self) {
+                        score += GetPathNearness(MeasureChickenPathGap(self, &probe, other),
+                                                 2.0f * (other->outerRadius + self->outerRadius)) * 0.5f;
                     }
-                    Vec4 pathEnd;
-                    Vec from = Vec::Of(other->worldPos);
-                    Vec seconds = Vec::Scalar(CHICKEN_FLEE_LOOKAHEAD);
-                    Vec vel = Vec::Of(other->velocity);
-                    Vu0::Q(pathEnd) = Vu0::MulAddX(from, vel, seconds).q;
-                    Vec4 onProbe;
-                    Vec4 onPath;
-                    f32 gap;
-                    FindClosestPointsOnSegments(&self->worldPos, &probe, &other->worldPos, &pathEnd, (f32*)&onProbe, &gap, &onPath);
-                    f32 gapFraction = gap / ((other->outerRadius + self->outerRadius) + (other->outerRadius + self->outerRadius));
-                    f32 hi = 1.0f;
-                    if (gapFraction < 0.0f) {
-                        gapFraction = 0.0f;
-                    } else if (hi < gapFraction) {
-                        gapFraction = hi;
-                    }
-                    score = score + (1.0f - gapFraction) * 0.5f;
                 }
-                // The turn from the current heading costs up to 2 (at a half turn)
-                f32 turnHalves = WrapAngle(angle - self->heading) * INV_PI;
-                score = score + (__builtin_fabsf(turnHalves) + __builtin_fabsf(turnHalves));
+                // Turning costs up to 2.
+                score += 2.0f * fabsf(WrapAngle(angle - self->heading) * INV_PI);
                 if (score < bestScore) {
                     bestScore = score;
                     bestProbe = probe;
                 }
-                angle = WrapAngle(nextAngle);
+                angle = WrapAngle(angle + step);
             }
             SetAgentGoalPoint(self, &bestProbe);
         }
         break;
     case AGENT_STATE_RETURN:
-        if (flag != 0) {
+        if (onEntry != 0) {
             SetAgentGoalPoint(self, &self->worldPos);
         }
         break;
     default:
-        UpdateAgentGoal(self, flag);
+        UpdateAgentGoal(self, onEntry);
         break;
     }
 }
 
-// Whether a chicken notices Sly (its target): never while pad select is held, while it returns,
-// once whacked or while hurt. It starts noticing him within the near radius when he heads toward
-// it, and stops only once he is past the far radius (a hysteresis kept in targetNear).
+// A chicken notices Sly when he heads toward it from nearby, and forgets him only once he is farther
+// away.
 s32 CanChickenSeeTarget(Chicken* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0) {
+    if (IsPadSelectFlagHeld(self->world)) {
         return 0;
     }
     switch (self->state) {
@@ -235,63 +193,55 @@ s32 CanChickenSeeTarget(Chicken* self)
     case AGENT_STATE_HURT:
         return 0;
     }
-    PlacedObject* target = (PlacedObject*)self->desc08()->selectTarget(self);
-    if (target == NULL) {
+    PlacedObject* target = self->descriptor()->selectTarget(self);
+    if (!target) {
         return 0;
     }
-    u128 offset = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
-    u128 toChicken = offset;
-    f32 dist = Vu0::ToFloat(Vu0::Length(offset));
+    Vu0::Vec toChicken;
+    toChicken.q = Vu0::Sub(Vu0::Q(self->worldPos), Vu0::Q(target->worldPos));
+    f32 distance = Vu0::ToFloat(Vu0::Length(toChicken.q));
     if (self->targetNear != 0) {
-        if (g_chickenFarRadius < dist) {
+        if (g_chickenFarRadius < distance) {
             self->targetNear = 0;
         }
         return self->targetNear;
     }
-    // Near enough: noticed when his motion points toward the chicken
-    if (dist < g_chickenNearRadius) {
-        u128 motion = Vu0::NormalizeOr(Vu0::Q(target->velocity), Vu0::Q(g_unitXVector));
-        u128 heading = motion;
-        u128 toward = Vu0::NormalizeOr(toChicken, Vu0::Q(g_unitXVector));
-        if (CHICKEN_SEE_FACING_COS < Vu0::ToFloat(Vu0::Dot(heading, toward))) {
+    if (distance < g_chickenNearRadius) {
+        Vu0::Vec heading;
+        heading.q = Vu0::NormalizeOr(Vu0::Q(target->velocity), Vu0::Q(g_unitXVector));
+        u128 toward = Vu0::NormalizeOr(toChicken.q, Vu0::Q(g_unitXVector));
+        if (Vu0::ToFloat(Vu0::Dot(heading.q, toward)) > CHICKEN_SEE_FACING_COS) {
             self->targetNear = 1;
         }
     }
     return self->targetNear;
 }
 
-// Event handler of a chicken: ignored once whacked or while hurt; otherwise the agent's own
-// handler, after which it forgets having noticed Sly.
-s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* ev)
+s32 HandleChickenObjectEvent(Chicken* self, ObjectEvent* event)
 {
-    if (self->state == AGENT_STATE_HURT) {
+    if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) {
         return 1;
     }
-    if (self->state == AGENT_STATE_DEFEATED) {
-        return 1;
-    }
-    if (HandleAgentObjectEvent(self, ev) == 0) {
+    if (HandleAgentObjectEvent(self, event) == 0) {
         return 0;
     }
     self->targetNear = 0;
     return 1;
 }
 
-// Frees the spawn a chicken or bomb rooster came out of, if it still holds one.
+// Frees the spawn a chicken or a bomb rooster came out of.
 template <class SpawnedAgent>
 static inline void FreeAgentSpawn(SpawnedAgent* agent)
 {
-    if (agent->slot != NULL) {
-        agent->slot->taken = 0;
-        agent->slot = NULL;
+    if (agent->spawn != NULL) {
+        agent->spawn->taken = 0;
+        agent->spawn = NULL;
     }
 }
 
-// State change of a chicken: whacked, it adds to the count and frees its spawn; starting to
-// run, it frees its spawn and runs at the manager's current run speed.
-void EnterChickenState(Chicken* self, s32 evt, Animation* arg)
+void EnterChickenState(Chicken* self, s32 oldState, Animation* clip)
 {
-    EnterAgentState(self, evt, arg);
+    EnterAgentState(self, oldState, clip);
     switch (self->state) {
     case AGENT_STATE_DEFEATED:
         CountWhackedChicken(g_chickenHuntManager, self);
@@ -299,64 +249,67 @@ void EnterChickenState(Chicken* self, s32 evt, Animation* arg)
         break;
     case AGENT_STATE_CHASE:
         FreeAgentSpawn(self);
-        SetAnimationPlayerSpeed(self->statePlayer, g_chickenHuntManager->chickenRunSpeed);
+        SetAnimationPlayerSpeed(self->statePlayer, g_chickenHuntManager->chickenClipSpeed);
         break;
     }
 }
 
-// Chooses a bomb rooster's next state: touching Sly (the active switched collider) it knocks him
-// back and blows up (defeated), and every other bomb rooster touching it blows up with it.
+// A bomb rooster that touches Sly knocks him back and blows up. Until it has blown up, it also sets off every
+// other one it touches.
 s32 ChooseBombRoosterState(BombRooster* self)
 {
     s32 next = ChooseAgentState(self);
-    if (next == AGENT_STATE_DEFEATED) return next;
-    SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-    if (player != NULL && IsContactBetweenParts(self, player) != 0) {
-        HitRequestBuffer hit;
+    if (next == AGENT_STATE_DEFEATED) {
+        return next;
+    }
+    Controllable* player = GetActiveControllable();
+    if (player && AreCollidersTouching(self, player)) {
+        HitRequest hit;
+        ListFrame frame;
         InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
         next = AGENT_STATE_DEFEATED;
-        player->desc05()->applyHit(player, &hit);
+        player->descriptor()->applyHit(player, &hit);
     }
-    // The chain reaction through the roosters it touches (World::chickenHuntAgents)
-    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other != NULL;
-         other = *(ChickenHuntAgent**)&other->listLink) {
-        if (other != (void*)self && IsObjectOfKind((BaseObject*)other, CLASS_BOMB_ROOSTER_AGENT) != 0 && IsContactBetweenParts(self, other) != 0) {
-            ChangeAgentState((Agent*)other, AGENT_STATE_DEFEATED, NULL);
+    for (ChickenHuntAgent* other = (ChickenHuntAgent*)self->world->chickenHuntAgents.head; other;
+         other = other->listLink.next) {
+        if (other != self && IsObjectOfKind(other, CLASS_BOMB_ROOSTER_AGENT) && AreCollidersTouching(self, other)) {
+            ChangeAgentState(other, AGENT_STATE_DEFEATED, NULL);
         }
     }
     return next;
 }
 
-// Whether a bomb rooster goes for Sly: always, except while pad select is held, once it blew up
-// or while hurt.
+// A bomb rooster always goes for Sly.
 s32 CanBombRoosterSeeTarget(BombRooster* self)
 {
-    if (IsPadSelectFlagHeld(self->world) != 0) return 0;
-    if (self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) return 0;
-    return 1;
-}
-
-// Event handler of a bomb rooster: ignored once it blew up or while hurt; otherwise the agent's
-// own handler, and an event from Sly (the active switched collider) knocks him back.
-s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* ev)
-{
-    if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) return 1;
-    if (HandleAgentObjectEvent(self, ev) == 0) return 0;
-    SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-    SwitchedCollider* source = (SwitchedCollider*)ev->source;
-    if (source == player) {
-        HitRequest hit;
-        InitHitRequest(&hit, HIT_KIND_KNOCKBACK, self);
-        source->desc05()->applyHit(source, &hit);
+    if (IsPadSelectFlagHeld(self->world)) {
+        return 0;
+    }
+    if (self->state == AGENT_STATE_DEFEATED || self->state == AGENT_STATE_HURT) {
+        return 0;
     }
     return 1;
 }
 
-// State change of a bomb rooster: blown up, it leaves the manager's count of roosters out and
-// frees its spawn; starting to run, it frees its spawn and runs at the speed it was released with.
-void EnterBombRoosterState(BombRooster* self, s32 evt, Animation* arg)
+// A bomb rooster that Sly hits blows up in his face and knocks him back.
+s32 HandleBombRoosterObjectEvent(BombRooster* self, ObjectEvent* event)
 {
-    EnterAgentState(self, evt, arg);
+    if (self->state == AGENT_STATE_HURT || self->state == AGENT_STATE_DEFEATED) {
+        return 1;
+    }
+    if (HandleAgentObjectEvent(self, event) == 0) {
+        return 0;
+    }
+    Controllable* player = GetActiveControllable();
+    if (event->source == player) {
+        HitControllable(player, HIT_KIND_KNOCKBACK, self);
+    }
+    return 1;
+}
+
+void EnterBombRoosterState(BombRooster* self, s32 oldState, Animation* clip)
+{
+    EnterAgentState(self, oldState, clip);
     switch (self->state) {
     case AGENT_STATE_DEFEATED:
         RemoveBombRooster(g_chickenHuntManager, self);
@@ -369,157 +322,133 @@ void EnterBombRoosterState(BombRooster* self, s32 evt, Animation* arg)
     }
 }
 
-extern const ChickenHuntParams g_defaultChickenHuntParams = {
-    8.0f, 6.0f, {}, { 0.0f, 1.0f, 0.0f }, {},
-    { 0.3f, 0.6f }, { 0.8f, 1.3f }, { 0.0f, 1.0f, 0.0f }, {},
-    0.3f, { 3.5f, 5.0f }, { 2.0f, 2.5f }, {}, { 0.0f, 1.0f, 0.0f }, {},
-    0.85f, 1.0f, {}, { 0.0f, 1.0f, 0.0f }, {},
-    0.8f, 1.0f, {}, { 0.0f, 1.0f, 0.0f }, {}
-};
-
-// Set-up of the chicken hunt manager (class 0x68): a goal of 50 chickens in 90 seconds, the
-// default parameters in both sets (the assisted set's rooster waits lengthened to 12 seconds), the
-// identity as the assist curve, no rooster scheduled, at most two out; and it becomes the one
-// manager chickens report to.
 void InitChickenHuntManager(ChickenHuntManager* self)
 {
     InitPlacedObject(self);
     self->chickenGoal = 50;
     self->timeLimit = 90.0f;
-    ChickenHuntParams params = g_defaultChickenHuntParams;
-    self->baseParams = params;
-    self->assistedParams = params;
-    self->assistedParams.waitFrom.Set(12.0f, 12.0f);
-    self->assistedParams.waitTo.Set(12.0f, 12.0f);
-    self->assistCurve.SetIdentity();
+    ChickenHuntTuning tuning = {
+        { 8.0f, 6.0f, { { 0.0f, 1.0f, 0.0f } } },
+        { { 0.3f, 0.6f }, { 0.8f, 1.3f }, { { 0.0f, 1.0f, 0.0f } } },
+        0.3f,
+        { 3.5f, 5.0f },
+        { 2.0f, 2.5f },
+        { { 0.0f, 1.0f, 0.0f } },
+        { 0.85f, 1.0f, { { 0.0f, 1.0f, 0.0f } } },
+        { 0.8f, 1.0f, { { 0.0f, 1.0f, 0.0f } } },
+    };
+    self->tunings[0] = tuning;
+    self->tunings[1] = tuning;
+    self->tunings[1].roosterDelayFrom.Set(12.0f, 12.0f);
+    self->tunings[1].roosterDelayTo.Set(12.0f, 12.0f);
+    self->assistCurve.Set(0.0f, 1.0f, 0.0f);
     self->nextRoosterTime = TIME_NEVER;
     self->maxBombRoosters = CHICKEN_HUNT_MAX_BOMB_ROOSTERS;
     self->roostersStarted = 0;
     g_chickenHuntManager = self;
 }
 
-// Start of the chicken hunt manager: resolves its links, creates its stage walker (at
-// CHICKEN_HUNT_STAGE_START) and listens to it, finds each spawn's object, animation and anchor,
-// and blends its two parameter sets by a quadratic of the level's assist level (the more help,
-// the nearer the second set), then computes the rates for a count of nothing.
+// Returns the share of the goal that has been whacked.
+static inline f32 GetChickenHuntProgress(ChickenHuntManager* self)
+{
+    return ClampBetween((f32)self->chickensWhacked / (f32)self->chickenGoal, 0.0f, 1.0f);
+}
+
+// Finds what the hunt is played with and blends its tuning for the level's assist level.
 void StartChickenHuntManager(ChickenHuntManager* self)
 {
     StartPlacedObject(self);
-    ResolveObjectLinks(self, 3, g_chickenHuntManagerLinks);
-    self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_START, 0);
+    ResolveObjectLinks(self, ARRAY_COUNT(g_chickenHuntManagerLinks), g_chickenHuntManagerLinks);
+    self->stageWalker = CreateStateWalker(self->stageGraph, NULL, CHICKEN_HUNT_STAGE_KEY_START, 0);
     GetStateWalkerCurrentKey(self->stageWalker, &self->lastStage);
-    AddStateWalkerListener(self->stageWalker, (PlacedObject**)self);
-    // Each spawn's object, its release animation and its anchor
+    AddStateWalkerListener(self->stageWalker, self);
     for (s32 i = 0; i < self->spawnCount; i++) {
         ChickenHuntSpawn* spawn = &self->spawns[i];
-        BaseObject* spawnObject = FindNearestObjectById(self->world, spawn->id, self);
-        spawn->obj = spawnObject;
-        spawn->animation = (Animation*)FindDescendantById(spawnObject->world, CHICKEN_SPAWN_ANIMATION_ID, spawnObject);
-        spawn->anchor = FindDescendantById(spawnObject->world, CHICKEN_SPAWN_ANCHOR_ID, spawnObject);
+        BaseObject* object = FindNearestObjectById(self->world, spawn->id, self);
+        spawn->object = object;
+        spawn->animation = (Animation*)FindDescendantById(object->world, CHICKEN_SPAWN_ANIMATION_ID, object);
+        spawn->exitPoint = FindDescendantById(object->world, CHICKEN_SPAWN_EXIT_POINT_ID, object);
     }
-    // Blend the two parameter sets by a curve of the assist level
-    f32* curve = self->assistCurve.c;
-    f32 assist = g_currentLevel->assistLevel;
-    f32 curveValue = curve[0] + assist * (curve[1] + assist * curve[2]);
-    f32 secondWeight = ClampHelper::Of(curveValue, g_unitRange.lo, g_unitRange.hi);
-    f32 firstWeight = 1.0f - secondWeight;
-    f32* first = (f32*)&self->baseParams;
-    f32* second = (f32*)&self->assistedParams;
-    f32* blended = (f32*)&self->blend;
-    for (u32 k = 0; k < CHICKEN_HUNT_PARAM_FLOATS; k++) {
-        *blended++ = firstWeight * *first++ + secondWeight * *second++;
-    }
-    self->maxChickens = (s32)self->blend.maxChickensFrom;
+    f32 assistWeight = g_unitRange.Limit(self->assistCurve.Eval(g_currentLevel->assistLevel));
+    BlendTunings(&self->tuning, self->tunings, assistWeight);
+    self->maxChickens = (s32)self->tuning.maxChickens.from;
     ComputeChickenHuntRates(self);
 }
 
-// Recomputes the chicken hunt's rates from its progress (chickens whacked over the goal): the
-// chicken delays, the rooster waits, the roosters' and chickens' run speeds and the most chickens
-// out, each a blend between two values by a curve of the progress; once the progress passes
-// roosterTrigger the bomb roosters start coming. With the default curves (the identity) and
-// parameters the hunt runs from 8 chickens out at once, one every 0.3 to 0.6 s, to 6, one every
-// 0.8 to 1.3 s, while the chickens' clips speed up from 0.8 to 1.0; the roosters come from 30%
-// on, a pair every 3.5 to 5 s falling to 2 to 2.5 s (with full assist 12 s throughout).
+// Sets the hunt's rates by its progress. Once that passes roosterTrigger the first roosters come at once.
 void ComputeChickenHuntRates(ChickenHuntManager* self)
 {
-    f32 progress = ClampHelper::Of((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
-    ChickenHuntParams* params = &self->blend;
-    f32 weight;
+    f32 progress = GetChickenHuntProgress(self);
+    ChickenHuntTuning* tuning = &self->tuning;
 
-    weight = ClampHelper::Of(EvalChickenHuntCurve(&params->delayCurve, progress), g_unitRange.lo, g_unitRange.hi);
-    self->chickenDelayMin = LerpChickenHuntRate(weight, params->delayFrom.min, params->delayTo.min);
-    self->chickenDelayMax = LerpChickenHuntRate(weight, params->delayFrom.max, params->delayTo.max);
+    f32 chickenDelayMix = g_unitRange.Limit(tuning->chickenDelay.curve.Eval(progress));
+    self->chickenDelay.lo = Lerp(chickenDelayMix, tuning->chickenDelay.from.lo, tuning->chickenDelay.to.lo);
+    self->chickenDelay.hi = Lerp(chickenDelayMix, tuning->chickenDelay.from.hi, tuning->chickenDelay.to.hi);
 
-    weight = ClampHelper::Of(EvalChickenHuntCurve(&params->waitCurve, progress), g_unitRange.lo, g_unitRange.hi);
-    self->roosterWaitMin = LerpChickenHuntRate(weight, params->waitFrom.min, params->waitTo.min);
-    self->roosterWaitMax = LerpChickenHuntRate(weight, params->waitFrom.max, params->waitTo.max);
+    f32 roosterDelayMix = g_unitRange.Limit(tuning->roosterDelayCurve.Eval(progress));
+    self->roosterDelay.lo = Lerp(roosterDelayMix, tuning->roosterDelayFrom.lo, tuning->roosterDelayTo.lo);
+    self->roosterDelay.hi = Lerp(roosterDelayMix, tuning->roosterDelayFrom.hi, tuning->roosterDelayTo.hi);
 
-    self->roosterRunSpeed = LerpChickenHuntRate(ClampHelper::Of(EvalChickenHuntCurve(&params->roosterSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->roosterSpeedFrom, params->roosterSpeedTo);
+    self->roosterClipSpeed = Lerp(g_unitRange.Limit(tuning->roosterSpeed.curve.Eval(progress)),
+                                 tuning->roosterSpeed.from, tuning->roosterSpeed.to);
+    self->chickenClipSpeed = Lerp(g_unitRange.Limit(tuning->chickenSpeed.curve.Eval(progress)),
+                                 tuning->chickenSpeed.from, tuning->chickenSpeed.to);
+    self->maxChickens = (s32)Lerp(g_unitRange.Limit(tuning->maxChickens.curve.Eval(progress)),
+                                  tuning->maxChickens.from, tuning->maxChickens.to);
 
-    self->chickenRunSpeed = LerpChickenHuntRate(ClampHelper::Of(EvalChickenHuntCurve(&params->chickenSpeedCurve, progress), g_unitRange.lo, g_unitRange.hi), params->chickenSpeedFrom, params->chickenSpeedTo);
-
-    self->maxChickens = (s32)LerpChickenHuntRate(ClampHelper::Of(EvalChickenHuntCurve(&params->maxChickensCurve, progress), g_unitRange.lo, g_unitRange.hi), params->maxChickensFrom, params->maxChickensTo);
-
-    // Past the trigger fraction, the first roosters come at once
-    if (params->roosterTrigger < progress && self->roostersStarted == 0) {
+    if (tuning->roosterTrigger < progress && self->roostersStarted == 0) {
         self->roostersStarted = 1;
         self->nextRoosterTime = g_gameClock.time;
     }
 }
 
-// When the time runs out: raises the assist level and extra-life meter as a failure scaled by how
-// much was missed, 1 - 0.8 * (count / goal), the ratio clamped to 0..1.
-void RaiseAssistForChickenHuntResult(ChickenHuntManager* self)
+// Raises the assist level when the time runs out, by more the more chickens were left.
+void RaiseAssistForChickenHuntFailure(ChickenHuntManager* self)
 {
-    f32 done = ClampHelper::Of((f32)self->chickenCount / (f32)self->chickenGoal, 0.0f, 1.0f);
-    RaiseAssistForFailure(&g_assistController, 1.0f - done * 0.8f);
+    f32 whackedShare = GetChickenHuntProgress(self);
+    RaiseAssistForFailure(&g_assistController, 1.0f - whackedShare * 0.8f);
 }
 
-// The timer's end callback: when the time runs out and the stage walker is neither heading to
-// nor already in CHICKEN_HUNT_STAGE_WON, the hunt is lost (CHICKEN_HUNT_STAGE_TIMED_OUT) and the
-// assist level rises by how many chickens were missed.
-void EndChickenHuntOnTimeout(TimerElement* timer, s32 mode)
+// The hunt's timer ran out: the hunt is lost, unless the last chicken was just whacked.
+void EndChickenHuntOnTimeout(TimerElement* timer, s32 event)
 {
-    if (mode == TIMER_END_EXPIRED) {
+    if (event == TIMER_EVENT_EXPIRED) {
         s32 targetKey;
         s32 currentKey;
         GetStateWalkerTargetKey(g_chickenHuntManager->stageWalker, &targetKey);
         GetStateWalkerCurrentKey(g_chickenHuntManager->stageWalker, &currentKey);
-        if (targetKey != CHICKEN_HUNT_STAGE_WON && currentKey != CHICKEN_HUNT_STAGE_WON) {
-            SetStateWalkerTarget(g_chickenHuntManager->stageWalker, CHICKEN_HUNT_STAGE_TIMED_OUT);
-            RaiseAssistForChickenHuntResult(g_chickenHuntManager);
+        if (targetKey != CHICKEN_HUNT_STAGE_KEY_WON && currentKey != CHICKEN_HUNT_STAGE_KEY_WON) {
+            SetStateWalkerTarget(g_chickenHuntManager->stageWalker, CHICKEN_HUNT_STAGE_KEY_TIMED_OUT);
+            RaiseAssistForChickenHuntFailure(g_chickenHuntManager);
         }
     }
 }
 
-// Per-frame update of the chicken hunt manager: while the hunt is on
-// (CHICKEN_HUNT_STAGE_PLAYING), releases a pair of bomb roosters and a chicken when their times
-// have come, and asks Sly (the active switched collider) for his hit phase, the answer unused.
 void UpdateChickenHuntManager(ChickenHuntManager* self, f32 dt)
 {
     s32 stage;
     UpdatePlacedObject(self, dt);
     GetStateWalkerCurrentKey(self->stageWalker, &stage);
-    if (stage == CHICKEN_HUNT_STAGE_PLAYING) {
+    if (stage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
         if (self->nextRoosterTime < g_gameClock.time) {
             ReleaseBombRoosterPair(self);
         }
         if (self->nextChickenTime < g_gameClock.time) {
             ReleaseChickenAtRandomSpawn(self);
         }
-        SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-        player->desc05()->getHitPhase(player);
+        Controllable* player = GetActiveControllable();
+        player->descriptor()->getHitPhase(player);  // the result is not used
     }
 }
 
-// Shows the count caption and the timer while the hunt is on (CHICKEN_HUNT_STAGE_PLAYING) and
-// nothing else (menus, a fade) covers the screen; hides them otherwise.
+// Shows the count of chickens and the timer while playing, unless a menu or a fade covers the
+// screen.
 void ShowChickenHuntDisplays(ChickenHuntManager* self)
 {
     s32 stage;
     GetStateWalkerCurrentKey(self->stageWalker, &stage);
     s32 visible = 0;
-    if (stage == CHICKEN_HUNT_STAGE_PLAYING) {
+    if (stage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
         visible = AreMenusAndFadeClear();
     }
     if (visible) {
@@ -531,245 +460,210 @@ void ShowChickenHuntDisplays(ChickenHuntManager* self)
     }
 }
 
-// The property target of the hunt's parameters for the level's script: the set editedSet picks
-// (0 the base set, 1 the assisted one).
-void* GetChickenHuntParams(ChickenHuntManager* self)
+// Returns the tuning that the level's tuning properties set.
+ChickenHuntTuning* GetChickenHuntTuning(ChickenHuntManager* self)
 {
-    return &self->baseParams + self->editedSet;
+    return &self->tunings[self->editedTuning];
 }
 
-// Adds a spawn, the object with the given id, to the manager's list.
-void AppendChickenHuntSpawn(ChickenHuntManager* self, s32 id)
+// Bug: the capacity is not checked, so with more than CHICKEN_HUNT_SPAWN_CAPACITY spawns this writes past spawns.
+void AddChickenHuntSpawn(ChickenHuntManager* self, s32 id)
 {
-    s32 i = self->spawnCount;
-    self->spawnCount = i + 1;
-    self->spawns[i].id = id;
+    ChickenHuntSpawn* spawn = &self->spawns[self->spawnCount++];
+    spawn->id = id;
 }
 
-// Releases up to two bomb roosters, each at the free spawn farthest from Sly (for the second, the
-// distance to the first's spawn added), among the spawns on screen first, then any.
+// Plays the clip of a spawn that lets an agent out; the manager is told when it stops.
+static inline void PlaySpawnAnimation(ChickenHuntManager* self, ChickenHuntSpawn* spawn)
+{
+    CreateAnimationPlayerForObject(spawn->animation, spawn->object, 0.0f, 1.0f, 0, &spawn->animationPlayer);
+    AddAnimationPlayerListener(spawn->animationPlayer, self);
+}
+
+// Releases up to two bomb roosters, each from the free spawn farthest from Sly, and the second also
+// far from the first. A spawn on screen comes before any other.
 void ReleaseBombRoosterPair(ChickenHuntManager* self)
 {
     Vec4 firstSpawnPos;
     Vec4 pos;
-    f32 screen[2];
-    Mat3 rot;
-    Vec4* position;
-    s32 released = 0;
-    Mat3* rotation;
-    f32* roosterWait = &self->roosterWaitMin;
-    s32 pass;
-    s32 best;
-    s32 i;
-    f32 bestDist;
-    ChickenHuntSpawn* spawn;
-    PlacedObject* player;
-    s32 spawnSize = sizeof(ChickenHuntSpawn);
 
-    // Up to two roosters, while fewer than two are out and the pool has one free
-    do {
+    for (s32 released = 0; released < CHICKEN_HUNT_MAX_BOMB_ROOSTERS; released++) {
         if (self->bombRoostersOut >= CHICKEN_HUNT_MAX_BOMB_ROOSTERS) {
             self->nextRoosterTime = TIME_NEVER;
             return;
         }
-        ChooseObjectPoolItem(self->bombRoosterPool);
-        if (self->bombRoosterPool->chosenObject == NULL) {
+        ChoosePoolObject(self->bombRoosterPool);
+        if (!self->bombRoosterPool->chosenObject) {
             return;
         }
-        player = (PlacedObject*)GetActiveSwitchedCollider();
-        best = -1;
-        bestDist = 0.0f;
-        pass = 0;
-        // The free spawn farthest from Sly (and from the first rooster's spawn): on screen in
-        // the first pass, anywhere in the second
-        do {
-            for (i = 0; i < self->spawnCount; i++) {
+        PlacedObject* player = GetActiveControllable();
+        s32 best = -1;
+        f32 bestDistance = 0.0f;
+        // On screen first, then anywhere.
+        for (s32 pass = 0; pass < 2; pass++) {
+            for (s32 i = 0; i < self->spawnCount; i++) {
                 ChickenHuntSpawn* candidate = &self->spawns[i];
-                if (candidate->taken != 0 || candidate->key != NULL) {
+                if (candidate->taken != 0 || candidate->animationPlayer) {
                     continue;
                 }
-                GetObjectWorldPosition(candidate->anchor, &pos);
+                GetObjectWorldPosition(candidate->exitPoint, &pos);
                 if (pass == 0) {
-                    ProjectPointToCamera(g_camera, &((PlacedObject*)candidate->obj)->worldPos, screen);
-                    if (screen[0] < -1.0f || 1.0f < screen[0] || screen[1] < -1.0f || 1.0f < screen[1]) {
+                    Vec4 screen;
+                    ProjectPointToCamera(g_camera, &((PlacedObject*)candidate->object)->worldPos, &screen);
+                    if (screen.x < -1.0f || screen.x > 1.0f || screen.y < -1.0f || screen.y > 1.0f) {
                         continue;
                     }
                 }
-                f32 dist = Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(player->worldPos), Vu0::Q(pos))));
+                f32 distance = Vu0::Distance(player->worldPos, pos);
                 if (released == 1) {
-                    dist = dist + Vu0::ToFloatMoved(Vu0::Length(Vu0::Sub(Vu0::Q(firstSpawnPos), Vu0::Q(pos))));
+                    distance += Vu0::Distance(firstSpawnPos, pos);
                 }
-                if (bestDist < dist) {
-                    bestDist = dist;
+                if (bestDistance < distance) {
+                    bestDistance = distance;
                     best = i;
                 }
             }
             if (best >= 0) {
                 break;
             }
-            pass++;
-        } while (pass < 2);
+        }
         if (best < 0) {
             return;
         }
-        // Launch the rooster at the spawn's anchor, at rest, and start the spawn's animation
-        ObjectPool* pool = self->bombRoosterPool;
-        BombRooster* rooster = (BombRooster*)pool->chosenObject;
-        spawn = (ChickenHuntSpawn*)((u8*)self->spawns + best * spawnSize);
-        LaunchChosenPoolObject(pool, 0);
-        position = &pos;
-        rotation = &rot;
-        GetObjectWorldPosition(spawn->anchor, position);
-        GetObjectWorldRotation(spawn->anchor, rotation);
-        rooster->desc02()->setPosition(rooster, position);
-        rooster->desc02()->setRotation(rooster, rotation);
-        rooster->desc02()->setVelocity(rooster, &g_zeroVector);
-        rooster->desc02()->setSpin(rooster, &g_zeroVector);
+        BombRooster* rooster = (BombRooster*)self->bombRoosterPool->chosenObject;
+        ChickenHuntSpawn* spawn = &self->spawns[best];
+        LaunchChosenPoolObject(self->bombRoosterPool, 0);
+        Mat3 rot;
+        GetObjectWorldPosition(spawn->exitPoint, &pos);
+        GetObjectWorldRotation(spawn->exitPoint, &rot);
+        PlaceObjectAtRest(rooster, &pos, &rot);
         if (released == 0) {
             firstSpawnPos = pos;
         }
-        CreateAnimationPlayerWithoutPresetTargets(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
-        released++;
-        AddAnimationPlayerRecordCallback(spawn->key, (PlacedObject**)self);
-        self->bombRoostersOut = self->bombRoostersOut + 1;
-        self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, roosterWait[1]);
-        rooster->slot = spawn;
+        PlaySpawnAnimation(self, spawn);
+        self->bombRoostersOut++;
+        self->nextRoosterTime = g_gameClock.time + self->roosterDelay.Random();
+        rooster->spawn = spawn;
         spawn->taken = 1;
-        rooster->runSpeed = self->roosterRunSpeed;
-    } while (released < CHICKEN_HUNT_MAX_BOMB_ROOSTERS);
+        rooster->runSpeed = self->roosterClipSpeed;
+    }
 }
 
-// Releases a chicken at a random free spawn (unless the most are out already: then none is
-// scheduled until one is whacked): places it at the spawn's anchor at rest, starts the spawn's
-// animation, counts it out and schedules the next one after a random delay.
+// Lets a chicken out of a random free spawn and schedules the next one; with the most out, none is
+// scheduled until one is whacked.
 void ReleaseChickenAtRandomSpawn(ChickenHuntManager* self)
 {
-    ChickenHuntSpawn* freeSpawns[16];
+    ChickenHuntSpawn* freeSpawns[CHICKEN_HUNT_SPAWN_CAPACITY];
     Vec4 position;
     Mat3 rotation;
     if (self->chickensOut >= self->maxChickens) {
         self->nextChickenTime = TIME_NEVER;
         return;
     }
-    ChooseObjectPoolItem(self->chickenPool);
-    if (!self->chickenPool->chosenObject) return;
-    // A random free spawn
+    ChoosePoolObject(self->chickenPool);
+    if (!self->chickenPool->chosenObject) {
+        return;
+    }
     s32 freeCount = 0;
     for (s32 i = 0; i < self->spawnCount; i++) {
-        ChickenHuntSpawn* spawn = &self->spawns[i];
-        if (!spawn->taken && !spawn->key) freeSpawns[freeCount++] = spawn;
+        ChickenHuntSpawn* candidate = &self->spawns[i];
+        if (!candidate->taken && !candidate->animationPlayer) {
+            freeSpawns[freeCount++] = candidate;
+        }
     }
-    if (freeCount <= 0) return;
+    if (freeCount <= 0) {
+        return;
+    }
     s32 pick = RandomIntInRange(0, freeCount - 1);
-    // Launch the chicken at its anchor, at rest, and start the spawn's animation
-    ObjectPool* pool = self->chickenPool;
-    Chicken* chicken = (Chicken*)pool->chosenObject;
+    Chicken* chicken = (Chicken*)self->chickenPool->chosenObject;
     ChickenHuntSpawn* spawn = freeSpawns[pick];
-    LaunchChosenPoolObject(pool, 0);
-    GetObjectWorldPosition(spawn->anchor, &position);
-    GetObjectWorldRotation(spawn->anchor, &rotation);
-    chicken->desc02()->setPosition(chicken, &position);
-    chicken->desc02()->setRotation(chicken, &rotation);
-    chicken->desc02()->setVelocity(chicken, &g_zeroVector);
-    chicken->desc02()->setSpin(chicken, &g_zeroVector);
-    CreateAnimationPlayerWithoutPresetTargets(spawn->animation, spawn->obj, 0.0f, 1.0f, 0, &spawn->key);
-    AddAnimationPlayerRecordCallback(spawn->key, (PlacedObject**)self);
-    self->chickensOut = self->chickensOut + 1;
-    self->nextChickenTime = g_gameTime + RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
-    chicken->slot = spawn;
+    LaunchChosenPoolObject(self->chickenPool, 0);
+    GetObjectWorldPosition(spawn->exitPoint, &position);
+    GetObjectWorldRotation(spawn->exitPoint, &rotation);
+    PlaceObjectAtRest(chicken, &position, &rotation);
+    PlaySpawnAnimation(self, spawn);
+    self->chickensOut++;
+    self->nextChickenTime = g_gameClock.time + self->chickenDelay.Random();
+    chicken->spawn = spawn;
     spawn->taken = 1;
 }
 
-// One bomb rooster less out; when the most were out (and none was scheduled), the next pair comes
-// after a random rooster wait.
+// Counts out a bomb rooster that blew up. If the most were out, no other could come out, so the wait for the next
+// release starts now.
 void RemoveBombRooster(ChickenHuntManager* self, BombRooster* rooster)
 {
     if (self->bombRoostersOut == self->maxBombRoosters) {
-        self->nextRoosterTime = g_gameClock.time + RandomFloatInRange(self->roosterWaitMin, self->roosterWaitMax);
+        self->nextRoosterTime = g_gameClock.time + self->roosterDelay.Random();
     }
-    self->bombRoostersOut = self->bombRoostersOut - 1;
+    self->bombRoostersOut--;
 }
 
-// Adds a whacked chicken's value to the count (kept between 0 and the goal). At the goal the
-// hunt is won (CHICKEN_HUNT_STAGE_WON) unless the time ran out first or Sly is going down, and
-// every bomb rooster still out blows up; the timer stops either way. Then the rates follow the
-// new count and the chicken leaves the count of those out.
+// Counts a whacked chicken. At the goal the timer stops, and the hunt is won unless the time ran
+// out first or Sly is going down; the bomb roosters still out then blow up.
 void CountWhackedChicken(ChickenHuntManager* self, Chicken* chicken)
 {
-    s32 goal = self->chickenGoal;
-    s32 count = self->chickenCount + chicken->gaugeValue;
-    if (count < 0) {
-        count = 0;
-    } else {
-        if (goal < count) {
-            count = goal;
-        }
-    }
-    self->chickenCount = count;
-    if (!(count < self->chickenGoal)) {
-        s32 roosters[CHICKEN_HUNT_GATHER_MAX];
+    self->chickensWhacked = ClampInt(self->chickensWhacked + chicken->countValue, 0, self->chickenGoal);
+    if (self->chickensWhacked >= self->chickenGoal) {
+        BombRooster* roosters[CHICKEN_HUNT_GATHER_MAX];
         s32 currentKey;
         s32 targetKey;
         GetStateWalkerCurrentKey(self->stageWalker, &currentKey);
         GetStateWalkerTargetKey(self->stageWalker, &targetKey);
-        SwitchedCollider* player = (SwitchedCollider*)GetActiveSwitchedCollider();
-        s32 hitPhase = player->desc05()->getHitPhase(player);
-        if (currentKey != CHICKEN_HUNT_STAGE_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_TIMED_OUT && hitPhase != COLLIDER_HIT_PHASE_DOWN) {
-            SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_WON);
-            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL, CHICKEN_HUNT_GATHER_MAX, roosters);
+        Controllable* player = GetActiveControllable();
+        s32 hitPhase = player->descriptor()->getHitPhase(player);
+        if (currentKey != CHICKEN_HUNT_STAGE_KEY_TIMED_OUT && targetKey != CHICKEN_HUNT_STAGE_KEY_TIMED_OUT
+            && hitPhase != HIT_PHASE_DOWN) {
+            SetStateWalkerTarget(self->stageWalker, CHICKEN_HUNT_STAGE_KEY_WON);
+            s32 roosterCount = GatherObjectsOfClass(self->world, OBJECT_SEARCH_WORLD, CLASS_BOMB_ROOSTER_AGENT, NULL,
+                                                    ARRAY_COUNT(roosters), roosters);
             for (s32 i = 0; i < roosterCount; i++) {
-                ChangeAgentState((Agent*)roosters[i], AGENT_STATE_DEFEATED, NULL);
+                ChangeAgentState(roosters[i], AGENT_STATE_DEFEATED, NULL);
             }
         }
         StopTimer(&g_timerElement);
     }
     ComputeChickenHuntRates(self);
-    // One chicken less out; when the most were out, the next release waits a random delay
+    // If the most were out, no other could come out, so the wait for the next one starts now.
     if (self->chickensOut == self->maxChickens) {
-        self->nextChickenTime = g_gameClock.time + RandomFloatInRange(self->chickenDelayMin, self->chickenDelayMax);
+        self->nextChickenTime = g_gameClock.time + self->chickenDelay.Random();
     }
-    self->chickensOut = self->chickensOut - 1;
+    self->chickensOut--;
 }
 
-// Notification handler of the chicken hunt manager: when a spawn's animation ends it frees that
-// spawn; when its stage walker arrives it starts the timer and the count caption on entering
-// CHICKEN_HUNT_STAGE_PLAYING, and stops them when leaving it.
-void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* key)
+void HandleChickenHuntManagerNotification(ChickenHuntManager* self, s32 kind, void* arg)
 {
-    HandlePlacedObjectNotification(self, kind, key);
+    HandlePlacedObjectNotification(self, kind, arg);
     switch (kind) {
-    // A spawn's animation ended: the spawn is free again
     case OBJECT_NOTIFY_ANIMATION_STOPPED: {
         s32 i;
         for (i = 0; i < self->spawnCount; i++) {
-            if (self->spawns[i].key == key) {
+            if (self->spawns[i].animationPlayer == arg) {
                 break;
             }
         }
         if (i < self->spawnCount) {
-            self->spawns[i].key = NULL;
+            self->spawns[i].animationPlayer = NULL;
         }
         break;
     }
-    // The stage walker moved: the timer and the count caption run while playing
     case OBJECT_NOTIFY_WALKER_EDGE_STARTED:
-        if (key == self->stageWalker) {
-            s32 out;
-            GetStateWalkerCurrentKey(self->stageWalker, &out);
-            if (out == CHICKEN_HUNT_STAGE_PLAYING) {
-                g_minigameCountCaption.target = &self->chickenCount;
+        if (arg == self->stageWalker) {
+            s32 stage;
+            GetStateWalkerCurrentKey(self->stageWalker, &stage);
+            if (stage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
+                g_minigameCountCaption.target = &self->chickensWhacked;
                 g_minigameCountCaption.limit = &self->chickenGoal;
-                SetWorldActiveFollower(self->world, self);
-                StartTimer(&g_timerElement, self->timeLimit);
+                SetWorldHudOwner(self->world, self);
+                ShowTimer(&g_timerElement, self->timeLimit);
                 SetTimerLimit(&g_timerElement, 0.0f, EndChickenHuntOnTimeout);
                 StartTimerCounting(&g_timerElement);
             }
-            if (self->lastStage == CHICKEN_HUNT_STAGE_PLAYING) {
+            if (self->lastStage == CHICKEN_HUNT_STAGE_KEY_PLAYING) {
                 g_minigameCountCaption.vt->hide(&g_minigameCountCaption);
                 g_timerElement.vt->hide(&g_timerElement);
-                SetWorldActiveFollower(self->world, NULL);
+                SetWorldHudOwner(self->world, NULL);
             }
-            self->lastStage = out;
+            self->lastStage = stage;
         }
         break;
     }

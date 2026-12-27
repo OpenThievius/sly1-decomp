@@ -78,7 +78,6 @@ def only_eu():
 
 def run():
     import check
-    import mcompile as cc
     import elf
     defined = defined_in_src()
     names = eu_names()

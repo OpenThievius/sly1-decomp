@@ -1,11 +1,8 @@
 /* SPDX-License-Identifier: CC0-1.0 */
-/* The signed quotient (__divdi3). One of the toolchain runtime's division files, each with its
- * own table (include/divide.h). C, built by the Linux cc1 of 2.9-ee-991111 (config/cflags.tsv,
- * docs/TOOLCHAIN.md). */
+/* The runtime's signed 64-bit division. */
 #include "divide.h"
 
-/* Signed 64-bit division: divides the magnitudes with divide() and negates the quotient when
- * exactly one operand was negative. Division by zero is not handled here. */
+/* The quotient, rounded towards zero. */
 s64 DivideSigned64(s64 numerator, s64 denominator)
 {
     int negative = 0;
@@ -15,14 +12,15 @@ s64 DivideSigned64(s64 numerator, s64 denominator)
     den.all = denominator;
     if (num.h.hi < 0) {
         negative = ~negative;
-        num.all = negate(num.all);
+        num.all = Negate64(num.all);
     }
     if (den.h.hi < 0) {
         negative = ~negative;
-        den.all = negate(den.all);
+        den.all = Negate64(den.all);
     }
-    quotient.all = divide(num.all, den.all, NULL);
-    if (negative)
-        quotient.all = negate(quotient.all);
+    quotient.all = DivideWithRemainder(num.all, den.all, NULL);
+    if (negative) {
+        quotient.all = Negate64(quotient.all);
+    }
     return quotient.all;
 }

@@ -27,9 +27,9 @@ from the section's start.
 |---|---|---|---|
 | 0x0000 | 0x300 | `g_vu0ProgramChain` (D_00211E10) | the DMA chain for VIF0: NOP and MPG (90 pairs at VU0 address 0), the 720-byte program, MSCAL 0, three NOPs, an `end` tag |
 | 0x0300 | 0x50 | `g_vu1ProgramChain` (D_00212110) | the same for VIF1: MPG of 4 pairs at VU1 address 0, MSCAL 0, an `end` tag |
-| 0x0350 | 0x3AF0 | `g_groupMicroprogram` (D_00212160) .. `g_groupMicroprogramEnd` (D_00215C50) | eight MPG codes (a NOP before each, so that each payload is 8-byte aligned), uploading 1,878 pairs to VU1 0x0000..0x3AB0 in chunks of 256 pairs |
+| 0x0350 | 0x3AF0 | `g_meshMicroprogram` (D_00212160) .. `g_meshMicroprogramEnd` (D_00215C50) | eight MPG codes (a NOP before each, so that each payload is 8-byte aligned), uploading 1,878 pairs to VU1 0x0000..0x3AB0 in chunks of 256 pairs |
 | 0x3E40 | 0x10 | | zeros (VIF NOPs) |
-| 0x3E50 | 0x16E8 | `g_alternateMicroprogram` (D_00215C60) .. `g_alternateMicroprogramEnd` (D_00217348) | three MPG codes uploading 730 pairs to VU1 0x0000..0x16D0 |
+| 0x3E50 | 0x16E8 | `g_particleOutlineMicroprogram` (D_00215C60) .. `g_particleOutlineMicroprogramEnd` (D_00217348) | three MPG codes uploading 730 pairs to VU1 0x0000..0x16D0 |
 | 0x5538 | 0x18 | | zeros |
 
 The section's other metadata (`.DVP.ovlytab`, 13 entries of name, load address and VU address, one
@@ -54,30 +54,30 @@ the two-pair stub at 0x0000 and one pair at 0x3900.
 
 | Entry | Name | Pairs | GIF packets |
 |---|---|---:|---:|
-| 0x18C0 | g_flushBatchProgram | 30 | |
-| 0x18F8 | g_stripMeshMode1Program | 43 | |
-| 0x27C0 | g_nodeLinkProgram | 15 | |
+| 0x18C0 | g_batchTransformProgram | 30 | |
+| 0x18F8 | g_batchHeaderCopyProgram | 43 | |
+| 0x27C0 | g_texCoordOffsetProgram | 15 | |
 | 0x2008 | g_skinWeightProgram | 61 | |
 | 0x2088 | g_litSkinWeightProgram | 75 | |
-| 0x23B8 | g_positionDeltaProgram | 31 | |
-| 0x23D8 | g_normalDeltaProgram | 30 | |
-| 0x23F0 | g_normalDeltaFinishProgram | 43 | |
-| 0x3A80 | g_extraStreamFirstProgram | 70 | |
-| 0x3A90 | g_unlitExtraStreamSecondProgram | 70 | |
-| 0x3AA0 | g_litExtraStreamSecondProgram | 70 | |
-| 0x0288 | g_litBatchProgram | 58 | |
-| 0x0BF0 | g_coneProgramMode0 | 108 | |
-| 0x0D30 | g_coneProgramMode1 | 142 | |
-| 0x0EF0 | g_coneProgramMode23 | 210 | |
-| 0x1210 | g_litBatchSecondProgram | 50 | |
-| 0x1A50 | g_unlitBatchProgram | 157 | |
-| 0x1A80 | g_unlitKind4BatchProgram | 144 | |
-| 0x1AB0 | g_litBatchThirdProgram | 152 | |
+| 0x23B8 | g_positionMorphProgram | 31 | |
+| 0x23D8 | g_normalMorphProgram | 30 | |
+| 0x23F0 | g_normalizeNormalsProgram | 43 | |
+| 0x3A80 | g_texCoordOscillationProgram | 70 | |
+| 0x3A90 | g_unlitPositionOscillationProgram | 70 | |
+| 0x3AA0 | g_litPositionOscillationProgram | 70 | |
+| 0x0288 | g_startLightingProgram | 58 | |
+| 0x0BF0 | g_directionalLightProgram | 108 | |
+| 0x0D30 | g_pointLightProgram | 142 | |
+| 0x0EF0 | g_spotLightProgram | 210 | |
+| 0x1210 | g_finishLightingProgram | 50 | |
+| 0x1A50 | g_unlitBatchProjectProgram | 157 | |
+| 0x1A80 | g_unlitFourPassBatchProjectProgram | 144 | |
+| 0x1AB0 | g_litBatchProjectProgram | 152 | |
 | 0x02F8 | g_unlitBatchFinishProgram | 438 | 26 |
-| 0x36D0 | g_unlitKind4BatchFinishProgram | 507 | 40 |
+| 0x36D0 | g_unlitFourPassBatchFinishProgram | 507 | 40 |
 | 0x0010 | g_litBatchFinishProgram | 444 | 58 |
-| 0x00F0 | g_litBatchSecondFinishProgram | 394 | 42 |
-| 0x03B0 | g_rangeRecordProgram | 546 | 26 |
+| 0x00F0 | g_litBatchLightLayersProgram | 394 | 42 |
+| 0x03B0 | g_textureProjectorProgram | 546 | 26 |
 
 Retail's routines shared between the group program's entries:
 
@@ -90,15 +90,15 @@ Retail's routines shared between the group program's entries:
 | 0x2838, 0x2A28, 0x2A68, 0x2E90, 0x2F28, 0x2F78, 0x3138, 0x3388, 0x3630 | the finishing programs and the range record | the clipper [inference: from the CLIP and clip-flag tests, the divisions and the fans kicked]: 0x2A68 sets its guard-band constants, 0x2F78 and 0x3388 are the clip-and-kick loops (34 and 22 XGKICKs) |
 
 The alternate program, 730 pairs at VU1 0x0000..0x16D0, every pair reached from its entries.
-g_outlineMode0Program has its own copy of the matrix routine, at 0x0EE8.
+g_outlineTransformProgram has its own copy of the matrix routine, at 0x0EE8.
 
 | Entry | Name | Pairs | GIF packets |
 |---|---|---:|---:|
 | 0x0000 | g_plainParticleProgram | 115 | 1 |
 | 0x0398 | g_stretchedParticleProgram | 157 | 1 |
 | 0x0880 | g_spinningParticleProgram | 203 | 1 |
-| 0x0FA0 | g_outlineMode0Program | 30 | |
-| 0x0FD8 | g_outlineMode1Program | 43 | |
+| 0x0FA0 | g_outlineTransformProgram | 30 | |
+| 0x0FD8 | g_outlineHeaderCopyProgram | 43 | |
 | 0x1298 | g_outlineMorphProgram | 26 | |
 | 0x1368 | g_outlineEdgeProgram | 154 | 6 |
 | 0x0ED8 | g_outlineEndProgram | 2 | |

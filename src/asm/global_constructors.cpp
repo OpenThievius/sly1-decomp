@@ -2,13 +2,14 @@
 // The parts of src/sdk/global_constructors.cpp that need assembly: ResumeFromSavedContext,
 // and RunConstructorList, which RunConstructorsOnce calls to run the constructor list.
 //
-// RunConstructorList is ordinary code and is written in C below. ResumeFromSavedContext returns from
-// the kernel into a saved register context with eret; it writes COP0 registers, the 128-bit
-// general registers and the R5900's special registers (HI1, LO1, SA), none of which C can
-// express, so its code is a file-scope assembly block, generated from the C layout of the
-// saved context below. Written for this project from what the game's function does.
+// RunConstructorList is ordinary code and is written in C below. ResumeFromSavedContext returns
+// from the kernel into a saved register context with eret; it writes COP0 registers, the 128-bit
+// general registers and the R5900's special registers (HI1, LO1, SA), none of which C can express,
+// so its code is a file-scope assembly block, generated from the C layout of the saved context
+// below.
 #include "common.h"
 #include "syscall_patch_slot.h"
+#include "functions/global_constructors.h"
 
 extern void* g_constructorList[];
 
@@ -99,8 +100,8 @@ static SavedContext s_savedContext;
 // because it is the restore's caller: whether system call -0x54 reaches the restore as its
 // handler or returns, it runs the restore (it falls through the zeros, nops, before it).
 //
-// Offset 0x40, the restore: the handler of system call 0x54 (InstallThirdKernelPatch installs
-// ResumeFromSavedContext + 0x40, src/sdk/patch_installer_3.cpp), so it must stay exactly at
+// Offset 0x40, the restore: the handler of system call 0x54 (InstallTlbPatch installs
+// ResumeFromSavedContext + 0x40, src/sdk/tlb_patch.cpp), so it must stay exactly at
 // that offset. Running in kernel mode, it
 //   1. clears Status's IE, EXL and KSU: interrupts off and kernel mode while it restores. This
 //      comes first, as the hardware requires: an exception taken later would overwrite EPC
@@ -116,8 +117,7 @@ static SavedContext s_savedContext;
 // After each write of a COP0 register, and after the special registers, sync.p waits for the
 // write to take effect before what depends on it.
 //
-// The assembler the compiler runs (GNU as 2.9-ee-991111b) knows registers by number only: $3 is
-// $v1, $25 $t9, $26 $k0, $27 $k1 and $29 $sp.
+// Registers are written by number: $3 is $v1, $25 $t9, $26 $k0, $27 $k1 and $29 $sp.
 __asm__(
     "\t.text\n"
     "\t.set noreorder\n"

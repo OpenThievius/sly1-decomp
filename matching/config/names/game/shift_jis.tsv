@@ -1,0 +1,3 @@
+symbol	name	evidence
+func_001B5B58	MapAsciiToShiftJis	maps one byte of a string to a 16-bit character code by its range (the punctuation from 0x20 up first); ConvertStringToShiftJis calls it for each byte
+func_001B5C40	ConvertStringToShiftJis	maps each byte of a string through MapAsciiToShiftJis, swaps the two bytes of the result into a 16-bit unit and ends the output with 0

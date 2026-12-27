@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: CC0-1.0
 """Tests of tools/vu.py: the encodings against GNU as, the assembler and the packet writer."""
 
+import os
 import shutil
 import struct
 import subprocess
@@ -12,8 +13,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "tools"))
 import vu  # noqa: E402
 
-GAS = shutil.which("mips-linux-gnu-as")
-OBJDUMP = shutil.which("mips-linux-gnu-objdump")
+MIPS_PREFIX = os.environ.get("MIPS_PREFIX", "mips-linux-gnu-")
+GAS = shutil.which(MIPS_PREFIX + "as")
+OBJDUMP = shutil.which(MIPS_PREFIX + "objdump")
 
 # Operands for each operand kind: ours, and GNU as's for the VU0 macro form.
 OPERANDS = {
@@ -45,7 +47,7 @@ class EncodingsAgainstGnuAs(unittest.TestCase):
     """Every upper instruction and every shared lower one encodes as GNU as encodes the VU0
     macro instruction (bits 0-24; the micro form puts its own bits above them)."""
 
-    @unittest.skipUnless(GAS and OBJDUMP, "needs mips-linux-gnu-as and objdump")
+    @unittest.skipUnless(GAS and OBJDUMP, "needs GNU as and objdump for mips (MIPS_PREFIX)")
     def test_shared_encodings(self):
         cases = []
         for table in (vu.UPPER, vu.UPPER_SPECIAL):

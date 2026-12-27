@@ -1,30 +1,34 @@
 // SPDX-License-Identifier: CC0-1.0
-// The flag table at g_flagTable (.data, 0x430 bytes): flags objects
-// take an index of (TakeFlagTableIndex) and set, clear and test (SetFlagTableBit,
-// ClearFlagTableBit, TestFlagTableBit), with a snapshot SaveFlagTableSnapshot takes and
-// RestoreFlagTableSnapshot puts back. signal_repeater.cpp defines its functions; switch.cpp
-// calls them too. Written for this project from what the game's code does.
+// The flag table: what a level remembers of its objects across a lost life, one flag each
+// (signal_repeater.cpp). A checkpoint takes a snapshot of it, which a reload puts back.
 #ifndef FLAG_TABLE_H
 #define FLAG_TABLE_H
 
 #include "common.h"
+#include "placed_object.h"
+
+#define FLAG_TABLE_FLAG_CAPACITY 4096
 
 struct FlagBits {
-    s32 count;              // 0x000: the flags set (SetFlagTableBit, ClearFlagTableBit, ResetFlagTable); saved and
-                            // restored with the table, never read
-    u8 bits[0x200];         // 0x004
+    s32 count;              // how many are set; unused
+    u8 bits[FLAG_TABLE_FLAG_CAPACITY / 8];
+};
+
+// What a checkpoint saves: the flags, and where Sly comes back: an arrival point and the object it is looked up in.
+struct FlagTableCheckpoint {
+    FlagBits flags;
+    s32 arrivalPointId;
+    s32 arrivalScopeId;
 };
 
 struct FlagTable {
-    u8 pad000[0x004];       // 0x000: no code reads or writes it
-    s32 nextIndex;          // 0x004: the last index TakeFlagTableIndex gave out (RestoreFlagTableSnapshot clears it)
-    FlagBits live;          // 0x008: the flags (TestFlagTableBit reads bit n at 0xC + n / 8)
-    s32 changed;            // 0x20C: set when a bit changes; SaveFlagTableSnapshot and RestoreFlagTableSnapshot clear it
-    f32 point[4] __attribute__((aligned(16))); // 0x210: where the last flag was raised (UpdateSignalRepeater), FLT_MAX when cleared
-    FlagBits saved;         // 0x220: the snapshot
-    s32 checkpointArrivalKeyA; // 0x424: the two words SaveFlagTableSnapshot keeps for StartScreenFadeFromFlagTable
-    s32 checkpointArrivalKeyB; // 0x428
-    s32 hasCheckpointArrival; // 0x42C: 1 once SaveFlagTableSnapshot has stored them
+    u8 reserved[4];
+    s32 nextIndex;          // the last index given to an object
+    FlagBits live;
+    s32 changed;            // a flag changed since the last snapshot
+    Vec4 point;             // the place of the trigger shape Sly last saved in; FLAG_TABLE_NO_POINT for none
+    FlagTableCheckpoint checkpoint; // the last one
+    s32 hasCheckpoint;
 };
 
 typedef char check_FlagBits[sizeof(FlagBits) == 0x204 ? 1 : -1];

@@ -13,19 +13,22 @@ name is kept with the matching build, which needs the original's address for eve
 
 ## What has no readable name, and why
 
-Every global the source uses and every field has been read for a role. The ones the code gives
-no role keep the name made from their address or offset (`D_XXXXXXXX` for a global, `fNN` for a
-field), and `matching/config/unnamed.tsv` lists each with the reason: `role not shown` (used, but
-the code does not say what it is; the third column says what was seen), `no reader` (written or
-defined but never read), `value only` (a constant whose only role is its value). A type whose name
-holds a number keeps it with the reason `kept: the number is a size or standard` (`Quad16`,
-`Mat4A`). Name one when its role turns up, and take its row out.
+Every global and every field has been read for a role, and none is named by its address or offset.
+A field the code gives no role is called `reserved` or `unused`, with what is known of it
+(`unusedProperty`), and `matching/config/unnamed.tsv` lists each word and method slot of that kind
+with the reason `no reader` (written, loaded or defined but never read) and what was seen. The
+table leaves out `u8 reserved` and `u8 reserved[N]`, the bytes between or after fields that no code
+touches; the names that say what an unread field holds (`unusedRailLength`); the reserved bits and
+words of the hardware's registers and the kernel's settings (`DmaChannel`, `SystemConfig`); and
+`src/asm/`, whose records are our own. A type whose name holds a number
+keeps it with the reason `kept: the number is a size or standard` (`Quad16`, `Mat4A`). Name one
+when its role turns up, and take its row out.
 
 ## Where the evidence is
 
 | File | What it is |
 | --- | --- |
-| `matching/config/names/` | the tables: one row per named symbol, with its address name, its readable name, and the evidence for the name. A function's row is in the table of the source file that holds it (`matching/config/names/game/value.tsv` for `src/game/value.cpp`), a global's in `matching/config/names/data.tsv` |
+| `matching/config/names/` | the tables: one row per named symbol, with its address name, its readable name, and the evidence for the name. A function's row is in the table of the source file that holds it (`matching/config/names/game/script_value.tsv` for `src/game/script_value.cpp`), a global's in `matching/config/names/data.tsv` |
 | `matching/include/names.h` | generated from the tables by `python3 matching/tools/names.py header`: one `#define` from each readable name to its address name, force-included by the matching build so that it compiles against the original's addresses |
 | `matching/tools/names.py` | `header` writes `names.h`, moves each row to its table and sorts each table; `check` checks the rules, each row's table, and that `names.h` agrees with the tables; `apply` writes the readable names in declarations and definitions |
 
@@ -38,7 +41,7 @@ the file that defines them: a shared file, under `VERSION_EU`, or a whole file o
 (`matching/config/names/eu/only/`). Where a PAL-only function is PAL's version of something US
 does another way, its evidence says so. Only PAL's own data takes such a row: a datum PAL has as
 a copy of a US global is written under the US global's name, its type laying it out per version
-(`g_copiedTextCaption.announce`). Where PAL keeps a table of another kind in place of a US one
+(`g_locationCaption.announcing`). Where PAL keeps a table of another kind in place of a US one
 (text ids where US has records), the PAL table has its own name and its evidence names the US
 table. matching/AGENTS.md has the rules `check` applies to these rows.
 
@@ -64,7 +67,7 @@ header that holds a type is named after it in `snake_case` (`include/button_code
 | --- | --- | --- |
 | a function | `PascalCase`, a verb first | `RegisterButtonCodes`, `AdvanceButtonCodes` |
 | a global | `g_` and `camelCase` | `g_buttonCodes` |
-| a type | `PascalCase`, a noun | `ButtonCode`, `ButtonCodeSlot` |
+| a type | `PascalCase`, a noun | `ButtonCode`, `PadRecord` |
 | a field, a parameter, a local | `camelCase` | `length`, `pos`, `next` |
 | a function-pointer type | the type it serves and `Fn` | `ButtonCodeFn` |
 | a constant | `SCREAMING_SNAKE_CASE`, an enumerator of the type it is a value of, prefixed with that type's name | `PAUSE_MENU_PAGE_GAME_OVER`, `BUTTON_CODE_FLAG_INFINITE_CHARMS` |
@@ -72,7 +75,7 @@ header that holds a type is named after it in `snake_case` (`include/button_code
 A number with a meaning shown by the code (a menu page, a flag bit, an object's state) is written
 as a named constant where the meaning is known: an `enum` named for what the values are, in the
 header of the type or family they belong to (`include/pause_menu_page.h`,
-`include/button_code.h`), each enumerator with the evidence for its meaning. The compiler gives
+`include/button_code.h`), each enumerator with a comment where its name does not say enough. The compiler gives
 the same code for the enumerator as for the number. A value whose meaning is not known stays a
 number.
 
@@ -101,7 +104,8 @@ as players know them from the game, its manual or guides (`ClockwerkBoss`, `Luck
 `ClueBottle`, `Vault`). Such a name is used only for what the code is shown to be, and its
 evidence ties the code to it: what the code does, and where retail shows it (a string such as a
 level's title, a debug code, a call such as `MarkBossBeaten`'s episode). A name inferred from
-behavior alone says so in its evidence (`[inference]`). This never extends to internal names:
+behavior alone says so in its evidence (`[inference]`). The mark belongs in the evidence tables and
+the docs; a comment in the source uses plain words ("probably"). This never extends to internal names:
 nothing from the prototype, another decompilation or port, or memory of the original source's
 symbols, types, fields or files.
 

@@ -33,7 +33,7 @@ Notes:
 - PAL's `.text` is 0x14C0 bytes longer than US's, so PAL needs its own map.
   Code that is the same is one source, checked against both.
 - The function tables list 4,807 functions in US's `.text` and 4,832 in PAL's
-  (`layout/<version>/functions.tsv`, `matching/tools/inventory.py`).
+  (`matching/layout/<version>/functions.tsv`, `matching/tools/inventory.py`).
 
 ## PAL's own C
 
@@ -47,12 +47,12 @@ the difference:
 
 1. **A type.** A struct PAL lays out differently has `#ifdef VERSION_EU` fields in its header, the
    `#else` branch US's text unchanged, so that one body builds each version's offsets
-   (`ScreenElement`, `BinocucomScreen`, `PortraitArc` in include/screen_element.h; PAL's fourth
+   (`ScreenElement`, `BinocucomScreen`, `PortraitWindow`, each in its header; PAL's fourth
    word of `TextBoxLayout`). No PAL view of a US type (a second struct with PAL's offsets) is
    written. PAL's own types, which view no US type (`PalTextReader`, `PalTextLines`,
-   `PalMovieStreamHeader`), are named so.
+   `PalMovieAudioHeader`), are named so.
 2. **A constant.** A value that differs gets one name, defined per version: at the top of the file
-   (`ARC_POINT_COUNT`, `ARC_RADIUS` in portrait_arc.cpp), or in the header that owns the quantity
+   (`PORTRAIT_RADIUS` in portrait_window.cpp), or in the header that owns the quantity
    (PAL's screen, 468.6 units and 256 lines a field, in include/screen_to_gs.h: `SCREEN_HEIGHT`,
    `SCREEN_CENTER_Y`, `GS_FIELD_TOP`, `GS_LINES_PER_UNIT`, `GS_FIELD_HEIGHT`,
    `SCREEN_TO_PROJECTION_Y`). A constant moves into a header only where every function that reads it
@@ -63,7 +63,7 @@ the difference:
    it.
 3. **A few lines.** `#ifdef VERSION_EU` / `#else` / `#endif` inside the body, around whole
    statements (a loop, an `if` with its block), PAL's lines first: SetupBinocucomScreen's compass
-   loop, SetArcTarget's call. A statement that differs between the versions the same way at many
+   loop, SetPortraitSpeaker's call. A statement that differs between the versions the same way at many
    sites may instead be a function-like macro defined once per version, which expands to exactly
    that version's statement (iop_commands.cpp's `PRINT_IOP_DEBUG`: PAL prints only while its debug
    prints are on): never a loop, a block or a `do`-`while`, and no `else` may follow a use, since
@@ -73,7 +73,7 @@ the difference:
    the function does stays above the conditional; PAL's comment, saying what differs, and the
    helpers only PAL's text uses go inside its branch, before it. PAL's text keeps its statements;
    a cast that the folded types make a cast to the expression's own type
-   (`((PauseMenu*)&g_pauseMenuElement)->page`, `(CopiedTextCaption*)&g_copiedTextCaption`) is
+   (`((PauseMenu*)&g_pauseMenuElement)->page`, `(LocationCaption*)&g_locationCaption`) is
    dropped as the text moves. A function PAL defines for itself is declared in its file's header
    (`tools/headers.py`, include/functions/<file>.h): one only PAL has under `#ifdef VERSION_EU`,
    and one both have whose PAL definition takes other types with PAL's prototype under
@@ -81,16 +81,18 @@ the difference:
    callers include that header, as US's do, and pass what the definition takes (a cast at the call
    where PAL's code holds the value in another type; a shared statement that passes US's type is
    written per version, as DrawReplayPromptElement's `(u8*)"L"`). A file declares such a function
-   itself only where the header cannot be included (it would declare another function or a type
-   in a way this file does not read it), with a comment saying why.
+   itself only where the header cannot be included or its declaration used. `OWN_DECLARATIONS` in
+   tools/headers.py lists these, and the reasons are here: script_builtins.cpp calls CopyBytes as
+   giving no result, where the definition gives one; binocucom.cpp's own header would move one of
+   its globals (matching/docs/toolchain/reloads-and-stores.md, "Globals without an initializer").
 5. **One version only.** A function or global only PAL has (`func_eu_X`, `D_eu_X`) is written
    under `#ifdef VERSION_EU` where PAL has it among the file's code, one only US has under
    `#ifndef VERSION_EU`. Where PAL's code still calls a function it lacks by its US name (the
    function that takes its place, `matching/layout/eu/names.tsv`), the declaration stays outside the
    conditional. That works only from a file that does not define the replacement (other files'
    code, the method tables): in the defining file, PAL's code calls the replacement by its PAL
-   name, since the build would rename both names to the same symbol (SetElementModeFollowingFade
-   and InitPromptElement in screen_element.cpp).
+   name, since the build would rename both names to the same symbol (SetLetterboxElementMode
+   and InitTitlePromptElement in screen_element.cpp).
 6. **Another order.** Where PAL orders a run of functions differently, the run is written in each
    version's order: `#ifdef VERSION_EU`, PAL's run, `#else`, US's, `#endif`. GCC writes a
    function's literals as it compiles it, so PAL's `.rodata` follows its code only then. One run
@@ -103,9 +105,9 @@ a directive inside a `/* */` comment is none.
 blanked, at the same offsets) and refuses `#elif` or a compound test; every tool finds a definition
 in the view of the version it works on, the US build's tools in US's, PAL's unit and checks in
 PAL's. The US build and `matching/tools/todo.py` see US's view only. The game's build of PAL
-(`make VERSION=eu`, docs/BUILDING.md "The PAL version") builds every file PAL links as PAL's
-unit, whether or not its text names `VERSION_EU` (a type or a constant of a header may differ),
-and links them in PAL's layout; so do the matching build, the data check, `modern_check.py` and
+(`make VERSION=eu`, docs/BUILDING.md) builds every file PAL links as PAL's unit, whether or not
+its text names `VERSION_EU` (a type or a constant of a header may differ); so do the matching
+build, which also links them in PAL's layout, the data check, `modern_check.py` and
 `params.py --version eu`.
 
 PAL's unit of a file is that file and nothing else: no tool reorders, adds or leaves out a
@@ -124,7 +126,7 @@ renamed to PAL's addresses like the rest of the unit. A marker whose function PA
 (no row of `matching/layout/eu/map.tsv` pairs it) is left out. A linker's leftover only PAL has
 (`matching/config/eu/original_asm.tsv`) is a marker row placed in the shared file where PAL has
 it, inside `#ifdef VERSION_EU` (`LINKER_REMNANT(func_eu_00138840);` after PAL's own
-ReadBufferedWideString in buffered_stream.cpp). The sections PAL starts further on than their
+ReadStreamWideString in buffered_stream.cpp). The sections PAL starts further on than their
 object asks are in `matching/config/eu/link_align.tsv`.
 
     python3 matching/tools/check.py src/game/binocucom.cpp DrawBinocucomScreen --version eu   # in PAL's unit
@@ -149,7 +151,7 @@ What makes PAL differ, from the first `differs` rows read one by one:
   Where that changes a function's type, not only its body, the shared file declares the type
   for both: `#ifdef VERSION_EU` / `typedef u8 GlyphChar;` / `#else` / `typedef s8 ...` / `#endif`
   (src/game/screen_element.cpp, func_001AEA08). A struct whose layout differs is declared the same way:
-  `MovieStream` (src/game/movie_player.cpp) is a word longer in PAL, which the static initializer
+  `MovieAudioStream` (src/game/movie_player.cpp) is a word longer in PAL, which the static initializer
   GCC generates for that file needs.
 - **Other calls and arguments.** A call to a function only PAL has, or one more argument.
 
@@ -172,19 +174,18 @@ data: all 464,563 bytes of PAL's data.
 ### PAL's own data
 
 The class descriptors (`D_00217380`, one row for the whole of src/game/class_descriptors.cpp) match
-through two tables written per version under `VERSION_EU`: `g_buttonHintElementMethods`, whose
-slot 8 holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetCaptionTextAndSize` is
+through two tables written per version under `VERSION_EU`: `g_framedCaptionMethods`, whose
+slot 8 holds PAL's `SetScreenElementWideText` (func_eu_001AB2B0; US's `SetFramedCaptionText` is
 absent from PAL, as is `SetScreenElementText`, which the pairing already sends to the same
-function), and `g_promptElementMethods`, whose slot 16 holds the generic `SetScreenElementMode`
-where US has `SetElementModeRebuildingText`.
+function), and `g_titlePromptElementMethods`, whose slot 16 holds the generic `SetScreenElementMode`
+where US has `SetTitlePromptElementMode`.
 
 A global PAL holds differently (another value, a string id where US has a pointer, a table with
 other rows) is written the way a function is: its whole definition under `#ifdef VERSION_EU` with
-US's under `#else` (`g_binocucomCompassPoints`, PAL's string ids; `g_characterFormat`, four bytes in
-PAL), or one per-version name for the value that differs (`g_binocucomBottomEdgeParabola`'s
-`LENS_BOTTOM_Y`). Its type is the US definition's and its initial values are what PAL's bytes show,
-as a US global's are what retail's show: PAL's string ids are `(const char*)0x47`, a word PAL fills
-where US has a zero is written there, and where PAL's table has one more row than US's the extra
+US's under `#else` (`g_binocucomCompassPoints`, PAL's string ids), or one per-version name for the value that differs (`g_binocucomBottomEdgeParabola`'s
+`LENS_BOTTOM_Y`). Its type is the US definition's, unless PAL holds another kind of value (string ids,
+s32, where US has strings), and its initial values are what PAL's bytes show, as a US global's are what
+retail's show: a word PAL fills where US has a zero is written there, and where PAL's table has one more row than US's the extra
 row's words are written into the globals that follow (the declarations stay US's). A comment says
 what differs. No global, padding or type is invented for PAL: every size and value comes from PAL's
 code and labels.
@@ -205,35 +206,33 @@ the US build never sees PAL's code.
 Data only PAL has (`D_eu_XXXXXXXX`) has no row of its own in `c_data_status.tsv`, which lists US's
 globals; it counts as part of the whole file's section it lies in. It is written where PAL has it,
 under `#ifdef VERSION_EU`: after the US global just before it (the pause menu's choice text ids
-after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`, the text tables after
-`g_wheelAttachRamp` in world.cpp), before a file's first global, or where US has globals PAL lacks
-(`g_systemLanguageCodes`, where US has its level names).
+after `g_pauseMenuPages`, `g_fontEscapeWideKeys` after `g_fontEscapeKeys`, the text tables'
+count after `g_levelImageData` in world.cpp), or before a file's first global (`g_textTableEntries` in world.cpp).
 
 Where PAL lays a type out differently, the shared header says so under `#ifdef VERSION_EU`, its
 `#else` branch being US's text unchanged (`include/screen_element.h`: PAL's elements keep 16-bit
-text and a line record, 0x310 bytes more; `include/level_info.h`, `include/level_entry.h`,
-`include/identity_key.h`: PAL's five keys per level, one per language; `include/key_record.h`:
-PAL's choice sounds are key record ids). A shared definition then builds PAL's size in PAL's unit
+text and a line record, 0x310 bytes more; `include/level_definition.h`, `include/level_bonus.h`:
+PAL's five keys per level, one per language, and its records without a key). A shared definition then builds PAL's size in PAL's unit
 by itself, and `matching/tools/data_check.py` records the size PAL's C builds: a whole file's section counts
-at PAL's size when every byte of it matches (`screen_element_set.cpp`'s `.data`, 66,272 bytes against
-US's 32,696; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`
+at PAL's size when every byte of it matches (`screen_element.cpp`'s `.data`, 66,548 bytes against
+US's 32,980; `global_tables.cpp`'s `.rodata`, 20,832 against 15,936), and `matching/tools/padding.py`
 credits the padding after it at that size. What US has and PAL lacks (a string, a global, a
 function whose data PAL lacks too) is left out of PAL's unit with `#ifndef VERSION_EU` in the
-shared file, with a comment saying what PAL has instead: `SetElementModeRebuildingText` and three
+shared file, with a comment saying what PAL has instead: `SetTitlePromptElementMode` and three
 other screen element functions, the level names, the pause menu's label tables,
-`g_hideoutEnteredEpisodeSound`. Every function PAL lacks (no row of `matching/layout/eu/map.tsv` pairs it)
+`g_hideoutEnteredEpisodeLine`. Every function PAL lacks (no row of `matching/layout/eu/map.tsv` pairs it)
 is written so (rule 5 above), its declaration kept outside where PAL's code still calls by its US
 name the function that takes its place (ReadTextCharAnyWidth for ReadTextChar, which
 `matching/layout/eu/names.tsv` gives the US name's PAL address); `matching/tools/version_check.py --check`
 fails on one that PAL's view of a file it links still defines.
 
-Every row of `matching/config/eu/c_data_status.tsv` with bytes in PAL matches (255, the two
+Every row of `matching/config/eu/c_data_status.tsv` with bytes in PAL matches (321, the two
 sections of the library only PAL links among them: its `.rodata`, 76 bytes at 0x251270, and its
 `.data`, 40 bytes at 0x284638, "Files only one version links" below; the 26 others are `.bss`), and
 with the padding between them they cover all of PAL's data. `matching/tools/data_check.py --check` fails
 when two matching rows overlap: a section PAL's unit builds larger than PAL's compares into the next
 file's bytes and counts them twice (it caught pad_input.cpp's timer, one word followed by padding,
-and commentary_best_time.cpp, whose PAL .data is `g_emptyText` where US has the best-time buffer).
+and sprint_commentary.cpp, whose PAL .data is `g_emptyText` where US has the best-time buffer).
 game_progress.cpp's `.data` begins in PAL with the languages it offers (`g_languageIds`,
 `g_languageCount`, 0x2636D8) before `g_saveData`, written in a `VERSION_EU` branch: a whole file's
 section starts that many bytes before its first US global (`matching/tools/data_check.py`, `section_lead`).
@@ -264,7 +263,7 @@ Code and data only PAL has are named `func_eu_XXXXXXXX` and `D_eu_XXXXXXXX`, and
 address alone (`matching/tools/check.py`); a `D_eu_` global with a role has a readable name in
 `matching/config/names/data.tsv` (docs/NAMING.md; `D_eu_00263710` is `g_languageIndex`). A datum both
 versions have is written under its US name in PAL's code too, its type laying it out per version
-(`g_binocucomScreen.state`, `g_copiedTextCaption.announce`). Where the tools cannot pair its PAL
+(`g_binocucomScreen.state`, `g_locationCaption.announcing`). Where the tools cannot pair its PAL
 address with the US one (no paired
 code names both, or it moved against the pairs around it), `matching/config/eu/data_map.tsv` pairs it by
 hand: the US address name, the PAL address and the evidence that the two are one datum (the same
@@ -273,8 +272,8 @@ lets them outrank them, so the bytes around a hand pair are placed from it as we
 
 A function only PAL has (a `matching/layout/eu/map.tsv` row with `-` as its US name) is written under
 `#ifdef VERSION_EU` in the shared file whose code it sits among (the file of the closest function
-before it that both versions have), where PAL has it: SetTextLayoutVerticalPlacement
-(func_eu_001374E0) at the end of binocucom.cpp, after the inline setters g++ writes out there.
+before it that both versions have), where PAL has it: SetTextLayoutLines
+(func_eu_001374D0) at the end of binocucom.cpp, after the inline setters g++ writes out there.
 `c_status.tsv` has a row for it under that name, noted
 `only in PAL`.
 
@@ -284,8 +283,8 @@ PAL's own changes (fields moved for its wide text, an extra call) changed its by
 functions between the PAL copies of a US function's paired neighbors are scored by instruction
 similarity and shared callees, and a clear one-to-one match is paired. Such a counterpart is
 PAL's own text of the US function, written as any other (PAL's func_eu_001AD800, 780 bytes, is US
-DrawSlidingGlyphElement, func_001ACAA8, 760 bytes, with the fields 0x310 further on and
-func_eu_001374E0 called on the frame's layout). A function the step still leaves unpaired and that
+DrawSlidingCaption, func_001ACAA8, 760 bytes, with the fields 0x310 further on and
+func_eu_001374D0 called on the frame's layout). A function the step still leaves unpaired and that
 PAL has no counterpart for stays `func_eu_`.
 
 One gap of the tools, found on 2026-11-08: `version_src.py todo` lists game code only, so the
@@ -294,7 +293,7 @@ bytes are one of US's original-assembly functions (func_001F7738, US func_002017
 a second time) is classified as that by matching/tools/classify_asm.py, as US's is.
 
     python3 matching/tools/version_src.py todo      # the functions only PAL has, not yet defined: size, tags, file
-    python3 matching/tools/check.py src/game/binocucom.cpp func_eu_001374E0 --version eu
+    python3 matching/tools/check.py src/game/binocucom.cpp func_eu_001374D0 --version eu
 
 A definition counts only when it is EXACT in PAL, and the shared C stays EXACT in US.
 
@@ -331,15 +330,15 @@ version:
 
 PAL has one: `src/eu/only/sdk/system_configuration.c`, between libm's copy_sign.c and
 memory_card_client.cpp in every section, whose identification string reads `PsIIlibscf  2400`. Its
-`.text` (0x20A730 to 0x20A8B8) holds ReadRomVersion, IsRomVersionRegionT and GetSystemLanguage,
+`.text` (0x20A730 to 0x20A8B8) holds ReadRomVersion, IsDeveloperConsole and GetSystemLanguage,
 then func_eu_0020A870, the leftover words (`insn; nop` pairs) of a function the linker stripped,
 marked `LINKER_REMNANT`; its `.rodata` (0x251270, 76 bytes) the three strings ReadRomVersion
 prints and opens and a table of the days of each month no PAL code reads; its `.data` (0x284638,
 40 bytes) the identification string, which fills its 16 bytes with no terminator (only C accepts
-that), a word no code reads, g_toolRomLanguage and g_romVersion. It is C built by the cc1 of
+that), a word no code reads, g_developerConsoleLanguage and g_romVersion. It is C built by the cc1 of
 2.9-ee-991111, as Sony's other C libraries are: the code matches with it (and with its Linux build,
 which the math library uses), not with the game's 2.95.3. Its three functions were defined in
 memory_card_client.cpp's unit before (a function only PAL has after a `.c` file's last cannot be
 built in that file's unit), which left its data uncounted.
 
-    python3 matching/tools/check.py src/eu/only/sdk/system_configuration.c ReadRomVersion IsRomVersionRegionT GetSystemLanguage
+    python3 matching/tools/check.py src/eu/only/sdk/system_configuration.c ReadRomVersion IsDeveloperConsole GetSystemLanguage

@@ -5,12 +5,11 @@
 
 Called by the compile.sh that matching/tools/permuter_setup.py writes. The candidate is copied under
 matching/build/permuter/ (the Windows tools get paths relative to the repository) and compiled by
-tools/compile.py with the compiler and flags of the src/ file that holds FUNC.
+matching/tools/mcompile.py with the compiler and flags of the src/ file that holds FUNC.
 """
 
 import os
 import re
-import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -19,6 +18,7 @@ sys.path[:0] = [str(Path(__file__).resolve().parent), str(Path(__file__).resolve
 import paths  # noqa: E402
 import layout_tables  # noqa: E402
 import asm_func  # noqa: E402
+import build  # noqa: E402
 import versions  # noqa: E402
 
 ROOT = versions.ROOT
@@ -124,18 +124,17 @@ def only_definition(text, func):
 
 def drop_other_code(obj_path):
     """Drop what the object holds besides FUNC's .text: included assembly functions (each in its own
-    section, tools/compile.py included_sections) and the constructor list the compiler writes for a
-    unit with a static initializer, whose code is left out with the other functions
-    (tools/compile.py keep)."""
+    section, matching/tools/mcompile.py included_sections) and the constructor list the compiler
+    writes for a unit with a static initializer, whose code is left out with the other functions
+    (mcompile.py keep)."""
     import elf
     obj = elf.Elf(Path(obj_path).read_bytes())
     other = [s["name"] for s in obj.sections if s["name"].startswith((".text.", ".rel.text."))]
     generated = [s["name"] for s in obj.sections if s["name"] in (".ctors", ".rel.ctors")]
-    objcopy = shutil.which(os.environ.get("MIPS_PREFIX", "mips-linux-gnu-") + "objcopy")
     for drop in (other + generated, generated):
         if not drop:
             continue
-        r = subprocess.run([objcopy] + ["--remove-section=%s" % n for n in drop] + [str(obj_path)],
+        r = subprocess.run([build.tool("objcopy")] + ["--remove-section=%s" % n for n in drop] + [str(obj_path)],
                            capture_output=True)
         if r.returncode == 0:
             return
@@ -144,7 +143,6 @@ def drop_other_code(obj_path):
 def plain_names(obj_path):
     """Rename each C++ mangled symbol to its plain name (func_X__FPv -> func_X), as retail's target.o
     has them: otherwise the permuter counts every label and call as a difference and never reaches 0."""
-    import check
     import elf
     obj = elf.Elf(Path(obj_path).read_bytes())
     uses = {}
@@ -165,8 +163,7 @@ def plain_names(obj_path):
     if not renames:
         return
     args = [a for old, new in renames for a in ("--redefine-sym", "%s=%s" % (old, new))]
-    objcopy = shutil.which(os.environ.get("MIPS_PREFIX", "mips-linux-gnu-") + "objcopy")
-    subprocess.run([objcopy] + args + [str(obj_path)], check=True)
+    subprocess.run([build.tool("objcopy")] + args + [str(obj_path)], check=True)
 
 
 if __name__ == "__main__":

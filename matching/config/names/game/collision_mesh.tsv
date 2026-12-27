@@ -1,0 +1,4 @@
+symbol	name	evidence
+func_00160E80	ClearCollisionMesh	zeroes vertCount, verts, faceCount, faces, edgeCount and edges of a collision mesh, its vertex, face and edge counts and tables (InitCollider calls it on the collider's mesh)
+func_00160EA0	CopyMeshTransformed	original assembly: copies a mesh's verts, faces, faceCenters and faceRadii arrays (counts vertCount and faceCount) into front memory (CopyToFrontMemory) and, given a matrix, transforms the points (w 1) and the face normals (w 0) by it and recomputes each face's plane distance; CopyCollider, LoadCollider and CopyColliderMeshesInFrame call it
+func_00161028	CollectVertexEdges	queries a mesh's face tree around one vertex and gathers up to maxOut distinct edges, from the chains of the faces found, that have the vertex as one of their two ends; returns the count
