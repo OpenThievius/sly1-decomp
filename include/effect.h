@@ -33,7 +33,7 @@ enum EffectKind {
     EFFECT_KIND_NONE = -1,
     EFFECT_KIND_BASIC = 0,
     EFFECT_KIND_DROPLET = 2,            // a drop of water that splashes up and falls back
-    EFFECT_KIND_BUBBLE = 3,             // rises through a liquid, wobbling
+    EFFECT_KIND_BUBBLE = 3,             // rises through a liquid, wobbling; unused
     EFFECT_KIND_RIPPLE = 4,             // a ring that spreads on a liquid's surface
     EFFECT_KIND_GROWING = 5,
     EFFECT_KIND_SHRINKING_FALL = 6,
@@ -41,10 +41,10 @@ enum EffectKind {
     EFFECT_KIND_SPARK = 8,              // a short beam along its velocity
     EFFECT_KIND_SCALED = 9,
     EFFECT_KIND_TRAIL_SEGMENT = 10,     // a piece of the trail behind an effect or an object
-    EFFECT_KIND_BLAST = 11,             // an explosion's flash, which leaves smoke
+    EFFECT_KIND_BLAST = 11,             // an explosion's flash, which leaves smoke; unused
     EFFECT_KIND_SMOKE = 12,             // a puff of smoke
     EFFECT_KIND_WIDE_TRAIL_SEGMENT = 13,
-    EFFECT_KIND_SHORT_DROPLET = 14,
+    EFFECT_KIND_SHORT_DROPLET = 14,     // unused
     EFFECT_KIND_FLASH_EMITTER = 15,     // goes around an object and flashes as it comes round to the camera's side
     EFFECT_KIND_COLLECT_FLIGHT = 16,    // flies a collected coin, extra life or clue bottle to its place on the screen
     EFFECT_KIND_LONG_SPARK = 17,

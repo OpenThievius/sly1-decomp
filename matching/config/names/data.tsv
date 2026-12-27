@@ -150,7 +150,7 @@ D_00219D40	g_trailSegmentEffectMethods	the 8-slot table of effect kind 10 (GetEf
 D_00219D60	g_blastEffectMethods	the 8-slot table of effect kind 11 (GetEffectMethods): InitBlastEffect and UpdateBlastEffect
 D_00219D80	g_smokeEffectMethods	the 8-slot table of effect kind 12 (GetEffectMethods): InitSmokeEffect; UpdateBlastEffect creates this kind
 D_00219DA0	g_wideTrailSegmentEffectMethods	the 8-slot table of effect kind 13 (GetEffectMethods): InitWideTrailSegment and the trail segment slots of kind 10
-D_00219DC0	g_shortDropletEffectMethods	the 8-slot table of effect kind 14 (GetEffectMethods): InitShortDropletEffect; the kind level data uses with a water drop texture and liquids as its targets [inference]
+D_00219DC0	g_shortDropletEffectMethods	the 8-slot table of effect kind 14 (GetEffectMethods): InitShortDropletEffect; no code names the kind and no level of US or PAL holds it
 D_00219DE0	g_flashEmitterEffectMethods	the 8-slot table of effect kind 15 (GetEffectMethods): InitFlashEmitterEffect, MoveFlashEmitterEffect, UpdateFlashEmitterEffect and DrawFlashEmitterEffect
 D_00219E00	g_collectFlightEffectMethods	the 8-slot table of effect kind 16 (GetEffectMethods): InitCollectFlightEffect, MoveCollectFlightEffect, UpdateCollectFlightEffect and DrawCollectFlightEffect; UpdateFlashEmitterEffect creates this kind
 D_00219E20	g_longSparkEffectMethods	the 8-slot table of effect kind 17 (GetEffectMethods): InitLongSparkEffect and DrawSparkEffect; the kind is drawn as a short beam with a lightning spark texture
@@ -1522,8 +1522,8 @@ D_00274BD8	g_aimBlendOverride	-1.0: AimPlayerCaneAttackAhead uses it as the blen
 D_00274BE0	g_caneAttackAimOffset	(175, 0, 0): the point in the player's frame AimPlayerCaneAttackAhead looks for an aim spot of ATTACK_KIND_CANE from (FindNearestAimSpotAhead), ahead of Sly where the cane strikes
 D_00274BF0	g_diveAimOffset	(250, 0, 125): the point in the player's frame AimPlayerDiveAhead looks for an ATTACK_KIND_DIVE aim spot from (FindNearestAimSpotAhead)
 D_00274C00	g_jumpAttackAimOffset	(125, 0, 0): the point in the player's frame AimPlayerJumpAttackAhead looks for an ATTACK_KIND_JUMP_ATTACK aim spot from (FindNearestAimSpotAhead)
-D_00274C10	g_forceForehand	[inference: a debug switch] when set, SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side A (4 or 6) whatever the cane's position; nothing writes it
-D_00274C14	g_forceBackhand	[inference: a debug switch] when set (and g_forceForehand is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it
+D_00274C10	g_forceForehand	[inference: a debug switch] when set, SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side A (4 or 6) whatever the cane's position; nothing writes it. In PCSX2 it leaves Sly's standing swings in mode 6
+D_00274C14	g_forceBackhand	[inference: a debug switch] when set (and g_forceForehand is not), SetPlayerCaneMode resolves PLAYER_CANE_MODE_ATTACK to side B (5 or 7); nothing writes it. In PCSX2 setting it turns ten swings of ten from mode 6 into mode 7
 D_00274C20	g_agentLoadLinks	ObjectLink table LoadAgent passes to ResolveObjectLinks (1 entry)
 D_00274C30	g_agentStartLinks	ObjectLink table StartAgent passes to ResolveObjectLinks (2 entries)
 D_00274C50	g_agentFlightTurnCurve	quadratic (1, -1, 0) StepAgent evaluates, for an agent with flies, at the angle between its rotation's first row and headingMatrix's, limited to 0..1, as the share of its heading velocity it steers with

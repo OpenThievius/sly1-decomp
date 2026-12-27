@@ -139,9 +139,9 @@ where it rests on the arithmetic alone.
 | g_unlitPositionOscillationProgram | BuildStripMeshPacket | the second extra stream, unlit |
 | g_litPositionOscillationProgram | BuildLitStripMeshPacket | the second extra stream, lit |
 | g_startLightingProgram | BuildLitVertexPacket, BuildLitStripMeshPacket | starts the lighting: by the lighting mode (TOP+9.y) the vertex colors of modes 1..3, or the flags for the light passes of mode 4 |
-| g_directionalLightProgram | a light's stored packet (RebuildLightPacket) sent by DrawModelPart or a batch | [inference] adds a directional light's color to each vertex by its normal and the light's falloff lines |
-| g_pointLightProgram | the same | [inference] a point light: distance falloff from the light's position |
-| g_spotLightProgram | the same | [inference] a spot light: projects each vertex through the cone's view (TOP+0x1C..0x1F) and applies its ramps |
+| g_directionalLightProgram | a light's stored packet (RebuildLightPacket) sent by DrawModelPart or a batch | adds a directional light's color to each vertex by its normal and the light's falloff lines |
+| g_pointLightProgram | the same | a point light: distance falloff from the light's position |
+| g_spotLightProgram | the same | a spot light: projects each vertex through the cone's view (TOP+0x1C..0x1F) and applies its ramps |
 | g_finishLightingProgram | BuildLitVertexPacket, DrawModelPart | turns the accumulated light into the vertex colors (uses vf1) |
 | g_unlitBatchProjectProgram | BuildUnlitVertexPacket, BuildStripMeshPacket | tail: per vertex the clip-space position, its clip flags, 1/w and the screen position written back into the arrays |
 | g_unlitFourPassBatchProjectProgram | BuildStripMeshPacket (mesh kind 4) | the same for kind 4 |
