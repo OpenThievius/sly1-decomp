@@ -129,9 +129,9 @@ ScriptValue TriggerEffectGroupWithMessageFromScript(TriggeredEffectGroup* obj, s
 ScriptValue CreateStateWalkerFromScript(StateGraph* obj, s32 count, ScriptValue* args);
 ScriptValue DestroyStateWalkerFromScript(StateWalker* obj, s32 count, ScriptValue* args);
 ScriptValue ScatterRandomCoinsFromScript(World* obj, s32 count, ScriptValue* args);
-ScriptValue SetIopChannel2SettingFromScript(World* obj, s32 count, ScriptValue* args);
-ScriptValue PushIopChannel2SettingFromScript(World* obj, s32 count, ScriptValue* args);
-ScriptValue PopIopChannel2SettingFromScript(World* obj, s32 count, ScriptValue* args);
+ScriptValue SetReverbFromScript(World* obj, s32 count, ScriptValue* args);
+ScriptValue PushReverbFromScript(World* obj, s32 count, ScriptValue* args);
+ScriptValue PopReverbFromScript(World* obj, s32 count, ScriptValue* args);
 ScriptValue IsLevelVisitedFromScript(World* obj, s32 count, ScriptValue* args);
 ScriptValue IsKeyFoundFromScript(World* obj, s32 count, ScriptValue* args);
 ScriptValue IsVaultOpenedFromScript(World* obj, s32 count, ScriptValue* args);

@@ -42,7 +42,8 @@ void StartPatrolStop(PatrolStop* self)
 // Adds a state walker that the stop sends to a state when it comes on (isOn) or goes off.
 s32 AddPatrolStopWalkerTarget(PatrolStop* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
-    return SetWalkerTarget(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, graphId, state);
+    return SetWalkerTargetState(self->targets, PATROL_STOP_TARGET_CAPACITY, &self->targetCount, isOn, id, graphId,
+                                state);
 }
 
 void UpdatePatrolStop(PatrolStop* self, f32 dt)

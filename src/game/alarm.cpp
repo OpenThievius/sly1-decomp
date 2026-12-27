@@ -305,8 +305,8 @@ void AddAlarmGuardId(Alarm* self, s32 id)
 // the object with the id goes to state. graphId picks the walker by its state graph, OBJECT_ID_NONE for any.
 void AddAlarmWalkerTarget(Alarm* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
-    SetWalkerTarget(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, graphId,
-                    state);
+    SetWalkerTargetState(self->walkerTargets, ALARM_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, graphId,
+                         state);
 }
 
 // Lists the alarm's devices for a script; false once the list refuses one.

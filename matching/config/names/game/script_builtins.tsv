@@ -73,7 +73,7 @@ func_00116080	GetScriptVectorLength	built-in: the square root (vsqrt) of the vec
 func_00116108	GetScriptDistance	built-in: the length of the difference of its two vector arguments, or of the first from the zero vector g_zeroVector when only one is given
 func_001161F8	GetScriptDistanceSquared	built-in: GetScriptDistance without the square root: the squared length of the difference of its vectors
 func_001162D0	NormalizeScriptVector	built-in: divides the vector argument by its length into a new vector payload, unless the length is below 0.0001
-func_00116400	ProjectScriptVector	built-in: the second vector scaled by its dot product with the first (vmul, vmulx), in a new vector payload
+func_00116400	ProjectScriptVectorOnAxis	built-in: the part of the first vector along the second, a unit vector: the second scaled by its dot product with the first (vmul, vmulx), in a new vector payload
 func_00116490	RemoveScriptVectorComponent	built-in: the first vector minus its component along the second (the second scaled by their dot product), in a new vector payload
 func_00116520	GetScriptBallisticVelocity	built-in: ComputeLaunchVelocityForPitch from its first two arguments (object and target point) at the launch angle of the third, with the optional fourth, returned as a vector
 func_00116600	GetScriptAxisAngleBetweenVectors	built-in: returns a two-item list of the angle between its two vector arguments and their unit axis, from ComputeAngleBetweenVectors

@@ -173,11 +173,11 @@ void PlacePlayerAtArrivalPoint(ArrivalPoint* self)
     TriggerScriptEvent(self, SCRIPT_EVENT_ACTIVATED, 0, NULL);
 }
 
-// Adds or changes a state the arrival sends a state walker to (SetWalkerTarget).
+// Adds or changes a state the arrival sends a state walker to (SetWalkerTargetState).
 s32 SetArrivalPointWalkerTarget(ArrivalPoint* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
-    return SetWalkerTarget(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id,
-                           graphId, state);
+    return SetWalkerTargetState(self->walkerTargets, ARRIVAL_POINT_WALKER_TARGET_CAPACITY, &self->walkerTargetCount,
+                                isOn, id, graphId, state);
 }
 
 void SetArrivalPointHeadingOffset(ArrivalPoint* self, f32 offset)

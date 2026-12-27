@@ -1473,7 +1473,7 @@ D_0027474C	g_nextPlayingSoundSerial	counter InitPlayingSound post-increments to 
 D_00274750	g_lastAmbientPlayTime	time of the last silent ambient sound UpdateSoundSystem scheduled; another one waits until it is more than 1 s old
 D_00274754	g_soundLevelStepCountdown	the sound-level update counts it down and steps the level by one each time it goes below 0, adding 3
 D_00274758	g_defaultVolumeChannelFactors	the 0xB0-byte initial values ResetVolumeChannelFactors copies into g_volumeChannelFactors
-D_00274808	g_iopChannel2Values	the six values SetIopChannelValue(2, ...) is given, indexed by an IOP channel-2 setting
+D_00274808	g_reverbTypes	the six values SetIopReverbType(2, ...) is given, indexed by a reverb's typeIndex: 0, 2, 3, 4, 9 and 1; entry 0, a 0, is what new worlds and movies set
 D_00274820	g_defaultSoundInterval	two floats, 4 and 6, AddWorldSoundEntry stores as a new level sound's interval: the low and high seconds between its plays, which StartWorldSoundEntries passes to StartSoundEffect as interval and ScheduleNextAmbientPlay draws from
 D_00274828	g_defaultSoundDistance	two floats, 3000 and 8000, AddWorldSoundEntry stores as a new level sound's distance: the low and high distance from the listener at which ScheduleNextAmbientPlay places each play (StartSoundEffect's ambientDistance)
 D_00274830	g_sneakNoteSemitones	the position StepSneakNotePitch adds each step's value to; the pitch of the sneaking notes, in semitones (PlaySneakNote divides it by 12)

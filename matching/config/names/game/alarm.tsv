@@ -15,5 +15,5 @@ func_00123C20	SwitchAlarmDevicesToAlarm	when the alarm starts sounding: calls sw
 func_00123C90	AddAlarmBoxId	appends an id to the alarm's first list (up to 4), whose objects of kind 0x22 are its alarm boxes
 func_00123CB8	AddAlarmDeviceId	appends an id to the alarm's second list (up to 16), whose objects of kind 0x30 become its security devices
 func_00123CE0	AddAlarmGuardId	appends an id to the alarm's third list (up to 6), whose objects of kind 8 (guards) are told the alarm (AddAgentAlarm)
-func_00123D08	AddAlarmWalkerTarget	adds or updates an entry of the alarm's 8-entry walkerTargets (count walkerTargetCount) with SetWalkerTarget: an object's state walker and the state it goes to when the alarm starts or stops sounding (SendWalkersToTargets)
+func_00123D08	AddAlarmWalkerTarget	adds or updates an entry of the alarm's 8-entry walkerTargets (count walkerTargetCount) with SetWalkerTargetState: an object's state walker and the state it goes to when the alarm starts or stops sounding (SendWalkersToTargets)
 func_00123D40	ListAlarmDevices	script getter: appends each security device of the alarm (devices, count deviceCount) to the script list (AppendValueToScriptList), 0 as soon as one is refused, else 1; same walk as ListTriggerVolumeInside

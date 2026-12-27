@@ -774,7 +774,7 @@
      "address": "12936",
      "metadata": {
       "virtual_address": "1061712",
-      "demangled_name": "SetIopChannel2SettingFromScript"
+      "demangled_name": "SetReverbFromScript"
      }
     },
     {
@@ -784,7 +784,7 @@
      "address": "13144",
      "metadata": {
       "virtual_address": "1061920",
-      "demangled_name": "PushIopChannel2SettingFromScript"
+      "demangled_name": "PushReverbFromScript"
      }
     },
     {
@@ -794,7 +794,7 @@
      "address": "13352",
      "metadata": {
       "virtual_address": "1062128",
-      "demangled_name": "PopIopChannel2SettingFromScript"
+      "demangled_name": "PopReverbFromScript"
      }
     },
     {
@@ -2904,7 +2904,7 @@
      "address": "15720",
      "metadata": {
       "virtual_address": "1139712",
-      "demangled_name": "ProjectScriptVector"
+      "demangled_name": "ProjectScriptVectorOnAxis"
      }
     },
     {
@@ -5012,7 +5012,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1168776",
-      "demangled_name": "QueueIopStartupCommandD"
+      "demangled_name": "QueueIopStartupCommand0D"
      }
     },
     {
@@ -5440,7 +5440,7 @@
      "address": "6208",
      "metadata": {
       "virtual_address": "1172472",
-      "demangled_name": "SetIopChannelValue"
+      "demangled_name": "SetIopReverbType"
      }
     },
     {
@@ -5450,7 +5450,7 @@
      "address": "6264",
      "metadata": {
       "virtual_address": "1172528",
-      "demangled_name": "SetIopChannelValuePair"
+      "demangled_name": "SetIopReverbDepth"
      }
     },
     {
@@ -9482,7 +9482,7 @@
      "address": "11960",
      "metadata": {
       "virtual_address": "1239104",
-      "demangled_name": "FreeEndedAnimationPlayer"
+      "demangled_name": "RecycleEndedAnimationPlayer"
      }
     },
     {
@@ -12239,7 +12239,7 @@
      "address": "1088",
      "metadata": {
       "virtual_address": "1306368",
-      "demangled_name": "SetWalkerTarget"
+      "demangled_name": "SetWalkerTargetState"
      }
     },
     {
@@ -37552,7 +37552,7 @@
      "address": "9936",
      "metadata": {
       "virtual_address": "1840552",
-      "demangled_name": "PushIopChannel2Setting"
+      "demangled_name": "PushReverb"
      }
     },
     {
@@ -37562,7 +37562,7 @@
      "address": "10096",
      "metadata": {
       "virtual_address": "1840712",
-      "demangled_name": "PopIopChannel2Setting"
+      "demangled_name": "PopReverb"
      }
     },
     {
@@ -37572,7 +37572,7 @@
      "address": "10232",
      "metadata": {
       "virtual_address": "1840848",
-      "demangled_name": "SetIopChannel2Setting"
+      "demangled_name": "SetReverb"
      }
     },
     {

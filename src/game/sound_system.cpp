@@ -165,10 +165,10 @@ f32 g_defaultVolumeChannelFactors[VOLUME_ROW_COUNT][VOLUME_CHANNEL_COUNT] = {
     { 1.0f, 1.0f, 1.0f, 1.0f },
     { 1.0f, 1.0f, 1.0f, 1.0f },
 };
-// What a setting of IOP channel 2 can select (PushIopChannel2Setting). A level sets one with a second value
-// beside it, and scripts change it; new worlds start with 0 and 0, and so do movies. What it changes in the
-// sound is not known.
-s32 g_iopChannel2Values[] = { 0, 2, 3, 4, 9, 1 };
+// The types of reverb a level can choose from, by their numbers in the sound server; 0 is none. A few levels set
+// one with a depth, and scripts change it while something in the level is active. New worlds start with 0 and 0,
+// and so do movies.
+s32 g_reverbTypes[] = { 0, 2, 3, 4, 9, 1 };
 ValueRange g_defaultSoundInterval = { 4.0f, 6.0f };      // 4 to 6 seconds between plays
 // Low and high distance from the listener.
 ValueRange g_defaultSoundDistance = { AMBIENT_SOUND_NEAR_DISTANCE, AMBIENT_SOUND_FAR_DISTANCE };
@@ -665,7 +665,7 @@ void InitSoundSystem(void)
     EnableIopDiscAccess(1, 0x2000, 1, 1);
     SendIopSoundLevel(SOUND_LEVEL_IOP_BIAS);
     ResetVolumeChannelFactors();
-    QueueIopStartupCommandD(0, 1);
+    QueueIopStartupCommand0D(0, 1);
     QueueIopChannelConfig(0, 0, 0x2F);
     QueueIopChannelConfig(1, 0x18, 0x2F);
     QueueIopChannelConfig(3, 0x18, 0x2F);
@@ -1298,45 +1298,41 @@ void StopWorldSounds(s32 fadeMilliseconds)
     PollIopCommands();
 }
 
-// Sends IOP channel 2 a setting: the value of g_iopChannel2Values at index, then `value` as both of the
-// channel's pair of values.
-static inline void SendIopChannel2Setting(s32 index, s32 value)
+// Sends the IOP a reverb: the type of g_reverbTypes at typeIndex, and `depth` for both the left and the right.
+static inline void SendReverb(s32 typeIndex, s32 depth)
 {
-    SetIopChannelValue(2, g_iopChannel2Values[index]);
-    SetIopChannelValuePair(2, value, value);
+    SetIopReverbType(2, g_reverbTypes[typeIndex]);
+    SetIopReverbDepth(2, depth, depth);
 }
 
-// Pushes a setting (a value index and a pair value) for IOP channel 2 onto the world's stack of
-// four and sends it; does nothing when the stack is full.
-void PushIopChannel2Setting(World* self, s32 index, s32 value)
+// Pushes a reverb onto the world's stack of four and sends it; does nothing when the stack is full.
+void PushReverb(World* self, s32 typeIndex, s32 depth)
 {
-    if (self->channel2Count < ARRAY_COUNT(self->channel2)) {
-        SendIopChannel2Setting(index, value);
-        self->channel2[self->channel2Count].index = index;
-        self->channel2[self->channel2Count].value = value;
-        self->channel2Count++;
+    if (self->reverbCount < ARRAY_COUNT(self->reverbs)) {
+        SendReverb(typeIndex, depth);
+        self->reverbs[self->reverbCount].typeIndex = typeIndex;
+        self->reverbs[self->reverbCount].depth = depth;
+        self->reverbCount++;
     }
 }
 
-// Drops the top setting of the world's IOP channel 2 stack and re-sends the one below it (the
-// last one is never dropped).
-void PopIopChannel2Setting(World* self)
+// Drops the top reverb of the world's stack and sends the one below it again (the last one is never dropped).
+void PopReverb(World* self)
 {
-    if (self->channel2Count >= 2) {
-        self->channel2Count--;
-        SetIopChannelValue(2, g_iopChannel2Values[self->channel2[self->channel2Count - 1].index]);
-        SetIopChannelValuePair(2, self->channel2[self->channel2Count - 1].value,
-                               self->channel2[self->channel2Count - 1].value);
+    if (self->reverbCount >= 2) {
+        self->reverbCount--;
+        SetIopReverbType(2, g_reverbTypes[self->reverbs[self->reverbCount - 1].typeIndex]);
+        SetIopReverbDepth(2, self->reverbs[self->reverbCount - 1].depth, self->reverbs[self->reverbCount - 1].depth);
     }
 }
 
-// Replaces the whole IOP channel 2 stack with a single setting and sends it.
-void SetIopChannel2Setting(World* self, s32 index, s32 value)
+// Replaces the whole stack of reverbs with a single one and sends it.
+void SetReverb(World* self, s32 typeIndex, s32 depth)
 {
-    SendIopChannel2Setting(index, value);
-    self->channel2[0].index = index;
-    self->channel2[0].value = value;
-    self->channel2Count = 1;
+    SendReverb(typeIndex, depth);
+    self->reverbs[0].typeIndex = typeIndex;
+    self->reverbs[0].depth = depth;
+    self->reverbCount = 1;
 }
 
 // Adds an ambient sound to the world (WORLD_SOUND_ENTRY_MAX at most), with the default interval and

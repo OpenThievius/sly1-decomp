@@ -32,7 +32,7 @@ func_0012D570	FindAnimationPlayerPoseSource	walks the player's pose source list 
 func_0012D5D0	RunAnimationEvent	one big switch on the event kind: moves the time, plays or stops sounds, switches objects on and off, sets pose source modes, fades the screen, starts effects and sends notifications
 func_0012E4E0	RunSeekAnimationEvents	runs the timed events up to the current time that set state (types 9, 10, 14 to 18, 28, 39), stopping and zeroing the speed at a type 8 event
 func_0012E5D0	RunAnimationEventsToTime	runs the timed events the time has passed, forward for events before it and backward when the time went back, stopping when one sets the out flag
-func_0012E710	FreeEndedAnimationPlayer	takes a player out of World::endedAnimationPlayers, where StopAnimationPlayer puts it, and returns it to the pool
+func_0012E710	RecycleEndedAnimationPlayer	takes a player out of World::endedAnimationPlayers, where StopAnimationPlayer puts it, and returns it to the pool
 func_0012E760	StopAnimationPlayer	runs the end events, notifies callbacks, releases the callbacks, takes the player out of the animation's and the world's lists and sends the animation message 0xB
 func_0012E928	ReleaseAnimationPlayerPoseSource	finds the player's pose source for a key and calls its release slot
 func_0012E968	GetDriveFalloffScale	1.0 below the minimum distance of a drive event, 0.15 from its maximum and a linear ramp between: the speed scale UpdateAnimationPlayer applies as the driven object strays

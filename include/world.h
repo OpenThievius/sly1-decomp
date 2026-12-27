@@ -68,10 +68,10 @@ struct WorldSoundEntry {
     ValueRange distance;    // the distance from the listener it plays at; 3000 to 8000 by default
 };
 
-// A setting of an IOP channel: the index into its table and the value (PushIopChannel2Setting).
-struct IopChannelSetting {
-    s32 index;
-    s32 value;
+// A reverb the sounds are given: its type, an index into g_reverbTypes, and its depth (PushReverb).
+struct ReverbSetting {
+    s32 typeIndex;
+    s32 depth;
 };
 
 // Copies of one object made ahead of time (PushCloneBatch): how many are left, and the copies.
@@ -120,7 +120,7 @@ enum WorldKeyedSlot {
 #define CLASS_DESCRIPTOR_COUNT 149      // the entries of g_classDescriptorTable, ending with g_emptyClass
 #define WORLD_SOUND_ENTRY_MAX 16        // World::soundEntries
 #define WORLD_CLONE_BATCH_CAPACITY 128  // World::cloneBatches
-#define IOP_CHANNEL2_STACK_MAX 4        // World::channel2
+#define REVERB_STACK_MAX 4              // World::reverbs
 #define WORLD_REGROUP_CAPACITY 1024     // World::regroupObjects
 
 struct World : BaseObject {
@@ -233,8 +233,8 @@ struct World : BaseObject {
     s32 padSelectHolds;     // the holds on PAD_SELECT_SCENE (AcquirePadSelectFlag)
     s32 letterboxHolds;     // the holds that keep the letterbox bars shown (ShowLetterbox)
     PlacedObject* hudOwner; // the boss, minigame manager or vehicle whose screen elements are shown (UpdateWorldHud)
-    IopChannelSetting channel2[IOP_CHANNEL2_STACK_MAX]; // the stack of IOP channel 2 settings
-    s32 channel2Count;
+    ReverbSetting reverbs[REVERB_STACK_MAX]; // the stack of reverbs; the top one is heard
+    s32 reverbCount;
     f32 brightness;         // multiplies the color of the model parts, but for those with MODEL_PART_FULL_BRIGHT
     f32 brightnessTarget;   // eased to (UpdateWorldBrightness)
     s32 coinsEnabled;       // guards and breakables drop coins and the coin counter shows

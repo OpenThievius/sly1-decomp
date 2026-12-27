@@ -604,7 +604,7 @@ s32 IpuDmaSink::ReadsInPlace()
 s32 StartMovieAudio(MovieAudioStream* self)
 {
     SuspendIopVoices(IOP_ALL_VOICES);
-    PushIopChannel2Setting(g_currentWorld, 0, 0);
+    PushReverb(g_currentWorld, 0, 0);
     StopAllIopSounds();
     while (PollIopCommands() != 0) {
     }
@@ -655,7 +655,7 @@ void StopMovieAudio(MovieAudioStream* self)
     StopIopMovieStream();
     SetIopVolumeChannel(VOLUME_CHANNEL_VOICE, self->savedVoiceVolume);
     SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, self->savedMasterVolume);
-    PopIopChannel2Setting(g_currentWorld);
+    PopReverb(g_currentWorld);
     ResumeIopVoices(IOP_ALL_VOICES);
 }
 

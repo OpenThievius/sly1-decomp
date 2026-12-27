@@ -47,7 +47,7 @@ src/game/iop_commands.cpp	}	28	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0
 src/game/iop_commands.cpp	}	33	extern const char g_bankLoadInProgressMessage[] = "snd_BankLoad: Load already in progress!\\n";	\nLINKER_REMNANT(func_0011D138);\n\n	\n
 src/game/iop_commands.cpp	}	46	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
 src/game/iop_commands.cpp	}	50	void SetIopMonoOutput(s32 mono)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
-src/game/iop_commands.cpp	}	51	void QueueIopStartupCommandD(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
+src/game/iop_commands.cpp	}	51	void QueueIopStartupCommand0D(s32 word0, s32 word1)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
 src/game/iop_commands.cpp	}	54	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n
 src/game/iop_commands.cpp	}	55	void PauseIopVoice(s32 voice)	\nLINKER_REMNANT(func_0011D630);\n\n	\n
 src/game/iop_commands.cpp	}	57	void SuspendIopVoices(u32 voiceMask)	\nLINKER_REMNANT(func_0011D6A0);\n\n	\n

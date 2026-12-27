@@ -1481,7 +1481,7 @@
 #define g_lastAmbientPlayTime                       D_00274750
 #define g_soundLevelStepCountdown                   D_00274754
 #define g_defaultVolumeChannelFactors               D_00274758
-#define g_iopChannel2Values                         D_00274808
+#define g_reverbTypes                               D_00274808
 #define g_defaultSoundInterval                      D_00274820
 #define g_defaultSoundDistance                      D_00274828
 #define g_sneakNoteSemitones                        D_00274830
@@ -2211,9 +2211,9 @@
 #define CreateStateWalkerFromScript                 func_001030E0
 #define DestroyStateWalkerFromScript                func_001031C0
 #define ScatterRandomCoinsFromScript                func_00103260
-#define SetIopChannel2SettingFromScript             func_00103350
-#define PushIopChannel2SettingFromScript            func_00103420
-#define PopIopChannel2SettingFromScript             func_001034F0
+#define SetReverbFromScript                         func_00103350
+#define PushReverbFromScript                        func_00103420
+#define PopReverbFromScript                         func_001034F0
 #define IsLevelVisitedFromScript                    func_00103590
 #define IsKeyFoundFromScript                        func_00103640
 #define IsVaultOpenedFromScript                     func_001036F0
@@ -2421,7 +2421,7 @@
 #define GetScriptDistance                           func_00116108
 #define GetScriptDistanceSquared                    func_001161F8
 #define NormalizeScriptVector                       func_001162D0
-#define ProjectScriptVector                         func_00116400
+#define ProjectScriptVectorOnAxis                   func_00116400
 #define RemoveScriptVectorComponent                 func_00116490
 #define GetScriptBallisticVelocity                  func_00116520
 #define GetScriptAxisAngleBetweenVectors            func_00116600
@@ -2609,7 +2609,7 @@
 #define SetIopVolumeChannel                         func_0011D480
 #define GetIopVolumeChannel                         func_0011D4B8
 #define SetIopMonoOutput                            func_0011D4E0
-#define QueueIopStartupCommandD                     func_0011D520
+#define QueueIopStartupCommand0D                    func_0011D520
 #define QueueIopChannelConfig                       func_0011D558
 #define StartSoundVoice                             func_0011D598
 #define StopSoundVoice                              func_0011D600
@@ -2641,8 +2641,8 @@
 #define SyncDiscRead                                func_0011E1F8
 #define CloseDiscStream                             func_0011E2A0
 #define GetDiscReadError                            func_0011E2E8
-#define SetIopChannelValue                          func_0011E328
-#define SetIopChannelValuePair                      func_0011E360
+#define SetIopReverbType                            func_0011E328
+#define SetIopReverbDepth                           func_0011E360
 #define QueueIopStartupCommand51                    func_0011E3A0
 #define OpenIopRing                                 func_0011E428
 #define ResetIopRing                                func_0011E460
@@ -3017,7 +3017,7 @@
 #define RunAnimationEvent                           func_0012D5D0
 #define RunSeekAnimationEvents                      func_0012E4E0
 #define RunAnimationEventsToTime                    func_0012E5D0
-#define FreeEndedAnimationPlayer                    func_0012E710
+#define RecycleEndedAnimationPlayer                 func_0012E710
 #define StopAnimationPlayer                         func_0012E760
 #define ReleaseAnimationPlayerPoseSource            func_0012E928
 #define GetDriveFalloffScale                        func_0012E968
@@ -3239,7 +3239,7 @@
 #define RestoreTrigger                              func_0013EAE0
 #define SetTriggerWalkerTarget                      func_0013EB30
 #define SetTriggerMode                              func_0013EB68
-#define SetWalkerTarget                             func_0013EC00
+#define SetWalkerTargetState                        func_0013EC00
 #define SendWalkersToTargets                        func_0013ECB0
 #define RunTriggerSide                              func_0013ED90
 #define TurnTriggerOn                               func_0013EF50
@@ -5401,9 +5401,9 @@
 #define ApplySpeakersOption                         func_001C0790
 #define StopAllSoundsAndWait                        func_001C07B0
 #define StopWorldSounds                             func_001C0808
-#define PushIopChannel2Setting                      func_001C08B0
-#define PopIopChannel2Setting                       func_001C0950
-#define SetIopChannel2Setting                       func_001C09D8
+#define PushReverb                                  func_001C08B0
+#define PopReverb                                   func_001C0950
+#define SetReverb                                   func_001C09D8
 #define AddWorldSoundEntry                          func_001C0A50
 #define SetLastWorldSoundEntryDistance              func_001C0AB8
 #define SetLastWorldSoundEntryInterval              func_001C0B08

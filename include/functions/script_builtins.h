@@ -84,7 +84,7 @@ ScriptValue GetScriptVectorLength(s32 count, ScriptValue* args, ScriptScope* sco
 ScriptValue GetScriptDistance(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptDistanceSquared(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
-ScriptValue ProjectScriptVector(s32 count, ScriptValue* args, ScriptScope* scope);
+ScriptValue ProjectScriptVectorOnAxis(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue RemoveScriptVectorComponent(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptBallisticVelocity(s32 count, ScriptValue* args, ScriptScope* scope);
 ScriptValue GetScriptAxisAngleBetweenVectors(s32 count, ScriptValue* args, ScriptScope* scope);

@@ -67,8 +67,8 @@ enum IopCommandId {
     IOP_CMD_GET_VOLUME_CHANNEL = 0xA,
     IOP_CMD_SET_MONO_OUTPUT = 0xB,              // the Speakers option
     IOP_CMD_STARTUP_0D = 0xD,
-    IOP_CMD_SET_CHANNEL_VALUE = 0xE,
-    IOP_CMD_SET_CHANNEL_VALUE_PAIR = 0xF,
+    IOP_CMD_SET_REVERB_TYPE = 0xE,
+    IOP_CMD_SET_REVERB_DEPTH = 0xF,
     IOP_CMD_START_VOICE = 0x11,
     IOP_CMD_PAUSE_VOICE = 0x13,
     IOP_CMD_RESUME_VOICE = 0x14,
@@ -558,7 +558,7 @@ void SetIopMonoOutput(s32 mono)
 }
 
 // Queues IOP_CMD_STARTUP_0D, part of the sound system's startup (InitSoundSystem).
-void QueueIopStartupCommandD(s32 word0, s32 word1)
+void QueueIopStartupCommand0D(s32 word0, s32 word1)
 {
     s32 args[2];
     args[0] = word0;
@@ -988,23 +988,23 @@ s32 GetDiscReadError()
     return g_iopSharedPacket.result;
 }
 
-// Sets a channel to one of the values of g_iopChannel2Values (SendIopChannel2Setting).
-void SetIopChannelValue(s32 channel, s32 value)
+// Sets the type of reverb of an IOP channel, one of g_reverbTypes (SendReverb).
+void SetIopReverbType(s32 channel, s32 type)
 {
     s32 args[2];
     args[0] = channel;
-    args[1] = value;
-    QueueIopCommand(IOP_CMD_SET_CHANNEL_VALUE, sizeof(args), args, NULL, 0);
+    args[1] = type;
+    QueueIopCommand(IOP_CMD_SET_REVERB_TYPE, sizeof(args), args, NULL, 0);
 }
 
-// Sets a channel's pair of values (SendIopChannel2Setting).
-void SetIopChannelValuePair(s32 channel, s32 first, s32 second)
+// Sets the depth of an IOP channel's reverb, left and right (SendReverb).
+void SetIopReverbDepth(s32 channel, s32 left, s32 right)
 {
     s32 args[3];
     args[0] = channel;
-    args[1] = first;
-    args[2] = second;
-    QueueIopCommand(IOP_CMD_SET_CHANNEL_VALUE_PAIR, sizeof(args), args, NULL, 0);
+    args[1] = left;
+    args[2] = right;
+    QueueIopCommand(IOP_CMD_SET_REVERB_DEPTH, sizeof(args), args, NULL, 0);
 }
 
 // Queues IOP_CMD_STARTUP_51, part of the sound system's startup (InitSoundSystem).

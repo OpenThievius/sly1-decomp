@@ -65,9 +65,9 @@ func_00102FB0	TriggerEffectGroupWithMessageFromScript	builtin: six arguments for
 func_001030E0	CreateStateWalkerFromScript	builtin: three arguments to CreateStateWalker, result returned as a script pointer
 func_001031C0	DestroyStateWalkerFromScript	builtin without arguments: calls DestroyStateWalker, empty result
 func_00103260	ScatterRandomCoinsFromScript	builtin: three arguments forwarded to ScatterRandomCoins, empty result
-func_00103350	SetIopChannel2SettingFromScript	builtin: two arguments forwarded to SetIopChannel2Setting, empty result
-func_00103420	PushIopChannel2SettingFromScript	builtin: two arguments forwarded to PushIopChannel2Setting, empty result
-func_001034F0	PopIopChannel2SettingFromScript	builtin without arguments: calls PopIopChannel2Setting, empty result
+func_00103350	SetReverbFromScript	builtin: two arguments forwarded to SetReverb, empty result
+func_00103420	PushReverbFromScript	builtin: two arguments forwarded to PushReverb, empty result
+func_001034F0	PopReverbFromScript	builtin without arguments: calls PopReverb, empty result
 func_00103590	IsLevelVisitedFromScript	builtin: one argument to IsLevelVisited, returned as a script bool
 func_00103640	IsKeyFoundFromScript	builtin: one argument to IsKeyFound, returned as a script bool
 func_001036F0	IsVaultOpenedFromScript	builtin: one argument to IsVaultOpened, returned as a script bool

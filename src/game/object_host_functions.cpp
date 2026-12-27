@@ -910,37 +910,37 @@ ScriptValue ScatterRandomCoinsFromScript(World* obj, s32 count, ScriptValue* arg
     return result;
 }
 
-// Replaces the world's stack of settings with this one.
-ScriptValue SetIopChannel2SettingFromScript(World* obj, s32 count, ScriptValue* args)
+// Replaces the world's stack of reverbs with this one.
+ScriptValue SetReverbFromScript(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_INT };
-    s32 index;
-    s32 value;
-    result = StoreScriptArgumentsVa(2, args, kinds, &index, &value);
-    SetIopChannel2Setting(obj, index, value);
+    s32 typeIndex;
+    s32 depth;
+    result = StoreScriptArgumentsVa(2, args, kinds, &typeIndex, &depth);
+    SetReverb(obj, typeIndex, depth);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-ScriptValue PushIopChannel2SettingFromScript(World* obj, s32 count, ScriptValue* args)
+ScriptValue PushReverbFromScript(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     s32 kinds[] = { ARG_ENUM, ARG_INT };
-    s32 index;
-    s32 value;
-    result = StoreScriptArgumentsVa(2, args, kinds, &index, &value);
-    PushIopChannel2Setting(obj, index, value);
+    s32 typeIndex;
+    s32 depth;
+    result = StoreScriptArgumentsVa(2, args, kinds, &typeIndex, &depth);
+    PushReverb(obj, typeIndex, depth);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
 
-// Goes back to the setting below the top one. The last setting is never removed.
-ScriptValue PopIopChannel2SettingFromScript(World* obj, s32 count, ScriptValue* args)
+// Goes back to the reverb below the top one. The last one is never removed.
+ScriptValue PopReverbFromScript(World* obj, s32 count, ScriptValue* args)
 {
     ScriptValue result;
     result = StoreScriptArgumentsVa(0, args, NULL);
-    PopIopChannel2Setting(obj);
+    PopReverb(obj);
     SetScriptValueTag(&result, SCRIPT_TAG_NOTHING);
     return result;
 }
@@ -3144,9 +3144,9 @@ void RegisterObjectProperties()
     SETTER_PROPERTY(ARG_SOUND_ID, AddWorldSoundEntry);
     SETTER_PROPERTY(ARG_PAIR, SetLastWorldSoundEntryDistance);
     SETTER_PROPERTY(ARG_PAIR, SetLastWorldSoundEntryInterval);
-    LOAD_CALL_PROPERTY(SetIopChannel2SettingFromScript, 2);
-    CALLABLE_PROPERTY(ARG_FUNCTION, PushIopChannel2SettingFromScript, 2);
-    CALLABLE_PROPERTY(ARG_FUNCTION, PopIopChannel2SettingFromScript, 0);
+    LOAD_CALL_PROPERTY(SetReverbFromScript, 2);
+    CALLABLE_PROPERTY(ARG_FUNCTION, PushReverbFromScript, 2);
+    CALLABLE_PROPERTY(ARG_FUNCTION, PopReverbFromScript, 0);
     CALLABLE_PROPERTY(ARG_BOOL, IsLevelVisitedFromScript, 1);
     CALLABLE_PROPERTY(ARG_BOOL, IsKeyFoundFromScript, 1);
     CALLABLE_PROPERTY(ARG_BOOL, IsVaultOpenedFromScript, 1);

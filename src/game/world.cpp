@@ -176,7 +176,7 @@ void InitWorldHashLists(World* self)
 void InitWorld(World* self)
 {
     InitObject(self);
-    SetIopChannel2Setting(self, 0, 0);
+    SetReverb(self, 0, 0);
     self->sweepAxes = (SweepAxis*)AllocateFrontMemory(SWEEP_AXIS_COUNT * sizeof(SweepAxis));
     self->contactPairFlags = (u8*)AllocateZeroedFrontMemory(WORLD_CONTACT_TABLE_COUNT * WORLD_CONTACT_TABLE_COUNT);
     InitContactTables(self);

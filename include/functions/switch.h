@@ -31,7 +31,7 @@ void StartTrigger(Trigger* self);
 void RestoreTrigger(Trigger* self, s32 pass);
 void SetTriggerWalkerTarget(Trigger* self, s32 isOn, s32 id, s32 graphId, s32 state);
 void SetTriggerMode(Trigger* self, s32 mode);
-s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32 id, s32 graphId, s32 state);
+s32 SetWalkerTargetState(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32 id, s32 graphId, s32 state);
 void SendWalkersToTargets(World* self, s32 count, WalkerTarget* targets, BaseObject* context, s32 isOn);
 void RunTriggerSide(Trigger* self, s32 side, s32 seekToEnd, s32 restored);
 void TurnTriggerOn(Trigger* self, s32 seekToEnd, s32 restored);

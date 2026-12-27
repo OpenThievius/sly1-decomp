@@ -149,7 +149,7 @@ ScriptBuiltin g_scriptBuiltins[] = {
     { GetScriptDistance, 1, 1 },
     { GetScriptDistanceSquared, 1, 1 },
     { NormalizeScriptVector, 1, 1 },
-    { ProjectScriptVector, 2, 0 },
+    { ProjectScriptVectorOnAxis, 2, 0 },
     { RemoveScriptVectorComponent, 2, 0 },
     { GetScriptBallisticVelocity, 3, 1 },
     { GetScriptAxisAngleBetweenVectors, 2, 0 },
@@ -1624,7 +1624,7 @@ ScriptValue NormalizeScriptVector(s32 count, ScriptValue* args, ScriptScope* sco
 }
 
 // (project vector axis): the part of the vector along the unit vector `axis`.
-ScriptValue ProjectScriptVector(s32 count, ScriptValue* args, ScriptScope* scope)
+ScriptValue ProjectScriptVectorOnAxis(s32 count, ScriptValue* args, ScriptScope* scope)
 {
     ScriptValue result;
     Vec4* projection = AcquireVectorPayload();

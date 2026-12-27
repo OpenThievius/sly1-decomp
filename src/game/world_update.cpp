@@ -227,7 +227,7 @@ static inline void ReleaseEndedAnimationPlayers(World* self)
 {
     ListWalk walk(&self->endedAnimationPlayers);
     while (AnimationPlayer* player = NextInList<AnimationPlayer>(&walk)) {
-        FreeEndedAnimationPlayer(player);
+        RecycleEndedAnimationPlayer(player);
     }
 }
 

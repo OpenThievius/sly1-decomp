@@ -1606,14 +1606,14 @@ void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop)
 }
 
 // Gives an ended animation player back to the world's pool.
-void FreeEndedAnimationPlayer(AnimationPlayer* player)
+void RecycleEndedAnimationPlayer(AnimationPlayer* player)
 {
     RemoveFromList(&g_currentWorld->endedAnimationPlayers, player);
     PushFreeSlot(&g_currentWorld->animationPlayerPool, player);
 }
 
 // Ends an animation player: runs the end events, tells its listeners and the animation's script,
-// and releases what it holds. The player itself is freed later (FreeEndedAnimationPlayer).
+// and releases what it holds. The player itself is freed later (RecycleEndedAnimationPlayer).
 void StopAnimationPlayer(AnimationPlayer* self)
 {
     Animation* anim = self->anim;

@@ -54,7 +54,7 @@ TrackPoseSource* FindAnimationPlayerPoseSource(AnimationPlayer* self, s32 ownerI
 void RunAnimationEvent(AnimationPlayer* self, AnimEvent* event, s32* stop);
 void RunSeekAnimationEvents(AnimationPlayer* self, Animation* anim, s32* stop);
 void RunAnimationEventsToTime(AnimationPlayer* self, Animation* anim, s32* stop);
-void FreeEndedAnimationPlayer(AnimationPlayer* player);
+void RecycleEndedAnimationPlayer(AnimationPlayer* player);
 void StopAnimationPlayer(AnimationPlayer* self);
 void ReleaseAnimationPlayerPoseSource(AnimationPlayer* player, s32 ownerId, s32 flags);
 f32 GetDriveFalloffScale(AnimEvent* event, f32 distance);

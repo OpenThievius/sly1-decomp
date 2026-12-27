@@ -147,10 +147,11 @@ void RestoreTrigger(Trigger* self, s32 pass)
     }
 }
 
-// Sets the on state (isOn) or off state of a walker the trigger drives (SetWalkerTarget).
+// Sets the on state (isOn) or off state of a walker the trigger drives (SetWalkerTargetState).
 void SetTriggerWalkerTarget(Trigger* self, s32 isOn, s32 id, s32 graphId, s32 state)
 {
-    SetWalkerTarget(self->walkerTargets, TRIGGER_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id, graphId, state);
+    SetWalkerTargetState(self->walkerTargets, TRIGGER_WALKER_TARGET_CAPACITY, &self->walkerTargetCount, isOn, id,
+                         graphId, state);
 }
 
 // Changes a trigger's mode: going from off to on turns it on, and going from any mode but unset to off
@@ -176,7 +177,7 @@ void SetTriggerMode(Trigger* self, s32 mode)
 
 // Sets the on state (isOn) or off state of the walker with a graph id on the object with an id, in a
 // table of walker targets, adding an entry for it if need be. Returns 0 when the table is full.
-s32 SetWalkerTarget(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32 id, s32 graphId, s32 state)
+s32 SetWalkerTargetState(WalkerTarget* table, s32 capacity, s32* count, s32 isOn, s32 id, s32 graphId, s32 state)
 {
     for (s32 i = 0; i < *count; i++) {
         WalkerTarget* existing = &table[i];

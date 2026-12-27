@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: CC0-1.0
 // A state walker an object drives, and the states it sends it to when it turns on and off: a door's
 // or a lamp's walker, driven by a trigger, an alarm, a patrol stop or an arrival point.
-// SetWalkerTarget fills a table of them from the level data, SendWalkersToTargets applies one.
+// SetWalkerTargetState fills a table of them from the level data, SendWalkersToTargets applies one.
 #ifndef WALKER_TARGET_H
 #define WALKER_TARGET_H
 
