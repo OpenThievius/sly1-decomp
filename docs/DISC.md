@@ -381,22 +381,44 @@ schedules a call after a delay (RunDueDelayedScriptCalls).
 ## Sound banks
 
 The game never reads a sound bank itself: it sends the bank's start sector to the IOP's
-sound driver and refers to its sounds by number. What follows is measured from the US disc's
-bytes and the executable's calls, not from the driver; a parser written from it walks all 52
-banks (7 global, 45 level), 3,155,522 checks with none failing. All values are little-endian.
+sound driver and refers to its sounds by number. The layout is measured from the US disc's
+bytes and the executable's calls; a parser written from it walks all 52 banks (7 global, 45
+level), 3,155,522 checks with none failing. What the fields do is from the disc's own sound
+module, run in a simulator. All values are little-endian.
 
 **Container.** A u32 kind (3 global, 1 level), a u32 chunk count (2, 3), then an
 {u32 offset, u32 size} per chunk; the chunks follow each other and the last ends at the
 record's size. Chunk 0 is the sound block, chunk 1 the samples, and a level bank's chunk 2
 its sequences.
 
-| Block | Header | Records | Tones |
+| Block | Header | Records | Steps or tones |
 | --- | --- | --- | --- |
-| global, `SBlk` | 0x34 bytes: tag, u32 1, u32 4; u16 record, tone and sample counts at +0x16; offsets of the records (0x34) and tones; the samples' size at +0x28 and +0x2C | 12 bytes: u8 volume-like, u8, u16 0, u16 tone count, u16, s32 offset of the first tone from the tone table (-0x28 when empty) | 0x28 bytes: u32 type (1 plays a sample; 13 other types point at none; a type 25 counts the tones after it); for type 1, the SPU's ADSR1 and ADSR2 words at +0x12 and +0x14 and the sample's offset in chunk 1 at +0x18 |
-| level, `SBv2` | 0x34 bytes: tag, u32 2, u32 4, a four-letter bank tag; the same counts at +0x16; then a 28-byte block of constants and the tag | 8 bytes: u8 tone count, u8 volume-like, two u8, u32 offset of the first tone in the block | 24 bytes: ADSR words at +0xA and +0xC, the sample's offset at +0x10 and its number at +0x14 |
+| global, `SBlk` | 0x34 bytes: tag, u32 version 1, u32 flags (4: the driver chooses the samples' place in sound memory); s16 record, step and sample counts at +0x16; offsets of the records (0x34) and steps at +0x1C; the samples' size at +0x28 and +0x2C | a sound, 12 bytes: s8 volume (127 full), s8 volume channel (0 or 3), s16 pan 0, s8 step count, u8 0, u16 flags (1 loops, 4 narrows the pan as the volume falls), s32 offset of the first step from the step table (-0x28 when empty) | a step, 0x28 bytes: u32 type (below), s16 delay before it in ticks of 1/240 s; for type 1, a tone at +8, and for the others their numbers |
+| level, `SBv2` | 0x34 bytes: tag, u32 version 2, u32 flags 4, a four-letter bank tag; s16 sound, instrument, tone and sample counts at +0x14; offsets of the sounds (0x34), instruments and tones at +0x1C | the one sound, 28 bytes: u32 kind 5 (a set of sequences), the bank's tag three times (the last names the sequences), s16 volume 127 at +0x10, s8 volume channel 1 at +0x13; then an instrument each, 8 bytes: s8 tone count, s8 volume, s16 pan in degrees, u32 offset of the first tone in the block | a tone, 24 bytes |
 
-The fields not named here are not shown by the bytes or the game. Every tone points at the
-start of a sample (4,290 of 4,290); 109 global and 241 level records have no tones.
+**A tone** is the same in both: s8 priority, s8 volume, s8 note the sample was made at
+(negative for one made for 48,000 Hz) and its fine part, s16 pan at +4, s8 lowest and highest
+note, s8 bend range down and up in semitones, the SPU's ADSR1 and ADSR2 words at +0xA and +0xC,
+u16 flags (1 goes to the reverb), the sample's offset in chunk 1 at +0x10 and, in level banks,
+its number at +0x14. A global bank's volume and pan below 0 are drawn at random or taken from one
+of the sound's four registers. Every tone points at the start of a sample (4,290 of 4,290); 109
+global sounds have no steps and 241 instruments no tones.
+
+**A global sound's steps** run one after another, each after its delay. The banks use 13 types:
+
+| Type | Steps | What it does |
+| --- | --- | --- |
+| 0x01 | 1,429 | plays its tone |
+| 0x04 | 74 | sets up an oscillator on the volume, pan or pitch |
+| 0x05 | 15 | starts another sound of the bank |
+| 0x14 | 28 | nothing; there for its delay |
+| 0x15, 0x16 | 19, 19 | the start of a loop, and the jump back to it |
+| 0x18 | 1 | ends the sound |
+| 0x19 | 218 | plays one of the runs of steps after it, chosen at random: s16 how many runs at +8, s16 steps in each at +0xA |
+| 0x1A | 122 | adds a random wait, up to the s16 at +8 in ticks |
+| 0x1B, 0x1D | 308, 2 | bends the pitch at random, or by an amount |
+| 0x1F | 23 | puts a random number in one of the four registers |
+| 0x26 | 3 | waits until none of the sound's tones sounds |
 
 **Samples** are the SPU's ADPCM: 16-byte frames of a shift and filter byte (shift at most
 12, filter at most 4), a flags byte and 28 four-bit samples. Each sample starts with a flags
@@ -405,24 +427,27 @@ flags 7 filler frame, a loop (flags 3) has one flags 6 frame inside. The samples
 chunk exactly: 3,382 samples, 24,783,936 bytes. The level banks share their samples: 25
 distinct sample chunks among the 45.
 
-**Sequences** (level chunk 2): a 0x10-byte header, then `MMID`, a u8 count and the bank tag,
-an offset per sequence, and the sequences, each a 0xDC-byte header starting `MID ` (its own
-index at +0x2A, 480 at +0x24) and a MIDI-form event stream: 369 sequences in all.
+**Sequences** (level chunk 2): a 0x10-byte header, then `MMID`, a u8 count at +7 and the bank tag,
+an offset per sequence at +0x10, and the sequences, each a 0xDC-byte header starting `MID ` (the
+first tempo in microseconds for a quarter note at +0x20, 480 pulses for one at +0x24, its own
+index at +0x2A) and a MIDI-form event stream: 369 sequences in all. Scripts in the events test the
+sound level and the music's parameters, and go from one sequence to another by them.
 
 **What the game sends.** A sound is a row of `g_soundEntries` (771 rows of
 {bank, record}), which names every record of the seven global banks once. Bank 0 is loaded at
 start (InitSoundSystem), the level's global bank (the level's s16, see Levels) on demand
 (EnsureSoundBankLoaded); a load sends the start sector (LoadSoundBankAtLocation) and keeps the handle the driver
 returns, and the game then asks the driver (TestSoundLoops, IOP command 0x1A) whether each of the
-bank's sounds loops. The answer is the keepWhenFar of the sound's record: a sound that answers
+bank's sounds loops. The answer is the keepWhenFar of the PlayingSound: a sound that answers
 1 goes on until stopped, and the per-frame update restarts its voice whenever the driver
-reports it over. The answer is the global record's u16 at +6, set for exactly the records whose
-samples loop (118 of 119 in the seven global banks); answering 1 for every sound made the game
+reports it over. The answer is flag 1 of the global record, which is set for exactly the records
+whose samples loop (118 of 119 in the seven global banks); answering 1 for every sound made the game
 restart each one-shot effect as it ended. A
 sound starts with the bank handle and record number, a volume word (1.0 is 0x400) and a pitch
 word (StartSoundVoice, from StartSoundEffect), and the driver returns a voice to adjust and stop. The level
-bank (LoadLevelMusic, StartLevelMusic) is started once, record 0 at volume 0x400; the game sends nothing
-else about it.
+bank (LoadLevelMusic, StartLevelMusic) is linked to its sequences once loaded (LinkIopSoundBanks) and
+started once, sound 0 at volume 0x400. The game then steers it by the sound level (SendIopSoundLevel) and
+the music's parameters (SetMusicParam), and pauses, resumes and stops it.
 
 ## PAL
 
@@ -466,8 +491,8 @@ sound banks, 70 voices and 2,625 event and step sounds (525 per language). What 
 
 1. **The extractor,** written in OpenThievius from these formats. Every level field the
    executable reads has its role above where the code shows one; the rest are marked never read,
-   not shown, or described by their shape. The roles of the sound banks' other fields, and how
-   the driver plays a tone and a sequence, would need the driver's code and stay open.
+   not shown, or described by their shape. How the driver works out a tone's volume and pitch, and
+   the events of a sequence, are not described here.
 2. **What the data is in the game.** The event kinds and object classes are in
    [OBJECTS.md](OBJECTS.md), each from the code that loads and runs it. Left: the roles the code
    does not show (described there by their mechanics), PAL's language-specific music, and its

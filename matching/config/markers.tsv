@@ -45,7 +45,7 @@ src/game/guard_squad.cpp	}	73		\nLINKER_REMNANT(func_001CC3F8);\n
 src/game/heap.cpp	}	4	void CheckAllocationSize(s32 size)	\nLINKER_REMNANT(func_0018D4F0);\n\n	\n
 src/game/iop_commands.cpp	}	28	s32 IsIopReplyReady(void)	\nLINKER_REMNANT(func_0011D060);\n\n	\n
 src/game/iop_commands.cpp	}	33	extern const char g_bankLoadInProgressMessage[] = "snd_BankLoad: Load already in progress!\\n";	\nLINKER_REMNANT(func_0011D138);\n\n	\n
-src/game/iop_commands.cpp	}	46	void NotifyIopBanksChanged(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
+src/game/iop_commands.cpp	}	46	void LinkIopSoundBanks(void)	\nLINKER_REMNANT(func_0011D3E8);\n\n	\n
 src/game/iop_commands.cpp	}	50	void SetIopMonoOutput(s32 mono)	\n#ifdef VERSION_EU\nLINKER_REMNANT(func_eu_0011D540);\n#endif\n	\n
 src/game/iop_commands.cpp	}	51	void SetIopCoreRouting(s32 splitChannels, s32 firstCoreReverb)	\nLINKER_REMNANT(func_0011D510);\n\n	\n
 src/game/iop_commands.cpp	}	54	void StopSoundVoice(s32 voice)	\nLINKER_REMNANT(func_0011D5D8);\n\n	\n

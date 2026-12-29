@@ -660,7 +660,7 @@ D_0025E540	g_iopCallbackTable0	the callback entries of the first command buffer,
 D_0025F540	g_iopCallbackTable1	the callback entries of the second command buffer, g_iopCallbackTables[1]
 D_00260540	g_iopReplyTable0	the reply words of the first command buffer, g_iopReplyTables[0]
 D_00260980	g_iopReplyTable1	the reply words of the second command buffer, g_iopReplyTables[1]
-D_00260DC0	g_iopSharedPacket	the packet whose address InitIopCommandChannels sends to the IOP; StartDiscRead sets its busy field, GetDiscReadError reads result
+D_00260DC0	g_iopSharedPacket	the packet whose address InitIopCommandChannels sends to the IOP; StartDiscRead sets its busy field, GetDiscReadError reads result. In the disc's sound module, run in a simulator, a bank load sends the first word as 1 and, when it is done, 0
 D_00260E00	g_soundBankLoadResult	the sound bank load service's reply word: 0xFFFFFFFF while a load is pending, polled by PollIopCommands, cleared when its callback ran
 D_00260E40	g_soundBankLoadArgs	the two words (disc location) LoadSoundBankAtLocation and StartSoundBankLoad send to the sound bank load service
 D_00260E60	g_morphRampProfile	three-float ramp (3.0, 1.0, 0.1) ApplyPoseSourceMorphWeight passes to ApproachValueWithRamp for a morph channel's weight

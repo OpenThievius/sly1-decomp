@@ -33,9 +33,9 @@ struct IopCommandReply {
 // The bank load service's reply: IOP_RESULT_PENDING until the IOP writes the bank's handle.
 struct IopRpcResult { u32 result; } __attribute__((aligned(64)));
 
-// The packet the IOP shares with the EE, about the disc read it runs.
+// The packet the IOP shares with the EE, about the disc read it runs, for the EE or for a sound bank.
 struct IopSharedPacket {
-    s32 busy;           // set by the EE, cleared by the IOP when the read is done
+    s32 busy;           // set by the EE for its read, by the IOP for a bank's; the IOP clears it when the read is done
     u8 reserved[12];
     s32 result;         // the read's error
 } __attribute__((aligned(64)));
@@ -58,7 +58,7 @@ struct StreamedVoiceArgs {
 enum IopCommandId {
     IOP_CMD_SET_SHARED_PACKET = 0x0,
     IOP_CMD_UNLOAD_BANK = 0x6,
-    IOP_CMD_BANKS_CHANGED = 0x8,
+    IOP_CMD_LINK_BANKS = 0x8,
     IOP_CMD_SET_VOLUME_CHANNEL = 0x9,
     IOP_CMD_GET_VOLUME_CHANNEL = 0xA,
     IOP_CMD_SET_MONO_OUTPUT = 0xB,              // the Speakers option
@@ -96,7 +96,7 @@ enum IopCommandId {
     IOP_CMD_SET_CHANNEL_VOICES = 0x4E,
     IOP_CMD_STREAM_CALLBACK = 0x4F,
     IOP_CMD_RESERVE_REVERB_MEMORY = 0x51,
-    IOP_CMD_SET_RING_BLOCK_SLOT = 0x5A,         // PAL's
+    IOP_CMD_SEND_RING_BLOCK = 0x5A,             // PAL's
     IOP_CMD_GET_RING_CHANNEL_POSITION = 0x5B,   // PAL's
 };
 
@@ -120,7 +120,9 @@ enum IopCommandId {
 #define IOP_REPLY_TABLE_WORDS 272
 // The error LoadSoundBankAtLocation records when the remote call fails.
 #define SOUND_BANK_ERROR_RPC_FAILED 0x106
-// The units of a voice's pitch, and the speed ConvertSpeedToPitchOffset takes for sound's.
+// What the game takes for an octave in a voice's pitch, whose units are 128ths of a semitone, and the speed
+// ConvertSpeedToPitchOffset takes for sound's.
+// Bug: an octave is 1536 of them, so each octave asked for falls a tenth of a semitone short.
 #define PITCH_UNITS_PER_OCTAVE 1524
 #define SPEED_OF_SOUND_MPH 741
 // The bytes of g_iopCommandReply a single command's call takes back: the marker, the result and
@@ -520,10 +522,11 @@ void StartSoundBankLoad(s32 sector, s32 offset, IopCallbackFn callback, s64 call
     CallSoundBankLoad();
 }
 
-// Tells the IOP the loaded sound banks changed.
-void NotifyIopBanksChanged(void)
+// Has the IOP connect the loaded music banks to their sequences, without which their music does not start. Sent after a
+// bank's load, and after a bank of sound effects is unloaded.
+void LinkIopSoundBanks(void)
 {
-    QueueIopCommand(IOP_CMD_BANKS_CHANGED, 0, NULL, NULL, 0);
+    QueueIopCommand(IOP_CMD_LINK_BANKS, 0, NULL, NULL, 0);
 }
 
 // Unloads a sound bank by its handle.
@@ -547,7 +550,8 @@ s32 GetIopVolumeChannel(s32 channel)
     return SendIopCommandAndWait(IOP_CMD_GET_VOLUME_CHANNEL, sizeof(channel), &channel);
 }
 
-// Sets the output to mono, or to stereo when mono is 0 (the Speakers option).
+// Sets the output to mono, or to stereo when mono is 0 (the Speakers option). In stereo a sound behind the listener has
+// one of its two sides inverted, which a surround decoder plays at the back.
 void SetIopMonoOutput(s32 mono)
 {
     QueueIopCommand(IOP_CMD_SET_MONO_OUTPUT, sizeof(mono), &mono, NULL, 0);
@@ -575,9 +579,9 @@ void SetIopChannelVoices(s32 channel, s32 firstVoice, s32 lastVoice)
     QueueIopCommand(IOP_CMD_SET_CHANNEL_VOICES, sizeof(args), args, NULL, 0);
 }
 
-// Starts a voice playing a sound of a bank, with a volume in 1/1024ths and a pitch in 1524ths of an
-// octave. The pan is -1 for the level music, else 0. pitchBend, -0x8000 to 0x7FFF, bends the pitch as far as the
-// sound allows; the game never does. Returns the voice's handle, which the other voice functions take, or 0.
+// Starts a voice playing a sound of a bank, with a volume in 1/1024ths and a pitch in 128ths of a semitone above
+// the sound's own. The pan is -1 for the level music, else 0. pitchBend, -0x8000 to 0x7FFF, bends the pitch as far as
+// the sound allows; the game never does. Returns the voice's handle, which the other voice functions take, or 0.
 s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 pitchBend)
 {
     s32 args[6];
@@ -614,7 +618,8 @@ void SuspendIopVoices(u32 channelMask)
     QueueIopCommand(IOP_CMD_SUSPEND_VOICES, sizeof(channelMask), &channelMask, NULL, 0);
 }
 
-// Resumes the voices of the volume channels in a mask, undoing SuspendIopVoices.
+// Resumes the voices of the volume channels in a mask, undoing SuspendIopVoices, and PauseIopVoice too; it also starts
+// streams that are cued.
 void ResumeIopVoices(u32 channelMask)
 {
     QueueIopCommand(IOP_CMD_RESUME_VOICES, sizeof(channelMask), &channelMask, NULL, 0);
@@ -652,7 +657,8 @@ void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan)
     QueueIopCommand(IOP_CMD_SET_VOICE_VOLUME_PAN, sizeof(args), args, NULL, 0);
 }
 
-// Returns the pitch a sound of a bank plays at by itself.
+// Returns the pitch a sound of a bank plays at by itself, as SetVoicePitch takes it: 7680, note 60, for every sound
+// effect.
 s32 GetSoundPitchBase(s32 bank, s32 sound)
 {
     s32 args[2];
@@ -661,7 +667,8 @@ s32 GetSoundPitchBase(s32 bank, s32 sound)
     return SendIopCommandAndWait(IOP_CMD_GET_SOUND_PITCH_BASE, sizeof(args), args);
 }
 
-// Sets a voice's pitch, a 16-bit value.
+// Sets a voice's pitch: a note times 128, and 128ths of a semitone. The sound server keeps the note in 8 bits, so from
+// 0x4000 on the pitch wraps to far below, though the game lets it go up to 0x7FFF (SetSoundPitch).
 void SetVoicePitch(s32 voice, s32 pitch)
 {
     s32 args[2];
@@ -1087,12 +1094,12 @@ s32 GetIopRingPosition()
 #ifdef VERSION_EU
 // Has the IOP copy the channel block just sent to it into the sound chip's memory, ringPlace bytes into the channels'
 // slots, and waits for it.
-void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace)
+void SendIopRingBlock(s32 blockSize, s32 ringPlace)
 {
     s32 args[2];
     args[0] = blockSize;
     args[1] = ringPlace;
-    SendIopCommandAndWait(IOP_CMD_SET_RING_BLOCK_SLOT, sizeof(args), args);
+    SendIopCommandAndWait(IOP_CMD_SEND_RING_BLOCK, sizeof(args), args);
 }
 
 // Returns how far the IOP has played in one channel's slots, in bytes.
@@ -1103,8 +1110,8 @@ s32 GetIopRingChannelPosition(void)
 
 #endif
 
-// Converts the speed at which a sound closes in, in miles an hour, to a pitch offset in 1524ths of an
-// octave: an octave at the speed of sound.
+// Converts the speed at which a sound closes in, in miles an hour, to a pitch offset in 128ths of a semitone:
+// PITCH_UNITS_PER_OCTAVE at the speed of sound.
 s32 ConvertSpeedToPitchOffset(s32 speed)
 {
     return (speed * PITCH_UNITS_PER_OCTAVE) / SPEED_OF_SOUND_MPH;

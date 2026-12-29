@@ -88,8 +88,8 @@ enum LevelMusicState {
 // A Doppler scale (PlayingSound::dopplerScale) at or below this counts as none.
 #define DOPPLER_SCALE_EPSILON 0.0001f
 
-// Voice volumes go to the IOP in 1/1024ths, pitches in 1524 units per octave (PlayingSound::pitch),
-// fade times in 1/240ths of a second.
+// Voice volumes go to the IOP in 1/1024ths, pitches in 128ths of a semitone, of which the game takes 1524 for an octave
+// (PlayingSound::pitch; PITCH_UNITS_PER_OCTAVE in iop_commands.cpp), fade times in 1/240ths of a second.
 #define VOICE_VOLUME_SCALE 1024.0f
 #define VOICE_FULL_VOLUME 0x400
 #define VOICE_FADE_OUT_AND_STOP -4   // as a fade's volume: to silence, then the voice ends
@@ -221,7 +221,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
             while (PollIopCommands() != 0) {
             }
             g_soundBankHandles[g_loadedSoundBank] = 0;
-            NotifyIopBanksChanged();
+            LinkIopSoundBanks();
         }
         g_loadedSoundBank = bank;
     }
@@ -233,7 +233,7 @@ s32 EnsureSoundBankLoaded(s32 bank)
         SyncDiscRead(DISC_SYNC_WAIT);
         g_soundBankHandles[bank] = LoadSoundBankAtLocation(location.sector, 0);
         if (g_soundBankHandles[bank] != 0) {
-            NotifyIopBanksChanged();
+            LinkIopSoundBanks();
             if (g_soundBankLoopsKnown[bank] == 0) {
                 g_soundBankLoopsKnown[bank] = 1;
                 for (s32 i = 0; i < SOUND_ENTRY_COUNT; i++) {
@@ -385,9 +385,10 @@ s32 CheckStreamVoicePending(void)
     return 0;
 }
 
-// Sends a playing sound's volume and pan to its voice. The pan, -1 on the left to 1 on the right,
-// goes as an angle in degrees, 0 straight ahead: 359 in the center down to 179.5 on the left, and
-// 0 up to 179.5 on the right.
+// Sends a playing sound's volume and pan to its voice. The pan, -1 on the left to 1 on the right, goes as an angle in
+// degrees: 359 in the center down to 179.5 on the left, and 0 up to 179.5 on the right. To the sound server 0 is
+// straight ahead, 90 right, 180 behind and 270 left, so a pan of 0.5 is all the way to the side, and one beyond it,
+// up to the 0.7 of ComputeSoundVolumeAndPan (126 degrees), is partly behind.
 void ApplyPlayingSoundVolumePan(PlayingSound* self)
 {
     s32 volume = (s32)(self->volume * VOICE_VOLUME_SCALE);
@@ -478,7 +479,7 @@ void StoreLevelMusicBank(s32 handle, s64 callbackArg)
 {
     g_levelMusicBank = handle;
     if (handle != 0) {
-        NotifyIopBanksChanged();
+        LinkIopSoundBanks();
         g_levelMusicPlayState = LEVEL_MUSIC_LOADED;
     } else {
         g_levelMusicKey = NULL;
@@ -848,6 +849,9 @@ void FreePlayingSound(PlayingSound* self)
 
 // Stops a playing sound, at once or with a fade out over fadeMilliseconds when it is not 0, and
 // frees it.
+// Bug: the sound server does not end a voice whose volume is 0 already when the fade starts, as that of a sound near
+// its far range can be, and the game has let go of it by then: one that loops plays on, unheard, until its bank is
+// unloaded.
 void EndPlayingSound(PlayingSound* self, s32 fadeMilliseconds)
 {
     if (self) {

@@ -2604,7 +2604,7 @@
 #define ArmIopReplyBuffer                           func_0011D110
 #define LoadSoundBankAtLocation                     func_0011D140
 #define StartSoundBankLoad                          func_0011D2A8
-#define NotifyIopBanksChanged                       func_0011D420
+#define LinkIopSoundBanks                           func_0011D420
 #define UnloadSoundBank                             func_0011D450
 #define SetIopVolumeChannel                         func_0011D480
 #define GetIopVolumeChannel                         func_0011D4B8
@@ -6795,7 +6795,7 @@
 #define ResetIpu                                    func_00211BA8
 #define RegisterProgramFrameInfo                    func_00211DE0
 #define ReleaseProgramFrameInfo                     func_00211DF8
-#define SendIopRingBlockSlot                        func_eu_0011E5F8
+#define SendIopRingBlock                            func_eu_0011E5F8
 #define GetIopRingChannelPosition                   func_eu_0011E628
 #define SetTextLayoutLines                          func_eu_001374D0
 #define ReadStreamWideString                        func_eu_001387C8

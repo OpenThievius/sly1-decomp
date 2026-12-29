@@ -531,8 +531,8 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
         s32 blocks = self->totalWritten / MOVIE_AUDIO_CHANNEL_BLOCK;
         s32 channel = blocks % self->channels;
         s32 slot = blocks / self->channels % MOVIE_AUDIO_CHANNEL_SLOTS;
-        SendIopRingBlockSlot(size, slot * MOVIE_AUDIO_CHANNEL_BLOCK
-                                       + channel * (MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK));
+        SendIopRingBlock(size, slot * MOVIE_AUDIO_CHANNEL_BLOCK
+                                   + channel * (MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK));
     }
     return size;
 }

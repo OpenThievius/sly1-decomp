@@ -19,7 +19,7 @@ s32 IsIopReplyReady(void);
 void ArmIopReplyBuffer(s32* buffer, s32 wordCount);
 s32 LoadSoundBankAtLocation(s32 sector, s32 offset);
 void StartSoundBankLoad(s32 sector, s32 offset, IopCallbackFn callback, s64 callbackArg);
-void NotifyIopBanksChanged(void);
+void LinkIopSoundBanks(void);
 void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
@@ -115,7 +115,7 @@ extern const char g_bankLoadFromIopCbInProgressMessage[];
 extern const char g_bankLoadFromIopCbCdBusyMessage[];
 
 #ifdef VERSION_EU
-void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace);
+void SendIopRingBlock(s32 blockSize, s32 ringPlace);
 s32 GetIopRingChannelPosition(void);
 extern s32 g_iopDebugPrintsOff;
 extern const char g_mmdLoadInProgressMessage[];

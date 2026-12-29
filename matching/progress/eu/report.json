@@ -4944,7 +4944,7 @@
      "address": "2248",
      "metadata": {
       "virtual_address": "1168512",
-      "demangled_name": "NotifyIopBanksChanged"
+      "demangled_name": "LinkIopSoundBanks"
      }
     },
     {
