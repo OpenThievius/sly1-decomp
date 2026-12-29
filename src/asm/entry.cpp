@@ -15,8 +15,8 @@
 // The order of step 2 is the kernel's: the main thread's stack is part of what is cleared, so the
 // clear comes before the kernel makes the thread, not after. The block the kernel writes the
 // program's arguments into (g_programArguments) is not: this compiler puts it in .data, as zeros
-// the executable holds [inference: the kernel fills the block as it makes the thread; the entry
-// only reads it afterwards].
+// the executable holds. The kernel probably fills the block as it makes the thread: the entry only
+// reads it afterwards.
 //
 // The kernel calls without a stub in src/sdk/system_calls.cpp (system calls 0x3C, 0x3D and
 // 0x23) have stubs of the same form here, at file scope: C cannot issue `syscall`.
@@ -64,8 +64,7 @@ ProgramArguments g_programArguments;
 // gives back the stack pointer the thread is to use.
 extern "C" u8* KernelSetUpMainThread(u8* globalPointer, u8* stack, s32 stackSize,
                                      ProgramArguments* arguments, void (*end)(void));
-// System call 0x3D: the heap starts at `start`; a size of -1 gives it the rest of memory
-// [inference: the kernel's meaning of -1].
+// System call 0x3D: the heap starts at `start`; a size of -1 probably gives it the rest of memory.
 extern "C" void KernelSetUpHeap(u8* start, s32 size);
 // System call 0x23: ends the calling thread. It does not return.
 extern "C" void KernelEndThread(void) __attribute__((noreturn));
@@ -120,7 +119,7 @@ extern "C" u8* SetUpMainThread(void)
 // EnterProgram's second part, on the main thread's stack. The order matters:
 //   - the boot stack is cleared, so that the heap's start holds zeros (the
 //     clear of .bss runs 16 bytes past _end) and nothing of the boot stack stays behind;
-//   - the heap is set up before the kernel library starts, which may use it [inference];
+//   - the heap is set up before the kernel library starts, which may use it;
 //   - the whole data cache is written back once the clears above are done;
 //   - interrupts are enabled only once the kernel library has installed its handlers;
 //   - RunMainLoop gets the arguments the kernel wrote. It never returns; were it to, the
