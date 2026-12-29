@@ -34,10 +34,10 @@ extern "C" void RunConstructorList(void)
 // ResumeFromSavedContext.
 //
 // The saved context, in a layout of our own: nothing outside this file reads or writes it (no
-// code of the program stores to it, so it holds zeros; its writer would be outside the program
-// [inference]). The resume address and the special
-// registers come first, then one quadword per general register, slot n holding register n as
-// `sq` stores it (slots 0, 26 and 27, for $zero, $k0 and $k1, are not read).
+// code of the program stores to it, so it holds zeros; its writer was probably a program outside
+// this one). The resume address and the special registers come first, then one quadword per
+// general register, slot n holding register n as `sq` stores it (slots 0, 26 and 27, for $zero,
+// $k0 and $k1, are not read).
 typedef unsigned int u128 __attribute__((mode(TI)));
 
 struct SavedContext {

@@ -660,7 +660,7 @@ D_0025E540	g_iopCallbackTable0	the callback entries of the first command buffer,
 D_0025F540	g_iopCallbackTable1	the callback entries of the second command buffer, g_iopCallbackTables[1]
 D_00260540	g_iopReplyTable0	the reply words of the first command buffer, g_iopReplyTables[0]
 D_00260980	g_iopReplyTable1	the reply words of the second command buffer, g_iopReplyTables[1]
-D_00260DC0	g_iopSharedPacket	the packet whose address InitIopCommandChannels sends to the IOP; StartDiscRead sets its busy field, GetDiscReadError reads result
+D_00260DC0	g_iopSharedPacket	the packet whose address InitIopCommandChannels sends to the IOP; StartDiscRead sets its busy field, GetDiscReadError reads result. In the disc's sound module, run in a simulator, a bank load sends the first word as 1 and, when it is done, 0
 D_00260E00	g_soundBankLoadResult	the sound bank load service's reply word: 0xFFFFFFFF while a load is pending, polled by PollIopCommands, cleared when its callback ran
 D_00260E40	g_soundBankLoadArgs	the two words (disc location) LoadSoundBankAtLocation and StartSoundBankLoad send to the sound bank load service
 D_00260E60	g_morphRampProfile	three-float ramp (3.0, 1.0, 0.1) ApplyPoseSourceMorphWeight passes to ApproachValueWithRamp for a morph channel's weight
@@ -1462,7 +1462,7 @@ D_00274720	g_levelMusicPlayState	the level music's state, 0 none, 1 loading, 2 l
 D_00274724	g_levelMusicKey	the DiscFileKey LoadLevelMusic last requested (World::levelMusicKey of the level loaded), compared by its id words with the next request so the same music is not loaded twice; StoreLevelMusicBank clears it when the load fails
 D_00274728	g_levelMusicVoice	the voice StartLevelMusic starts from sound 0 of the level music's bank at full volume; StopLevelMusic and UnloadLevelMusic stop it, the pause and warp menus pause and resume it (PauseLevelMusic), and SetMusicParam and ReadBackMusicParam write and read its parameters (Mz. Ruby's music sections)
 D_0027472C	g_streamVoice	the voice handle StartLockedStreamVoice and StartStreamVoice store; HasStreamVoice tests it and StopStreamVoice stops and clears it
-D_00274730	g_streamVoicePending	set to 1 by StartStreamVoice when it opens a stream voice, cleared by ClearStreamVoicePending (the voice's completion callback), StopStreamVoice and StartLockedStreamVoice
+D_00274730	g_streamVoicePending	set to 1 by StartStreamVoice when it opens a stream voice, cleared by ClearStreamVoicePending (the callback of RequestStreamCallback), StopStreamVoice and StartLockedStreamVoice
 D_00274734	g_currentSoundLevel	the highest value among the sound levels: raised by PushSoundLevel, recomputed by RecomputeSoundLevel and ReleaseSoundLevel, compared by UpdateSoundSystem
 D_00274738	g_previousSoundLevel	PushSoundLevel and ReleaseSoundLevelGradually keep the level the current one replaced here; -100 means none (SetElementStackState sets it)
 D_0027473C	g_levelMusicBank	the handle of the level music's bank, which StoreLevelMusicBank stores when StartSoundBankLoad's reply arrives and UnloadLevelMusic unloads (UnloadSoundBank)

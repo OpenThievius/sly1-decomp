@@ -4944,7 +4944,7 @@
      "address": "2248",
      "metadata": {
       "virtual_address": "1168512",
-      "demangled_name": "NotifyIopBanksChanged"
+      "demangled_name": "LinkIopSoundBanks"
      }
     },
     {
@@ -5012,7 +5012,7 @@
      "address": "2512",
      "metadata": {
       "virtual_address": "1168776",
-      "demangled_name": "SetIopFirstCoreReverb"
+      "demangled_name": "SetIopCoreRouting"
      }
     },
     {
@@ -5332,7 +5332,7 @@
      "address": "5400",
      "metadata": {
       "virtual_address": "1171664",
-      "demangled_name": "StopAllIopSounds"
+      "demangled_name": "StopIopStreams"
      }
     },
     {
@@ -5390,7 +5390,7 @@
      "address": "5672",
      "metadata": {
       "virtual_address": "1171936",
-      "demangled_name": "WaitForIopSoundStop"
+      "demangled_name": "WaitForIopDiscIdle"
      }
     },
     {
@@ -5460,7 +5460,7 @@
      "address": "6328",
      "metadata": {
       "virtual_address": "1172592",
-      "demangled_name": "QueueIopStartupCommand51"
+      "demangled_name": "ReserveIopReverbMemory"
      }
     },
     {
@@ -5489,7 +5489,7 @@
      "address": "6528",
      "metadata": {
       "virtual_address": "1172792",
-      "demangled_name": "ResetIopRing"
+      "demangled_name": "StopIopRing"
      }
     },
     {
@@ -5508,7 +5508,7 @@
      "address": "6584",
      "metadata": {
       "virtual_address": "1172848",
-      "demangled_name": "StopIopMovieStream"
+      "demangled_name": "CloseIopRing"
      }
     },
     {
@@ -5518,7 +5518,7 @@
      "address": "6624",
      "metadata": {
       "virtual_address": "1172888",
-      "demangled_name": "StartIopMovieStream"
+      "demangled_name": "StartIopRing"
      }
     },
     {

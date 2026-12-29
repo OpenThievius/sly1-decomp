@@ -30,7 +30,7 @@ struct PlayingSound {
     f32 pan;                // -1 on the left to 1 on the right
     f32 pitch;              // in octaves above the sound's own
     f32 dopplerScale;       // how strongly the object's motion shifts the sound's pitch
-    s32 pitchOffset;        // the Doppler shift, in 1524ths of an octave
+    s32 pitchOffset;        // the Doppler shift, in 128ths of a semitone
     ListLink link;          // on World::playingSounds
     s32 pitchBaseValid;     // pitchBase has been asked for
     s32 pitchBase;          // the sound's own pitch

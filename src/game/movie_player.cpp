@@ -118,9 +118,15 @@ enum MovieAudioState {
 #define MOVIE_IOP_RING_SIZE 0x6000
 #define MOVIE_IOP_RING_SPARE 0x400  // kept free between the IOP's read position and the write position
 #define MOVIE_IOP_RING_BLOCK 0x400  // the sink writes whole blocks of this size
+#define MOVIE_RING_VOLUME 0x400     // full
 #define MOVIE_VOICE_VOLUME 0x400
 #define MOVIE_MASTER_VOLUME 0x200   // half
-#define IOP_ALL_VOICES 0xFFFFFFFF
+#define IOP_ALL_CHANNELS 0xFFFFFFFF // every volume channel, as a mask
+// The formats of the IOP's ring (OpenIopRing).
+#define MOVIE_RING_PCM 2            // 16-bit samples at 48000 Hz, 256 of the left channel and 256 of the right in turn
+#ifdef VERSION_EU
+#define MOVIE_RING_ADPCM 3
+#endif
 // The sub-stream id before each packet of movie audio; its last byte is the audio track.
 #define MOVIE_AUDIO_SUBSTREAM_ID_SIZE 4
 // The IOP's ring position is an IOP address: its low 24 bits.
@@ -326,10 +332,10 @@ s32 InitIopRingSinkFromHeader(IopRingSink* self, PalMovieAudioHeader* header)
     if (self->format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
         self->capacity = self->channels * MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK;
         self->iopBase = OpenIopRing(MOVIE_AUDIO_CHANNEL_BLOCK, MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK,
-                                    MOVIE_IOP_RING_BLOCK, 0, VOLUME_CHANNEL_VOICE, 3);
+                                    MOVIE_RING_VOLUME, 0, VOLUME_CHANNEL_VOICE, MOVIE_RING_ADPCM);
     } else {
         self->capacity = MOVIE_IOP_RING_SIZE;
-        self->iopBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0, MOVIE_IOP_RING_BLOCK, 0, VOLUME_CHANNEL_VOICE, 2);
+        self->iopBase = OpenIopRing(MOVIE_IOP_RING_SIZE, 0, MOVIE_RING_VOLUME, 0, VOLUME_CHANNEL_VOICE, MOVIE_RING_PCM);
     }
     if (self->iopBase >= 0) {
         ResetIopRingSink(self);
@@ -525,8 +531,8 @@ s32 WriteIopRingBlockByFormat(IopRingSink* self, s32 size, u8* data)
         s32 blocks = self->totalWritten / MOVIE_AUDIO_CHANNEL_BLOCK;
         s32 channel = blocks % self->channels;
         s32 slot = blocks / self->channels % MOVIE_AUDIO_CHANNEL_SLOTS;
-        SendIopRingBlockSlot(size, slot * MOVIE_AUDIO_CHANNEL_BLOCK
-                                       + channel * (MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK));
+        SendIopRingBlock(size, slot * MOVIE_AUDIO_CHANNEL_BLOCK
+                                   + channel * (MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK));
     }
     return size;
 }
@@ -597,18 +603,17 @@ s32 IpuDmaSink::ReadsInPlace()
 }
 
 // Opens the movie's audio: silences the game's sounds, waits for the IOP and the disc to settle, sets
-// the volumes and opens the IOP's ring; the audio stays closed when it cannot be opened. PAL opens
-// the ring once the header is in (InitIopRingSinkFromHeader). The result is never set, and the caller does not use it.
-// Bug: while the audio is closed FeedMovieAudio refuses every packet, which stops the demultiplexer, so a movie whose
-// ring does not open gets no further than its first audio.
+// the volumes and opens the IOP's ring; PAL opens the ring once the header is in (InitIopRingSinkFromHeader). The
+// audio would stay closed after a negative answer, which never comes (OpenIopRing). The result is never set, and the
+// caller does not use it.
 s32 StartMovieAudio(MovieAudioStream* self)
 {
-    SuspendIopVoices(IOP_ALL_VOICES);
+    SuspendIopVoices(IOP_ALL_CHANNELS);
     PushReverb(g_currentWorld, 0, 0);
-    StopAllIopSounds();
+    StopIopStreams();
     while (PollIopCommands() != 0) {
     }
-    WaitForIopSoundStop(1);
+    WaitForIopDiscIdle(1);
     SyncDiscRead(DISC_SYNC_WAIT);
     self->savedVoiceVolume = GetIopVolumeChannel(VOLUME_CHANNEL_VOICE);
     self->savedMasterVolume = GetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER);
@@ -620,7 +625,7 @@ s32 StartMovieAudio(MovieAudioStream* self)
     InitRingBuffer(&self->headerRing, MOVIE_AUDIO_HEADER_SIZE, self->header);
     InitRingBuffer(&self->dataRing, MOVIE_DATA_RING_SIZE, g_sharedBuffers.movie.dataRing);
 #else
-    s32 ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, MOVIE_IOP_RING_BLOCK, 0, VOLUME_CHANNEL_VOICE, 2);
+    s32 ringBase = OpenIopRing(MOVIE_IOP_RING_SIZE, MOVIE_RING_VOLUME, 0, VOLUME_CHANNEL_VOICE, MOVIE_RING_PCM);
     if (ringBase < 0) {
         self->state = MOVIE_AUDIO_CLOSED;
     } else {
@@ -636,7 +641,7 @@ s32 StartMovieAudio(MovieAudioStream* self)
 void ResetMovieAudio(MovieAudioStream* self)
 {
     if (self->state != MOVIE_AUDIO_CLOSED) {
-        ResetIopRing();
+        StopIopRing();
         self->state = MOVIE_AUDIO_READING_HEADER;
 #ifdef VERSION_EU
         self->audioTrack = MOVIE_AUDIO_TRACK_UNKNOWN;
@@ -652,11 +657,11 @@ void ResetMovieAudio(MovieAudioStream* self)
 void StopMovieAudio(MovieAudioStream* self)
 {
     self->state = MOVIE_AUDIO_CLOSED;
-    StopIopMovieStream();
+    CloseIopRing();
     SetIopVolumeChannel(VOLUME_CHANNEL_VOICE, self->savedVoiceVolume);
     SetIopVolumeChannel(IOP_VOLUME_CHANNEL_MASTER, self->savedMasterVolume);
     PopReverb(g_currentWorld);
-    ResumeIopVoices(IOP_ALL_VOICES);
+    ResumeIopVoices(IOP_ALL_CHANNELS);
 }
 
 // Takes one packet of movie audio, first the header, then the data. Returns 0 when there is no room for it
@@ -742,13 +747,13 @@ void UpdateMovieAudio(MovieAudioStream* self)
         }
 #ifdef VERSION_EU
         if (self->sink.format == MOVIE_AUDIO_FORMAT_CHANNEL_BLOCKS) {
-            StartIopMovieStream(self->sink.iopBase, MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK, 0,
+            StartIopRing(self->sink.iopBase, MOVIE_AUDIO_CHANNEL_SLOTS * MOVIE_AUDIO_CHANNEL_BLOCK, 0,
                                 self->sink.sampleRate, self->sink.channels);
         } else {
-            StartIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
+            StartIopRing(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
         }
 #else
-        StartIopMovieStream(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
+        StartIopRing(self->sink.iopBase, self->sink.capacity, self->sink.iopBase, 0, 0);
 #endif
         self->state = MOVIE_AUDIO_PLAYING;
         break;

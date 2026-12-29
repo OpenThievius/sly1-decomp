@@ -59,7 +59,8 @@ changes nothing.
 
 Types, fields, parameters and locals are already ours, so they are renamed in place. The
 header that holds a type is named after it in `snake_case` (`include/button_code.h` for
-`ButtonCode`). Every field line keeps its `// 0xNNN` offset comment.
+`ButtonCode`). A field line has no offset comment: the compiler lays the type out. Only a block of
+the hardware's registers keeps its offsets (`include/dma_channel.h`), which the hardware fixes.
 
 ## How a name is written
 

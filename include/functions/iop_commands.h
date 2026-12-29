@@ -19,26 +19,26 @@ s32 IsIopReplyReady(void);
 void ArmIopReplyBuffer(s32* buffer, s32 wordCount);
 s32 LoadSoundBankAtLocation(s32 sector, s32 offset);
 void StartSoundBankLoad(s32 sector, s32 offset, IopCallbackFn callback, s64 callbackArg);
-void NotifyIopBanksChanged(void);
+void LinkIopSoundBanks(void);
 void UnloadSoundBank(s32 bank);
 void SetIopVolumeChannel(s32 channel, s32 value);
 s32 GetIopVolumeChannel(s32 channel);
 void SetIopMonoOutput(s32 mono);
-void SetIopFirstCoreReverb(s32 word0, s32 on);
+void SetIopCoreRouting(s32 splitChannels, s32 firstCoreReverb);
 void SetIopChannelVoices(s32 channel, s32 firstVoice, s32 lastVoice);
 s32 StartSoundVoice(s32 bank, s32 sound, s32 volume, s32 pan, s32 pitch, s32 pitchBend);
 void StopSoundVoice(s32 voice);
 void PauseIopVoice(s32 voice);
 void ResumeIopVoice(s32 voice);
-void SuspendIopVoices(u32 voiceMask);
-void ResumeIopVoices(u32 voiceMask);
+void SuspendIopVoices(u32 channelMask);
+void ResumeIopVoices(u32 channelMask);
 s32 IsVoiceBusy(s32 voice);
 void RequestVoiceCallback(s32 voice, IopCallbackFn callback, u64 callbackArg);
 s32 TestSoundLoops(s32 bank, s32 sound);
 void SetVoiceVolumePan(s32 voice, s32 volume, s32 pan);
 s32 GetSoundPitchBase(s32 bank, s32 sound);
 void SetVoicePitch(s32 voice, s32 pitch);
-void FadeSoundVoice(s32 voice, s32 volume, s32 fadeTime, s32 word3);
+void FadeSoundVoice(s32 voice, s32 volume, s32 fadeTime, s32 mode);
 void SetVoiceParam(s32 voice, s32 index, s32 value);
 s32 GetVoiceParam(s32 voice, s32 index);
 void SendIopSoundLevel(s32 level);
@@ -46,31 +46,31 @@ s32 SendIopCommandAndWait(s32 id, s32 size, void* data);
 void QueueIopCommand(s32 id, s32 size, void* data, IopCallbackFn callback, u64 callbackArg);
 void CommitQueuedIopCommand();
 void FlushIopCommandBuffer(void);
-s32 EnableIopDiscAccess(s32 streamCount, s32 bufferSize, s32 driveSpeed, s32 word3);
-void StopAllIopSounds();
+s32 EnableIopDiscAccess(s32 streamCount, s32 bufferSize, s32 driveSpeed, s32 allowDataReads);
+void StopIopStreams();
 #ifdef VERSION_EU
-s32 StartStreamedVoice(s32 sector, s32 secondSector, s32 word2Low, s32 word3Low, s32 volume, s32 pan, s32 volumeChannel, s32 word5, s32 word6, s32 cued);
+s32 StartStreamedVoice(s32 sector, s32 secondSector, s32 offset, s32 secondOffset, s32 volume, s32 pan, s32 volumeChannel, s32 queueBehind, s32 fileTag, s32 flags);
 #else
-s32 StartStreamedVoice(s32 sector, s32 secondSector, s32 word2Low, s32 word3Low, s32 volume, s32 pan, s32 volumeChannel, s32 word5, s32 cued);
+s32 StartStreamedVoice(s32 sector, s32 secondSector, s32 offset, s32 secondOffset, s32 volume, s32 pan, s32 volumeChannel, s32 queueBehind, s32 flags);
 #endif
 void PlayIopStreamVoice(s32 voice);
 void RequestStreamCallback(s32 stream, IopCallbackFn callback, u64 callbackArg);
-void WaitForIopSoundStop(s32 value);
+void WaitForIopDiscIdle(s32 wait);
 s32 StartDiscRead(s32 sector, s32 count, void* buffer, const DiscReadMode* mode);
 s32 SyncDiscRead(s32 mode);
 s32 CloseDiscStream();
 s32 GetDiscReadError();
 void SetIopReverbType(s32 coreMask, s32 type);
 void SetIopReverbDepth(s32 coreMask, s32 left, s32 right);
-void QueueIopStartupCommand51(s32 pool, s32 count);
+void ReserveIopReverbMemory(s32 coreMask, s32 type);
 #ifdef VERSION_EU
-s32 OpenIopRing(s32 size, s32 channelBytes, s32 blockSize, s32 pan, s32 volumeChannel, s32 word5);
+s32 OpenIopRing(s32 size, s32 channelBytes, s32 volume, s32 pan, s32 volumeChannel, s32 format);
 #else
-s32 OpenIopRing(s32 size, s32 blockSize, s32 pan, s32 volumeChannel, s32 word4);
+s32 OpenIopRing(s32 size, s32 volume, s32 pan, s32 volumeChannel, s32 format);
 #endif
-void ResetIopRing(void);
-void StopIopMovieStream(void);
-void StartIopMovieStream(s32 ringBase, s32 capacity, s32 word2, s32 sampleRate, s32 channels);
+void StopIopRing(void);
+void CloseIopRing(void);
+void StartIopRing(s32 ringBase, s32 capacity, s32 startAddress, s32 sampleRate, s32 channels);
 s32 GetIopRingPosition();
 s32 ConvertSpeedToPitchOffset(s32 speed);
 
@@ -115,7 +115,7 @@ extern const char g_bankLoadFromIopCbInProgressMessage[];
 extern const char g_bankLoadFromIopCbCdBusyMessage[];
 
 #ifdef VERSION_EU
-void SendIopRingBlockSlot(s32 blockSize, s32 ringPlace);
+void SendIopRingBlock(s32 blockSize, s32 ringPlace);
 s32 GetIopRingChannelPosition(void);
 extern s32 g_iopDebugPrintsOff;
 extern const char g_mmdLoadInProgressMessage[];
